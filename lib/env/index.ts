@@ -9,6 +9,14 @@ const envSchema = z.object({
     .string()
     .url("DATABASE_URL must be a valid PostgreSQL connection URL")
     .default("postgresql://postgres:postgres@localhost:5432/cpds_db"),
+  DATABASE_URL_POOLED: z
+    .string()
+    .url("DATABASE_URL_POOLED must be a valid PostgreSQL connection URL")
+    .optional(),
+  NEON_AUTH_BASE_URL: z
+    .string()
+    .url("NEON_AUTH_BASE_URL must be a valid URL")
+    .optional(),
   BETTER_AUTH_SECRET: z
     .string()
     .min(16, "BETTER_AUTH_SECRET must be at least 16 characters")

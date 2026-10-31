@@ -9,13 +9,15 @@ declare global {
   var __dbPool: pg.Pool | undefined;
 }
 
+const connectionString = env.DATABASE_URL_POOLED ?? env.DATABASE_URL;
+
 const pool =
   globalThis.__dbPool ??
   new Pool({
-    connectionString: env.DATABASE_URL,
+    connectionString,
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 10000,
   });
 
 if (env.NODE_ENV !== "production") {
