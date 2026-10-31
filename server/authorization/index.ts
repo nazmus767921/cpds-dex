@@ -3,6 +3,7 @@ import {
   type Permission,
   type Role,
 } from "@/domain/authorization";
+import { getCurrentActor } from "@/server/auth";
 
 export interface AuthenticatedActor {
   id: string;
@@ -65,4 +66,27 @@ export function assertRole(
     throw new AppAuthError("FORBIDDEN");
   }
   return verifiedActor;
+}
+
+export async function requireAuth(
+  customHeaders?: Headers
+): Promise<AuthenticatedActor> {
+  const actor = await getCurrentActor(customHeaders);
+  return assertAuthenticatedActor(actor);
+}
+
+export async function requirePermission(
+  permission: Permission,
+  customHeaders?: Headers
+): Promise<AuthenticatedActor> {
+  const actor = await getCurrentActor(customHeaders);
+  return assertPermission(actor, permission);
+}
+
+export async function requireRole(
+  allowedRoles: readonly Role[],
+  customHeaders?: Headers
+): Promise<AuthenticatedActor> {
+  const actor = await getCurrentActor(customHeaders);
+  return assertRole(actor, allowedRoles);
 }

@@ -17,6 +17,15 @@ const envSchema = z.object({
     .string()
     .url()
     .default("http://localhost:3000"),
+  INITIAL_ADMIN_EMAIL: z
+    .string()
+    .email("INITIAL_ADMIN_EMAIL must be a valid email")
+    .optional(),
+  INITIAL_ADMIN_PASSWORD: z
+    .string()
+    .min(8, "INITIAL_ADMIN_PASSWORD must be at least 8 characters")
+    .optional(),
+  INITIAL_ADMIN_NAME: z.string().min(2).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
