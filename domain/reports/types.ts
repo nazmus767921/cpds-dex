@@ -92,3 +92,99 @@ export interface CombinedReportPayload {
   readiness: CombinedReportReadiness;
   rows: CombinedReportRow[];
 }
+
+export interface ReportMetadata {
+  eventName: string;
+  divisionName: string;
+  locationName: string;
+  reportDate: string;
+  generatedAt?: string;
+}
+
+// ----------------------------------------------------
+// Group Report Specific Contracts (Phase 7)
+// ----------------------------------------------------
+
+export interface GroupReportMember {
+  personId: string;
+  name: string;
+  ansarId: string | null;
+  codeNo: string | null;
+  phone: string | null;
+  badgeNo: string | null;
+  fatherName: string | null;
+  motherName: string | null;
+  membershipRole: "assistant_group_leader" | "regular_member" | string;
+}
+
+export interface GroupReportRow {
+  serialNo: number;
+  serialNoBn: string;
+  personId: string;
+  name: string;
+  badgeNo: string | null;
+  badgeTypeLabel: "লাল";
+  ansarId: string | null;
+  codeNo: string | null;
+  phone: string | null;
+  fatherName: string | null;
+  motherName: string | null;
+  membershipRole: "assistant_group_leader" | "regular_member" | string;
+  signature: string | null;
+  reportDate: string | null;
+  remarks: string | null;
+}
+
+export interface RawGroupReportData {
+  id: string;
+  name: string;
+  leader: {
+    id: string;
+    name: string;
+    badgeNo: string | null;
+    phone?: string | null;
+    ansarId?: string | null;
+  } | null;
+  exportSlugOverride?: string | null;
+  members: GroupReportMember[];
+}
+
+export interface GroupReadinessIssue {
+  code:
+    | "GROUP_MISSING_LEADER"
+    | "GROUP_MISSING_ASSISTANT_LEADER"
+    | "GROUP_NO_MEMBERS"
+    | "MISSING_BADGE_NUMBER";
+  severity: "error" | "warning";
+  messageBn: string;
+  messageEn: string;
+  personId?: string;
+  personName?: string;
+}
+
+export interface GroupReportPayload {
+  groupId: string;
+  groupName: string;
+  exportSlug: string;
+  leader: {
+    id: string;
+    name: string;
+    badgeNo: string | null;
+  } | null;
+  assistantLeader: {
+    id: string;
+    name: string;
+    badgeNo: string | null;
+  } | null;
+  rows: GroupReportRow[];
+  totalMembers: number;
+  issues: GroupReadinessIssue[];
+  metadata?: ReportMetadata;
+}
+
+export interface AllGroupsReportPayload {
+  groups: GroupReportPayload[];
+  totalGroups: number;
+  totalMembers: number;
+  metadata?: ReportMetadata;
+}
