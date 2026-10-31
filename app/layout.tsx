@@ -3,8 +3,9 @@ import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
+import { Agentation } from "agentation";
 
-const geistHeading = Geist({subsets:['latin'],variable:'--font-heading'});
+const geistHeading = Geist({ subsets: ['latin'], variable: '--font-heading' });
 
 const notoSansBengali = Noto_Sans_Bengali({
   subsets: ["bengali", "latin"],
@@ -30,6 +31,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>{children}</ThemeProvider>
+        {process.env.NODE_ENV === "development" && <Agentation endpoint="http://localhost:3000" />}
       </body>
     </html>
   )

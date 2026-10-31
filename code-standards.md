@@ -177,7 +177,9 @@ Assistant deputy ordering is driven by the configured position index. The badge-
 
 ## 14. UI and accessibility
 
-- Use shadcn/ui primitives and compose application-specific components from them.
+- **Mandatory shadcn/ui first:** All UI components, interfaces, forms, dialogs, dropdowns, tables, and controls MUST use shadcn/ui (`components/ui/*`). Add official shadcn components via CLI (`pnpm dlx shadcn@latest add <component>`) whenever an uninstalled component is needed.
+- **Compose new components from shadcn primitives:** When a new custom component or composite workflow is needed, compose it directly using shadcn primitives (e.g., `Dialog`, `Sheet`, `Table`, `Input`, `Select`, `DropdownMenu`, `Card`, `Badge`, `Tooltip`, `Form`).
+- **Custom code only as an absolute last resort:** Never write custom raw UI elements from scratch unless it is genuinely impossible to construct or compose them using shadcn primitives. Custom code must strictly adhere to the design tokens, OKLCH variables, and WCAG 2.2 AA standards documented in `ui-context.md`.
 - Use semantic labels, accessible dialogs, keyboard focus states, and descriptive validation errors.
 - Keep data tables responsive and usable with keyboard navigation.
 - Avoid colour-only communication; show Bengali badge-type text and/or a clear label alongside colour cues.

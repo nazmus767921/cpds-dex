@@ -1,5 +1,7 @@
 # Design System — People Information Management & Organizational Reporting System
 
+> **Implementation Note:** For detailed component styling, Tailwind CSS tokens, responsive drawer mechanics, and WCAG 2.2 AA accessibility rules, refer to [ui-context.md](ui-context.md).
+
 ## 1. Product design direction
 
 Design a serious, modern administrative application for day-to-day people and group management. The interface should feel trustworthy, calm, efficient, and document-oriented—not like a marketing website or a consumer social application.

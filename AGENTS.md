@@ -34,3 +34,13 @@ meaningful implementation change.
 If implementation changes the architecture, scope, or
 standards documented in the context files, update the
 relevant file before continuing.
+
+
+
+## Mandatory UI Rule — shadcn/ui First
+
+All UI interfaces, pages, layouts, dialogs, forms, controls, inputs, badges, data tables, and interactive elements MUST use **shadcn/ui** for everything:
+
+1. **Always use shadcn/ui first:** Whenever implementing, updating, or styling any UI, use existing shadcn/ui components (`components/ui/*`) or install required shadcn components (`pnpm dlx shadcn@latest add <component>`). Never reinvent standard controls or primitives from scratch.
+2. **Compose newly needed components from shadcn primitives:** When a new UI component, composite workflow, or complex pattern is required, compose it directly using shadcn primitives (e.g., `Dialog`, `Sheet`, `Table`, `Input`, `Select`, `DropdownMenu`, `Card`, `Badge`, `Tooltip`, `Form`) to build the custom component.
+3. **Custom code only as an absolute last resort:** Write custom UI code or raw elements only if it is genuinely impossible to construct or compose them using shadcn primitives. Even when custom code is required, it must strictly adhere to the project design tokens, OKLCH CSS variables, and WCAG 2.2 AA accessibility standards documented in `ui-context.md`.

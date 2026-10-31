@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Moon, Sun, Database, LogOut, UserCheck } from "lucide-react";
+import { Moon, Sun, Database, LogOut, UserCheck, Menu } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { signOut } from "@/lib/auth-client";
 import { ROLE_LABELS_BN, type Role } from "@/domain/authorization";
 
@@ -17,7 +18,17 @@ export interface HeaderActorInfo {
   role: Role;
 }
 
-export function AppHeader({ actor }: { actor?: HeaderActorInfo | null }) {
+export interface AppHeaderProps {
+  actor?: HeaderActorInfo | null;
+  onToggleMobileNav?: () => void;
+  mobileNavOpen?: boolean;
+}
+
+export function AppHeader({
+  actor,
+  onToggleMobileNav,
+  mobileNavOpen = false,
+}: AppHeaderProps) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [dbStatus, setDbStatus] = useState<
@@ -67,61 +78,87 @@ export function AppHeader({ actor }: { actor?: HeaderActorInfo | null }) {
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
-      <div className="flex items-center gap-3">
-        <h1 className="text-base font-semibold tracking-tight text-foreground">
-          ব্যক্তি তথ্য ও সাংগঠনিক রিপোর্টিং সিস্টেম
-        </h1>
-        <span className="hidden rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-block">
-          ফেজ ১: নিরাপত্তা ও আরবিএসি সক্রিয়
-        </span>
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+      <div className="flex items-center gap-2 sm:gap-3">
+        {onToggleMobileNav && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleMobileNav}
+            aria-expanded={mobileNavOpen}
+            aria-controls="mobile-sidebar-drawer"
+            aria-label={mobileNavOpen ? "নেভিগেশন মেনু বন্ধ করুন" : "নেভিগেশন মেনু খুলুন"}
+            className="md:hidden text-foreground"
+          >
+            <Menu className="size-5" />
+          </Button>
+        )}
+        <div className="flex items-center gap-2">
+          <h1 className="text-sm sm:text-base font-semibold tracking-tight text-foreground truncate max-w-[200px] sm:max-w-none">
+            ব্যক্তি তথ্য ও সাংগঠনিক রিপোর্টিং সিস্টেম
+          </h1>
+          <Badge
+            variant="secondary"
+            className="hidden text-[10px] font-normal lg:inline-flex"
+          >
+            ফেজ ১: নিরাপত্তা ও আরবিএসি সক্রিয়
+          </Badge>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Database Health Pill */}
-        <div className="hidden items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs md:flex">
-          <Database className="size-3.5 text-muted-foreground" />
-          <span className="text-muted-foreground">ডাটাবেজ:</span>
+        <div
+          role="status"
+          aria-live="polite"
+          className="hidden items-center gap-1.5 md:flex"
+        >
           {dbStatus === "checking" && (
-            <span className="flex items-center gap-1.5 text-amber-600">
-              <span className="size-2 animate-pulse rounded-full bg-amber-500" />
-              যাচাই হচ্ছে...
-            </span>
+            <Badge variant="outline" className="gap-1.5 text-amber-700 dark:text-amber-400 font-normal">
+              <Database className="size-3 text-muted-foreground" />
+              <span className="size-1.5 motion-safe:animate-pulse rounded-full bg-amber-500" />
+              ডাটাবেজ: যাচাই হচ্ছে...
+            </Badge>
           )}
           {dbStatus === "connected" && (
-            <span className="flex items-center gap-1.5 font-medium text-emerald-600">
-              <span className="size-2 rounded-full bg-emerald-500" />
-              সংযুক্ত
-            </span>
+            <Badge variant="outline" className="gap-1.5 text-emerald-700 dark:text-emerald-400 font-normal">
+              <Database className="size-3 text-muted-foreground" />
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              ডাটাবেজ: সংযুক্ত
+            </Badge>
           )}
           {dbStatus === "disconnected" && (
-            <span className="flex items-center gap-1.5 font-medium text-rose-600">
-              <span className="size-2 rounded-full bg-rose-500" />
-              বিচ্ছিন্ন
-            </span>
+            <Badge variant="outline" className="gap-1.5 text-rose-700 dark:text-rose-400 font-normal">
+              <Database className="size-3 text-muted-foreground" />
+              <span className="size-1.5 rounded-full bg-rose-500" />
+              ডাটাবেজ: বিচ্ছিন্ন
+            </Badge>
           )}
         </div>
 
         {/* Authenticated Actor Badge & Sign Out */}
         {actor && (
-          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs">
-            <UserCheck className="size-3.5 text-primary" />
+          <div className="flex items-center gap-2 sm:gap-2.5 rounded-lg border border-border bg-background px-2.5 sm:px-3 py-1.5 text-xs">
+            <UserCheck className="size-3.5 text-primary shrink-0 hidden sm:block" />
             <div className="flex flex-col">
-              <span className="font-semibold text-foreground">{actor.name}</span>
-              <span className="text-[10px] text-muted-foreground">
-                {ROLE_LABELS_BN[actor.role]} • {actor.email}
+              <span className="font-semibold text-foreground text-xs leading-tight truncate max-w-[100px] sm:max-w-[140px]">
+                {actor.name}
+              </span>
+              <span className="text-[10px] text-muted-foreground leading-tight hidden sm:inline">
+                {ROLE_LABELS_BN[actor.role]}
               </span>
             </div>
             <Button
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={handleSignOut}
               disabled={signingOut}
               data-testid="sign-out-button"
-              className="ml-1 h-7 px-2.5 text-xs"
+              className="ml-1 h-7 px-2 text-xs"
+              aria-label="লগআউট করুন"
             >
-              <LogOut className="mr-1 size-3.5" />
-              {signingOut ? "লগআউট হচ্ছে..." : "লগআউট"}
+              <LogOut className="mr-1 size-3" />
+              <span className="hidden sm:inline">{signingOut ? "হচ্ছে..." : "লগআউট"}</span>
             </Button>
           </div>
         )}
@@ -132,7 +169,7 @@ export function AppHeader({ actor }: { actor?: HeaderActorInfo | null }) {
             variant="ghost"
             size="icon-sm"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            aria-label="Toggle Theme"
+            aria-label={theme === "dark" ? "হালকা থিম চালু করুন" : "অন্ধকার থিম চালু করুন"}
             className="text-muted-foreground hover:text-foreground"
           >
             {theme === "dark" ? (

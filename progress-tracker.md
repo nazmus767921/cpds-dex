@@ -47,6 +47,21 @@
 6. **Route Protection (`proxy.ts`) & Administrative UI (`app/(auth)/login`, `app/(dashboard)/*`):**
    - Implemented Next.js 16 `proxy.ts` redirecting unauthenticated requests on protected routes to `/login`.
    - Built `/login`, protected `/dashboard` layout & overview, Admin-only `/users` management page, and Admin-only `/audit-logs` viewer, with role-filtered sidebar navigation and header account/sign-out controls.
+7. **Better-Interface Suite Hardening & UI Context Architecture (`ui-context.md`, `DESIGN.md`, `app/globals.css`, `components/*`):**
+   - Authored authoritative `ui-context.md` covering theme tokens (OKLCH), designation badge mappings, Bengali-first typography, responsive layout, component conventions, and WCAG 2.2 AA standards.
+   - Refactored `components/ui/button.tsx` to use design system radii (`rounded-md`), remove invalid text transforms on Bengali text, provide visible 3:1 focus rings, and supply high-contrast destructive variants.
+   - Upgraded administrative layout shell with responsive mobile slide-over navigation drawer, accessible hamburger trigger, focus traps, Escape-key dismissal, and `scroll-pt-16` sticky header padding down to 320px viewports.
+   - Enhanced form accessibility (`features/users/components/login-form.tsx`, `user-management-client.tsx`) with `aria-invalid`, `aria-describedby`, `aria-live` assertive alerts, and 16px font floors to prevent mobile iOS zoom.
+   - Implemented accessible confirmation modal dialog before user account deactivation to eliminate unconfirmed destructive actions.
+   - Added `tabular-nums` formatting across metrics, dates, and monospace identifiers, and guarded animation pulses behind `prefers-reduced-motion`.
+   - Codified mandatory shadcn-first UI agent rules across `AGENTS.md`, `ui-context.md`, and `code-standards.md`, requiring all UI to use shadcn, compose new components from shadcn primitives, and write custom code only as an absolute last resort.
+8. **Comprehensive UI Migration to shadcn/ui Components (`components/ui/*`, `app/*`, `features/*`):**
+   - Added core shadcn/ui components (`card`, `input`, `label`, `badge`, `table`, `dialog`, `alert`, `sheet`, `select`) and tailored them for Bengali administrative enterprise design standards.
+   - Refactored `features/users/components/login-form.tsx` to use shadcn `Card`, `Input`, `Label`, `Alert`, and `Button`.
+   - Refactored `app/(dashboard)/dashboard/page.tsx` to use shadcn `Card`, `Badge`, and `Button`.
+   - Refactored `features/users/components/user-management-client.tsx` to use shadcn `Card`, `Input`, `Label`, `Badge`, `Alert`, `Table`, `Button`, and `Dialog`.
+   - Refactored `app/(dashboard)/audit-logs/page.tsx` and `app/(dashboard)/users/page.tsx` to use shadcn `Card`, `Table`, `Badge`, and `Alert`.
+   - Composed mobile navigation drawer in `components/layout/app-sidebar.tsx` directly from shadcn `Sheet` primitives and refined `components/layout/app-header.tsx` with shadcn `Badge` indicators.
 
 ---
 

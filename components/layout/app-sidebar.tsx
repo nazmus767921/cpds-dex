@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,6 +14,7 @@ import {
   History,
   Settings,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +23,13 @@ import {
   type Permission,
   type Role,
 } from "@/domain/authorization";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 interface NavItem {
   title: string;
@@ -98,14 +107,27 @@ const adminNavItems: NavItem[] = [
   },
 ];
 
+export interface AppSidebarProps {
+  className?: string;
+  actorRole?: Role;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
 export function AppSidebar({
   className,
   actorRole,
-}: {
-  className?: string;
-  actorRole?: Role;
-}) {
+  mobileOpen = false,
+  onCloseMobile,
+}: AppSidebarProps) {
   const pathname = usePathname();
+
+  // Close mobile drawer on route change
+  useEffect(() => {
+    if (mobileOpen && onCloseMobile) {
+      onCloseMobile();
+    }
+  }, [pathname]);
 
   const visibleMainItems = mainNavItems.filter((item) =>
     !item.requiredPermission || !actorRole
@@ -121,26 +143,34 @@ export function AppSidebar({
         : false
   );
 
-  return (
-    <aside
-      className={cn(
-        "flex h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
-        className
-      )}
-    >
+  const sidebarContent = (
+    <div className="flex h-full flex-col">
       {/* Brand Header */}
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-sidebar-border px-5">
-        <div className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
-          <ShieldCheck className="size-5" />
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-5">
+        <div className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+            <ShieldCheck className="size-5" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-sm font-bold tracking-tight text-foreground">
+              আনসার ডিভিশন
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              রেকর্ড ও রিপোর্টিং সিস্টেম
+            </span>
+          </div>
         </div>
-        <div className="flex flex-col">
-          <span className="text-sm font-bold tracking-tight text-foreground">
-            আনসার ডিভিশন
-          </span>
-          <span className="text-[11px] text-muted-foreground">
-            রেকর্ড ও রিপোর্টিং সিস্টেম
-          </span>
-        </div>
+        {onCloseMobile && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onCloseMobile}
+            className="md:hidden"
+            aria-label="সাইডবার মেনু বন্ধ করুন"
+          >
+            <X className="size-4" />
+          </Button>
+        )}
       </div>
 
       {/* Navigation Sections */}
@@ -150,7 +180,7 @@ export function AppSidebar({
             <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               প্রধান মেনু
             </div>
-            <nav className="space-y-1">
+            <nav aria-label="প্রধান মেনু" className="space-y-1">
               {visibleMainItems.map((item) => {
                 const isActive =
                   pathname === item.href ||
@@ -161,9 +191,9 @@ export function AppSidebar({
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                       isActive
-                        ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                        ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-2xs"
                         : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                     )}
                   >
@@ -183,7 +213,7 @@ export function AppSidebar({
               <div className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
                 প্রশাসন ও অডিট
               </div>
-              <nav className="space-y-1">
+              <nav aria-label="প্রশাসন ও অডিট" className="space-y-1">
                 {visibleAdminItems.map((item) => {
                   const isActive = pathname.startsWith(item.href);
                   const Icon = item.icon;
@@ -192,9 +222,9 @@ export function AppSidebar({
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                         isActive
-                          ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                          ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-2xs"
                           : "text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                       )}
                     >
@@ -220,6 +250,39 @@ export function AppSidebar({
             : "সিপিডিএস ভি১.০ • প্রোডাকশন রেডি"}
         </div>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar (hidden on small viewports) */}
+      <aside
+        className={cn(
+          "hidden md:flex h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0",
+          className
+        )}
+      >
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer using shadcn Sheet Primitive */}
+      <Sheet
+        open={mobileOpen}
+        onOpenChange={(open) => {
+          if (!open && onCloseMobile) onCloseMobile();
+        }}
+      >
+        <SheetContent
+          side="left"
+          showCloseButton={false}
+          className="p-0 w-72 max-w-[80vw] bg-sidebar text-sidebar-foreground border-sidebar-border"
+        >
+          <SheetHeader className="sr-only">
+            <SheetTitle>মোবাইল সাইডবার নেভিগেশন</SheetTitle>
+          </SheetHeader>
+          {sidebarContent}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

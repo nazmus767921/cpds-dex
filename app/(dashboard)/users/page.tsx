@@ -4,6 +4,7 @@ import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import { listUsers } from "@/features/users/services/user-service";
 import { UserManagementClient } from "@/features/users/components/user-management-client";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 
@@ -15,19 +16,19 @@ export default async function UsersPage() {
 
   if (!hasPermission(actor.role, "users:manage")) {
     return (
-      <div
-        role="alert"
+      <Alert
+        variant="destructive"
         data-testid="permission-denied"
-        className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-700 dark:text-rose-300"
+        className="p-6"
       >
-        <div className="flex items-center gap-2 font-semibold">
-          <ShieldAlert className="size-5" />
-          <span>অনুমতি নেই (Access Denied — 403)</span>
-        </div>
-        <p className="mt-1 text-xs">
+        <ShieldAlert className="size-5 shrink-0" />
+        <AlertTitle className="text-sm font-semibold">
+          অনুমতি নেই (Access Denied — 403)
+        </AlertTitle>
+        <AlertDescription className="text-xs mt-1">
           ব্যবহারকারী এবং ভূমিকা ব্যবস্থাপনার অনুমতি কেবল অ্যাডমিনের রয়েছে।
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -36,10 +37,10 @@ export default async function UsersPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
           ব্যবহারকারী ও ভূমিকা ব্যবস্থাপনা (User & Role Management)
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
           অ্যাডমিন, এডিটর ও ভিউয়ার অ্যাকাউন্ট তৈরি, ভূমিকা পরিবর্তন এবং নিষ্ক্রিয়করণ।
         </p>
       </div>

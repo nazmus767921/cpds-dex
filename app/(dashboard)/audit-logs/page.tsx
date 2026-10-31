@@ -3,6 +3,22 @@ import { ShieldAlert, History } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import { listAuditLogsForAdmin } from "@/features/audit/services/audit-service";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 
@@ -14,19 +30,19 @@ export default async function AuditLogsPage() {
 
   if (!hasPermission(actor.role, "audit:view")) {
     return (
-      <div
-        role="alert"
+      <Alert
+        variant="destructive"
         data-testid="permission-denied"
-        className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-700 dark:text-rose-300"
+        className="p-6"
       >
-        <div className="flex items-center gap-2 font-semibold">
-          <ShieldAlert className="size-5" />
-          <span>অনুমতি নেই (Access Denied — 403)</span>
-        </div>
-        <p className="mt-1 text-xs">
+        <ShieldAlert className="size-5 shrink-0" />
+        <AlertTitle className="text-sm font-semibold">
+          অনুমতি নেই (Access Denied — 403)
+        </AlertTitle>
+        <AlertDescription className="text-xs mt-1">
           অডিট লগ দেখার অনুমতি কেবল অ্যাডমিনের রয়েছে।
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
@@ -35,70 +51,88 @@ export default async function AuditLogsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
           সিস্টেম অডিট লগ (Audit Logs)
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
           ব্যবহারকারী, ডাটা এবং সিস্টেম পরিবর্তনের অপরিবর্তনীয় ইতিহাস (সংবেদনশীল তথ্য স্বয়ংক্রিয়ভাবে গোপনকৃত)।
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+      <Card>
+        <CardHeader className="border-b border-border px-5 sm:px-6 py-4">
           <div className="flex items-center gap-2">
             <History className="size-4 text-primary" />
-            <h3 className="text-base font-semibold text-foreground">
+            <CardTitle className="text-base">
               সাম্প্রতিক অডিট ইভেন্ট ({logs.length})
-            </h3>
+            </CardTitle>
           </div>
-        </div>
+        </CardHeader>
 
-        {logs.length === 0 ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            এখনো কোনো অডিট ইভেন্ট রেকর্ড করা হয়নি।
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 text-muted-foreground">
-                <tr>
-                  <th className="px-5 py-3 font-medium">সময় (UTC)</th>
-                  <th className="px-5 py-3 font-medium">সম্পাদনকারী (Actor)</th>
-                  <th className="px-5 py-3 font-medium">কার্যক্রম (Action)</th>
-                  <th className="px-5 py-3 font-medium">এনটিটি (Entity)</th>
-                  <th className="px-5 py-3 font-medium">পরিবর্তন (After State)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-muted/20">
-                    <td className="px-5 py-3 font-mono whitespace-nowrap text-muted-foreground">
-                      {log.createdAt.toISOString()}
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="font-medium text-foreground">
-                        {log.actorName ?? "System"}
-                      </div>
-                      <div className="font-mono text-[11px] text-muted-foreground">
-                        {log.actorEmail ?? log.actorUserId ?? "-"}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 font-mono font-semibold text-primary">
-                      {log.action}
-                    </td>
-                    <td className="px-5 py-3 font-mono text-muted-foreground">
-                      {log.entityType}:{log.entityId}
-                    </td>
-                    <td className="max-w-md truncate px-5 py-3 font-mono text-[11px] text-muted-foreground">
-                      {log.afterState ? JSON.stringify(log.afterState) : "-"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+        <CardContent className="p-0">
+          {logs.length === 0 ? (
+            <div className="p-12 text-center text-sm text-muted-foreground">
+              এখনো কোনো অডিট ইভেন্ট রেকর্ড করা হয়নি। নতুন কোনো ব্যবহারকারী তৈরি বা পরিবর্তন করা হলে স্বয়ংক্রিয়ভাবে এখানে লগ যুক্ত হবে।
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 text-xs">
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">সময় (UTC)</TableHead>
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">সম্পাদনকারী (Actor)</TableHead>
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">কার্যক্রম (Action)</TableHead>
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">এনটিটি (Entity)</TableHead>
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">পরিবর্তন (After State)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {logs.map((log) => {
+                  const stateString = log.afterState
+                    ? JSON.stringify(log.afterState)
+                    : null;
+                  return (
+                    <TableRow key={log.id}>
+                      <TableCell className="px-5 py-3 font-mono whitespace-nowrap text-muted-foreground tabular-nums text-xs">
+                        {log.createdAt.toISOString()}
+                      </TableCell>
+                      <TableCell className="px-5 py-3">
+                        <div className="font-medium text-foreground text-xs">
+                          {log.actorName ?? "System"}
+                        </div>
+                        <div className="font-mono text-[11px] text-muted-foreground">
+                          {log.actorEmail ?? log.actorUserId ?? "-"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-5 py-3">
+                        <Badge variant="outline" className="font-mono text-[11px] text-primary border-primary/30">
+                          {log.action}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="px-5 py-3 font-mono text-muted-foreground text-xs">
+                        {log.entityType}:{log.entityId}
+                      </TableCell>
+                      <TableCell className="px-5 py-3 font-mono text-[11px] text-muted-foreground max-w-xs sm:max-w-md">
+                        {stateString ? (
+                          <details className="group cursor-pointer">
+                            <summary className="truncate text-foreground/80 hover:text-foreground font-mono focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded">
+                              {stateString}
+                            </summary>
+                            <pre className="mt-2 whitespace-pre-wrap rounded bg-muted/50 p-2 text-[10px] text-foreground border border-border overflow-x-auto max-h-40">
+                              {JSON.stringify(log.afterState, null, 2)}
+                            </pre>
+                          </details>
+                        ) : (
+                          "-"
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
