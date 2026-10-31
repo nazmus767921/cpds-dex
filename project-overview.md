@@ -43,6 +43,13 @@ The exact role-to-permission matrix is a product policy. Use this baseline unles
 
 All permissions must be enforced on the server. Hiding a UI control is not authorization.
 
+### Confirmed user onboarding policy (Phase 1)
+
+- Public self-registration is disabled (`disableSignUp: true`).
+- The initial Admin account and the 5 baseline designations are provisioned via the non-public CLI script (`pnpm db:bootstrap-admin`).
+- Subsequent Admin, Editor, and Viewer accounts are created exclusively by authenticated Admins via `/users`.
+- Admins cannot deactivate or change the role of their own account, and the system enforces that at least one active Admin account remains at all times.
+
 ## 4. People information
 
 The people directory stores the following master information:

@@ -29,7 +29,9 @@
 1. **Core Database Schema & Reviewed SQL Migration (`server/db/schema/*`, `drizzle/migrations/`):**
    - Defined all 13 core tables (`user`, `session`, `account`, `verification`, `designations`, `people`, `groups`, `group_memberships`, `import_batches`, `import_rows`, `report_runs`, `report_snapshots`, `audit_logs`).
    - Enforced text-only columns for all human-entered identifiers (`ansar_id`, `code_no`, `phone`, `badge_no_original`) without premature hard uniqueness constraints on unresolved fields.
-   - Generated reviewed PostgreSQL migration in `drizzle/migrations/20261031182051_initial_core_schema/migration.sql`.
+   - Configured Neon PostgreSQL connectivity (`DATABASE_URL` direct for DDL migrations, `DATABASE_URL_POOLED` for pooled application queries, plus `NEON_AUTH_BASE_URL` env support).
+   - Generated and applied reviewed PostgreSQL migration in `drizzle/migrations/20261031182051_initial_core_schema/migration.sql` to Neon PostgreSQL (`pnpm db:migrate`).
+   - Executed `pnpm db:bootstrap-admin` on Neon PostgreSQL, seeding the initial Admin (`admin@cpds.local`) and the 5 baseline Bengali designations.
 2. **Centralized Domain RBAC & Server Authorization Guards (`domain/authorization/index.ts`, `server/authorization/index.ts`):**
    - Defined the three roles (`admin`, `editor`, `viewer`), Bengali role labels, and 15 granular permissions matching `project-overview.md`.
    - Implemented pure `hasPermission`, `getPermissionsForRole`, `isValidRole`, and server-side `assertAuthenticatedActor`, `assertPermission`, `assertRole`, `requireAuth`, `requirePermission`, and `requireRole` throwing structured `AppAuthError` (401/403).

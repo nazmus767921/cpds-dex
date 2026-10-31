@@ -14,18 +14,18 @@ Pin mutually compatible stable versions at project setup. Do not blindly install
 
 | Layer | Choice |
 |---|---|
-| Full-stack framework | Next.js 16.x App Router, Node.js runtime |
-| Language | TypeScript with strict mode |
-| UI | React version supported by the selected Next.js release |
-| Component system | shadcn/ui |
+| Full-stack framework | Next.js 16.4.3 App Router, Node.js runtime |
+| Language | TypeScript 5 with strict mode (`allowImportingTsExtensions: true`) |
+| UI | React 19.3.1 |
+| Component system | shadcn/ui (`@base-ui/react`) |
 | Styling | Tailwind CSS v4 |
 | Icons | Lucide React |
-| Database | PostgreSQL 18.x |
-| ORM and migrations | Drizzle ORM + Drizzle Kit |
-| PostgreSQL driver | `pg` / node-postgres, unless deployment constraints justify another supported Drizzle driver |
-| Authentication | Better Auth |
-| Authorization | Application-owned RBAC permission policy and server-side guards |
-| Validation | Zod |
+| Database | Neon PostgreSQL (PostgreSQL 17/18 compatible; Docker Compose local fallback) |
+| ORM and migrations | Drizzle ORM `1.0.0-rc.5` + Drizzle Kit `1.0.0-rc.5` |
+| PostgreSQL driver | `pg` / node-postgres (`DATABASE_URL_POOLED` for runtime pool, `DATABASE_URL` direct for DDL migrations) |
+| Authentication | Better Auth `1.7.14` (`drizzleAdapter`, email/password with `disableSignUp: true`) |
+| Authorization | Application-owned RBAC permission policy (`domain/authorization`) and server-side guards (`server/authorization`) |
+| Validation | Zod `4.6.7` |
 | Forms | React Hook Form |
 | Data tables | TanStack Table |
 | CSV parsing | `csv-parse` or another actively maintained parser with streaming support |
@@ -369,6 +369,12 @@ Use Better Auth for authentication/session handling. Build application-specific 
 Every protected page, mutation, import, report generation, snapshot read, and file download must verify the authenticated actor and permission server-side.
 
 Next.js 16 uses `proxy.ts` rather than the older `middleware.ts` convention. Proxy can provide early redirects, but it is not the only authorization boundary. Re-check authorization in the actual server operation.
+
+### Confirmed Phase 1 authentication & RBAC invariants
+
+- Public self-registration is disabled (`emailAndPassword.disableSignUp: true`), and `role` and `isActive` have `input: false` in Better Auth `additionalFields`.
+- Deactivated accounts (`isActive: false`) are blocked at sign-in via a Better Auth before-hook, have their active `session` rows revoked immediately upon deactivation, and are rejected on every server request by `getCurrentActor()`.
+- User administration enforces `SELF_DEACTIVATION_FORBIDDEN`, `SELF_ROLE_CHANGE_FORBIDDEN`, and `LAST_ADMIN_REQUIRED` inside database transactions.
 
 ## 11. File processing and storage
 
