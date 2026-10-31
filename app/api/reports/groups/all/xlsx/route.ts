@@ -1,0 +1,58 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermission, AppAuthError } from "@/server/authorization";
+import { getAllGroupsReportData } from "@/features/reports/services/group-report-service";
+import {
+  defaultReportMetadata,
+  reportExportSchema,
+} from "@/features/reports/schemas/report-export-schema";
+import { generateAllGroupsExcel } from "@/features/reports/generators/group-excel-generator";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest) {
+  try {
+    const actor = await requirePermission("reports:export");
+
+    let rawBody = {};
+    try {
+      rawBody = await req.json();
+    } catch {
+      rawBody = {};
+    }
+
+    const metadataInput = reportExportSchema.parse({
+      ...defaultReportMetadata,
+      ...rawBody,
+    });
+
+    const payload = await getAllGroupsReportData(actor, metadataInput);
+    const excelBuffer = await generateAllGroupsExcel(payload, payload.metadata);
+
+    return new NextResponse(new Uint8Array(excelBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": 'attachment; filename="all-groups-roster.xlsx"',
+      },
+    });
+  } catch (error: unknown) {
+    const err = error as { message?: string; status?: number };
+    if (
+      error instanceof AppAuthError ||
+      err?.status === 401 ||
+      err?.status === 403
+    ) {
+      return NextResponse.json(
+        { error: err?.message || "অননুমোদিত অ্যাক্সেস" },
+        { status: err?.status || 401 }
+      );
+    }
+    console.error("All groups XLSX generation failed:", error);
+    return NextResponse.json(
+      { error: err?.message || "সকল গ্রুপের এক্সেল ফাইল তৈরিতে সমস্যা হয়েছে" },
+      { status: 500 }
+    );
+  }
+}

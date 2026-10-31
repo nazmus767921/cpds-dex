@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermission, AppAuthError } from "@/server/authorization";
+import { getGroupReportData } from "@/features/reports/services/group-report-service";
+import {
+  defaultReportMetadata,
+  reportExportSchema,
+} from "@/features/reports/schemas/report-export-schema";
+import { generateSingleGroupExcel } from "@/features/reports/generators/group-excel-generator";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const actor = await requirePermission("reports:export");
+    const { id } = await context.params;
+
+    let rawBody = {};
+    try {
+      rawBody = await req.json();
+    } catch {
+      rawBody = {};
+    }
+
+    const metadataInput = reportExportSchema.parse({
+      ...defaultReportMetadata,
+      ...rawBody,
+    });
+
+    const payload = await getGroupReportData(id, actor, metadataInput);
+    const excelBuffer = await generateSingleGroupExcel(payload, payload.metadata);
+
+    const filename = `${payload.exportSlug || "group"}.xlsx`;
+
+    return new NextResponse(new Uint8Array(excelBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  } catch (error: unknown) {
+    const err = error as { message?: string; status?: number };
+    if (
+      error instanceof AppAuthError ||
+      err?.status === 401 ||
+      err?.status === 403
+    ) {
+      return NextResponse.json(
+        { error: err?.message || "অননুমোদিত অ্যাক্সেস" },
+        { status: err?.status || 401 }
+      );
+    }
+    console.error("Single group XLSX generation failed:", error);
+    return NextResponse.json(
+      { error: err?.message || "গ্রুপ এক্সেল ফাইল তৈরিতে সমস্যা হয়েছে" },
+      { status: 500 }
+    );
+  }
+}
