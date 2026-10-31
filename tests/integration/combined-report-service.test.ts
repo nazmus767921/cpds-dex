@@ -5,12 +5,16 @@ import type { AuthenticatedActor } from "@/server/authorization";
 describe("Combined Report Service Integration", () => {
   const adminActor: AuthenticatedActor = {
     id: "admin-user-id",
+    name: "Admin User",
+    email: "admin@example.com",
     role: "admin",
     isActive: true,
   };
 
   const viewerActor: AuthenticatedActor = {
     id: "viewer-user-id",
+    name: "Viewer User",
+    email: "viewer@example.com",
     role: "viewer",
     isActive: true,
   };
@@ -44,6 +48,8 @@ describe("Combined Report Service Integration", () => {
   it("rejects unauthorized actors", async () => {
     const inactiveActor: AuthenticatedActor = {
       id: "inactive-user",
+      name: "Inactive User",
+      email: "inactive@example.com",
       role: "viewer",
       isActive: false,
     };
