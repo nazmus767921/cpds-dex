@@ -75,8 +75,10 @@ export function ExportReportDialog({
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch (err: any) {
-      setErrorMsg(err?.message || "ফাইল ডাউনলোড করতে সমস্যা হয়েছে");
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
+      setErrorMsg(message);
     } finally {
       setIsExportingPdf(false);
       setIsExportingExcel(false);
@@ -85,16 +87,18 @@ export function ExportReportDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="default"
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-2"
-          disabled={disabled}
-        >
-          <Download className="h-4 w-4" />
-          <span>প্রতিবেদন রপ্তানি (Export)</span>
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Button
+            variant="default"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-2"
+            disabled={disabled}
+          >
+            <Download className="h-4 w-4" />
+            <span>প্রতিবেদন রপ্তানি (Export)</span>
+          </Button>
+        }
+      />
 
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

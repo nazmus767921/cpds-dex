@@ -1,7 +1,7 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 5 Completed  
-**Next Phase:** Phase 6 — Combined Report PDF and XLSX Outputs  
+**Current Status:** Phase 6 Completed  
+**Next Phase:** Phase 7 — Individual Group Report Engine and Outputs  
 **Last Updated:** 2026-11-01
 
 ---
@@ -16,10 +16,51 @@
 | **Phase 3** | CSV import workflow | ✅ **Completed** | Stream-aware parsing, auto column mapping, dry-run validation, intra-batch & DB duplicate checks, transactional partial commit, accessible shadcn/ui wizard |
 | **Phase 4** | Group management and roster workflows | ✅ **Completed** | 1 leader per group, assistant group leader #1, natural badge roster sort, atomic transfers, accessible shadcn/ui workbench |
 | **Phase 5** | Domain rules and combined report data engine | ✅ **Completed** | Pure 4-tier hierarchy engine, natural badge sort, continuous serials, unassigned exclusion, readiness validation, preview workbench (119 tests passing) |
-| **Phase 6** | Combined report PDF and XLSX outputs | ⚪ Queued | Playwright PDF, ExcelJS, visual match to reference |
+| **Phase 6** | Combined report PDF and XLSX outputs | ✅ **Completed** | Playwright Chromium PDF, ExcelJS, local Bornomala typography, exact A4 16 records/page visual match, RBAC export routes (128 tests passing) |
 | **Phase 7** | Individual group report engine and outputs | ⚪ Queued | Leader excluded, assistant 1st, sheet slug |
 | **Phase 8** | Report snapshots, history, and audit completion | ⚪ Queued | Immutable snapshot reproduction, authorized download |
 | **Phase 9** | Production hardening, deployment, and acceptance testing | ⚪ Queued | Security audit, backups, end-to-end tests |
+
+---
+
+## Phase 6 Completion Record
+
+### Work Delivered
+1. **Local Bornomala Font Bundling & Base64 Inliner (`public/fonts/bornomala/*`, `features/reports/generators/font-assets.ts`, `tests/features/reports/font-assets.test.ts`):**
+   - Bundled user-preferred `Bornomala-Regular.ttf` and `Bornomala-Bold.ttf` directly into repository assets.
+   - Built in-memory base64 `@font-face` cache ensuring 100% offline determinism and perfect Bengali conjunct (যুক্তবর্ণ) ligature rendering.
+2. **Pixel-Accurate Multi-Page HTML/CSS Template Engine (`features/reports/generators/combined-html-template.ts`, `tests/features/reports/combined-html-template.test.ts`):**
+   - Implemented exact visual recreation of `docs/references/combined-report.pdf`:
+     - Standard A4 portrait layout (210mm x 297mm) with 12mm print margins.
+     - 16 person records per page container (`page-break-after: always`).
+     - Repeated invocations on every page (`ইয়া আল্লাহ্!`, `ইয়া রাহমানু!!`, `ইয়া রাহীম!!!`).
+     - Centered title (`বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা`) and 3-part metadata bar (`অনুষ্ঠানের নামঃ`, `বিভাগঃ`, `তারিখঃ`).
+     - 7 primary columns with nested 2-subrow structure per person record.
+     - Blank handwriting cells for `স্বাক্ষর` (Signature), `তারিখ` (Date), and `মন্তব্য` (Remarks).
+     - Centered signature block on every page (`উপ-প্রধান/সহকারী উপ-প্রধান`).
+3. **Playwright Chromium PDF Generator (`features/reports/generators/pdf-generator.ts`, `tests/features/reports/pdf-generator.test.ts`):**
+   - Integrated Playwright Chromium with automated process lifecycle management, timeouts, and resource cleanup.
+   - Verified PDF output generation matching exact `%PDF-` signature.
+4. **ExcelJS Combined Worksheet Generator (`features/reports/generators/excel-generator.ts`, `tests/features/reports/excel-generator.test.ts`):**
+   - Built single `Combined` worksheet generator matching the official 4-tier data sequence.
+   - Configured merged 2-row table headers, column widths, thin borders, centered alignments, and A4 portrait print scaling (`fitToWidth: 1`).
+5. **Secure Server-Enforced Route Handlers (`app/api/reports/combined/pdf/route.ts`, `app/api/reports/combined/xlsx/route.ts`, `features/reports/schemas/report-export-schema.ts`, `tests/features/reports/export-routes.test.ts`):**
+   - Created Zod validation schema for custom report metadata with sensible Bengali defaults.
+   - Protected endpoints with server-side `reports:export` authorization checks (allowing Admin, Editor, and Viewer).
+   - Handled streaming responses with standard MIME types and attachment headers (`combined-report.pdf`, `combined-report.xlsx`).
+6. **Accessible shadcn/ui Export Report Dialog (`features/reports/components/export-report-dialog.tsx`, `features/reports/components/combined-report-preview-table.tsx`):**
+   - Composed modal dialog using shadcn primitives allowing live inspection and customization of Event Name, Division, Location, and Date.
+   - Integrated PDF and XLSX download action buttons with loading spinners, error alerts, and direct browser blob downloads.
+7. **Visual Reference Fixture Verification (`scripts/generate-sample-pdf.ts`, `docs/references/combined-report-generated.pdf`, `docs/references/combined-report-generated.xlsx`):**
+   - Generated full 48-record fixture matching the reference dataset.
+   - Verified generated PDF contains exactly 3 pages (16 records/page).
+8. **Quality & Release Gates Verification:**
+   - 31 Vitest test suites passed (128 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
+
+---
 
 ---
 

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    await requirePermission("reports:export");
+    const actor = await requirePermission("reports:export");
 
     let rawBody = {};
     try {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const metadataInput = reportExportSchema.parse(rawBody);
 
     // Fetch live combined report data
-    const payload = await getCombinedReportData();
+    const payload = await getCombinedReportData(actor, metadataInput);
 
     // Override metadata with customized user values
     const customizedPayload = {
@@ -46,13 +46,17 @@ export async function POST(req: NextRequest) {
         "Content-Disposition": 'attachment; filename="combined-report.pdf"',
       },
     });
-  } catch (error: any) {
-    if (error instanceof AppAuthError || error?.status === 401 || error?.status === 403) {
-      return NextResponse.json({ error: error.message }, { status: error.status || 401 });
+  } catch (error: unknown) {
+    const err = error as { message?: string; status?: number };
+    if (error instanceof AppAuthError || err?.status === 401 || err?.status === 403) {
+      return NextResponse.json(
+        { error: err?.message || "অননুমোদিত অ্যাক্সেস" },
+        { status: err?.status || 401 }
+      );
     }
     console.error("PDF generation failed:", error);
     return NextResponse.json(
-      { error: error?.message || "পিডিএফ ফাইল তৈরিতে সমস্যা হয়েছে" },
+      { error: err?.message || "পিডিএফ ফাইল তৈরিতে সমস্যা হয়েছে" },
       { status: 500 }
     );
   }

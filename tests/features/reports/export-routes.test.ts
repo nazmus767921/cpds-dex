@@ -5,6 +5,7 @@ import * as authModule from "@/server/authorization";
 import * as serviceModule from "@/features/reports/services/combined-report-service";
 import * as pdfModule from "@/features/reports/generators/pdf-generator";
 import * as excelModule from "@/features/reports/generators/excel-generator";
+import type { CombinedReportPayload } from "@/domain/reports/types";
 import { NextRequest } from "next/server";
 
 vi.mock("@/server/authorization", async (importOriginal) => {
@@ -67,7 +68,9 @@ describe("Combined Report Export Route Handlers", () => {
       isActive: true,
     });
 
-    vi.mocked(serviceModule.getCombinedReportData).mockResolvedValueOnce(mockPayload as any);
+    vi.mocked(serviceModule.getCombinedReportData).mockResolvedValueOnce(
+      mockPayload as unknown as CombinedReportPayload
+    );
     vi.mocked(pdfModule.renderHtmlToPdf).mockResolvedValueOnce(Buffer.from("%PDF-mock"));
 
     const req = new NextRequest("http://localhost:3000/api/reports/combined/pdf", {
@@ -94,7 +97,9 @@ describe("Combined Report Export Route Handlers", () => {
       isActive: true,
     });
 
-    vi.mocked(serviceModule.getCombinedReportData).mockResolvedValueOnce(mockPayload as any);
+    vi.mocked(serviceModule.getCombinedReportData).mockResolvedValueOnce(
+      mockPayload as unknown as CombinedReportPayload
+    );
     vi.mocked(excelModule.generateCombinedReportExcel).mockResolvedValueOnce(Buffer.from("PK-mock"));
 
     const req = new NextRequest("http://localhost:3000/api/reports/combined/xlsx", {

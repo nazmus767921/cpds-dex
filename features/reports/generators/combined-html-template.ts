@@ -1,4 +1,4 @@
-import type { CombinedReportPayload, CombinedReportRow } from "@/domain/reports/types";
+import type { CombinedReportPayload } from "@/domain/reports/types";
 import { getBornomalaFontFaces } from "./font-assets";
 
 function escapeHtml(str: string | null | undefined): string {

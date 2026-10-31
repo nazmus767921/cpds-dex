@@ -56,7 +56,9 @@ describe("ExcelJS Combined Report Worksheet Generator", () => {
 
     const workbook = new ExcelJS.Workbook();
     // In exceljs, load from buffer using load() or xlsx.load()
-    await workbook.xlsx.load(excelBuffer as any);
+    await workbook.xlsx.load(
+      excelBuffer as unknown as Parameters<typeof workbook.xlsx.load>[0]
+    );
 
     const sheet = workbook.getWorksheet("Combined");
     expect(sheet).toBeDefined();
