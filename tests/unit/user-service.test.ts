@@ -49,6 +49,15 @@ describe("Default Designations & User Administration Rules", () => {
         activeAdminCount: 2,
       })
     ).toThrowError(UserDomainError);
+
+    expect(() =>
+      validateAdminSafetyInvariant({
+        targetUser: { id: "a1", role: "admin", isActive: true },
+        actorId: "a1",
+        nextRole: "editor",
+        activeAdminCount: 2,
+      })
+    ).toThrowError(UserDomainError);
   });
 
   it("rejects non-admin callers on createUserByAdmin before touching DB", async () => {

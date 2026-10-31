@@ -284,11 +284,11 @@ export function UserManagementClient({
                       <select
                         aria-label={`Change role for ${u.email}`}
                         value={u.role}
-                        disabled={isPending}
+                        disabled={isPending || isSelf}
                         onChange={(e) =>
                           handleRoleChange(u.id, e.target.value as Role)
                         }
-                        className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
+                        className="h-8 rounded-md border border-input bg-background px-2.5 text-xs font-medium disabled:opacity-50"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>

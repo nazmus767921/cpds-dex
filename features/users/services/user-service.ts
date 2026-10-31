@@ -26,6 +26,7 @@ export type UserDomainErrorCode =
   | "USER_NOT_FOUND"
   | "LAST_ADMIN_REQUIRED"
   | "SELF_DEACTIVATION_FORBIDDEN"
+  | "SELF_ROLE_CHANGE_FORBIDDEN"
   | "VALIDATION_ERROR";
 
 export class UserDomainError extends Error {
@@ -66,6 +67,17 @@ export function validateAdminSafetyInvariant(params: {
     throw new UserDomainError(
       "SELF_DEACTIVATION_FORBIDDEN",
       "নিজের অ্যাকাউন্ট নিজে নিষ্ক্রিয় করা যাবে না (You cannot deactivate your own account)."
+    );
+  }
+
+  if (
+    nextRole !== undefined &&
+    nextRole !== targetUser.role &&
+    targetUser.id === actorId
+  ) {
+    throw new UserDomainError(
+      "SELF_ROLE_CHANGE_FORBIDDEN",
+      "নিজের অ্যাকাউন্টের ভূমিকা নিজে পরিবর্তন করা যাবে না (You cannot change your own role)."
     );
   }
 
