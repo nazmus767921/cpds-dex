@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentActor } from "@/server/auth/current-actor";
+import { getCurrentActor } from "@/server/auth";
 import {
   assertAuthenticatedActor,
   assertPermission,
@@ -27,11 +27,11 @@ import {
 
 export async function createPersonAction(input: CreatePersonInput) {
   const actor = await getCurrentActor();
-  assertAuthenticatedActor(actor);
-  assertPermission(actor, "people:create");
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:create");
 
   const validated = createPersonSchema.parse(input);
-  const created = await createPerson(validated, actor);
+  const created = await createPerson(validated, verifiedActor);
 
   revalidatePath("/people");
   return { success: true, person: created };
@@ -39,11 +39,11 @@ export async function createPersonAction(input: CreatePersonInput) {
 
 export async function updatePersonAction(input: UpdatePersonInput) {
   const actor = await getCurrentActor();
-  assertAuthenticatedActor(actor);
-  assertPermission(actor, "people:update");
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:update");
 
   const validated = updatePersonSchema.parse(input);
-  const updated = await updatePerson(validated, actor);
+  const updated = await updatePerson(validated, verifiedActor);
 
   revalidatePath("/people");
   return { success: true, person: updated };
@@ -51,10 +51,10 @@ export async function updatePersonAction(input: UpdatePersonInput) {
 
 export async function archivePersonAction(id: string) {
   const actor = await getCurrentActor();
-  assertAuthenticatedActor(actor);
-  assertPermission(actor, "people:archive");
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:archive");
 
-  const archived = await archivePerson(id, actor);
+  const archived = await archivePerson(id, verifiedActor);
 
   revalidatePath("/people");
   return { success: true, person: archived };
@@ -62,10 +62,10 @@ export async function archivePersonAction(id: string) {
 
 export async function restorePersonAction(id: string) {
   const actor = await getCurrentActor();
-  assertAuthenticatedActor(actor);
-  assertPermission(actor, "people:archive");
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:archive");
 
-  const restored = await restorePerson(id, actor);
+  const restored = await restorePerson(id, verifiedActor);
 
   revalidatePath("/people");
   return { success: true, person: restored };
@@ -85,8 +85,8 @@ export async function getDuplicateWarningsAction(input: {
 
 export async function getPeopleAction(params: PeopleQueryParams) {
   const actor = await getCurrentActor();
-  assertAuthenticatedActor(actor);
-  assertPermission(actor, "people:view");
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:view");
 
   const validated = peopleQuerySchema.parse(params);
   return findPeople(validated);

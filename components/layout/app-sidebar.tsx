@@ -92,6 +92,13 @@ const adminNavItems: NavItem[] = [
     requiredPermission: "users:manage",
   },
   {
+    title: "Designations",
+    banglaTitle: "পদবি ক্যাটালগ",
+    href: "/designations",
+    icon: ShieldCheck,
+    requiredPermission: "people:view",
+  },
+  {
     title: "Audit Logs",
     banglaTitle: "অডিট লগ",
     href: "/audit-logs",

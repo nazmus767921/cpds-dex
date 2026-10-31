@@ -22,12 +22,15 @@ describe("Designation Service", () => {
       adminActor = {
         id: existingAdmin.id,
         email: existingAdmin.email,
+        name: existingAdmin.name,
         role: "admin",
+        isActive: existingAdmin.isActive,
       };
     } else {
       const [created] = await db
         .insert(user)
         .values({
+          id: crypto.randomUUID(),
           name: "Test Admin",
           email: `admin-test-${Date.now()}@cpds.local`,
           role: "admin",
@@ -37,7 +40,9 @@ describe("Designation Service", () => {
       adminActor = {
         id: created.id,
         email: created.email,
+        name: created.name,
         role: "admin",
+        isActive: created.isActive,
       };
     }
   });

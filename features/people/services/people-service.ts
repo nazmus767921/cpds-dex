@@ -23,8 +23,14 @@ import type {
   PeopleQueryParams,
   UpdatePersonInput,
 } from "../schemas/people-schemas";
+import {
+  createPersonSchema,
+  peopleQuerySchema,
+  updatePersonSchema,
+} from "../schemas/people-schemas";
 
-export async function findPeople(params: PeopleQueryParams) {
+export async function findPeople(rawParams: PeopleQueryParams) {
+  const params = peopleQuerySchema.parse(rawParams);
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 10));
   const offset = (page - 1) * pageSize;
@@ -238,10 +244,11 @@ export async function checkDuplicateWarnings(input: {
 }
 
 export async function createPerson(
-  input: CreatePersonInput,
+  rawInput: CreatePersonInput,
   actor: AuthenticatedActor
 ) {
   assertPermission(actor, "people:create");
+  const input = createPersonSchema.parse(rawInput);
 
   // Duplicate Ansar ID check
   const isDuplicate = await checkDuplicateAnsarId(input.ansarId);
@@ -295,10 +302,11 @@ export async function createPerson(
 }
 
 export async function updatePerson(
-  input: UpdatePersonInput,
+  rawInput: UpdatePersonInput,
   actor: AuthenticatedActor
 ) {
   assertPermission(actor, "people:update");
+  const input = updatePersonSchema.parse(rawInput);
 
   // Duplicate Ansar ID check
   const isDuplicate = await checkDuplicateAnsarId(input.ansarId, input.id);

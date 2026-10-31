@@ -34,6 +34,7 @@ describe("People Service", () => {
       .returning();
     adminActor = {
       id: adminRow.id,
+      name: adminRow.name,
       email: adminRow.email,
       role: "admin",
       isActive: true,
@@ -52,6 +53,7 @@ describe("People Service", () => {
       .returning();
     editorActor = {
       id: editorRow.id,
+      name: editorRow.name,
       email: editorRow.email,
       role: "editor",
       isActive: true,
@@ -70,6 +72,7 @@ describe("People Service", () => {
       .returning();
     viewerActor = {
       id: viewerRow.id,
+      name: viewerRow.name,
       email: viewerRow.email,
       role: "viewer",
       isActive: true,

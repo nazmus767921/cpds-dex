@@ -2,12 +2,12 @@ import { z } from "zod";
 
 export const createPersonSchema = z.object({
   fullName: z
-    .string({ required_error: "নাম আবশ্যক" })
+    .string()
     .trim()
     .min(2, "নাম কমপক্ষে ২ অক্ষরের হতে হবে")
     .max(100, "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে"),
   ansarId: z
-    .string({ required_error: "আনসার আইডি আবশ্যক" })
+    .string()
     .trim()
     .min(1, "আনসার আইডি আবশ্যক")
     .max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
@@ -55,13 +55,15 @@ export const createPersonSchema = z.object({
     .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
 });
 
-export type CreatePersonInput = z.infer<typeof createPersonSchema>;
+export type CreatePersonInput = z.input<typeof createPersonSchema>;
+export type CreatePersonOutput = z.output<typeof createPersonSchema>;
 
 export const updatePersonSchema = createPersonSchema.extend({
   id: z.string().uuid("অবৈধ ব্যক্তি আইডি"),
 });
 
-export type UpdatePersonInput = z.infer<typeof updatePersonSchema>;
+export type UpdatePersonInput = z.input<typeof updatePersonSchema>;
+export type UpdatePersonOutput = z.output<typeof updatePersonSchema>;
 
 export const peopleQuerySchema = z.object({
   search: z.string().trim().optional(),
@@ -73,4 +75,4 @@ export const peopleQuerySchema = z.object({
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export type PeopleQueryParams = z.infer<typeof peopleQuerySchema>;
+export type PeopleQueryParams = z.input<typeof peopleQuerySchema>;
