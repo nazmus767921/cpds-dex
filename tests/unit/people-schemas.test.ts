@@ -1,0 +1,75 @@
+import { describe, it, expect } from "vitest";
+import {
+  createPersonSchema,
+  updatePersonSchema,
+  peopleQuerySchema,
+} from "@/features/people/schemas/people-schemas";
+
+describe("People Validation Schemas", () => {
+  it("validates a valid person and preserves leading zeros", () => {
+    const valid = {
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "0012345",
+      phone: "01700000000",
+      codeNo: "0099",
+      badgeNoOriginal: "১৬/২",
+      fatherName: "আবদুর রহিম",
+      motherName: "মোসাম্মৎ জমিলা খাতুন",
+    };
+    const parsed = createPersonSchema.parse(valid);
+    expect(parsed.ansarId).toBe("0012345");
+    expect(parsed.phone).toBe("01700000000");
+    expect(parsed.codeNo).toBe("0099");
+    expect(parsed.fullName).toBe("মোঃ রফিকুল ইসলাম");
+    expect(parsed.badgeNoOriginal).toBe("১৬/২");
+  });
+
+  it("fails if ansarId is missing or empty in manual entry", () => {
+    const invalid = {
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "",
+    };
+    expect(() => createPersonSchema.parse(invalid)).toThrow(
+      /আনসার আইডি আবশ্যক/
+    );
+  });
+
+  it("fails if fullName is too short", () => {
+    const invalid = {
+      fullName: "ক",
+      ansarId: "12345",
+    };
+    expect(() => createPersonSchema.parse(invalid)).toThrow(
+      /নাম কমপক্ষে ২ অক্ষরের হতে হবে/
+    );
+  });
+
+  it("requires valid UUID id for updatePersonSchema", () => {
+    const invalid = {
+      id: "not-a-uuid",
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "12345",
+    };
+    expect(() => updatePersonSchema.parse(invalid)).toThrow();
+  });
+
+  it("parses query params with sensible defaults", () => {
+    const parsed = peopleQuerySchema.parse({});
+    expect(parsed.page).toBe(1);
+    expect(parsed.pageSize).toBe(10);
+    expect(parsed.status).toBe("active");
+  });
+
+  it("accepts custom pagination and status filter", () => {
+    const parsed = peopleQuerySchema.parse({
+      page: "2",
+      pageSize: "25",
+      status: "archived",
+      search: "রফিক",
+    });
+    expect(parsed.page).toBe(2);
+    expect(parsed.pageSize).toBe(25);
+    expect(parsed.status).toBe("archived");
+    expect(parsed.search).toBe("রফিক");
+  });
+});
