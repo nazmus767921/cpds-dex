@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { requirePermission, AppAuthError } from "@/server/authorization";
+import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
+import { reportExportSchema } from "@/features/reports/schemas/report-export-schema";
+import { generateCombinedReportHtml } from "@/features/reports/generators/combined-html-template";
+import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(req: NextRequest) {
+  try {
+    await requirePermission("reports:export");
+
+    let rawBody = {};
+    try {
+      rawBody = await req.json();
+    } catch {
+      rawBody = {};
+    }
+
+    const metadataInput = reportExportSchema.parse(rawBody);
+
+    // Fetch live combined report data
+    const payload = await getCombinedReportData();
+
+    // Override metadata with customized user values
+    const customizedPayload = {
+      ...payload,
+      metadata: {
+        ...payload.metadata,
+        eventName: metadataInput.eventName,
+        divisionName: metadataInput.divisionName,
+        locationName: metadataInput.locationName,
+        reportDate: metadataInput.reportDate,
+      },
+    };
+
+    const html = generateCombinedReportHtml(customizedPayload);
+    const pdfBuffer = await renderHtmlToPdf(html);
+
+    return new NextResponse(new Uint8Array(pdfBuffer), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="combined-report.pdf"',
+      },
+    });
+  } catch (error: any) {
+    if (error instanceof AppAuthError || error?.status === 401 || error?.status === 403) {
+      return NextResponse.json({ error: error.message }, { status: error.status || 401 });
+    }
+    console.error("PDF generation failed:", error);
+    return NextResponse.json(
+      { error: error?.message || "পিডিএফ ফাইল তৈরিতে সমস্যা হয়েছে" },
+      { status: 500 }
+    );
+  }
+}
