@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { env } from "@/lib/env";
+import * as schema from "./schema";
 
 const { Pool } = pg;
 
@@ -21,8 +22,9 @@ if (env.NODE_ENV !== "production") {
   globalThis.__dbPool = pool;
 }
 
-export const db = drizzle({ client: pool });
-export { pool };
+export const db = drizzle({ client: pool, schema });
+export type DbClient = typeof db;
+export { pool, schema };
 
 /**
  * Checks connectivity to the PostgreSQL database.
