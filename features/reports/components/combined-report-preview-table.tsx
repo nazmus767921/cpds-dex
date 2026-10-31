@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { ExportReportDialog } from "./export-report-dialog";
 import {
   Table,
   TableBody,
@@ -21,6 +22,12 @@ import type {
 
 interface CombinedReportPreviewTableProps {
   rows: CombinedReportRow[];
+  metadata?: {
+    eventName: string;
+    divisionName: string;
+    locationName: string;
+    reportDate: string;
+  };
 }
 
 function getBadgeColorClasses(color: BadgeTypeColor): string {
@@ -52,6 +59,7 @@ function getTierLabelBn(tier: CombinedReportTier): string {
 
 export function CombinedReportPreviewTable({
   rows,
+  metadata,
 }: CombinedReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTier, setSelectedTier] = useState<string>("all");
@@ -99,29 +107,33 @@ export function CombinedReportPreviewTable({
           />
         </div>
 
-        <Tabs
-          value={selectedTier}
-          onValueChange={setSelectedTier}
-          className="w-full sm:w-auto"
-        >
-          <TabsList className="grid grid-cols-5 w-full sm:w-auto">
-            <TabsTrigger value="all" className="text-xs">
-              সকল স্তর ({rows.length})
-            </TabsTrigger>
-            <TabsTrigger value="deputy_head" className="text-xs">
-              উপ-প্রধান
-            </TabsTrigger>
-            <TabsTrigger value="assistant_deputy_head" className="text-xs">
-              সহকারী উপ-প্রধান
-            </TabsTrigger>
-            <TabsTrigger value="group_leader" className="text-xs">
-              গ্রুপ লিডার
-            </TabsTrigger>
-            <TabsTrigger value="group_member" className="text-xs">
-              সদস্য
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+          <Tabs
+            value={selectedTier}
+            onValueChange={setSelectedTier}
+            className="w-full sm:w-auto"
+          >
+            <TabsList className="grid grid-cols-5 w-full sm:w-auto">
+              <TabsTrigger value="all" className="text-xs">
+                সকল স্তর ({rows.length})
+              </TabsTrigger>
+              <TabsTrigger value="deputy_head" className="text-xs">
+                উপ-প্রধান
+              </TabsTrigger>
+              <TabsTrigger value="assistant_deputy_head" className="text-xs">
+                সহকারী উপ-প্রধান
+              </TabsTrigger>
+              <TabsTrigger value="group_leader" className="text-xs">
+                গ্রুপ লিডার
+              </TabsTrigger>
+              <TabsTrigger value="group_member" className="text-xs">
+                সদস্য
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <ExportReportDialog initialMetadata={metadata} />
+        </div>
       </div>
 
       {/* Roster Data Table Container */}

@@ -77,7 +77,7 @@ export default async function CombinedReportPage() {
           </span>
         </div>
 
-        <CombinedReportPreviewTable rows={payload.rows} />
+        <CombinedReportPreviewTable rows={payload.rows} metadata={payload.metadata} />
       </div>
     </div>
   );
