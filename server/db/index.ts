@@ -1,0 +1,56 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import { env } from "@/lib/env";
+
+const { Pool } = pg;
+
+declare global {
+  var __dbPool: pg.Pool | undefined;
+}
+
+const pool =
+  globalThis.__dbPool ??
+  new Pool({
+    connectionString: env.DATABASE_URL,
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+  });
+
+if (env.NODE_ENV !== "production") {
+  globalThis.__dbPool = pool;
+}
+
+export const db = drizzle({ client: pool });
+export { pool };
+
+/**
+ * Checks connectivity to the PostgreSQL database.
+ * Returns true and latency in ms if successful, returns false with error if failed.
+ */
+export async function checkDatabaseHealth(): Promise<{
+  connected: boolean;
+  latencyMs: number;
+  error?: string;
+}> {
+  const start = Date.now();
+  try {
+    const client = await pool.connect();
+    try {
+      await client.query("SELECT 1");
+      return {
+        connected: true,
+        latencyMs: Date.now() - start,
+      };
+    } finally {
+      client.release();
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      connected: false,
+      latencyMs: Date.now() - start,
+      error: message,
+    };
+  }
+}

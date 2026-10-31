@@ -19,6 +19,11 @@
       "skillPath": "better-auth/create-auth/SKILL.md",
       "computedHash": "d101953fda9452eb4e59d4eb50aa829c1961cdd7d0587d26a2b1871abe885e07"
     },
+    "drizzle": {
+      "source": "./node_modules/.pnpm/drizzle-kit@1.0.0-rc.5_driz_9512acc34747fb8f3dda423fc03eb19b/node_modules/drizzle-kit/skills",
+      "sourceType": "local",
+      "computedHash": "27540b3acc549af69f3882a32f4daa68b2efea9c8724d4506631770cd4b13c88"
+    },
     "email-and-password-best-practices": {
       "source": "better-auth/skills",
       "sourceType": "github",
