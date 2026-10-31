@@ -1,0 +1,438 @@
+import { db } from "@/server/db";
+import {
+  designations,
+  importBatches,
+  importRows,
+  people,
+  type ImportBatchStatus,
+} from "@/server/db/schema";
+import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { parseCsvString } from "@/domain/imports/csv-parser";
+import {
+  detectColumnMapping,
+  type ColumnMapping,
+  type MappedPersonPayload,
+} from "@/domain/imports/column-mapper";
+import {
+  validateImportRows,
+  type BatchValidationSummary,
+  type DesignationLookupItem,
+  type ValidatedRow,
+} from "@/domain/imports/row-validator";
+import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import type { AuthenticatedActor } from "@/server/authorization";
+
+export interface CreateBatchInput {
+  filename: string;
+  fileHash: string;
+  csvContent: string;
+}
+
+export interface ListBatchesQuery {
+  page?: number;
+  pageSize?: number;
+  status?: ImportBatchStatus;
+}
+
+export async function createImportBatch(
+  input: CreateBatchInput,
+  actor: AuthenticatedActor
+) {
+  const parsed = await parseCsvString(input.csvContent);
+
+  if (parsed.headers.length === 0) {
+    throw new Error("আপলোড করা CSV ফাইলে কোনো কলাম বা তথ্য পাওয়া যায়নি");
+  }
+
+  const detected = detectColumnMapping(parsed.headers);
+
+  const [batch] = await db
+    .insert(importBatches)
+    .values({
+      sourceFilename: input.filename,
+      fileHash: input.fileHash,
+      uploadedById: actor.id,
+      status: "staged",
+      columnMapping: detected.mapping,
+      totalRows: parsed.totalRows,
+      validRows: 0,
+      warningRows: 0,
+      invalidRows: 0,
+      duplicateRows: 0,
+      committedRows: 0,
+      summaryPayload: {
+        headers: parsed.headers,
+        sampleRows: parsed.rows.slice(0, 5),
+        unmappedHeaders: detected.unmappedHeaders,
+        missingRequiredFields: detected.missingRequiredFields,
+      },
+    })
+    .returning();
+
+  if (parsed.rows.length > 0) {
+    // Insert raw rows in chunks of 500
+    const chunkSize = 500;
+    for (let i = 0; i < parsed.rows.length; i += chunkSize) {
+      const chunk = parsed.rows.slice(i, i + chunkSize);
+      const rowsToInsert = chunk.map((rawRow, idx) => ({
+        batchId: batch.id,
+        rowNumber: i + idx + 1,
+        rawPayload: rawRow,
+        mappedPayload: null,
+        validationState: "pending" as const,
+        issues: [],
+        resolutionAction: "insert" as const,
+      }));
+
+      await db.insert(importRows).values(rowsToInsert);
+    }
+  }
+
+  await recordAuditEvent(db, {
+    entityType: "import_batch",
+    entityId: batch.id,
+    action: "imports:stage",
+    actorUserId: actor.id,
+    afterState: {
+      id: batch.id,
+      filename: input.filename,
+      fileHash: input.fileHash,
+      totalRows: parsed.totalRows,
+      status: "staged",
+    },
+  });
+
+  return {
+    batch,
+    detectedMapping: detected.mapping,
+    unmappedHeaders: detected.unmappedHeaders,
+    missingRequiredFields: detected.missingRequiredFields,
+  };
+}
+
+export async function validateStagedBatch(
+  batchId: string,
+  mapping: ColumnMapping,
+  actor: AuthenticatedActor
+): Promise<{ batchId: string; summary: BatchValidationSummary }> {
+  const [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(eq(importBatches.id, batchId));
+
+  if (!batch) {
+    throw new Error("ইমপোর্ট ব্যাচটি পাওয়া যায়নি");
+  }
+
+  if (batch.status === "committed") {
+    throw new Error("ইতিমধ্যে কমিট করা ব্যাচ পুনরায় যাচাই করা সম্ভব নয়");
+  }
+
+  // 1. Fetch active designations
+  const activeDesignations = (
+    await db
+      .select({
+        id: designations.id,
+        code: designations.code,
+        nameBn: designations.nameBn,
+      })
+      .from(designations)
+      .where(eq(designations.isActive, true))
+  ).map((d) => ({
+    id: d.id,
+    code: d.code,
+    name_bn: d.nameBn,
+  }));
+
+  // 2. Fetch existing active Ansar IDs from database
+  const existingPeopleRows = await db
+    .select({ ansarId: people.ansarId })
+    .from(people)
+    .where(
+      and(
+        eq(people.status, "active"),
+        isNotNull(people.ansarId),
+        ne(people.ansarId, "")
+      )
+    );
+
+  const existingAnsarIds = new Set(
+    existingPeopleRows
+      .map((p) => p.ansarId?.trim())
+      .filter((id): id is string => Boolean(id))
+  );
+
+  // 3. Fetch all rows for this batch
+  const batchRows = await db
+    .select()
+    .from(importRows)
+    .where(eq(importRows.batchId, batchId))
+    .orderBy(importRows.rowNumber);
+
+  const rawRows = batchRows.map(
+    (r) => r.rawPayload as Record<string, string>
+  );
+
+  // 4. Validate rows
+  const validationResult = validateImportRows(rawRows, mapping, {
+    designations: activeDesignations,
+    existingAnsarIds,
+  });
+
+  // 5. Update rows and batch inside transaction
+  await db.transaction(async (tx) => {
+    for (const vRow of validationResult.rows) {
+      const dbRow = batchRows[vRow.rowNumber - 1];
+      if (!dbRow) continue;
+
+      const resolutionAction =
+        vRow.validationState === "valid" || vRow.validationState === "warning"
+          ? "insert"
+          : "skip";
+
+      await tx
+        .update(importRows)
+        .set({
+          mappedPayload: {
+            ...vRow.mappedPayload,
+            resolvedDesignationId: vRow.resolvedDesignationId,
+            badgeSortKey: vRow.badgeSortKey,
+          },
+          validationState: vRow.validationState,
+          issues: vRow.issues,
+          resolutionAction,
+        })
+        .where(eq(importRows.id, dbRow.id));
+    }
+
+    await tx
+      .update(importBatches)
+      .set({
+        status: "validated",
+        columnMapping: mapping,
+        validRows: validationResult.summary.validRows,
+        warningRows: validationResult.summary.warningRows,
+        invalidRows: validationResult.summary.invalidRows,
+        duplicateRows: validationResult.summary.duplicateRows,
+      })
+      .where(eq(importBatches.id, batchId));
+
+    await recordAuditEvent(
+      tx,
+      {
+        entityType: "import_batch",
+        entityId: batchId,
+        action: "imports:validate",
+        actorUserId: actor.id,
+        afterState: {
+          batchId,
+          status: "validated",
+          summary: validationResult.summary,
+        },
+      }
+    );
+  });
+
+  return {
+    batchId,
+    summary: validationResult.summary,
+  };
+}
+
+export async function commitImportBatch(
+  batchId: string,
+  actor: AuthenticatedActor
+): Promise<{ batchId: string; committedRows: number }> {
+  return await db.transaction(async (tx) => {
+    const [batch] = await tx
+      .select()
+      .from(importBatches)
+      .where(eq(importBatches.id, batchId));
+
+    if (!batch) {
+      throw new Error("ইমপোর্ট ব্যাচটি পাওয়া যায়নি");
+    }
+
+    if (batch.status !== "validated") {
+      throw new Error(
+        `ব্যাচটি কমিট করার উপযুক্ত অবস্থায় নেই (বর্তমান অবস্থা: ${batch.status})`
+      );
+    }
+
+    // Select rows marked for insertion with valid or warning state
+    const rowsToCommit = await tx
+      .select()
+      .from(importRows)
+      .where(
+        and(
+          eq(importRows.batchId, batchId),
+          eq(importRows.resolutionAction, "insert"),
+          inArray(importRows.validationState, ["valid", "warning"])
+        )
+      )
+      .orderBy(importRows.rowNumber);
+
+    let committedCount = 0;
+
+    for (const row of rowsToCommit) {
+      const payload = (row.mappedPayload || {}) as MappedPersonPayload & {
+        resolvedDesignationId?: string | null;
+        badgeSortKey?: string | null;
+      };
+
+      const badgeNoOriginal = payload.badge_no_original?.trim() || null;
+      const badgeSortKey = badgeNoOriginal
+        ? computeBadgeSortKey(badgeNoOriginal)
+        : null;
+
+      const [person] = await tx
+        .insert(people)
+        .values({
+          fullName: payload.name.trim(),
+          ansarId: payload.ansar_id.trim(),
+          codeNo: payload.code_no?.trim() || null,
+          phone: payload.phone?.trim() || null,
+          badgeNoOriginal,
+          badgeSortKey,
+          fatherName: payload.father_name?.trim() || null,
+          motherName: payload.mother_name?.trim() || null,
+          designationId: payload.resolvedDesignationId || null,
+          status: "active",
+          createdById: actor.id,
+          updatedById: actor.id,
+        })
+        .returning();
+
+      await tx
+        .update(importRows)
+        .set({
+          committedPersonId: person.id,
+        })
+        .where(eq(importRows.id, row.id));
+
+      committedCount++;
+    }
+
+    await tx
+      .update(importBatches)
+      .set({
+        status: "committed",
+        committedRows: committedCount,
+        committedAt: new Date(),
+      })
+      .where(eq(importBatches.id, batchId));
+
+    await recordAuditEvent(
+      tx,
+      {
+        entityType: "import_batch",
+        entityId: batchId,
+        action: "imports:commit",
+        actorUserId: actor.id,
+        afterState: {
+          batchId,
+          committedRows: committedCount,
+          status: "committed",
+        },
+      }
+    );
+
+    return {
+      batchId,
+      committedRows: committedCount,
+    };
+  });
+}
+
+export async function cancelImportBatch(
+  batchId: string,
+  actor: AuthenticatedActor
+) {
+  const [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(eq(importBatches.id, batchId));
+
+  if (!batch) {
+    throw new Error("ইমপোর্ট ব্যাচটি পাওয়া যায়নি");
+  }
+
+  if (batch.status === "committed") {
+    throw new Error("ইতিমধ্যে কমিট করা ব্যাচ বাতিল করা সম্ভব নয়");
+  }
+
+  await db
+    .update(importBatches)
+    .set({
+      status: "cancelled",
+    })
+    .where(eq(importBatches.id, batchId));
+
+  await recordAuditEvent(db, {
+    entityType: "import_batch",
+    entityId: batchId,
+    action: "imports:cancel",
+    actorUserId: actor.id,
+    afterState: {
+      batchId,
+      status: "cancelled",
+    },
+  });
+}
+
+export async function getImportBatch(batchId: string) {
+  const [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(eq(importBatches.id, batchId));
+
+  if (!batch) return null;
+
+  const rows = await db
+    .select()
+    .from(importRows)
+    .where(eq(importRows.batchId, batchId))
+    .orderBy(importRows.rowNumber);
+
+  return {
+    batch,
+    rows,
+  };
+}
+
+export async function listImportBatches(query: ListBatchesQuery = {}) {
+  const page = Math.max(1, query.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 10));
+  const offset = (page - 1) * pageSize;
+
+  const conditions = [];
+  if (query.status) {
+    conditions.push(eq(importBatches.status, query.status));
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+  const [totalResult] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(importBatches)
+    .where(whereClause);
+
+  const total = totalResult?.count ?? 0;
+
+  const batches = await db
+    .select()
+    .from(importBatches)
+    .where(whereClause)
+    .orderBy(desc(importBatches.createdAt))
+    .limit(pageSize)
+    .offset(offset);
+
+  return {
+    batches,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.ceil(total / pageSize),
+  };
+}
