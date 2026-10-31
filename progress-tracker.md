@@ -1,7 +1,7 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 2 Completed  
-**Next Phase:** Phase 3 — CSV Import Workflow  
+**Current Status:** Phase 3 Completed  
+**Next Phase:** Phase 4 — Group Management and Roster Workflows  
 **Last Updated:** 2026-11-01
 
 ---
@@ -13,13 +13,58 @@
 | **Phase 0** | Product validation, repository inspection, and project bootstrap | ✅ **Completed** | Build, Lint, Typecheck, Unit Test passing; visual PDF analysis completed |
 | **Phase 1** | Database foundation, authentication, and RBAC | ✅ **Completed** | Full core Drizzle schema + SQL migration, Better Auth, RBAC guards, admin bootstrap, audit service, login/users/audit UI |
 | **Phase 2** | Designation catalogue and people management | ✅ **Completed** | Server-side CRUD, search, pagination, audit, unique Ansar ID constraint, natural badge sorting, accessible shadcn/ui directory |
-| **Phase 3** | CSV import workflow | ⏳ Ready to Start | Stream-aware parsing, mapping, validation, rollback |
+| **Phase 3** | CSV import workflow | ✅ **Completed** | Stream-aware parsing, auto column mapping, dry-run validation, intra-batch & DB duplicate checks, transactional partial commit, accessible shadcn/ui wizard |
 | **Phase 4** | Group management and roster workflows | ⚪ Queued | 1 leader per group, assistant group leader, roster sort |
 | **Phase 5** | Domain rules and combined report data engine | ⚪ Queued | Hierarchy ordering, natural badge sort, pure tests |
 | **Phase 6** | Combined report PDF and XLSX outputs | ⚪ Queued | Playwright PDF, ExcelJS, visual match to reference |
 | **Phase 7** | Individual group report engine and outputs | ⚪ Queued | Leader excluded, assistant 1st, sheet slug |
 | **Phase 8** | Report snapshots, history, and audit completion | ⚪ Queued | Immutable snapshot reproduction, authorized download |
 | **Phase 9** | Production hardening, deployment, and acceptance testing | ⚪ Queued | Security audit, backups, end-to-end tests |
+
+---
+
+## Phase 3 Completion Record
+
+### Work Delivered
+1. **Stream-Aware CSV Parser Domain Module (`domain/imports/csv-parser.ts`, `tests/domain/imports/csv-parser.test.ts`):**
+   - Integrated `csv-parse` with `cast: false` to guarantee all textual identifiers (phone numbers, Ansar IDs, card/code numbers, badge strings) retain leading zeros and are never converted into numbers, dates, or scientific notation.
+   - Handled UTF-8 BOM (`\uFEFF`) transparently, stripped line noise, trimmed values, and supported quoted newlines and commas.
+2. **Column Header Auto-Detection & Mapping Engine (`domain/imports/column-mapper.ts`, `tests/domain/imports/column-mapper.test.ts`):**
+   - Implemented regex-based header synonym matching for standard Bengali (`নাম`, `আইডি নং`, `কার্ড নং`, `মোবাইল নং`, `ব্যাজ নং`, `পিতা`, `মাতা`, `পদবি`) and English headers.
+   - Identified unmapped columns and flagged missing required fields (`name`, `ansar_id`).
+   - Implemented `applyColumnMapping` transforming raw rows into canonical personnel records.
+3. **Row-Level Pre-Flight Validator & Duplicate Detection (`domain/imports/row-validator.ts`, `tests/domain/imports/row-validator.test.ts`):**
+   - Enforced schema validation: required `name` and `ansar_id`.
+   - Built intra-batch deduplication catching duplicate Ansar IDs appearing across multiple rows in the same CSV file.
+   - Built database collision detection checking existing active Ansar IDs before write.
+   - Dynamically resolved designation names against active catalogue entries (`name_bn` or `code`).
+   - Computed deterministic natural badge sort keys (`computeBadgeSortKey`).
+   - Generated structured Bengali error/warning issues (`MISSING_NAME`, `MISSING_ANSAR_ID`, `DUPLICATE_ANSAR_ID_IN_FILE`, `DUPLICATE_ANSAR_ID_IN_DATABASE`, `UNKNOWN_DESIGNATION`).
+4. **Staged Import Service & Atomic Partial Commit (`features/imports/services/import-service.ts`, `tests/integration/import-service.test.ts`):**
+   - Leveraged existing `import_batches` and `import_rows` tables for a clean multi-stage lifecycle (`staged` -> `validated` -> `committed` / `cancelled`).
+   - Implemented `createImportBatch`: chunks raw rows into `import_rows` in batches of 500, sets initial status `staged`.
+   - Implemented `validateStagedBatch`: executes validation against database snapshot, updates row validation states (`valid`, `warning`, `invalid`, `duplicate`), sets default resolution action (`insert` vs `skip`), and records audit event.
+   - Implemented `commitImportBatch`: runs inside an atomic PostgreSQL transaction (`db.transaction`), inserts all valid/warning rows into `people`, links `committed_person_id` in `import_rows`, updates batch totals, and records transactional audit event. Full rollback guaranteed on database errors.
+   - Implemented `cancelImportBatch`, `getImportBatch`, and `listImportBatches`.
+5. **Server Actions & RBAC Authorization (`features/imports/actions/import-actions.ts`, `tests/features/imports/import-actions.test.ts`):**
+   - Enforced `imports:manage` server-side permission: Admin and Editor can stage, validate, and commit; Viewers are rejected with 403 Forbidden.
+   - Validated file constraints (max 5MB, `.csv` extension, non-empty content).
+   - Computed SHA-256 file hash for batch tracking and idempotency.
+   - Revalidated Next.js cache paths (`/people`, `/imports`).
+6. **Accessible shadcn/ui Multi-Step Wizard & History Interface (`features/imports/components/*`, `app/(dashboard)/imports/*`):**
+   - Composed 4-step wizard (`ImportWizard`):
+     - Step 1: `ImportUploadStep` (dropzone, file picker, sample CSV template download, error alerts).
+     - Step 2: `ImportMappingStep` (interactive table with field definitions, required badges, and dropdown selectors for CSV columns).
+     - Step 3: `ImportPreviewStep` (metrics summary cards, filter tabs for all/valid/issues, TanStack/shadcn Table with status badges and error lists, partial commit explanation banner, commit button).
+     - Step 4: `ImportResultsStep` (success confirmation, count of committed personnel, direct links to `/people` and batch details).
+   - Built `/imports` history page (`ImportHistoryTable`) displaying historical batches, status badges, row metrics, and links.
+   - Built `/imports/[id]` batch detail page allowing full post-import inspection of rows, validation states, and committed links.
+   - Installed and styled shadcn `progress` and `tabs` components.
+7. **Quality & Release Gates Verification:**
+   - 18 Vitest test suites passed (69 tests total).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
 
 ---
 
@@ -133,8 +178,9 @@
 
 ---
 
-## Next Steps (Phase 2)
-- Implement Designation Catalogue queries/management supporting additional assistant deputy positions.
-- Build People Directory CRUD (create, edit, view, archive) preserving all identifier fields as text.
-- Implement server-side search (name, Ansar ID, phone, badge number), filtering (designation, status), and pagination.
-- Add duplicate identifier warnings and unit/integration tests for people validation.
+## Next Steps (Phase 4 — Group Management & Roster Workflows)
+- Implement Group Directory and Group Management CRUD (`groups` table, status, timestamps).
+- Enforce exactly one group leader per group through `groups.leader_person_id` (excluded from member roster).
+- Implement group roster membership (`group_memberships` table) with assistant group leader positioned first.
+- Naturally sort remaining group members by `badge_sort_key ASC`.
+- Build searchable member assignment dialog and roster management interface using shadcn/ui.
