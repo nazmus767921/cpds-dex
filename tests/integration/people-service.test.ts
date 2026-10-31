@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { db } from "@/server/db";
-import { people, user, auditLogs } from "@/server/db/schema";
+import { people, user } from "@/server/db/schema";
 import { eq, or } from "drizzle-orm";
 import {
   createPerson,
   updatePerson,
   archivePerson,
-  findPeople,
   checkDuplicateWarnings,
 } from "@/features/people/services/people-service";
 import type { AuthenticatedActor } from "@/server/authorization";

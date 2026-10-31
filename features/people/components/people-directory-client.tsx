@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Plus, Search, Filter, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +50,7 @@ export function PeopleDirectoryClient({
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [pageSize] = useState(initialPageSize);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
 
   // Search & Filters

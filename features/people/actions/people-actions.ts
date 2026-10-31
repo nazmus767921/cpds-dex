@@ -8,11 +8,9 @@ import {
 } from "@/server/authorization";
 import {
   archivePerson,
-  checkDuplicateAnsarId,
   checkDuplicateWarnings,
   createPerson,
   findPeople,
-  getPersonById,
   restorePerson,
   updatePerson,
 } from "../services/people-service";

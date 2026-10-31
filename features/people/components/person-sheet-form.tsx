@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -42,23 +42,29 @@ interface PersonSheetFormProps {
   onSuccess: () => void;
 }
 
-export function PersonSheetForm({
+interface FormInnerProps {
+  person: PersonItem | null;
+  designations: DesignationOption[];
+  onCancel: () => void;
+  onSuccess: () => void;
+}
+
+function PersonFormInner({
   person,
   designations,
-  open,
-  onOpenChange,
+  onCancel,
   onSuccess,
-}: PersonSheetFormProps) {
+}: FormInnerProps) {
   const isEditing = Boolean(person);
 
-  const [fullName, setFullName] = useState("");
-  const [ansarId, setAnsarId] = useState("");
-  const [codeNo, setCodeNo] = useState("");
-  const [phone, setPhone] = useState("");
-  const [badgeNoOriginal, setBadgeNoOriginal] = useState("");
-  const [fatherName, setFatherName] = useState("");
-  const [motherName, setMotherName] = useState("");
-  const [designationId, setDesignationId] = useState<string>("none");
+  const [fullName, setFullName] = useState(person?.fullName ?? "");
+  const [ansarId, setAnsarId] = useState(person?.ansarId ?? "");
+  const [codeNo, setCodeNo] = useState(person?.codeNo ?? "");
+  const [phone, setPhone] = useState(person?.phone ?? "");
+  const [badgeNoOriginal, setBadgeNoOriginal] = useState(person?.badgeNoOriginal ?? "");
+  const [fatherName, setFatherName] = useState(person?.fatherName ?? "");
+  const [motherName, setMotherName] = useState(person?.motherName ?? "");
+  const [designationId, setDesignationId] = useState<string>(person?.designationId ?? "none");
 
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -69,30 +75,6 @@ export function PersonSheetForm({
     codeNo?: boolean;
     badgeNo?: boolean;
   }>({});
-
-  useEffect(() => {
-    if (person) {
-      setFullName(person.fullName ?? "");
-      setAnsarId(person.ansarId ?? "");
-      setCodeNo(person.codeNo ?? "");
-      setPhone(person.phone ?? "");
-      setBadgeNoOriginal(person.badgeNoOriginal ?? "");
-      setFatherName(person.fatherName ?? "");
-      setMotherName(person.motherName ?? "");
-      setDesignationId(person.designationId ?? "none");
-    } else {
-      setFullName("");
-      setAnsarId("");
-      setCodeNo("");
-      setPhone("");
-      setBadgeNoOriginal("");
-      setFatherName("");
-      setMotherName("");
-      setDesignationId("none");
-    }
-    setServerError(null);
-    setWarnings({});
-  }, [person, open]);
 
   // Live duplicate warning check on blur
   async function triggerWarningCheck() {
@@ -151,13 +133,188 @@ export function PersonSheetForm({
       }
 
       onSuccess();
-      onOpenChange(false);
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
   }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {serverError && (
+        <Alert variant="destructive" className="mb-4">
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
+      )}
+
+      {/* Full Name */}
+      <div className="space-y-1.5">
+        <Label htmlFor="fullName" className="text-sm font-medium">
+          নাম <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="fullName"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+          required
+          disabled={loading}
+        />
+      </div>
+
+      {/* Designation */}
+      <div className="space-y-1.5">
+        <Label htmlFor="designation" className="text-sm font-medium">
+          পদবি (ঐচ্ছিক)
+        </Label>
+        <Select
+          value={designationId}
+          onValueChange={(val) => setDesignationId(val ?? "none")}
+          disabled={loading}
+        >
+          <SelectTrigger id="designation" className="w-full">
+            <SelectValue placeholder="পদবি নির্বাচন করুন" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">সাধারণ সদস্য (পদবি নেই)</SelectItem>
+            {designations.map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.nameBn} ({d.badgeTypeLabel})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Badge Number */}
+      <div className="space-y-1.5">
+        <Label htmlFor="badgeNo" className="text-sm font-medium">
+          ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
+        </Label>
+        <Input
+          id="badgeNo"
+          value={badgeNoOriginal}
+          onChange={(e) => setBadgeNoOriginal(e.target.value)}
+          onBlur={triggerWarningCheck}
+          placeholder="যেমন: ১৬/২ বা 16/2"
+          disabled={loading}
+        />
+        {warnings.badgeNo && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            ⚠️ এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
+          </p>
+        )}
+      </div>
+
+      {/* Ansar ID */}
+      <div className="space-y-1.5">
+        <Label htmlFor="ansarId" className="text-sm font-medium">
+          আনসার আইডি / আইডি নং <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="ansarId"
+          value={ansarId}
+          onChange={(e) => setAnsarId(e.target.value)}
+          placeholder="যেমন: 0012345"
+          required
+          disabled={loading}
+        />
+      </div>
+
+      {/* Code No / Card No */}
+      <div className="space-y-1.5">
+        <Label htmlFor="codeNo" className="text-sm font-medium">
+          কার্ড নং / কোড নং
+        </Label>
+        <Input
+          id="codeNo"
+          value={codeNo}
+          onChange={(e) => setCodeNo(e.target.value)}
+          onBlur={triggerWarningCheck}
+          placeholder="যেমন: 0987"
+          disabled={loading}
+        />
+        {warnings.codeNo && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            ⚠️ এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
+          </p>
+        )}
+      </div>
+
+      {/* Phone */}
+      <div className="space-y-1.5">
+        <Label htmlFor="phone" className="text-sm font-medium">
+          মোবাইল নম্বর
+        </Label>
+        <Input
+          id="phone"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          onBlur={triggerWarningCheck}
+          placeholder="যেমন: 01700000000"
+          disabled={loading}
+        />
+        {warnings.phone && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            ⚠️ এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
+          </p>
+        )}
+      </div>
+
+      {/* Father Name */}
+      <div className="space-y-1.5">
+        <Label htmlFor="fatherName" className="text-sm font-medium">
+          পিতার নাম
+        </Label>
+        <Input
+          id="fatherName"
+          value={fatherName}
+          onChange={(e) => setFatherName(e.target.value)}
+          placeholder="পিতার নাম"
+          disabled={loading}
+        />
+      </div>
+
+      {/* Mother Name */}
+      <div className="space-y-1.5">
+        <Label htmlFor="motherName" className="text-sm font-medium">
+          মাতার নাম
+        </Label>
+        <Input
+          id="motherName"
+          value={motherName}
+          onChange={(e) => setMotherName(e.target.value)}
+          placeholder="মাতার নাম"
+          disabled={loading}
+        />
+      </div>
+
+      <SheetFooter className="mt-6 flex-col gap-2 sm:flex-row">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={loading}
+        >
+          বাতিল
+        </Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "আপডেট করুন" : "যোগ করুন"}
+        </Button>
+      </SheetFooter>
+    </form>
+  );
+}
+
+export function PersonSheetForm({
+  person,
+  designations,
+  open,
+  onOpenChange,
+  onSuccess,
+}: PersonSheetFormProps) {
+  const isEditing = Boolean(person);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -174,169 +331,18 @@ export function PersonSheetForm({
           </SheetDescription>
         </SheetHeader>
 
-        {serverError && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{serverError}</AlertDescription>
-          </Alert>
+        {open && (
+          <PersonFormInner
+            key={person?.id ?? "new"}
+            person={person}
+            designations={designations}
+            onCancel={() => onOpenChange(false)}
+            onSuccess={() => {
+              onSuccess();
+              onOpenChange(false);
+            }}
+          />
         )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Full Name */}
-          <div className="space-y-1.5">
-            <Label htmlFor="fullName" className="text-sm font-medium">
-              নাম <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="fullName"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="যেমন: মোঃ রফিকুল ইসলাম"
-              required
-              disabled={loading}
-            />
-          </div>
-
-          {/* Designation */}
-          <div className="space-y-1.5">
-            <Label htmlFor="designation" className="text-sm font-medium">
-              পদবি (ঐচ্ছিক)
-            </Label>
-            <Select
-              value={designationId}
-              onValueChange={(val) => setDesignationId(val ?? "none")}
-              disabled={loading}
-            >
-              <SelectTrigger id="designation" className="w-full">
-                <SelectValue placeholder="পদবি নির্বাচন করুন" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">সাধারণ সদস্য (পদবি নেই)</SelectItem>
-                {designations.map((d) => (
-                  <SelectItem key={d.id} value={d.id}>
-                    {d.nameBn} ({d.badgeTypeLabel})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Badge Number */}
-          <div className="space-y-1.5">
-            <Label htmlFor="badgeNo" className="text-sm font-medium">
-              ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
-            </Label>
-            <Input
-              id="badgeNo"
-              value={badgeNoOriginal}
-              onChange={(e) => setBadgeNoOriginal(e.target.value)}
-              onBlur={triggerWarningCheck}
-              placeholder="যেমন: ১৬/২ বা 16/2"
-              disabled={loading}
-            />
-            {warnings.badgeNo && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                ⚠️ এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-              </p>
-            )}
-          </div>
-
-          {/* Ansar ID */}
-          <div className="space-y-1.5">
-            <Label htmlFor="ansarId" className="text-sm font-medium">
-              আনসার আইডি / আইডি নং <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="ansarId"
-              value={ansarId}
-              onChange={(e) => setAnsarId(e.target.value)}
-              placeholder="যেমন: 0012345"
-              required
-              disabled={loading}
-            />
-          </div>
-
-          {/* Code No / Card No */}
-          <div className="space-y-1.5">
-            <Label htmlFor="codeNo" className="text-sm font-medium">
-              কার্ড নং / কোড নং
-            </Label>
-            <Input
-              id="codeNo"
-              value={codeNo}
-              onChange={(e) => setCodeNo(e.target.value)}
-              onBlur={triggerWarningCheck}
-              placeholder="যেমন: 0987"
-              disabled={loading}
-            />
-            {warnings.codeNo && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                ⚠️ এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-              </p>
-            )}
-          </div>
-
-          {/* Phone */}
-          <div className="space-y-1.5">
-            <Label htmlFor="phone" className="text-sm font-medium">
-              মোবাইল নম্বর
-            </Label>
-            <Input
-              id="phone"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              onBlur={triggerWarningCheck}
-              placeholder="যেমন: 01700000000"
-              disabled={loading}
-            />
-            {warnings.phone && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                ⚠️ এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-              </p>
-            )}
-          </div>
-
-          {/* Father Name */}
-          <div className="space-y-1.5">
-            <Label htmlFor="fatherName" className="text-sm font-medium">
-              পিতার নাম
-            </Label>
-            <Input
-              id="fatherName"
-              value={fatherName}
-              onChange={(e) => setFatherName(e.target.value)}
-              placeholder="পিতার নাম"
-              disabled={loading}
-            />
-          </div>
-
-          {/* Mother Name */}
-          <div className="space-y-1.5">
-            <Label htmlFor="motherName" className="text-sm font-medium">
-              মাতার নাম
-            </Label>
-            <Input
-              id="motherName"
-              value={motherName}
-              onChange={(e) => setMotherName(e.target.value)}
-              placeholder="মাতার নাম"
-              disabled={loading}
-            />
-          </div>
-
-          <SheetFooter className="mt-6 flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={loading}
-            >
-              বাতিল
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "আপডেট করুন" : "যোগ করুন"}
-            </Button>
-          </SheetFooter>
-        </form>
       </SheetContent>
     </Sheet>
   );
