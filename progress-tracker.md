@@ -1,7 +1,7 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 3 Completed  
-**Next Phase:** Phase 4 — Group Management and Roster Workflows  
+**Current Status:** Phase 5 Completed  
+**Next Phase:** Phase 6 — Combined Report PDF and XLSX Outputs  
 **Last Updated:** 2026-11-01
 
 ---
@@ -14,12 +14,83 @@
 | **Phase 1** | Database foundation, authentication, and RBAC | ✅ **Completed** | Full core Drizzle schema + SQL migration, Better Auth, RBAC guards, admin bootstrap, audit service, login/users/audit UI |
 | **Phase 2** | Designation catalogue and people management | ✅ **Completed** | Server-side CRUD, search, pagination, audit, unique Ansar ID constraint, natural badge sorting, accessible shadcn/ui directory |
 | **Phase 3** | CSV import workflow | ✅ **Completed** | Stream-aware parsing, auto column mapping, dry-run validation, intra-batch & DB duplicate checks, transactional partial commit, accessible shadcn/ui wizard |
-| **Phase 4** | Group management and roster workflows | ⚪ Queued | 1 leader per group, assistant group leader, roster sort |
-| **Phase 5** | Domain rules and combined report data engine | ⚪ Queued | Hierarchy ordering, natural badge sort, pure tests |
+| **Phase 4** | Group management and roster workflows | ✅ **Completed** | 1 leader per group, assistant group leader #1, natural badge roster sort, atomic transfers, accessible shadcn/ui workbench |
+| **Phase 5** | Domain rules and combined report data engine | ✅ **Completed** | Pure 4-tier hierarchy engine, natural badge sort, continuous serials, unassigned exclusion, readiness validation, preview workbench (119 tests passing) |
 | **Phase 6** | Combined report PDF and XLSX outputs | ⚪ Queued | Playwright PDF, ExcelJS, visual match to reference |
 | **Phase 7** | Individual group report engine and outputs | ⚪ Queued | Leader excluded, assistant 1st, sheet slug |
 | **Phase 8** | Report snapshots, history, and audit completion | ⚪ Queued | Immutable snapshot reproduction, authorized download |
 | **Phase 9** | Production hardening, deployment, and acceptance testing | ⚪ Queued | Security audit, backups, end-to-end tests |
+
+---
+
+## Phase 5 Completion Record
+
+### Work Delivered
+1. **Pure Badge-Type Mapper & Bengali Numeral Formatter (`domain/reports/badge-type-mapper.ts`, `domain/reports/types.ts`, `tests/domain/reports/badge-type-mapper.test.ts`):**
+   - Implemented `getBadgeTypeLabel`: maps organizational categories and membership roles to official Bengali color labels (`উপ-প্রধান` $\rightarrow$ `সবুজ`, `সহকারী উপ-প্রধান` $\rightarrow$ `হলুদ`, `গ্রুপ লিডার` $\rightarrow$ `কমলা`, `সহকারী গ্রুপ লিডার` / `সাধারণ সদস্য` $\rightarrow$ `লাল`).
+   - Implemented `enToBnDigits`: converts ASCII numbers into Bengali numerals (`0-9` $\rightarrow$ `০-৯`) for continuous report serials and display formats.
+2. **Pure Report Readiness Validator & Unassigned Exclusion Engine (`domain/reports/readiness-validator.ts`, `tests/domain/reports/readiness-validator.test.ts`):**
+   - Implemented `isPersonIncludedInCombinedReport`: enforces user-confirmed rule that unassigned personnel without an active group assignment or leadership role are strictly excluded from the combined report rows.
+   - Implemented `validateCombinedReportReadiness`: audits candidate personnel and active groups to compute tier counts, unassigned counts, and surface structured non-blocking issues (`UNASSIGNED_ACTIVE_PERSONNEL`, `MISSING_BADGE_NUMBER`, `DUPLICATE_BADGE_NUMBER`, `MISSING_DEPUTY_HEAD`, `GROUP_MISSING_ASSISTANT_LEADER`).
+3. **Pure 4-Tier Combined Report Hierarchy Engine (`domain/reports/combined-engine.ts`, `tests/domain/reports/combined-engine.test.ts`):**
+   - Implemented `buildCombinedReportRows`: strictly partitions and orders candidates into the official 4-tier sequence:
+     - **Tier 1:** `উপ-প্রধান` (Deputy Head) first.
+     - **Tier 2:** `সহকারী উপ-প্রধান` (Assistant Deputy Heads) sorted strictly by `positionOrder ASC` (১, ২, ৩...).
+     - **Tier 3:** All `গ্রুপ লিডার` (Group Leaders) naturally sorted ascending by badge number (`compareBadgeNumbers`).
+     - **Tier 4:** All active group members (both assistant group leaders and regular members) in one flat global list, sorted ascending by natural badge number (`compareBadgeNumbers`).
+   - Guarantees zero group headings/blocks, zero group leader duplication, and generates continuous 1-based report serials (`serialNo: 1..N`, `serialNoBn: '১'..'N'`) without mutating underlying people records.
+4. **Relational Query Service & Server Actions (`features/reports/services/combined-report-service.ts`, `features/reports/actions/report-actions.ts`, `tests/integration/combined-report-service.test.ts`):**
+   - Implemented `getCombinedReportData`: executes efficient relational queries across `people`, `designations`, `groups`, and `group_memberships`, feeds candidates to pure domain engines, and returns full `CombinedReportPayload`.
+   - Enforced server-side `reports:view` RBAC authorization for Admin, Editor, and Viewer roles.
+   - Implemented `getCombinedReportPreviewAction` Server Action with actor authentication.
+5. **Accessible shadcn/ui Combined Report Preview Workbench (`app/(dashboard)/reports/combined/*`, `features/reports/components/*`):**
+   - Built `/reports/combined` route with breadcrumb navigation.
+   - Built `ReadinessAlertCard`: displays total included rows, tier distribution metrics, unassigned worker warnings, readiness status badges, and issue alerts.
+   - Built `CombinedReportPreviewTable`: responsive TanStack/shadcn Table with search filtering, tier filter tabs (`সব`, `উপ-প্রধান`, `সহকারী উপ-প্রধান`, `গ্রুপ লিডার`, `সদস্য`), OKLCH badge color indicators (`সবুজ`, `হলুদ`, `কমলা`, `লাল`), and monospace tabular numbers.
+6. **Quality & Release Gates Verification:**
+   - 25 Vitest test suites passed (119 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
+
+---
+
+## Phase 4 Completion Record
+
+### Work Delivered
+1. **Pure Domain Roster Engine (`domain/groups/roster-engine.ts`, `tests/domain/groups/roster-engine.test.ts`):**
+   - Implemented `sortRosterMembers`: strictly places Assistant Group Leader (`assistant_group_leader`) at index 0, followed by regular members (`regular_member`) naturally sorted ascending by badge number (`computeBadgeSortKey`).
+   - Implemented `computeGroupExportSlug`: converts leader badge and name into canonical Excel worksheet and PDF identifiers (e.g., leader badge `16/2` + name `Nazmus Sakib` => `2-nazmus_sakib`), supporting non-slash prefixes, Bengali numerals, and manual overrides.
+   - Implemented `validateMembershipEligibility`: pure invariant validator enforcing leader separation (group leader cannot appear in roster), cross-group leader exclusivity, and single-active-membership guarantees.
+2. **Groups & Memberships Service Layer (`features/groups/services/group-service.ts`, `tests/integration/group-service.test.ts`):**
+   - Implemented `listGroups`: retrieves all active groups with joined leader records, assistant leader info, active member counts, and computed export slugs.
+   - Implemented `getGroupById`: retrieves group details with full sorted roster and status indicators.
+   - Implemented `createGroup`: enables creating a group with only a group leader initially (draft state), validating leader eligibility and recording transactional audit logs.
+   - Implemented `updateGroupLeader` and `updateGroupExportSlug`.
+   - Implemented `addMemberToGroup`, `setAssistantGroupLeader`, and `removeMemberFromGroup`: enforces transactional assistant swapping (demoting existing assistant when a new one is designated).
+   - Implemented `transferMember`: atomically deactivates membership in source group and enrolls member in target group inside a single PostgreSQL transaction.
+   - Implemented `archiveGroup`: safely archives group and deactivates active memberships.
+   - Implemented candidate queries `listEligibleLeaders` and `listEligibleMembers` for unassigned personnel selection.
+3. **Server Actions & RBAC Guards (`features/groups/actions/group-actions.ts`, `features/groups/schemas/group-schemas.ts`, `tests/features/groups/group-actions.test.ts`):**
+   - Defined strict Zod validation schemas for all group and membership operations.
+   - Enforced server-side permissions: `groups:create` for group creation, `groups:update` for leader/slug/archive mutations, `groups:assign` for member additions/removals/transfers. Rejects Viewer mutations with 403 Forbidden.
+   - Revalidated Next.js cache paths (`/groups`, `/groups/[id]`).
+4. **Accessible shadcn/ui Group Directory (`app/(dashboard)/groups/*`, `features/groups/components/*`):**
+   - Built `/groups` directory displaying summary metrics cards (Total Active Groups, Total Assigned Members, Groups Needing Assistant Leader).
+   - Built `GroupDirectoryTable` with search filtering, responsive column layout, status badges, and direct links to `/groups/[id]`.
+   - Built `CreateGroupDialog` with candidate search, leader preview, and slug override configuration.
+5. **Dedicated Group Detail & Roster Workbench (`app/(dashboard)/groups/[id]/*`, `features/groups/components/*`):**
+   - Built `/groups/[id]` route with breadcrumb hierarchy.
+   - Composed `GroupHeaderCard` showing Group Leader card, derived orange badge, report policy notice, assistant leader status card, and export slug editor.
+   - Built `RosterTable` strictly rendering Assistant Group Leader on Row 1 (accented highlight and badge) followed by naturally sorted members, with action dropdowns (promote to assistant, transfer to another group, remove).
+   - Built `AddMemberDialog` for unassigned personnel lookup and role selection.
+   - Built `TransferMemberDialog` for seamless inter-group transfers.
+   - Built `EditLeaderDialog` and `EditSlugDialog`.
+6. **Quality & Release Gates Verification:**
+   - 21 Vitest test suites passed (99 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
 
 ---
 
@@ -105,8 +176,6 @@
 
 ---
 
----
-
 ## Phase 1 Completion Record
 
 ### Work Delivered
@@ -166,21 +235,22 @@
 1. **Public Self-Registration:**
    - Confirmed in Phase 1: Public self-registration is disabled (`disableSignUp: true`); only Admins (and the initial CLI bootstrap) can create accounts and assign roles.
 2. **Active Group Assistant Group Leader:**
-   - Working policy: Active groups require an assistant group leader for official reports, but group creation allows intermediate draft state.
+   - Confirmed in Phase 4: Active groups can be created initially with only a group leader; lack of assistant leader is flagged with a readiness warning in directory and header cards until assigned.
 3. **Group Membership:**
-   - Working policy: At most one active group membership per person at a time.
+   - Confirmed in Phase 4: At most one active group membership per person at a time; group leader cannot be added to their own or any other group roster.
 4. **Unassigned People in Reports:**
-   - Working policy: People without group assignments will be flagged in report-readiness issues rather than silently dumped into member lists.
+   - Confirmed by User in Phase 5: Personnel without an active group assignment or leadership designation are strictly excluded from the combined report rows and surfaced in readiness validation advisories.
 5. **Uniqueness Constraints:**
-   - Working policy: Phone numbers are not unique. Ansar ID and Code No are validated for duplicates and warned during import/creation.
+   - Working policy: Phone numbers are not unique. Ansar ID is unique for active personnel. Code No is validated for duplicates and warned during import/creation.
 6. **Sheet Name Collision:**
-   - Working policy: Example `16/2` + `Nazmus Sakib` => `2-nazmus_sakib`. Collisions append deterministic sequence suffix `_2`.
+   - Confirmed in Phase 4: Leader badge segment + sanitized name (e.g., `16/2` + `Nazmus Sakib` => `2-nazmus_sakib`), with optional admin override support.
 
 ---
 
-## Next Steps (Phase 4 — Group Management & Roster Workflows)
-- Implement Group Directory and Group Management CRUD (`groups` table, status, timestamps).
-- Enforce exactly one group leader per group through `groups.leader_person_id` (excluded from member roster).
-- Implement group roster membership (`group_memberships` table) with assistant group leader positioned first.
-- Naturally sort remaining group members by `badge_sort_key ASC`.
-- Build searchable member assignment dialog and roster management interface using shadcn/ui.
+## Next Steps (Phase 6 — Combined Report PDF and XLSX Outputs)
+- Configure local Bengali font loading in Chromium / Playwright.
+- Implement HTML/CSS combined report template matching `combined-report.pdf` exactly.
+- Implement Playwright PDF generation with resource limits and timeout handling.
+- Implement ExcelJS `Combined` worksheet with merged headers, borders, column widths, row heights, and print setup.
+- Add print and export actions to `/reports/combined`.
+- Visually verify multi-page PDF rendering against the reference document.
