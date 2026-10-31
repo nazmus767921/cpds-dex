@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "people_ansar_id_unique" ON "people" ("ansar_id") WHERE "ansar_id" IS NOT NULL AND "ansar_id" != '';

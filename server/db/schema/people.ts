@@ -1,4 +1,5 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { user } from "./auth";
 import { designations } from "./designations";
 
@@ -34,6 +35,9 @@ export const people = pgTable(
       .defaultNow(),
   },
   (table) => [
+    uniqueIndex("people_ansar_id_unique")
+      .on(table.ansarId)
+      .where(sql`${table.ansarId} IS NOT NULL AND ${table.ansarId} != ''`),
     index("people_ansar_id_idx").on(table.ansarId),
     index("people_phone_idx").on(table.phone),
     index("people_badge_sort_key_idx").on(table.badgeSortKey),

@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "882c09a1-938c-4f80-b737-b848b1c48f0e",
+  "prevIds": [
+    "8d6a5c74-f5e9-4656-ba5a-a1b596246fc2"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_ansar_id_unique"
+      ],
+      "writes": [
+        "s|idx|public.people_ansar_id_unique",
+        "n|idx|public.people_ansar_id_unique",
+        "e|idx|public.people_ansar_id_unique",
+        "n|rel|public.people_ansar_id_unique"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.ansar_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_ansar_id_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ansar_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"ansar_id\" IS NOT NULL AND \"ansar_id\" != ''",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}
