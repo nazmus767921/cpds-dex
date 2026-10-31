@@ -1,7 +1,7 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 6 Completed  
-**Next Phase:** Phase 7 — Individual Group Report Engine and Outputs  
+**Current Status:** Phase 7 Completed  
+**Next Phase:** Phase 8 — Report Snapshots, History, and Audit Completion  
 **Last Updated:** 2026-11-01
 
 ---
@@ -17,9 +17,49 @@
 | **Phase 4** | Group management and roster workflows | ✅ **Completed** | 1 leader per group, assistant group leader #1, natural badge roster sort, atomic transfers, accessible shadcn/ui workbench |
 | **Phase 5** | Domain rules and combined report data engine | ✅ **Completed** | Pure 4-tier hierarchy engine, natural badge sort, continuous serials, unassigned exclusion, readiness validation, preview workbench (119 tests passing) |
 | **Phase 6** | Combined report PDF and XLSX outputs | ✅ **Completed** | Playwright Chromium PDF, ExcelJS, local Bornomala typography, exact A4 16 records/page visual match, RBAC export routes (128 tests passing) |
-| **Phase 7** | Individual group report engine and outputs | ⚪ Queued | Leader excluded, assistant 1st, sheet slug |
+| **Phase 7** | Individual group report engine and outputs | ✅ **Completed** | Leader excluded from body, assistant 1st, natural badge sort, multi-tab Excel, bulk PDF, ZIP archive (154 tests passing) |
 | **Phase 8** | Report snapshots, history, and audit completion | ⚪ Queued | Immutable snapshot reproduction, authorized download |
 | **Phase 9** | Production hardening, deployment, and acceptance testing | ⚪ Queued | Security audit, backups, end-to-end tests |
+
+---
+
+## Phase 7 Completion Record
+
+### Work Delivered
+1. **Pure Group Report Domain Engine & Identifier Sanitizer (`domain/reports/group-engine.ts`, `domain/reports/types.ts`, `tests/domain/reports/group-engine.test.ts`):**
+   - Implemented `buildGroupReportPayload`: strictly excludes the group leader from report rows, places Assistant Group Leader on Row 1, sorts remaining members naturally ascending by badge number, restarts serials at 1 (`serialNo`, `serialNoBn`), and derives `লাল` badge color labels.
+   - Implemented `sanitizeExcelSheetName`: cleans prohibited characters (`\\ / ? * [ ] :`), enforces $\le 31$ chars, and handles sheet name collisions deterministically (`slug`, `slug-2`).
+   - Implemented `validateGroupReportReadiness`: surfaces warnings for missing assistant leaders, empty rosters, and missing badge numbers.
+   - Implemented `buildAllGroupsReportPayload`: consolidates all active groups with unique tab identifiers.
+2. **ExcelJS Single Group & Consolidated Multi-Tab Generator (`features/reports/generators/group-excel-generator.ts`, `tests/features/reports/group-excel-generator.test.ts`):**
+   - Built single group workbook generator with sheet named after `exportSlug`.
+   - Built consolidated multi-group workbook generator creating a separate worksheet tab for every active group.
+   - Replicated exact 2-row merged table headers, thin borders, centered alignments, and A4 portrait print scaling.
+3. **HTML/CSS Group Print Template & Consolidated PDF Engine (`features/reports/generators/group-html-template.ts`, `tests/features/reports/group-html-template.test.ts`):**
+   - Implemented `renderSingleGroupHtml`: standard A4 portrait layout with 16 records per page, inlined Bornomala base64 fonts, repeated invocations, title, and metadata, blank handwriting cells, centered signature block, and 100% exclusion of leader details.
+   - Implemented `renderAllGroupsHtml`: renders multi-group PDF book with strict `page-break-before: always` per group, enabling single-pass Playwright Chromium generation.
+4. **Streaming ZIP Archive Generator (`features/reports/generators/zip-generator.ts`, `tests/features/reports/zip-generator.test.ts`):**
+   - Built `createZipArchive` using JSZip, generating compressed in-memory ZIP buffers of individual group PDF documents.
+5. **Relational Query Service (`features/reports/services/group-report-service.ts`, `tests/integration/group-report-service.test.ts`):**
+   - Implemented `getGroupReportData` and `getAllGroupsReportData` querying `groups`, `group_memberships`, and `people`.
+   - Enforced server-side RBAC validation (`reports:view` / `reports:export`).
+6. **Server-Enforced Export Route Handlers (`app/api/reports/groups/*`, `tests/features/reports/group-export-routes.test.ts`):**
+   - Implemented 5 dedicated streaming endpoints:
+     - `POST /api/reports/groups/[id]/pdf` (single group PDF)
+     - `POST /api/reports/groups/[id]/xlsx` (single group XLSX)
+     - `POST /api/reports/groups/all/xlsx` (consolidated multi-tab XLSX)
+     - `POST /api/reports/groups/all/pdf` (consolidated multi-group PDF book)
+     - `POST /api/reports/groups/all/zip` (bulk ZIP containing individual group PDFs)
+   - Enforced server-side `reports:export` authorization checks.
+7. **Accessible shadcn/ui Group Report Workbenches (`app/(dashboard)/reports/groups/*`, `features/reports/components/*`, `app/(dashboard)/groups/[id]/page.tsx`):**
+   - Built `/reports/groups` directory page with summary KPI cards, bulk export dialog, and groups overview table.
+   - Built `/reports/groups/[id]` preview workbench with `GroupReadinessCard`, live `GroupReportPreviewTable`, and single export modal.
+   - Added direct shortcut navigation from `/groups/[id]` to `/reports/groups/[id]`.
+8. **Quality & Release Gates Verification:**
+   - 38 Vitest test suites passed (154 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
 
 ---
 

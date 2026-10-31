@@ -19,6 +19,7 @@ describe("Group Report Engine (Phase 7 Domain Rules)", () => {
     exportSlugOverride: null,
     members: [
       {
+        id: "member-2",
         personId: "member-2",
         name: "Abdur Rahim",
         badgeNo: "১৬/১০",
@@ -30,6 +31,7 @@ describe("Group Report Engine (Phase 7 Domain Rules)", () => {
         membershipRole: "regular_member",
       },
       {
+        id: "asst-1",
         personId: "asst-1",
         name: "Md. Hasan",
         badgeNo: "১৬/৫০", // Higher badge number, but assistant group leader!
@@ -41,6 +43,7 @@ describe("Group Report Engine (Phase 7 Domain Rules)", () => {
         membershipRole: "assistant_group_leader",
       },
       {
+        id: "member-1",
         personId: "member-1",
         name: "Karim Ullah",
         badgeNo: "১৬/২",

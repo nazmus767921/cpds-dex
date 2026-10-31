@@ -3,6 +3,7 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import type {
   AllGroupsReportPayload,
   GroupReadinessIssue,
+  GroupReportMember,
   GroupReportPayload,
   GroupReportRow,
   RawGroupReportData,
@@ -131,7 +132,7 @@ export function buildGroupReportPayload(
   );
 
   // 2. Sort roster: Assistant Group Leader 1st, then natural badge sort
-  const sortedRoster = sortRosterMembers(rosterCandidates);
+  const sortedRoster = sortRosterMembers<GroupReportMember>(rosterCandidates);
 
   // 3. Map to report rows with continuous serials restarting at 1
   const rows: GroupReportRow[] = sortedRoster.map((member, index) => {
@@ -143,11 +144,11 @@ export function buildGroupReportPayload(
       name: member.name,
       badgeNo: member.badgeNo,
       badgeTypeLabel: "লাল",
-      ansarId: member.ansarId,
-      codeNo: member.codeNo,
-      phone: member.phone,
-      fatherName: member.fatherName,
-      motherName: member.motherName,
+      ansarId: typeof member.ansarId === "string" ? member.ansarId : null,
+      codeNo: typeof member.codeNo === "string" ? member.codeNo : null,
+      phone: typeof member.phone === "string" ? member.phone : null,
+      fatherName: typeof member.fatherName === "string" ? member.fatherName : null,
+      motherName: typeof member.motherName === "string" ? member.motherName : null,
       membershipRole: member.membershipRole,
       signature: null,
       reportDate: null,

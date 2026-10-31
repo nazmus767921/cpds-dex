@@ -98,6 +98,7 @@ export async function getGroupReportData(
       : null,
     members: memberRecords.map(
       (m): GroupReportMember => ({
+        id: m.personId,
         personId: m.personId,
         name: m.name,
         badgeNo: m.badgeNo,
@@ -188,6 +189,7 @@ export async function getAllGroupsReportData(
   for (const m of memberRecords) {
     const list = membersByGroup.get(m.groupId) || [];
     list.push({
+      id: m.personId,
       personId: m.personId,
       name: m.name,
       badgeNo: m.badgeNo,

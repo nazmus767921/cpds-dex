@@ -106,6 +106,7 @@ export interface ReportMetadata {
 // ----------------------------------------------------
 
 export interface GroupReportMember {
+  id: string;
   personId: string;
   name: string;
   ansarId: string | null;
@@ -115,6 +116,7 @@ export interface GroupReportMember {
   fatherName: string | null;
   motherName: string | null;
   membershipRole: "assistant_group_leader" | "regular_member" | string;
+  [key: string]: unknown;
 }
 
 export interface GroupReportRow {
