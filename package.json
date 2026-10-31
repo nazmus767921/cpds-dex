@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:bootstrap-admin": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
