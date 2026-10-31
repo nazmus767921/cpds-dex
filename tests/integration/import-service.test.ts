@@ -9,7 +9,6 @@ import {
   getImportBatch,
 } from "@/features/imports/services/import-service";
 import type { AuthenticatedActor } from "@/server/authorization";
-import type { ColumnMapping } from "@/domain/imports/column-mapper";
 
 describe("Import Service Integration", () => {
   let adminActor: AuthenticatedActor;

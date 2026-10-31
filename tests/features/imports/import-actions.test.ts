@@ -2,9 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as auth from "@/server/auth";
 import {
   uploadAndStageCsvAction,
-  validateBatchMappingAction,
   commitBatchAction,
-  cancelBatchAction,
 } from "@/features/imports/actions/import-actions";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -89,6 +87,21 @@ describe("Import Server Actions RBAC and Validation", () => {
     formData.append("file", file);
 
     const result = await uploadAndStageCsvAction(formData);
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/শুধুমাত্র CSV ফাইল আপলোড করুন/i);
+  });
+
+  it("allows editor role to access actions without forbidden error", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(editorActor);
+
+    const formData = new FormData();
+    const file = new File(["executable content"], "malicious.exe", {
+      type: "application/x-msdownload",
+    });
+    formData.append("file", file);
+
+    const result = await uploadAndStageCsvAction(formData);
+    // Should pass authorization check and hit format validation
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/শুধুমাত্র CSV ফাইল আপলোড করুন/i);
   });

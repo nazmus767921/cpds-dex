@@ -16,8 +16,6 @@ import {
 import {
   validateImportRows,
   type BatchValidationSummary,
-  type DesignationLookupItem,
-  type ValidatedRow,
 } from "@/domain/imports/row-validator";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";

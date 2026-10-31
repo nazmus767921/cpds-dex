@@ -11,6 +11,7 @@ import {
   cancelImportBatch,
   commitImportBatch,
   createImportBatch,
+  getImportBatch,
   validateStagedBatch,
 } from "../services/import-service";
 import type { ColumnMapping } from "@/domain/imports/column-mapper";
@@ -133,6 +134,29 @@ export async function commitBatchAction(batchId: string) {
     return {
       success: false,
       error: error instanceof Error ? error.message : "কমিট করতে ব্যর্থ হয়েছে",
+    };
+  }
+}
+
+export async function getBatchRowsAction(batchId: string) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "imports:manage");
+
+  try {
+    const data = await getImportBatch(batchId);
+    if (!data) {
+      return { success: false, error: "ব্যাচ পাওয়া যায়নি" };
+    }
+    return {
+      success: true,
+      batch: data.batch,
+      rows: data.rows,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "ব্যাচ তথ্য লোড করতে ব্যর্থ",
     };
   }
 }
