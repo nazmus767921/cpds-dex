@@ -1,16 +1,34 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Moon, Sun, Database } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Moon, Sun, Database, LogOut, UserCheck } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth-client";
+import { ROLE_LABELS_BN, type Role } from "@/domain/authorization";
 
 const subscribe = () => () => {};
 
-export function AppHeader() {
+export interface HeaderActorInfo {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+}
+
+export function AppHeader({ actor }: { actor?: HeaderActorInfo | null }) {
+  const router = useRouter();
   const { theme, setTheme } = useTheme();
-  const [dbStatus, setDbStatus] = useState<"checking" | "connected" | "disconnected">("checking");
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const [dbStatus, setDbStatus] = useState<
+    "checking" | "connected" | "disconnected"
+  >("checking");
+  const [signingOut, setSigningOut] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
     let active = true;
@@ -37,6 +55,17 @@ export function AppHeader() {
     };
   }, []);
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
       <div className="flex items-center gap-3">
@@ -44,13 +73,13 @@ export function AppHeader() {
           ব্যক্তি তথ্য ও সাংগঠনিক রিপোর্টিং সিস্টেম
         </h1>
         <span className="hidden rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-block">
-          ফেজ ০: বেসলাইন সেটআপ
+          ফেজ ১: নিরাপত্তা ও আরবিএসি সক্রিয়
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         {/* Database Health Pill */}
-        <div className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs">
+        <div className="hidden items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-xs md:flex">
           <Database className="size-3.5 text-muted-foreground" />
           <span className="text-muted-foreground">ডাটাবেজ:</span>
           {dbStatus === "checking" && (
@@ -73,6 +102,30 @@ export function AppHeader() {
           )}
         </div>
 
+        {/* Authenticated Actor Badge & Sign Out */}
+        {actor && (
+          <div className="flex items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs">
+            <UserCheck className="size-3.5 text-primary" />
+            <div className="flex flex-col">
+              <span className="font-semibold text-foreground">{actor.name}</span>
+              <span className="text-[10px] text-muted-foreground">
+                {ROLE_LABELS_BN[actor.role]} • {actor.email}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              data-testid="sign-out-button"
+              className="ml-1 h-7 px-2.5 text-xs"
+            >
+              <LogOut className="mr-1 size-3.5" />
+              {signingOut ? "লগআউট হচ্ছে..." : "লগআউট"}
+            </Button>
+          </div>
+        )}
+
         {/* Theme Toggle */}
         {mounted && (
           <Button
@@ -82,7 +135,11 @@ export function AppHeader() {
             aria-label="Toggle Theme"
             className="text-muted-foreground hover:text-foreground"
           >
-            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            {theme === "dark" ? (
+              <Sun className="size-4" />
+            ) : (
+              <Moon className="size-4" />
+            )}
           </Button>
         )}
       </div>

@@ -1,8 +1,8 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 0 Completed  
-**Next Phase:** Phase 1 — Database Foundation, Authentication, and RBAC  
-**Last Updated:** 2026-10-31
+**Current Status:** Phase 1 Completed  
+**Next Phase:** Phase 2 — Designation Catalogue and People Management  
+**Last Updated:** 2026-11-01
 
 ---
 
@@ -11,8 +11,8 @@
 | Phase | Description | Status | Verification Gate |
 |---|---|---|---|
 | **Phase 0** | Product validation, repository inspection, and project bootstrap | ✅ **Completed** | Build, Lint, Typecheck, Unit Test passing; visual PDF analysis completed |
-| **Phase 1** | Database foundation, authentication, and RBAC | ⏳ Ready to Start | Schema, migrations, Better Auth, RBAC guards |
-| **Phase 2** | Designation catalogue and people management | ⚪ Queued | Server-side CRUD, search, pagination, audit |
+| **Phase 1** | Database foundation, authentication, and RBAC | ✅ **Completed** | Full core Drizzle schema + SQL migration, Better Auth, RBAC guards, admin bootstrap, audit service, login/users/audit UI |
+| **Phase 2** | Designation catalogue and people management | ⏳ Ready to Start | Server-side CRUD, search, pagination, audit |
 | **Phase 3** | CSV import workflow | ⚪ Queued | Stream-aware parsing, mapping, validation, rollback |
 | **Phase 4** | Group management and roster workflows | ⚪ Queued | 1 leader per group, assistant group leader, roster sort |
 | **Phase 5** | Domain rules and combined report data engine | ⚪ Queued | Hierarchy ordering, natural badge sort, pure tests |
@@ -23,66 +23,62 @@
 
 ---
 
+## Phase 1 Completion Record
+
+### Work Delivered
+1. **Core Database Schema & Reviewed SQL Migration (`server/db/schema/*`, `drizzle/migrations/`):**
+   - Defined all 13 core tables (`user`, `session`, `account`, `verification`, `designations`, `people`, `groups`, `group_memberships`, `import_batches`, `import_rows`, `report_runs`, `report_snapshots`, `audit_logs`).
+   - Enforced text-only columns for all human-entered identifiers (`ansar_id`, `code_no`, `phone`, `badge_no_original`) without premature hard uniqueness constraints on unresolved fields.
+   - Generated reviewed PostgreSQL migration in `drizzle/migrations/20261031182051_initial_core_schema/migration.sql`.
+2. **Centralized Domain RBAC & Server Authorization Guards (`domain/authorization/index.ts`, `server/authorization/index.ts`):**
+   - Defined the three roles (`admin`, `editor`, `viewer`), Bengali role labels, and 15 granular permissions matching `project-overview.md`.
+   - Implemented pure `hasPermission`, `getPermissionsForRole`, `isValidRole`, and server-side `assertAuthenticatedActor`, `assertPermission`, `assertRole`, `requireAuth`, `requirePermission`, and `requireRole` throwing structured `AppAuthError` (401/403).
+3. **Better Auth Integration & Inactive-Account Blocking (`server/auth/*`, `lib/auth-client.ts`, `app/api/auth/[...all]/route.ts`):**
+   - Integrated `better-auth` with `drizzleAdapter(db, { provider: "pg", schema })` and `nextCookies()`.
+   - Disabled public self-registration (`disableSignUp: true`) and locked `role` and `isActive` (`input: false`).
+   - Added sign-in before-hook and `getCurrentActor()` active-status check so deactivated accounts cannot sign in or use existing sessions.
+4. **Append-Only Audit Service (`features/audit/services/audit-service.ts`):**
+   - Implemented `sanitizeAuditPayload` (recursively redacting sensitive keys matching `/password|token|secret|hash/i`), `recordAuditEvent`, and `listAuditLogsForAdmin`.
+5. **Initial Admin Bootstrap & User Management (`scripts/bootstrap-admin.ts`, `features/users/*`, `domain/designations/default-catalogue.ts`):**
+   - Created idempotent `pnpm db:bootstrap-admin` CLI seeding the 5 baseline Bengali designations (`উপ-প্রধান`, `সহকারী উপ-প্রধান - ১`, `সহকারী উপ-প্রধান - ২`, `গ্রুপ লিডার`, `সহকারী গ্রুপ লিডার`) and initial Admin account inside a transaction with audit logging.
+   - Built `createUserByAdmin`, `updateUserRoleByAdmin`, and `setUserActiveStatusByAdmin` with email normalization, last-active-admin lockout protection, self-deactivation prevention, and immediate session revocation upon deactivation.
+6. **Route Protection (`proxy.ts`) & Administrative UI (`app/(auth)/login`, `app/(dashboard)/*`):**
+   - Implemented Next.js 16 `proxy.ts` redirecting unauthenticated requests on protected routes to `/login`.
+   - Built `/login`, protected `/dashboard` layout & overview, Admin-only `/users` management page, and Admin-only `/audit-logs` viewer, with role-filtered sidebar navigation and header account/sign-out controls.
+
+---
+
 ## Phase 0 Completion Record
 
 ### Work Delivered
 1. **Repository & Tech Baseline Inspection:**
-   - Next.js 16.4.3 (App Router, Turbopack, standalone output configured).
-   - React 19.3.1.
-   - Tailwind CSS v4 with custom OKLCH semantic palette and `@theme inline`.
-   - shadcn/ui configured with `@base-ui/react` primitives.
-   - TypeScript 5 with `strict: true`.
-   - Node.js 24 + pnpm 11 package management.
+   - Next.js 16.4.3 (App Router, Turbopack, standalone output configured), React 19.3.1, Tailwind CSS v4, shadcn/ui, TypeScript 5 (`strict: true`), Drizzle ORM `1.0.0-rc.5`.
 2. **Visual Inspection of Reference PDFs:**
-   - Detailed visual inspection of `docs/references/format.pdf` (blank format) and `docs/references/combined-report.pdf` (3-page populated reference).
-   - Documented full findings in `docs/references/pdf-analysis.md`:
-     - 16 person record units per page.
-     - Two-tier nested cell structure (Upper line: Serial, Badge No, ID No, Name, Mother, Signature, Remarks; Lower line: Badge Type, Code No, Phone, Father, Date).
-     - Combined hierarchy: Deputy Head (সবুজ) -> Assistant Deputy Heads by position (হলুদ) -> Group Leaders naturally sorted (কমলা) -> All group members flat sorted by badge (লাল).
-     - Footer with centered `উপ-প্রধান/সহকারী উপ-প্রধান` block on all pages.
-     - Continuous Bengali serial numbers (১ to ৪৮).
+   - Documented full findings in `docs/references/pdf-analysis.md`.
 3. **Database & Infrastructure:**
-   - Upgraded to `drizzle-orm@1.0.0-rc.5` and `drizzle-kit@1.0.0-rc.5`.
-   - Installed official Drizzle agent skill in `.agents/skills/drizzle/`.
-   - Updated database client initialization to Drizzle 1.0 syntax (`drizzle({ client: pool })`).
-   - Configured Drizzle Kit in `drizzle.config.ts`.
-   - PostgreSQL connection pool with connection timeout, health check helper in `server/db/index.ts`.
-   - Docker development configuration in `docker-compose.yml` (PostgreSQL 17/18 with health checks and persistent volume).
-   - Multi-stage production `Dockerfile` with standalone runner.
-4. **Environment & Runtime Validation:**
-   - Zod schema validation in `lib/env/index.ts` executing at startup and build boundaries.
-   - Non-secret `.env.example` and local `.env.local`.
-   - `.gitignore` updated with exception for `.env.example`.
-5. **Application Shell & UI:**
-   - `Noto_Sans_Bengali` font loaded via Google Fonts with Bengali and Latin subsets.
-   - Responsive `AppShell` with `AppSidebar`, `AppHeader`, real-time database connection status pill, dark/light theme toggle, and Bengali navigation hierarchy.
-   - Server-rendered Home Page showcasing system status, reference assets, and context documents.
-6. **API & Test Harness:**
-   - Health endpoint `/api/health` providing JSON health metadata and database connectivity check.
-   - Vitest unit testing suite configured in `vitest.config.ts` (`pnpm test` passing).
-   - Playwright E2E configuration in `playwright.config.ts` (`pnpm test:e2e`).
-   - Lint (`pnpm lint`), typecheck (`pnpm typecheck`), and build (`pnpm build`) passing without errors.
+   - PostgreSQL connection pool with health check helper in `server/db/index.ts`, Docker Compose, and Dockerfile.
 
 ---
 
 ## Open Decisions & Interim Working Policies
 
-1. **Active Group Assistant Group Leader:**
+1. **Public Self-Registration:**
+   - Confirmed in Phase 1: Public self-registration is disabled (`disableSignUp: true`); only Admins (and the initial CLI bootstrap) can create accounts and assign roles.
+2. **Active Group Assistant Group Leader:**
    - Working policy: Active groups require an assistant group leader for official reports, but group creation allows intermediate draft state.
-2. **Group Membership:**
+3. **Group Membership:**
    - Working policy: At most one active group membership per person at a time.
-3. **Unassigned People in Reports:**
+4. **Unassigned People in Reports:**
    - Working policy: People without group assignments will be flagged in report-readiness issues rather than silently dumped into member lists.
-4. **Uniqueness Constraints:**
+5. **Uniqueness Constraints:**
    - Working policy: Phone numbers are not unique. Ansar ID and Code No are validated for duplicates and warned during import/creation.
-5. **Sheet Name Collision:**
+6. **Sheet Name Collision:**
    - Working policy: Example `16/2` + `Nazmus Sakib` => `2-nazmus_sakib`. Collisions append deterministic sequence suffix `_2`.
 
 ---
 
-## Next Steps (Phase 1)
-- Install and configure Better Auth with Drizzle adapter and PostgreSQL.
-- Implement the 3 roles: `admin`, `editor`, `viewer`.
-- Build application-owned RBAC permissions and server-side authorization guards.
-- Implement Drizzle schema for `users`, `accounts`, `sessions`, `verifications`, and initial core tables.
-- Create initial secure admin bootstrap procedure and unit/integration tests for RBAC.
+## Next Steps (Phase 2)
+- Implement Designation Catalogue queries/management supporting additional assistant deputy positions.
+- Build People Directory CRUD (create, edit, view, archive) preserving all identifier fields as text.
+- Implement server-side search (name, Ansar ID, phone, badge number), filtering (designation, status), and pagination.
+- Add duplicate identifier warnings and unit/integration tests for people validation.

@@ -22,7 +22,7 @@ if (env.NODE_ENV !== "production") {
   globalThis.__dbPool = pool;
 }
 
-export const db = drizzle({ client: pool, schema });
+export const db = drizzle({ client: pool });
 export type DbClient = typeof db;
 export { pool, schema };
 
