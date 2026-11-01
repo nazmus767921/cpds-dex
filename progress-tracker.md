@@ -29,7 +29,37 @@
 - **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
 
-### Phase A: Fix Broken Things (Completed ✅)
+### Phase B: Simplify the Shell & Language (Completed ✅)
+1. **H1 — Simplified 4-Item Sidebar & Dedicated Admin Area (`components/layout/app-sidebar.tsx`, `components/admin/admin-sub-nav.tsx`, `app/(dashboard)/admin/page.tsx`, `next.config.ts`):**
+   - Streamlined sidebar navigation to 4 core primary items for day-to-day operations: **হোম** (`/dashboard`), **সদস্য** (`/people`), **গ্রুপ** (`/groups`), **রিপোর্ট** (`/reports/combined`).
+   - Grouped administration into a single **প্রশাসন** (`/users`) sidebar entry shown exclusively to users with `users:manage` permissions.
+   - Built `<AdminSubNav />` horizontal tabs on all admin pages (`/users`, `/designations`, `/audit-logs`, `/imports`) with active highlights and clean Bengali labels: *ব্যবহারকারী*, *পদবি ক্যাটালগ*, *অডিট লগ*, *আমদানির ইতিহাস*.
+   - Added Next.js redirects in `next.config.ts`: `/settings` -> `/dashboard`, `/admin` -> `/users`, and `/reports` -> `/reports/combined`.
+2. **H2 — Home Readiness Checklist & Fast-Track Hub (`app/(dashboard)/dashboard/page.tsx`, `features/reports/lib/issue-fix-links.ts`, `tests/unit/issue-fix-links.test.ts`):**
+   - Replaced developer stats dashboard with the 5-step operational readiness checklist (§5.2):
+     1. সদস্য তালিকা যোগ করুন (with unassigned personnel status link)
+     2. পদবি নির্ধারণ করুন (with missing leadership status link)
+     3. গ্রুপ গঠন ও সদস্য বণ্টন (with empty groups link)
+     4. সহকারী নির্ধারণ করুন (with missing assistant leader links)
+     5. চূড়ান্ত রিপোর্ট যাচাই ও ডাউনলোড (direct export link)
+   - Built shared helper `issue-fix-links.ts` that maps combined and group-level readiness issues to concise Bengali action messages (`X জন কোনো গ্রুপে নেই`, `Xটি গ্রুপে সহকারী নেই`) with deep-link filter URLs (`/people?filter=unassigned`, `/groups?filter=needs-assistant`, `/groups/{id}`).
+   - Added unit test suite `tests/unit/issue-fix-links.test.ts` verifying issue grouping, counting, Bengali digit localization, and link routing (5/5 tests passing).
+   - Added progress bar (`{completed}/৫ ধাপ সম্পন্ন`), quick launch bar (`+ নতুন সদস্য`, `+ নতুন গ্রুপ`, `ফাইল থেকে আনুন`, `রিপোর্ট ডাউনলোড`), and quick summary line (`মোট সদস্য · গ্রুপ · প্রস্তুত`).
+3. **L8 — Header Simplification & Failure Alert Banner (`components/layout/app-header.tsx`):**
+   - Removed permanent green "ডাটাবেজ সংযুক্ত" status pill to eliminate visual clutter; replaced with a global destructive alert banner rendered only if `/api/health` indicates a disconnected database state.
+   - Removed technical role code badges (`ADMIN`, `OPERATOR`, `VIEWER`) and the `⌘B` sidebar toggle item from the user menu.
+   - Simplified `+ নতুন` dropdown menu to 3 direct actions: **নতুন সদস্য**, **নতুন গ্রুপ**, and **ফাইল থেকে আনুন**.
+   - Updated breadcrumbs route labels to plain Bengali without technical jargon.
+4. **L1–L7, L9 — Plain Bengali Language Harmonization Across All Workbenches:**
+   - Enforced the §7 glossary systematically: eliminated English terms in brackets and technical jargon across all routes.
+   - Substituted "রোস্টার" -> "সদস্য তালিকা", "স্ন্যাপশট" -> "সংরक्षित কপি", "স্লাগ" -> "ফাইলের নাম", "সিএসভি ইম্পোর্ট" -> "ফাইল থেকে আনুন" / "আমদানির ইতিহাস", "পর্যবেক্ষণ" -> "ঠিক করা দরকার", "রপ্তানি" -> "ডাউনলোড".
+   - Cleaned `people/page.tsx`, `people-table.tsx`, `roster-table.tsx`, `group-header-card.tsx`, `edit-slug-dialog.tsx`, `add-member-dialog.tsx`, `import-wizard.tsx`, `import-upload-step.tsx`, `import-mapping-step.tsx`, `export-report-dialog.tsx`, `group-export-dialog.tsx`, `readiness-alert-card.tsx`, `group-readiness-card.tsx`, and `report-history-table.tsx`.
+   - Removed duplicate outer padding (P-8) on `/people` and flipped pagination text to natural Bengali reading order (`পৃষ্ঠা ১ / ১১`).
+5. **Quality & Release Gates Verification:**
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors and 0 warnings.
+   - 48 Vitest test suites passed (192 tests total, 0 failures, including new `issue-fix-links` unit tests).
+   - Turbopack production build succeeded (`next build`) with 0 errors.
 1. **C1 — Header Quick Action Deep Links (`app/(dashboard)/people/page.tsx`, `features/people/components/people-directory-client.tsx`, `app/(dashboard)/groups/page.tsx`, `features/groups/components/create-group-dialog.tsx`):**
    - Enabled `searchParams` parsing for `action=new`.
    - On `/people?action=new`, opens the `PersonSheetForm` drawer in create mode for authorized users and clears the param via `router.replace` without reloads.

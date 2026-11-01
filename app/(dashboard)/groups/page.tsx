@@ -7,10 +7,11 @@ import { CreateGroupDialog } from "@/features/groups/components/create-group-dia
 import { Card, CardContent } from "@/components/ui/card";
 import { UsersRound, UserCheck, AlertTriangle } from "lucide-react";
 import { redirect } from "next/navigation";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export const metadata = {
-  title: "গ্রুপ ব্যবস্থাপনা | CPDS",
-  description: "প্রতিষ্ঠানের সকল গ্রুপের তালিকা ও রোস্টার প্রশাসন",
+  title: "গ্রুপ | CPDS",
+  description: "প্রতিষ্ঠানের সকল গ্রুপের তালিকা ও সদস্য প্রশাসন",
 };
 
 interface GroupsPageProps {
@@ -46,12 +47,11 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            গ্রুপ ব্যবস্থাপনা
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            গ্রুপ
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            প্রতিষ্ঠানের সকল গ্রুপের তালিকা, লিডার তথ্য এবং সদস্য রোস্টার পরিচালনা
-            করুন।
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            প্রতিষ্ঠানের সকল গ্রুপের তালিকা, লিডার তথ্য এবং সদস্য বণ্টন পরিচালনা করুন।
           </p>
         </div>
         <CreateGroupDialog
@@ -70,7 +70,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
                 মোট সক্রিয় গ্রুপ
               </p>
               <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {allGroups.length}
+                {enToBnDigits(allGroups.length)}
               </h3>
             </div>
             <div className="p-2.5 bg-primary/10 rounded-lg text-primary">
@@ -86,7 +86,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
                 মোট অন্তর্ভুক্ত সদস্য
               </p>
               <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {totalMembers} জন
+                {enToBnDigits(totalMembers)} জন
               </h3>
             </div>
             <div className="p-2.5 bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
@@ -102,7 +102,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
                 সহকারী লিডার নির্ধারণ বাকি
               </p>
               <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {groupsNeedingAssistant} টি
+                {enToBnDigits(groupsNeedingAssistant)}টি
               </h3>
             </div>
             <div className="p-2.5 bg-amber-500/10 rounded-lg text-amber-600 dark:text-amber-400">

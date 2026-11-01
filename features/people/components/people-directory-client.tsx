@@ -24,6 +24,7 @@ import {
 } from "./person-details-dialog";
 import { PersonArchiveDialog } from "./person-archive-dialog";
 import { getPeopleAction } from "../actions/people-actions";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface PeopleDirectoryClientProps {
   initialItems: PersonItem[];
@@ -54,10 +55,9 @@ export function PeopleDirectoryClient({
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [pageSize, setPageSize] = useState(initialPageSize || 50);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
 
-  // Search & Filters
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [designationFilter, setDesignationFilter] = useState("all");
@@ -69,43 +69,49 @@ export function PeopleDirectoryClient({
   const [sheetOpen, setSheetOpen] = useState(defaultOpenCreate);
   const [editingPerson, setEditingPerson] = useState<PersonItem | null>(null);
 
-  useEffect(() => {
-    if (defaultOpenCreate) {
-      router.replace("/people", { scroll: false });
-    }
-  }, [defaultOpenCreate, router]);
-
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<PersonItem | null>(null);
 
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archivingPerson, setArchivingPerson] = useState<PersonItem | null>(null);
 
-  // Debounce search input by 300ms
+  // Clear query param without triggering re-render cascades
+  useEffect(() => {
+    if (defaultOpenCreate) {
+      router.replace("/people", { scroll: false });
+    }
+  }, [defaultOpenCreate, router]);
+
+  // Debounce search input (350ms)
   useEffect(() => {
     const handler = setTimeout(() => {
-      setDebouncedSearch(searchInput);
+      setDebouncedSearch(searchInput.trim());
       setPage(1);
-    }, 300);
+    }, 350);
     return () => clearTimeout(handler);
   }, [searchInput]);
 
-  // Query executor
-  async function loadPeople(
-    currentPage: number = page,
-    currentSearch: string = debouncedSearch,
-    currentDesignation: string = designationFilter,
-    currentStatus: "active" | "archived" | "all" = statusFilter,
-    currentPageSize: number = pageSize
+  // Fetch people on search or filter change
+  useEffect(() => {
+    loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, debouncedSearch, designationFilter, statusFilter, pageSize]);
+
+  function loadPeople(
+    targetPage: number,
+    query = debouncedSearch,
+    designation = designationFilter,
+    status = statusFilter,
+    targetPageSize = pageSize
   ) {
     startTransition(async () => {
       try {
         const res = await getPeopleAction({
-          page: currentPage,
-          pageSize: currentPageSize,
-          search: currentSearch || undefined,
-          designationId: currentDesignation === "all" ? undefined : currentDesignation,
-          status: currentStatus,
+          page: targetPage,
+          pageSize: targetPageSize,
+          search: query || undefined,
+          designationId: designation === "all" ? undefined : designation,
+          status: status,
           sortBy: "hierarchy",
           sortOrder: "asc",
         });
@@ -119,11 +125,6 @@ export function PeopleDirectoryClient({
       }
     });
   }
-
-  // Trigger load when filters or search change
-  useEffect(() => {
-    loadPeople(1, debouncedSearch, designationFilter, statusFilter);
-  }, [debouncedSearch, designationFilter, statusFilter]);
 
   function handleCreateClick() {
     setEditingPerson(null);
@@ -146,7 +147,7 @@ export function PeopleDirectoryClient({
   }
 
   function handleSuccess() {
-    loadPeople(page, debouncedSearch, designationFilter, statusFilter);
+    loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize);
   }
 
   return (
@@ -155,22 +156,22 @@ export function PeopleDirectoryClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              ব্যক্তি তালিকা
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              সদস্য
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              মোট: {total}
+              মোট: {enToBnDigits(total)} জন
             </Badge>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            কেন্দ্রীয় ব্যক্তি ডাটাবেজ অনুসন্ধান, ফিল্টারিং এবং তথ্য ব্যবস্থাপনা।
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            এখানে সদস্য খুঁজুন, নতুন সদস্য নিবন্ধন করুন ও তথ্য পরিচালনা করুন।
           </p>
         </div>
 
         {canCreate && (
           <Button onClick={handleCreateClick} className="gap-2">
             <Plus className="h-4 w-4" />
-            নতুন ব্যক্তি যোগ করুন
+            নতুন সদস্য যোগ করুন
           </Button>
         )}
       </div>
@@ -226,7 +227,7 @@ export function PeopleDirectoryClient({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="active">সক্রিয়</SelectItem>
-                <SelectItem value="archived">আর্কাইভড</SelectItem>
+                <SelectItem value="archived">আর্কাইভ</SelectItem>
                 <SelectItem value="all">সকল রেকর্ড</SelectItem>
               </SelectContent>
             </Select>
@@ -235,16 +236,17 @@ export function PeopleDirectoryClient({
           <Button
             variant="outline"
             size="icon"
-            onClick={() => loadPeople(page, debouncedSearch, designationFilter, statusFilter)}
+            onClick={() => loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize)}
             disabled={isPending}
             title="রিফ্রেশ করুন"
           >
             <RefreshCw className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`} />
+            <span className="sr-only">রিফ্রেশ</span>
           </Button>
         </div>
       </div>
 
-      {/* People Table */}
+      {/* Directory Table */}
       <PeopleTable
         items={items}
         page={page}
@@ -261,9 +263,9 @@ export function PeopleDirectoryClient({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-4">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="text-sm text-muted-foreground">
-              পৃষ্ঠা <span className="font-medium tabular-nums">{page}</span> এর{" "}
-              <span className="font-medium tabular-nums">{Math.max(1, totalPages)}</span> (মোট{" "}
-              <span className="font-medium tabular-nums">{total}</span> জন)
+              পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
+              <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
+              <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> জন)
             </div>
 
             <div className="flex items-center gap-2">

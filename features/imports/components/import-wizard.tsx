@@ -18,16 +18,15 @@ interface StepIndicator {
 }
 
 const STEPS: StepIndicator[] = [
-  { step: 1, label: "ফাইল আপলোড" },
-  { step: 2, label: "কলাম ম্যাপিং" },
-  { step: 3, label: "প্রিভিউ ও যাচাই" },
+  { step: 1, label: "ফাইল নির্বাচন" },
+  { step: 2, label: "কলাম মিলিয়ে নিন" },
+  { step: 3, label: "যাচাই ও প্রিভিউ" },
   { step: 4, label: "সম্পন্ন" },
 ];
 
 export function ImportWizard() {
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [batchId, setBatchId] = useState<string | null>(null);
-  const [filename, setFilename] = useState<string>("");
   const [mapping, setMapping] = useState<ColumnMapping>({
     name: null,
     ansar_id: null,
@@ -52,7 +51,6 @@ export function ImportWizard() {
   }) => {
     setBatchId(data.batchId);
     setMapping(data.detectedMapping);
-    setFilename(data.filename);
 
     // Extract headers that were mapped or unmapped
     const allHeaders = Array.from(
@@ -103,7 +101,6 @@ export function ImportWizard() {
   const handleReset = () => {
     setCurrentStep(1);
     setBatchId(null);
-    setFilename("");
     setValidationSummary(null);
     setPreviewRows([]);
     setCommittedCount(0);

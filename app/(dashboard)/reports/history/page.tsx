@@ -28,10 +28,10 @@ export default async function ReportHistoryPage(props: HistoryPageProps) {
       <Alert variant="destructive" className="p-6">
         <ShieldAlert className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
-          অনুমতি নেই (Access Denied — 403)
+          অনুমতি নেই
         </AlertTitle>
         <AlertDescription className="text-xs mt-1">
-          প্রতিবেদন ইতিহাস দেখার অনুমতি নেই।
+          রিপোর্টের ইতিহাস দেখার অনুমতি নেই।
         </AlertDescription>
       </Alert>
     );
@@ -56,11 +56,11 @@ export default async function ReportHistoryPage(props: HistoryPageProps) {
         <div className="flex items-center gap-2">
           <History className="size-5 text-primary" />
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            প্রতিবেদন ইতিহাস ও সংরক্ষিত সংস্করণ (Report History)
+            আগের রিপোর্ট ও সংরক্ষিত কপি
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
-          পূর্বে প্রস্তুতকৃত ও ডাউনলোডকৃত সকল প্রতিবেদনের অপরিবর্তনীয় স্ন্যাপশট। মূল রেকর্ড পরবর্তীতে পরিবর্তিত হলেও পূর্বে প্রস্তুতকৃত এই কপিগুলো হুবহু ডাউনলোড করা যাবে।
+          পূর্বে প্রস্তুত ও ডাউনলোডকৃত সকল রিপোর্টের সংরক্ষিত কপি। মূল রেকর্ড পরবর্তীতে পরিবর্তিত হলেও সংরক্ষিত এই কপিগুলো হুবহু পুনরায় ডাউনলোড করা যাবে।
         </p>
       </div>
 

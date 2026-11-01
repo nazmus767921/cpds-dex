@@ -8,8 +8,8 @@ import type { PersonItem } from "@/features/people/components/person-details-dia
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
 
 export const metadata: Metadata = {
-  title: "ব্যক্তি তালিকা | CPDS",
-  description: "কেন্দ্রীয় ব্যক্তি ডাটাবেজ ও সদস্য তালিকা",
+  title: "সদস্য | CPDS",
+  description: "কেন্দ্রীয় সদস্য ডাটাবেজ ও সদস্য তালিকা",
 };
 
 interface PeoplePageProps {
@@ -39,7 +39,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   }));
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+    <div className="space-y-6">
       <PeopleDirectoryClient
         initialItems={peopleResult.items as PersonItem[]}
         initialTotal={peopleResult.total}

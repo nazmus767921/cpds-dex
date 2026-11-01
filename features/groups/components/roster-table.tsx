@@ -46,6 +46,7 @@ import {
 } from "../actions/group-actions";
 import { TransferMemberDialog } from "./transfer-member-dialog";
 import type { GroupRosterMember, GroupListItem } from "../services/group-service";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface RosterTableProps {
   groupId: string;
@@ -87,9 +88,9 @@ export function RosterTable({
         personId,
       });
       if (res.success) {
-        toast.success(`${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`);
+        toast.success(`${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`);
       } else {
-        toast.error(res.error || "সহকারী গ্রুপ লিডার নির্ধারণ করতে ব্যর্থ হয়েছে");
+        toast.error(res.error || "সহকারী গ্রুপ লিডার নির্ধারণ করতে ব্যর্থ হয়েছে");
       }
     });
   };
@@ -103,9 +104,9 @@ export function RosterTable({
         membershipId,
       });
       if (res.success) {
-        toast.success(`${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`);
+        toast.success(`${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`);
       } else {
-        toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
+        toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
       }
       setMemberToRemove(null);
     });
@@ -117,16 +118,16 @@ export function RosterTable({
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="সদস্যের নাম, আইডি বা ব্যাজ দিয়ে খুঁজুন..."
+            placeholder="সদস্যের নাম, আইডি বা ব্যাজ দিয়ে খুঁজুন..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
         <div className="text-xs text-muted-foreground">
-          মোট রোস্টার সদস্য:{" "}
+          মোট সদস্য:{" "}
           <span className="font-semibold text-foreground font-mono">
-            {members.length} জন
+            {enToBnDigits(members.length)} জন
           </span>
         </div>
       </div>
@@ -135,14 +136,18 @@ export function RosterTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-12 text-center">রোস্টার ক্র.</TableHead>
+              <TableHead className="w-12 text-center">ক্র.</TableHead>
               <TableHead>নাম</TableHead>
               <TableHead>ব্যাজ নং</TableHead>
               <TableHead>আইডি নং</TableHead>
               <TableHead>মোবাইল নং</TableHead>
-              <TableHead>দায়িত্ব / পদমর্যাদা</TableHead>
+              <TableHead>দায়িত্ব</TableHead>
               <TableHead>ব্যাজ ধরন</TableHead>
-              {canManage && <TableHead className="text-right">অ্যাকশন</TableHead>}
+              {canManage && (
+                <TableHead className="w-16 text-right">
+                  <span className="sr-only">আরও অপশন</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -154,7 +159,7 @@ export function RosterTable({
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
                     <Users className="h-8 w-8 text-muted-foreground/50" />
-                    <p>রোস্টারে কোনো সদস্য পাওয়া যায়নি।</p>
+                    <p>এই গ্রুপে কোনো সদস্য পাওয়া যায়নি।</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -173,7 +178,7 @@ export function RosterTable({
                     }
                   >
                     <TableCell className="text-center font-medium text-xs text-muted-foreground font-mono">
-                      {index + 1}
+                      {enToBnDigits(index + 1)}
                     </TableCell>
                     <TableCell>
                       <div className="font-semibold text-foreground flex items-center gap-1.5">
@@ -213,7 +218,6 @@ export function RosterTable({
                       )}
                     </TableCell>
                     <TableCell>
-                      {/* Both assistant and regular member derived badge type is লাল */}
                       <Badge
                         variant="outline"
                         className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 text-xs"
@@ -228,12 +232,10 @@ export function RosterTable({
                             render={
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0"
-                                disabled={isPending}
+                                size="icon-xs"
+                                aria-label="আরও অপশন"
                               >
                                 <MoreHorizontal className="h-4 w-4" />
-                                <span className="sr-only">অ্যাকশন মেনু</span>
                               </Button>
                             }
                           />
@@ -241,13 +243,12 @@ export function RosterTable({
                             <DropdownMenuGroup>
                               {!isAssistant && (
                                 <DropdownMenuItem
-                                  onClick={() =>
-                                    handlePromoteAssistant(member.personId, member.name)
-                                  }
-                                  className="cursor-pointer gap-2"
+                                  onClick={() => handlePromoteAssistant(member.personId, member.name)}
+                                  disabled={isPending}
+                                  className="cursor-pointer"
                                 >
-                                  <ShieldCheck className="h-4 w-4 text-primary" />
-                                  <span>সহকারী লিডার হিসেবে নির্ধারণ</span>
+                                  <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
+                                  <span>সহকারী গ্রুপ লিডার করুন</span>
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem
@@ -257,19 +258,25 @@ export function RosterTable({
                                     name: member.name,
                                   })
                                 }
-                                className="cursor-pointer gap-2"
+                                disabled={isPending}
+                                className="cursor-pointer"
                               >
-                                <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
+                                <ArrowRightLeft className="h-4 w-4 mr-2" />
                                 <span>অন্য গ্রুপে স্থানান্তর</span>
                               </DropdownMenuItem>
-                            </DropdownMenuGroup>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuGroup>
+                              <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                onClick={() => setMemberToRemove({ id: member.id, name: member.name })}
-                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                                variant="destructive"
+                                onClick={() =>
+                                  setMemberToRemove({
+                                    id: member.id,
+                                    name: member.name,
+                                  })
+                                }
+                                disabled={isPending}
+                                className="cursor-pointer"
                               >
-                                <UserMinus className="h-4 w-4" />
+                                <UserMinus className="h-4 w-4 mr-2" />
                                 <span>গ্রুপ থেকে অপসারণ</span>
                               </DropdownMenuItem>
                             </DropdownMenuGroup>
@@ -285,6 +292,7 @@ export function RosterTable({
         </Table>
       </div>
 
+      {/* Transfer Member Modal */}
       {transferCandidate && (
         <TransferMemberDialog
           currentGroupId={groupId}
@@ -309,7 +317,7 @@ export function RosterTable({
           <AlertDialogHeader>
             <AlertDialogTitle>সদস্য অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে {memberToRemove?.name ? `"${memberToRemove.name}"-কে` : "এই সদস্যকে"} গ্রুপ রোস্টার থেকে অপসারণ করতে চান?
+              আপনি কি নিশ্চিত যে {memberToRemove?.name ? `"${memberToRemove.name}"-কে` : "এই সদস্যকে"} গ্রুপ থেকে অপসারণ করতে চান?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

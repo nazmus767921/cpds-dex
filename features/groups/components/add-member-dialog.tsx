@@ -66,7 +66,7 @@ export function AddMemberDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPersonId) {
-      setError("অনুগ্রহ করে রোস্টারে যুক্ত করার জন্য একজন ব্যক্তি নির্বাচন করুন।");
+      setError("অনুগ্রহ করে গ্রুপে যুক্ত করার জন্য একজন ব্যক্তি নির্বাচন করুন।");
       return;
     }
 
@@ -85,7 +85,7 @@ export function AddMemberDialog({
 
       setOpen(false);
       setSelectedPersonId(null);
-      setRole("regular_member");
+      setSearch("");
     });
   };
 
@@ -99,9 +99,9 @@ export function AddMemberDialog({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>রোস্টারে নতুন সদস্য অন্তর্ভুক্তকরণ</DialogTitle>
+            <DialogTitle>গ্রুপে নতুন সদস্য যোগ করুন</DialogTitle>
             <DialogDescription>
-              যেসব ব্যক্তি বর্তমানে কোনো সক্রিয় গ্রুপে নেই তাদের মধ্য থেকে সদস্য নির্বাচন করুন।
+              যেসব ব্যক্তি বর্তমানে কোনো গ্রুপে নেই তাদের মধ্য থেকে সদস্য নির্বাচন করুন।
             </DialogDescription>
           </DialogHeader>
 
@@ -127,10 +127,10 @@ export function AddMemberDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="regular_member">
-                    সাধারণ গ্রুপ সদস্য (রোজগার রোস্টার)
+                    সাধারণ গ্রুপ সদস্য
                   </SelectItem>
                   <SelectItem value="assistant_group_leader">
-                    সহকারী গ্রুপ লিডার (রোস্টারের ১ম সারি)
+                    সহকারী গ্রুপ লিডার (তালিকার ১ম সারি)
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -143,7 +143,7 @@ export function AddMemberDialog({
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search-member"
-                  placeholder="নাম, আনসার আইডি বা ব্যাজ দিয়ে খুঁজুন..."
+                  placeholder="নাম, আনসার আইডি বা ব্যাজ দিয়ে খুঁজুন..."
                   className="pl-9"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -155,7 +155,7 @@ export function AddMemberDialog({
             <div className="flex-1 overflow-y-auto border rounded-md p-2 divide-y max-h-52 min-h-[140px]">
               {filteredCandidates.length === 0 ? (
                 <div className="p-4 text-center text-sm text-muted-foreground">
-                  কোনো অননুমোদিত বা মুক্ত প্রার্থী পাওয়া যায়নি।
+                  কোনো সদস্য পাওয়া যায়নি।
                 </div>
               ) : (
                 filteredCandidates.map((c) => {
@@ -223,7 +223,7 @@ export function AddMemberDialog({
                 বাতিল
               </Button>
               <Button type="submit" disabled={!selectedPersonId || isPending}>
-                {isPending ? "যুক্ত হচ্ছে..." : "রোস্টারে যোগ করুন"}
+                {isPending ? "যুক্ত হচ্ছে..." : "গ্রুপে যোগ করুন"}
               </Button>
             </DialogFooter>
           </form>

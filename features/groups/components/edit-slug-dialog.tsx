@@ -69,16 +69,15 @@ export function EditSlugDialog({
         className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
       >
         <Edit3 className="h-3.5 w-3.5 mr-1" />
-        স্লাগ পরিবর্তন
+        ফাইলের নাম পরিবর্তন
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>এক্সপোর্ট স্লাগ পরিবর্তন</DialogTitle>
+            <DialogTitle>রিপোর্ট ফাইলের নাম পরিবর্তন</DialogTitle>
             <DialogDescription>
-              রিপোর্ট এক্সপোর্ট (যেমন এক্সেল শিট নাম বা পিডিএফ ফাইল নেম) সনাক্তকরণের
-              জন্য ব্যবহৃত স্লাগ কাস্টমাইজ করুন।
+              রিপোর্টে ব্যবহৃত এক্সেল শিট বা ফাইলের নাম কাস্টমাইজ করুন।
             </DialogDescription>
           </DialogHeader>
 
@@ -91,12 +90,12 @@ export function EditSlugDialog({
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="slug-input">কাস্টম স্লাগ মান</Label>
+              <Label htmlFor="slug-input">ফাইলের নাম</Label>
               <Input
                 id="slug-input"
                 value={overrideValue}
                 onChange={(e) => setOverrideValue(e.target.value)}
-                placeholder="যেমন: platoon_1 (ফাঁকা রাখলে স্বয়ংক্রিয় ডিফল্ট হবে)"
+                placeholder="যেমন: platoon_1 (খালি রাখলে স্বয়ংক্রিয় নাম ব্যবহৃত হবে)"
               />
               <p className="text-xs text-muted-foreground">
                 বর্তমান সক্রিয় মান: <code className="font-mono bg-muted px-1.5 py-0.5 rounded">{currentSlug}</code>

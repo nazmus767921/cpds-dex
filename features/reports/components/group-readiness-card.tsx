@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertCircle, AlertTriangle, CheckCircle2, ShieldCheck, UserCheck, Users } from "lucide-react";
 import type { GroupReportPayload } from "@/domain/reports/types";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface GroupReadinessCardProps {
   payload: GroupReportPayload;
@@ -23,7 +24,7 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
               <span>রিপোর্ট ওভারভিউ ও লিডার তথ্য</span>
             </CardTitle>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">এক্সেল শীট শনাক্তকারী:</span>
+              <span className="text-xs text-muted-foreground">ফাইলের নাম:</span>
               <Badge variant="outline" className="font-mono bg-muted font-bold text-xs">
                 {payload.exportSlug}
               </Badge>
@@ -35,7 +36,7 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
           <div className="p-3 rounded-lg border bg-muted/20 space-y-1">
             <div className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
               <UserCheck className="h-3.5 w-3.5 text-orange-600" />
-              <span>গ্রুপ লিডার (প্রশাসনিক রেফারেন্স)</span>
+              <span>গ্রুপ লিডার</span>
             </div>
             <div className="font-bold text-foreground">
               {payload.leader?.name || <span className="text-destructive">লিডার অনুপস্থিত</span>}
@@ -52,7 +53,7 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
           <div className="p-3 rounded-lg border bg-muted/20 space-y-1">
             <div className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
               <Users className="h-3.5 w-3.5 text-amber-600" />
-              <span>সহকারী গ্রুপ লিডার (রস্টার ১নং সারি)</span>
+              <span>সহকারী গ্রুপ লিডার (তালিকার ১ম সারি)</span>
             </div>
             <div className="font-bold text-foreground">
               {payload.assistantLeader ? (
@@ -69,10 +70,10 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
           {/* Members Metric */}
           <div className="p-3 rounded-lg border bg-muted/20 space-y-1">
             <div className="text-xs text-muted-foreground font-medium">
-              রস্টার সদস্য সংখ্যা
+              সদস্য সংখ্যা
             </div>
             <div className="text-2xl font-bold font-mono text-foreground">
-              {payload.totalMembers} <span className="text-xs font-normal text-muted-foreground">জন</span>
+              {enToBnDigits(payload.totalMembers)} <span className="text-xs font-normal text-muted-foreground">জন</span>
             </div>
             <div className="text-xs flex items-center gap-1">
               {!hasErrors && !hasWarnings ? (
@@ -81,7 +82,7 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
                 </span>
               ) : (
                 <span className="text-amber-700 flex items-center gap-1">
-                  <AlertTriangle className="h-3.5 w-3.5" /> যাচাইকরণ লক্ষ্য করুন
+                  <AlertTriangle className="h-3.5 w-3.5" /> ঠিক করা দরকার
                 </span>
               )}
             </div>

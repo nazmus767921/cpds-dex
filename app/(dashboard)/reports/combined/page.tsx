@@ -5,10 +5,11 @@ import { getCombinedReportData } from "@/features/reports/services/combined-repo
 import { ReadinessAlertCard } from "@/features/reports/components/readiness-alert-card";
 import { CombinedReportPreviewTable } from "@/features/reports/components/combined-report-preview-table";
 import { Badge } from "@/components/ui/badge";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export const metadata = {
-  title: "সম্মিলিত প্রতিবেদন ডেটা ইঞ্জিন | সিডিআইএস",
-  description: "সম্মিলিত প্রতিবেদন ৪-স্তরীয় বিন্যাস ইঞ্জিন ও ডাটা স্বাস্থ্য প্রিভিউ",
+  title: "সম্মিলিত রিপোর্ট | CPDS",
+  description: "সম্মিলিত রিপোর্ট ও পদবি বিন্যাস প্রিভিউ",
 };
 
 export default async function CombinedReportPage() {
@@ -25,15 +26,12 @@ export default async function CombinedReportPage() {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              সম্মিলিত প্রতিবেদন ডেটা ইঞ্জিন
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              সম্মিলিত রিপোর্ট
             </h1>
-            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-xs">
-              ফেজ ৫
-            </Badge>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            অফিসিয়াল ৪-স্তরীয় পদবি বিন্যাস (উপ-প্রধান → সহকারী উপ-প্রধান → গ্রুপ লিডার → সাধারণ সদস্য) ও ধারাবাহিক ক্রমিক যাচাইকরণ
+            অফিসিয়াল পদবি বিন্যাস ও ধারাবাহিক ক্রমিক যাচাইকরণ এবং ডাউনলোড।
           </p>
         </div>
 
@@ -53,12 +51,12 @@ export default async function CombinedReportPage() {
       {/* Readiness Assessment & Health Panel */}
       <ReadinessAlertCard readiness={payload.readiness} />
 
-      {/* Ordered Roster Preview Table */}
+      {/* Ordered Member Preview Table */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
             <FileText className="h-4 w-4 text-primary" />
-            <span>ধারাবাহিক সাজানো রোস্টার তালিকা ({payload.rows.length} জন)</span>
+            <span>ধারাবাহিক সাজানো সদস্য তালিকা ({enToBnDigits(payload.rows.length)} জন)</span>
           </h2>
           <span className="text-xs text-muted-foreground">
             প্রাকৃতিক ব্যাজ নম্বর অনুক্রমে সাজানো

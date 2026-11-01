@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Search, ArrowRight } from "lucide-react";
 import type { ReportRunListItem } from "../services/snapshot-service";
 import type { ReportType } from "@/server/db/schema";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface ReportHistoryTableProps {
   runs: ReportRunListItem[];
@@ -82,7 +83,7 @@ export function ReportHistoryTable({
             onClick={() => updateFilters("")}
             className="h-8 text-xs font-medium"
           >
-            সবগুলো ({total})
+            সবগুলো ({enToBnDigits(total)})
           </Button>
           <Button
             type="button"
@@ -117,7 +118,7 @@ export function ReportHistoryTable({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="অনুষ্ঠানের নাম দিয়ে খুঁজুন..."
+            placeholder="অনুষ্ঠানের নাম দিয়ে খুঁজুন..."
             defaultValue={currentSearch}
             onChange={(e) => updateFilters(undefined, e.target.value)}
             className="pl-9 h-8 text-xs"
@@ -129,19 +130,21 @@ export function ReportHistoryTable({
       <div className="rounded-md border border-border bg-card">
         {runs.length === 0 ? (
           <div className="p-12 text-center text-sm text-muted-foreground">
-            কোনো প্রতিবেদন ইতিহাস পাওয়া যায়নি।
+            কোনো সংরক্ষিত রিপোর্ট পাওয়া যায়নি।
           </div>
         ) : (
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 text-xs">
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">তারিখ ও সময়</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">তারিখ ও সময়</TableHead>
                 <TableHead className="px-4 py-3 font-medium text-muted-foreground">ধরন</TableHead>
                 <TableHead className="px-4 py-3 font-medium text-muted-foreground">অনুষ্ঠানের নাম ও বিবরণ</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">নোট / সংস্করণ</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">নোট</TableHead>
                 <TableHead className="px-4 py-3 font-medium text-muted-foreground text-center">রেকর্ড সংখ্যা</TableHead>
                 <TableHead className="px-4 py-3 font-medium text-muted-foreground">প্রস্তুতকারক</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-right">কার্যক্রম</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-right">
+                  <span className="sr-only">আরও অপশন</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -179,19 +182,17 @@ export function ReportHistoryTable({
                     </TableCell>
                     <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                       {run.notes ? (
-                        <span className="font-medium text-foreground bg-secondary/40 px-2 py-0.5 rounded text-[11px]">
-                          {run.notes}
-                        </span>
+                        <span className="line-clamp-1">{run.notes}</span>
                       ) : (
-                        <span className="text-muted-foreground/60">-</span>
+                        "—"
                       )}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-xs text-center font-mono tabular-nums text-foreground font-semibold">
-                      {run.rowCount}
+                    <TableCell className="px-4 py-3 text-center font-mono font-bold text-xs">
+                      {enToBnDigits(run.rowCount)}
                     </TableCell>
-                    <TableCell className="px-4 py-3">
-                      <div className="text-xs font-medium text-foreground">
-                        {run.creatorName ?? "System"}
+                    <TableCell className="px-4 py-3 text-xs">
+                      <div className="font-medium text-foreground">
+                        {run.creatorName ?? "সিস্টেম"}
                       </div>
                       <div className="text-[11px] font-mono text-muted-foreground">
                         {run.creatorEmail ?? "-"}
@@ -202,7 +203,7 @@ export function ReportHistoryTable({
                         href={`/reports/history/${run.id}`}
                         className={buttonVariants({ variant: "outline", size: "xs", className: "gap-1" })}
                       >
-                        <span>স্ন্যাপশট দেখুন</span>
+                        <span>সংরক্ষিত কপি</span>
                         <ArrowRight className="size-3" />
                       </Link>
                     </TableCell>

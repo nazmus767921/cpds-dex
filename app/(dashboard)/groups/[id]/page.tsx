@@ -25,8 +25,8 @@ export async function generateMetadata({ params }: GroupDetailPageProps) {
   const group = await getGroupById(id);
   if (!group) return { title: "গ্রুপ পাওয়া যায়নি | CPDS" };
   return {
-    title: `${group.leader.fullName} - গ্রুপ রোস্টার ব্যবস্থাপনা | CPDS`,
-    description: `গ্রুপ লিডার ${group.leader.fullName} এর অধীনস্থ রোস্টার প্রশাসন`,
+    title: `${group.leader.fullName} - গ্রুপ | CPDS`,
+    description: `গ্রুপ লিডার ${group.leader.fullName} এর অধীনস্থ সদস্য তালিকা প্রশাসন`,
   };
 }
 
@@ -63,18 +63,15 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
           <Link href="/groups">
             <Button variant="outline" size="sm" className="h-9 w-9 p-0">
               <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
+              <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              গ্রুপ রোস্টার ব্যবস্থাপনা
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              {group.leader.fullName}
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              লিডার: <span className="font-semibold text-foreground">{group.leader.fullName}</span>
-              {group.leader.badgeNoOriginal && (
-                <span className="ml-1 font-mono">(ব্যাজ: {group.leader.badgeNoOriginal})</span>
-              )}
+              গ্রুপ লিডার • {group.leader.badgeNoOriginal && <span>ব্যাজ: {group.leader.badgeNoOriginal}</span>}
             </p>
           </div>
         </div>
@@ -84,11 +81,11 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
             variant="outline"
             size="sm"
             nativeButton={false}
-            className="font-semibold flex items-center gap-1.5 border-emerald-600 text-emerald-800 hover:bg-emerald-500/10"
+            className="font-semibold flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
             render={
               <Link href={`/reports/groups/${group.id}`} className="flex items-center gap-1.5">
                 <Eye className="h-4 w-4 text-emerald-600" />
-                <span>রিপোর্ট প্রিভিউ ও রপ্তানি</span>
+                <span>রিপোর্ট ও ডাউনলোড</span>
               </Link>
             }
           />
@@ -111,12 +108,12 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
         canUpdate={canUpdate}
       />
 
-      {/* Roster Table Section */}
+      {/* Member Table Section */}
       <div className="space-y-3 pt-2">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-foreground">
-              গ্রুপ সদস্য তালিকা (রোস্টার)
+            <h2 className="text-base sm:text-lg font-bold text-foreground">
+              গ্রুপ সদস্য তালিকা
             </h2>
             <p className="text-xs text-muted-foreground">
               সহকারী গ্রুপ লিডার তালিকার প্রথমে থাকবে এবং বাকি সদস্যরা স্বাভাবিক ব্যাজ নম্বর ক্রমানুসারে সজ্জিত থাকবে।

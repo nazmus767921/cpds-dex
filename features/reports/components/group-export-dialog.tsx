@@ -8,7 +8,6 @@ import {
   Archive,
   Loader2,
   AlertCircle,
-  BookmarkCheck,
 } from "lucide-react";
 import {
   Dialog,
@@ -27,7 +26,6 @@ import {
   defaultReportMetadata,
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
-import { createManualReportSnapshotAction } from "../actions/snapshot-actions";
 
 interface GroupExportDialogProps {
   mode: "single" | "all";
@@ -46,7 +44,6 @@ export function GroupExportDialog({
 }: GroupExportDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loadingType, setLoadingType] = useState<string | null>(null);
-  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
@@ -91,7 +88,7 @@ export function GroupExportDialog({
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `রপ্তানি ব্যর্থ হয়েছে (Status: ${res.status})`
+          errorData.error || `ডাউনলোড ব্যর্থ হয়েছে (${res.status})`
         );
       }
 
@@ -124,43 +121,15 @@ export function GroupExportDialog({
       window.URL.revokeObjectURL(url);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
+        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
       setErrorMsg(message);
     } finally {
       setLoadingType(null);
     }
   };
 
-  const handleSaveSnapshotOnly = async () => {
-    setErrorMsg(null);
-    setIsSavingSnapshot(true);
-    try {
-      const res = await createManualReportSnapshotAction({
-        reportType: mode === "single" ? "group_single" : "group_all",
-        groupId: mode === "single" ? groupId : undefined,
-        eventName: formData.eventName,
-        divisionName: formData.divisionName,
-        locationName: formData.locationName,
-        reportDate: formData.reportDate,
-        notes: formData.notes,
-      });
-
-      if (!res.success) {
-        throw new Error(res.error);
-      }
-
-      setIsOpen(false);
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "স্ন্যাপশট সংরক্ষণে সমস্যা হয়েছে";
-      setErrorMsg(message);
-    } finally {
-      setIsSavingSnapshot(false);
-    }
-  };
-
   const isSingle = mode === "single";
-  const isBusy = loadingType !== null || isSavingSnapshot;
+  const isBusy = loadingType !== null;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -176,7 +145,7 @@ export function GroupExportDialog({
             disabled={disabled}
           >
             <Download className="h-4 w-4" />
-            <span>{isSingle ? "গ্রুপ রিপোর্ট রপ্তানি" : "সকল গ্রুপ রিপোর্ট রপ্তানি (Bulk)"}</span>
+            <span>{isSingle ? "গ্রুপ রিপোর্ট ডাউনলোড" : "সকল গ্রুপ রিপোর্ট ডাউনলোড"}</span>
           </Button>
         }
       />
@@ -187,13 +156,13 @@ export function GroupExportDialog({
             <FileDown className="h-5 w-5 text-primary" />
             <span>
               {isSingle
-                ? `একক গ্রুপ রিপোর্ট রপ্তানি (${exportSlug})`
-                : "সকল গ্রুপ সমন্বিত রিপোর্ট রপ্তানি"}
+                ? `একক গ্রুপ রিপোর্ট ডাউনলোড (${exportSlug})`
+                : "সকল গ্রুপ সমন্বিত রিপোর্ট ডাউনলোড"}
             </span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {isSingle
-              ? "এই গ্রুপের রোস্টার পিডিএফ অথবা এক্সেল হিসেবে ডাউনলোড করুন। ডাউনলোডের সাথে সাথেই অপরিবর্তনীয় স্ন্যাপশট সংরক্ষিত হবে।"
+              ? "এই গ্রুপের সদস্য তালিকা পিডিএফ অথবা এক্সেল হিসেবে ডাউনলোড করুন। ডাউনলোডের সাথে সাথে একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।"
               : "সকল সক্রিয় গ্রুপের সমন্বিত এক্সেল, একত্রিত পিডিএফ বুক, অথবা জিপ ফাইল হিসেবে ডাউনলোড করুন।"}
           </DialogDescription>
         </DialogHeader>
@@ -265,7 +234,7 @@ export function GroupExportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs font-semibold">
-              সংস্করণ নোট / শিরোনাম (ঐচ্ছিক)
+              মন্তব্য / নোট (ঐচ্ছিক)
             </Label>
             <Input
               id="notes"
@@ -278,24 +247,7 @@ export function GroupExportDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-between items-stretch sm:items-center pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-foreground gap-1.5"
-            onClick={handleSaveSnapshotOnly}
-            disabled={isBusy}
-            title="ডাউনলোড ছাড়া কেবল ইতিহাসে স্ন্যাপশট সংরক্ষণ করুন"
-          >
-            {isSavingSnapshot ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <BookmarkCheck className="h-3.5 w-3.5" />
-            )}
-            <span>কেবল স্ন্যাপশট সংরক্ষণ</span>
-          </Button>
-
+        <DialogFooter className="flex items-center justify-end gap-2 pt-2">
           {isSingle ? (
             <div className="flex items-center gap-2">
               <Button
@@ -311,7 +263,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                 )}
-                <span>এক্সেল (.xlsx)</span>
+                <span>Excel ডাউনলোড</span>
               </Button>
               <Button
                 type="button"
@@ -325,7 +277,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileDown className="h-3.5 w-3.5" />
                 )}
-                <span>পিডিএফ (.pdf)</span>
+                <span>PDF ডাউনলোড</span>
               </Button>
             </div>
           ) : (
@@ -343,7 +295,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                 )}
-                <span>এক্সেল (ট্যাব)</span>
+                <span>Excel</span>
               </Button>
 
               <Button
@@ -359,7 +311,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileDown className="h-3.5 w-3.5 text-rose-600" />
                 )}
-                <span>পিডিএফ বুক</span>
+                <span>PDF বুক</span>
               </Button>
 
               <Button
@@ -374,7 +326,7 @@ export function GroupExportDialog({
                 ) : (
                   <Archive className="h-3.5 w-3.5" />
                 )}
-                <span>জিপ (.zip)</span>
+                <span>ZIP</span>
               </Button>
             </div>
           )}

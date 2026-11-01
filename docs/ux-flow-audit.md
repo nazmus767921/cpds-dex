@@ -431,11 +431,11 @@ Do the phases in order. Each phase must leave the app building and tests passing
 - [x] Verify: typecheck, lint, test, build; update `progress-tracker.md`
 
 ### Phase B — Simplify the shell & language (medium)
-- [ ] H1 new 4-item sidebar + admin area (§4, §5.1); add redirects for moved routes
-- [ ] H2 Home checklist (§5.2) with the shared `issue-fix-links` helper
-- [ ] L8 header clean-up (DB pill → failure banner only, role code, ⌘B item)
-- [ ] L1–L7, L9 wording pass across all pages using the §7 glossary
-- [ ] Verify + tracker update
+- [x] H1 new 4-item sidebar + admin area (§4, §5.1); add redirects for moved routes
+- [x] H2 Home checklist (§5.2) with the shared `issue-fix-links` helper
+- [x] L8 header clean-up (DB pill → failure banner only, role code, ⌘B item)
+- [x] L1–L7, L9 wording pass across all pages using the §7 glossary
+- [x] Verify + tracker update
 
 ### Phase C — People page (medium)
 - [ ] `findPeople` returns the active group; new filters `unassigned`, `no-badge`, `duplicate-badge`, `archived`; URL-synced `?filter=` / `?q=` / `?person=`

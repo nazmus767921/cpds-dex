@@ -6,10 +6,11 @@ import {
   DesignationsCatalogueClient,
   type DesignationItem,
 } from "@/features/designations/components/designations-catalogue-client";
+import { AdminSubNav } from "@/components/admin/admin-sub-nav";
 
 export const metadata: Metadata = {
   title: "পদবি ক্যাটালগ | CPDS",
-  description: "সাংগঠনিক পদবি ও ব্যাজ কালার কনফিগারেশন",
+  description: "সাংগঠনিক পদবি ও ব্যাজের রঙ ব্যবস্থাপনা",
 };
 
 export default async function DesignationsPage() {
@@ -19,7 +20,8 @@ export default async function DesignationsPage() {
   const list = await listDesignations();
 
   return (
-    <div className="container mx-auto p-4 sm:p-6 lg:p-8">
+    <div className="space-y-6">
+      <AdminSubNav />
       <DesignationsCatalogueClient
         initialDesignations={list as DesignationItem[]}
         canManageSettings={canManageSettings}

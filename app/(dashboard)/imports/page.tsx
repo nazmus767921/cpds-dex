@@ -3,10 +3,11 @@ import { assertAuthenticatedActor } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
 import { listImportBatches } from "@/features/imports/services/import-service";
 import { ImportHistoryTable } from "@/features/imports/components/import-history-table";
+import { AdminSubNav } from "@/components/admin/admin-sub-nav";
 
 export const metadata = {
-  title: "CSV ইম্পোর্ট হিস্টোরি | CPDS",
-  description: "CSV ব্যাচ ইম্পোর্ট হিস্টোরি ও স্ট্যাটাস পর্যালোচনা",
+  title: "আমদানির ইতিহাস | CPDS",
+  description: "ফাইল ও ডেটা আমদানির ইতিহাস এবং অবস্থা পর্যালোচনা",
 };
 
 export default async function ImportsPage() {
@@ -21,10 +22,14 @@ export default async function ImportsPage() {
 
   return (
     <div className="space-y-6">
+      <AdminSubNav />
+
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">সিএসভি ইম্পোর্ট (CSV Import)</h1>
-        <p className="text-muted-foreground text-sm">
-          একসাথে একাধিক সদস্যের তথ্য বাল্ক আপলোড ও হিস্টোরি ব্যবস্থাপনা
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          আমদানির ইতিহাস
+        </h1>
+        <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+          পূর্বে আপলোডকৃত ফাইল ও সদস্য তালিকা আমদানির ইতিহাস পর্যালোচনা।
         </p>
       </div>
 

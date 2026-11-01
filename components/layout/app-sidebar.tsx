@@ -6,12 +6,8 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
-  FileSpreadsheet,
   UsersRound,
   FileText,
-  Files,
-  UserCog,
-  History,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -44,66 +40,36 @@ interface NavItem {
 
 const mainNavItems: NavItem[] = [
   {
-    titleBn: "ড্যাশবোর্ড",
+    titleBn: "হোম",
     href: "/dashboard",
     icon: LayoutDashboard,
   },
   {
-    titleBn: "ব্যক্তি তালিকা",
+    titleBn: "সদস্য",
     href: "/people",
     icon: Users,
     requiredPermission: "people:view",
   },
   {
-    titleBn: "সিএসভি ইম্পোর্ট",
-    href: "/imports",
-    icon: FileSpreadsheet,
-    requiredPermission: "imports:manage",
-  },
-  {
-    titleBn: "গ্রুপ ব্যবস্থাপনা",
+    titleBn: "গ্রুপ",
     href: "/groups",
     icon: UsersRound,
     requiredPermission: "groups:view",
   },
   {
-    titleBn: "সম্মিলিত রিপোর্ট",
-    href: "/reports/combined",
+    titleBn: "রিপোর্ট",
+    href: "/reports",
     icon: FileText,
-    requiredPermission: "reports:view",
-  },
-  {
-    titleBn: "গ্রুপ রিপোর্ট",
-    href: "/reports/groups",
-    icon: Files,
-    requiredPermission: "reports:view",
-  },
-  {
-    titleBn: "প্রতিবেদন ইতিহাস",
-    href: "/reports/history",
-    icon: History,
     requiredPermission: "reports:view",
   },
 ];
 
 const adminNavItems: NavItem[] = [
   {
-    titleBn: "ব্যবহারকারী ব্যবস্থাপনা",
-    href: "/users",
-    icon: UserCog,
-    requiredPermission: "users:manage",
-  },
-  {
-    titleBn: "পদবি ক্যাটালগ",
-    href: "/designations",
+    titleBn: "প্রশাসন",
+    href: "/admin",
     icon: ShieldCheck,
-    requiredPermission: "people:view",
-  },
-  {
-    titleBn: "অডিট লগ",
-    href: "/audit-logs",
-    icon: History,
-    requiredPermission: "audit:view",
+    requiredPermission: "users:manage",
   },
 ];
 
@@ -122,7 +88,6 @@ export function AppSidebar({
   mobileOpen = false,
   onCloseMobile,
   collapsed = false,
-  onToggleCollapse,
 }: AppSidebarProps) {
   const pathname = usePathname();
 
@@ -147,15 +112,29 @@ export function AppSidebar({
         : false
   );
 
+  const isItemActive = (itemHref: string) => {
+    if (itemHref === "/dashboard") {
+      return pathname === "/dashboard";
+    }
+    if (itemHref === "/admin") {
+      return (
+        pathname.startsWith("/admin") ||
+        pathname.startsWith("/users") ||
+        pathname.startsWith("/designations") ||
+        pathname.startsWith("/audit-logs") ||
+        pathname.startsWith("/imports")
+      );
+    }
+    return pathname.startsWith(itemHref);
+  };
+
   const renderNavLinks = (items: NavItem[], isMobile = false) => {
     const isRail = collapsed && !isMobile;
 
     return (
       <nav className="space-y-1">
         {items.map((item) => {
-          const isActive =
-            pathname === item.href ||
-            (item.href !== "/dashboard" && pathname.startsWith(item.href));
+          const isActive = isItemActive(item.href);
           const Icon = item.icon;
 
           const linkNode = (
@@ -259,23 +238,13 @@ export function AppSidebar({
 
         {/* Navigation links */}
         <div className={cn("overflow-y-auto py-3", collapsed ? "px-2" : "px-3")}>
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div>
-              {!collapsed && (
-                <div className="px-3 pb-1.5 text-[10px] font-semibold text-muted-foreground">
-                  প্রধান মেনু
-                </div>
-              )}
               {renderNavLinks(visibleMainItems, false)}
             </div>
 
             {visibleAdminItems.length > 0 && (
-              <div>
-                {!collapsed && (
-                  <div className="px-3 pb-1.5 text-[10px] font-semibold text-muted-foreground">
-                    প্রশাসন ও অডিট
-                  </div>
-                )}
+              <div className="pt-2 border-t border-sidebar-border">
                 {renderNavLinks(visibleAdminItems, false)}
               </div>
             )}
@@ -285,13 +254,10 @@ export function AppSidebar({
 
       {/* Sidebar Footer */}
       {!collapsed && (
-        <div className="p-3">
+        <div className="p-3 border-t border-sidebar-border/50">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span className="truncate">
               {actorRole ? ROLE_LABELS_BN[actorRole] : "সিপিডিএস"}
-            </span>
-            <span className="font-mono text-[10px] text-muted-foreground/80">
-              v১.০
             </span>
           </div>
         </div>
@@ -312,7 +278,7 @@ export function AppSidebar({
                 আনসার ডিভিশন
               </span>
               <span className="text-[11px] text-muted-foreground">
-                রেকর্ড ও রিপোর্টিং সিস্টেম
+                রেকর্ড ও রিপোর্টিং
               </span>
             </div>
           </div>
@@ -329,19 +295,13 @@ export function AppSidebar({
         </div>
 
         <div className="overflow-y-auto px-3 py-4">
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div>
-              <div className="px-3 pb-1.5 text-[10px] font-semibold text-muted-foreground">
-                প্রধান মেনু
-              </div>
               {renderNavLinks(visibleMainItems, true)}
             </div>
 
             {visibleAdminItems.length > 0 && (
-              <div>
-                <div className="px-3 pb-1.5 text-[10px] font-semibold text-muted-foreground">
-                  প্রশাসন ও অডিট
-                </div>
+              <div className="pt-2 border-t border-sidebar-border">
                 {renderNavLinks(visibleAdminItems, true)}
               </div>
             )}

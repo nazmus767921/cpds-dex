@@ -47,7 +47,7 @@ export function ImportMappingStep({
 
   const handleValidate = async () => {
     if (missingRequired.length > 0) {
-      setError(`আবশ্যকীয় ফিল্ডসমূহ পূরণ করুন: ${missingRequired.map((f) => f.label_bn).join(", ")}`);
+      setError(`আবশ্যকীয় তথ্যগুলো মিলিয়ে নিন: ${missingRequired.map((f) => f.label_bn).join(", ")}`);
       return;
     }
 
@@ -58,7 +58,7 @@ export function ImportMappingStep({
     setIsValidating(false);
 
     if (!res.success || !res.summary) {
-      setError(res.error || "ডেটা যাচাইকরণ ব্যর্থ হয়েছে");
+      setError(res.error || "ডেটা যাচাইকরণ ব্যর্থ হয়েছে");
       return;
     }
 
@@ -69,9 +69,9 @@ export function ImportMappingStep({
     <div className="space-y-6 max-w-4xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>কলাম ম্যাপিং নির্ধারণ করুন</CardTitle>
+          <CardTitle>কলাম মিলিয়ে নিন</CardTitle>
           <CardDescription>
-            CSV ফাইলের কোন কলামটি ডেটাবেজের কোন তথ্যের সাথে যুক্ত হবে তা মিলিয়ে নিন। নাম ও আনসার আইডি কলাম নির্বাচন করা বাধ্যতামূলক।
+            ফাইলের কোন কলামটি কোন তথ্যের সাথে যুক্ত হবে তা মিলিয়ে নিন। নাম ও আনসার আইডি নির্বাচন করা আবশ্যক।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -87,9 +87,9 @@ export function ImportMappingStep({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-1/3">সিস্টেম ফিল্ড</TableHead>
+                  <TableHead className="w-1/3">প্রয়োজনীয় তথ্য</TableHead>
                   <TableHead className="w-1/4">অবস্থা</TableHead>
-                  <TableHead className="w-5/12">CSV ফাইলের কলাম</TableHead>
+                  <TableHead className="w-5/12">ফাইলের কলাম</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -100,25 +100,22 @@ export function ImportMappingStep({
                   return (
                     <TableRow key={def.field}>
                       <TableCell className="font-medium">
-                        <div className="flex flex-col">
-                          <span>{def.label_bn}</span>
-                          <span className="text-xs text-muted-foreground">{def.label_en}</span>
-                        </div>
+                        <span>{def.label_bn}</span>
                       </TableCell>
                       <TableCell>
                         {def.required ? (
                           <Badge variant={isMapped ? "default" : "destructive"}>
-                            {isMapped ? "ম্যাপ করা হয়েছে" : "বাধ্যতামূলক"}
+                            {isMapped ? "মিলানো হয়েছে" : "বাধ্যতামূলক"}
                           </Badge>
                         ) : (
                           <Badge variant="outline">
-                            {isMapped ? "ম্যাপ করা হয়েছে" : "ঐচ্ছিক"}
+                            {isMapped ? "মিলানো হয়েছে" : "ঐচ্ছিক"}
                           </Badge>
                         )}
                       </TableCell>
                       <TableCell>
                         <select
-                          className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                           value={currentValue}
                           onChange={(e) => handleSelectChange(def.field, e.target.value)}
                         >

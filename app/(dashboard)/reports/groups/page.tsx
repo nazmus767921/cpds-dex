@@ -21,9 +21,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Link from "next/link";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export const metadata = {
-  title: "গ্রুপ প্রতিবেদন ডিরেক্টরি | CPDS",
+  title: "গ্রুপ রিপোর্ট ডিরেক্টরি | CPDS",
 };
 
 export default async function GroupReportsDirectoryPage() {
@@ -39,12 +40,12 @@ export default async function GroupReportsDirectoryPage() {
       {/* Top Header & Bulk Export Action Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <FolderArchive className="h-6 w-6 text-primary" />
-            <span>গ্রুপ প্রতিবেদন ডিরেক্টরি (Group Reports)</span>
+            <span>গ্রুপ রিপোর্ট ডিরেক্টরি</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            প্রতিটি সক্রিয় গ্রুপের জন্য আলাদা রোস্টার প্রস্তুতকরণ ও একসাথে সকল গ্রুপের সমন্বিত এক্সেল বা পিডিএফ ডাউনলোড করুন।
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            প্রতিটি সক্রিয় গ্রুপের জন্য আলাদা রিপোর্ট এবং একসাথে সকল গ্রুপের সমন্বিত এক্সেল বা পিডিএফ ডাউনলোড করুন।
           </p>
         </div>
 
@@ -61,14 +62,14 @@ export default async function GroupReportsDirectoryPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <CardTitle className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <Users className="h-4 w-4 text-primary" />
               <span>মোট সক্রিয় গ্রুপ</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold font-mono text-foreground">
-              {payload.totalGroups}
+              {enToBnDigits(payload.totalGroups)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               সকল গ্রুপে পৃথক এক্সেল শীট প্রস্তুত
@@ -78,31 +79,31 @@ export default async function GroupReportsDirectoryPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <CardTitle className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
               <span>মোট অন্তর্ভুক্ত সদস্য</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold font-mono text-emerald-700">
-              {payload.totalMembers}
+            <div className="text-3xl font-bold font-mono text-emerald-700 dark:text-emerald-400">
+              {enToBnDigits(payload.totalMembers)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              রস্টারে পদমর্যাদা অনুসারে সজ্জিত
+              সদস্য তালিকায় পদমর্যাদা অনুসারে সজ্জিত
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+            <CardTitle className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              <span>সহকারী লিডার প্রয়োজন</span>
+              <span>সহকারী লিডার প্রয়োজন</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold font-mono text-amber-600">
-              {groupsNeedingAssistant}
+              {enToBnDigits(groupsNeedingAssistant)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               সহকারী গ্রুপ লিডারবিহীন গ্রুপের সংখ্যা
@@ -115,7 +116,7 @@ export default async function GroupReportsDirectoryPage() {
       <Card>
         <CardHeader className="border-b bg-muted/20 pb-3">
           <CardTitle className="text-base font-bold">
-            সকল সক্রিয় গ্রুপের তালিকা ও রপ্তানি স্ট্যাটাস
+            সকল সক্রিয় গ্রুপের তালিকা ও ডাউনলোড অবস্থা
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
@@ -123,12 +124,14 @@ export default async function GroupReportsDirectoryPage() {
             <TableHeader className="bg-muted/40">
               <TableRow>
                 <TableHead className="w-12 text-center">#</TableHead>
-                <TableHead>এক্সেল শীট স্লাগ (Sheet Slug)</TableHead>
-                <TableHead>গ্রুপ লিডার (রেফারেন্স)</TableHead>
+                <TableHead>ফাইলের নাম</TableHead>
+                <TableHead>গ্রুপ লিডার</TableHead>
                 <TableHead>সহকারী গ্রুপ লিডার</TableHead>
                 <TableHead className="text-center">সদস্য সংখ্যা</TableHead>
-                <TableHead className="text-center">স্ট্যাটাস</TableHead>
-                <TableHead className="text-right pr-6">অ্যাকশন</TableHead>
+                <TableHead className="text-center">অবস্থা</TableHead>
+                <TableHead className="text-right pr-6">
+                  <span className="sr-only">আরও অপশন</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -144,7 +147,7 @@ export default async function GroupReportsDirectoryPage() {
                   return (
                     <TableRow key={group.groupId}>
                       <TableCell className="text-center font-mono font-medium text-muted-foreground">
-                        {index + 1}
+                        {enToBnDigits(index + 1)}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="font-mono bg-muted font-bold text-xs">
@@ -174,16 +177,16 @@ export default async function GroupReportsDirectoryPage() {
                         )}
                       </TableCell>
                       <TableCell className="text-center font-mono font-bold">
-                        {group.totalMembers}
+                        {enToBnDigits(group.totalMembers)}
                       </TableCell>
                       <TableCell className="text-center">
                         {!hasIssues ? (
-                          <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-800 border-emerald-500/20 text-xs">
+                          <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20 text-xs">
                             প্রস্তুত
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="bg-amber-500/10 text-amber-800 border-amber-500/20 text-xs">
-                            পর্যবেক্ষণ
+                          <Badge variant="secondary" className="bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20 text-xs">
+                            ঠিক করা দরকার
                           </Badge>
                         )}
                       </TableCell>

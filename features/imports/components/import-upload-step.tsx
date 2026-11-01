@@ -141,7 +141,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               onClick={handleUpload}
               className="w-full sm:w-auto"
             >
-              {isUploading ? "আপলোড হচ্ছে..." : "পরবর্তী ধাপ: কলাম ম্যাপিং"}
+              {isUploading ? "আপলোড হচ্ছে..." : "পরবর্তী ধাপ: কলাম মিলিয়ে নিন"}
             </Button>
           </div>
         </CardContent>

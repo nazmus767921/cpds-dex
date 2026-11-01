@@ -14,7 +14,11 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +34,7 @@ import { EditLeaderDialog } from "./edit-leader-dialog";
 import { archiveGroupAction } from "../actions/group-actions";
 import type { GroupDetailWithRoster } from "../services/group-service";
 import type { CandidateLeader } from "./create-group-dialog";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface GroupHeaderCardProps {
   group: GroupDetailWithRoster;
@@ -41,7 +46,6 @@ interface GroupHeaderCardProps {
 export function GroupHeaderCard({
   group,
   eligibleLeaders,
-  canManage,
   canUpdate,
 }: GroupHeaderCardProps) {
   const router = useRouter();
@@ -66,6 +70,27 @@ export function GroupHeaderCard({
 
   return (
     <div className="space-y-4">
+      {/* Policy Notice as a brief line with Tooltip */}
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/30 px-3 py-1.5 rounded-md border border-border/40">
+        <span className="font-medium text-foreground">গ্রুপ লিডার: {group.leader.fullName}</span>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                className="inline-flex items-center text-muted-foreground hover:text-foreground focus:outline-none"
+                aria-label="রিপোর্ট নিয়ম নীতি তথ্য"
+              >
+                <Info className="size-3.5 text-primary" />
+              </button>
+            }
+          />
+          <TooltipContent side="right" className="max-w-xs text-xs">
+            গ্রুপ লিডারের নাম রিপোর্টে ছাপা হয় না; শুধু ফাইলের নাম হিসেবে ব্যবহৃত হয়। সদস্য তালিকার ১ম সারি সহকারী গ্রুপ লিডার হিসেবে নির্ধারিত হয়।
+          </TooltipContent>
+        </Tooltip>
+      </div>
+
       {/* Top Banner / Actions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Leader Card */}
@@ -73,8 +98,8 @@ export function GroupHeaderCard({
           <CardContent className="p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  গ্রুপ লিডার (গ্রুপ সনাক্তকারী)
+                <span className="text-xs font-medium text-muted-foreground">
+                  গ্রুপ লিডার
                 </span>
                 <h3 className="text-lg font-bold text-foreground mt-0.5">
                   {group.leader.fullName}
@@ -84,7 +109,7 @@ export function GroupHeaderCard({
                 variant="outline"
                 className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium"
               >
-                কমলা (গ্রুপ লিডার)
+                কমলা
               </Badge>
             </div>
 
@@ -138,11 +163,11 @@ export function GroupHeaderCard({
           <CardContent className="p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  সহকারী গ্রুপ লিডার (রোস্টার ১ম সারি)
+                <span className="text-xs font-medium text-muted-foreground">
+                  সহকারী গ্রুপ লিডার
                 </span>
                 <h3 className="text-lg font-bold text-foreground mt-0.5">
-                  {hasAssistant ? group.assistantLeader?.fullName : "নির্ধারিত হয়নি"}
+                  {hasAssistant ? group.assistantLeader?.fullName : "নির্ধারিত হয়নি"}
                 </h3>
               </div>
               {hasAssistant ? (
@@ -150,7 +175,7 @@ export function GroupHeaderCard({
                   variant="outline"
                   className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30"
                 >
-                  লাল (সহকারী লিডার)
+                  লাল
                 </Badge>
               ) : (
                 <Badge variant="destructive" className="bg-destructive/15 text-destructive border-destructive/20">
@@ -182,16 +207,16 @@ export function GroupHeaderCard({
               </div>
             ) : (
               <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 p-2 rounded border border-amber-500/20">
-                অফিসিয়াল রিপোর্টের জন্য একজন সহকারী লিডার আবশ্যক। নিচের রোস্টার তালিকা থেকে যে কাউকে সহকারী লিডার হিসেবে নির্বাচন করুন।
+                রিপোর্টের জন্য একজন সহকারী লিডার আবশ্যক। সদস্য তালিকা থেকে একজনকে সহকারী লিডার নির্বাচন করুন।
               </div>
             )}
 
             <div className="pt-1 flex items-center justify-between border-t border-border/50 text-xs text-muted-foreground">
-              <span>রোস্টার স্থিতি: </span>
+              <span>অবস্থা: </span>
               {hasAssistant ? (
                 <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  রোস্টার প্রস্তুত
+                  প্রস্তুত
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
@@ -203,13 +228,13 @@ export function GroupHeaderCard({
           </CardContent>
         </Card>
 
-        {/* Export Slug & Metadata Card */}
+        {/* File Name (Slug) Card */}
         <Card className="border-l-4 border-l-blue-500 bg-card">
           <CardContent className="p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                  এক্সপোর্ট সনাক্তকারী
+                <span className="text-xs font-medium text-muted-foreground">
+                  ফাইলের নাম
                 </span>
                 <div className="mt-1">
                   <code className="text-sm font-bold bg-muted px-2 py-1 rounded text-foreground font-mono">
@@ -221,12 +246,14 @@ export function GroupHeaderCard({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              ব্যক্তিগত গ্রুপ রিপোর্ট এবং এক্সেল এক্সপোর্টে শিট সনাক্তকারী হিসেবে ব্যবহৃত হয়।
-              {group.exportSlugOverride ? " (ম্যানুয়ালি ওভাররাইড করা)" : " (স্বয়ংক্রিয়ভাবে তৈরি)"}
+              গ্রুপ রিপোর্ট এবং এক্সেল ফাইলে শনাক্তকারী নাম হিসেবে ব্যবহৃত হয়।
+              {group.exportSlugOverride ? " (ম্যানুয়ালি নির্ধারিত)" : " (স্বয়ংক্রিয়ভাবে তৈরি)"}
             </p>
 
             <div className="pt-1 flex items-center justify-between border-t border-border/50">
-              <span className="text-xs text-muted-foreground">সদস্য সংখ্যা: <strong className="text-foreground">{group.rosterMembers.length} জন</strong></span>
+              <span className="text-xs text-muted-foreground">
+                সদস্য সংখ্যা: <strong className="text-foreground">{enToBnDigits(group.rosterMembers.length)} জন</strong>
+              </span>
               {canUpdate && (
                 <EditSlugDialog
                   groupId={group.id}
@@ -240,13 +267,6 @@ export function GroupHeaderCard({
         </Card>
       </div>
 
-      {/* Leader Policy Notice */}
-      <Alert className="bg-muted/40 border-primary/20 text-xs text-muted-foreground">
-        <Info className="h-4 w-4 text-primary shrink-0" />
-        <AlertDescription>
-          <strong>রিপোর্ট নিয়ম নীতি:</strong> গ্রুপ লিডারের নাম ও ব্যাজ দিয়ে রিপোর্ট ফাইল বা এক্সেল শিট সনাক্ত করা হয়, কিন্তু সরকারি নিয়মানুযায়ী গ্রুপ লিডারের তথ্য রিপোর্ট বডি বা সদস্য তালিকায় মুদ্রিত হয় না। সদস্য তালিকার ১ম সারি সর্বদা সহকারী গ্রুপ লিডার হিসেবে নির্ধারিত হয়।
-        </AlertDescription>
-      </Alert>
       {/* Archive Group Confirmation Dialog */}
       <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <AlertDialogContent>

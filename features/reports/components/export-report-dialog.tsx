@@ -7,7 +7,6 @@ import {
   FileSpreadsheet,
   Loader2,
   AlertCircle,
-  BookmarkCheck,
 } from "lucide-react";
 import {
   Dialog,
@@ -26,7 +25,6 @@ import {
   defaultReportMetadata,
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
-import { createManualReportSnapshotAction } from "../actions/snapshot-actions";
 
 interface ExportReportDialogProps {
   initialMetadata?: Partial<ReportExportInput>;
@@ -40,7 +38,6 @@ export function ExportReportDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
-  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
@@ -71,7 +68,7 @@ export function ExportReportDialog({
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          errorData.error || `রপ্তানি ব্যর্থ হয়েছে (Status: ${res.status})`
+          errorData.error || `ডাউনলোড ব্যর্থ হয়েছে (${res.status})`
         );
       }
 
@@ -87,7 +84,7 @@ export function ExportReportDialog({
       window.URL.revokeObjectURL(url);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
+        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
       setErrorMsg(message);
     } finally {
       setIsExportingPdf(false);
@@ -95,34 +92,7 @@ export function ExportReportDialog({
     }
   };
 
-  const handleSaveSnapshotOnly = async () => {
-    setErrorMsg(null);
-    setIsSavingSnapshot(true);
-    try {
-      const res = await createManualReportSnapshotAction({
-        reportType: "combined",
-        eventName: formData.eventName,
-        divisionName: formData.divisionName,
-        locationName: formData.locationName,
-        reportDate: formData.reportDate,
-        notes: formData.notes,
-      });
-
-      if (!res.success) {
-        throw new Error(res.error);
-      }
-
-      setIsOpen(false);
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "স্ন্যাপশট সংরক্ষণে সমস্যা হয়েছে";
-      setErrorMsg(message);
-    } finally {
-      setIsSavingSnapshot(false);
-    }
-  };
-
-  const isBusy = isExportingPdf || isExportingExcel || isSavingSnapshot;
+  const isBusy = isExportingPdf || isExportingExcel;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -134,7 +104,7 @@ export function ExportReportDialog({
             disabled={disabled}
           >
             <Download className="h-4 w-4" />
-            <span>প্রতিবেদন রপ্তানি (Export)</span>
+            <span>রিপোর্ট ডাউনলোড</span>
           </Button>
         }
       />
@@ -143,11 +113,11 @@ export function ExportReportDialog({
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
             <FileDown className="h-5 w-5 text-primary" />
-            <span>সম্মিলিত প্রতিবেদন মুদ্রণ ও রপ্তানি</span>
+            <span>সম্মিলিত রিপোর্ট ডাউনলোড</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             পিডিএফ বা এক্সেল ফাইল ডাউনলোডের পূর্বে অনুষ্ঠানের বিবরণ ও শিরোনাম যাচাই
-            বা পরিবর্তন করুন। ডাউনলোডের সাথে সাথেই একটি অপরিবর্তনীয় স্ন্যাপশট সংরক্ষিত হবে।
+            বা পরিবর্তন করুন। ডাউনলোডের সাথে সাথেই একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।
           </DialogDescription>
         </DialogHeader>
 
@@ -169,55 +139,50 @@ export function ExportReportDialog({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, eventName: e.target.value }))
               }
-              placeholder="অনুষ্ঠানের নাম লিখুন"
+              placeholder="অনুষ্ঠানের নাম"
               className="text-sm"
               disabled={isBusy}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="divisionName" className="text-xs font-semibold">
-                বিভাগ
-              </Label>
-              <Input
-                id="divisionName"
-                value={formData.divisionName}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    divisionName: e.target.value,
-                  }))
-                }
-                placeholder="বিভাগের নাম"
-                className="text-sm"
-                disabled={isBusy}
-              />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="divisionName" className="text-xs font-semibold">
+              বিভাগের নাম
+            </Label>
+            <Input
+              id="divisionName"
+              value={formData.divisionName}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  divisionName: e.target.value,
+                }))
+              }
+              placeholder="বিভাগের নাম"
+              className="text-sm"
+              disabled={isBusy}
+            />
+          </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="reportDate" className="text-xs font-semibold">
-                তারিখ (বাংলায়)
-              </Label>
-              <Input
-                id="reportDate"
-                value={formData.reportDate}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    reportDate: e.target.value,
-                  }))
-                }
-                placeholder="০১/১১/২০২৬"
-                className="text-sm font-mono"
-                disabled={isBusy}
-              />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reportDate" className="text-xs font-semibold">
+              প্রতিবেদনের তারিখ
+            </Label>
+            <Input
+              id="reportDate"
+              value={formData.reportDate}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, reportDate: e.target.value }))
+              }
+              placeholder="০১/১১/২০২৬"
+              className="text-sm font-mono"
+              disabled={isBusy}
+            />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="locationName" className="text-xs font-semibold">
-              স্থান / লোকেশন
+              স্থান / মাঠের নাম
             </Label>
             <Input
               id="locationName"
@@ -236,7 +201,7 @@ export function ExportReportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs font-semibold">
-              সংস্করণ নোট / শিরোনাম (ঐচ্ছিক)
+              মন্তব্য / নোট (ঐচ্ছিক)
             </Label>
             <Input
               id="notes"
@@ -254,56 +219,37 @@ export function ExportReportDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-between items-stretch sm:items-center mt-2">
+        <DialogFooter className="flex items-center justify-end gap-2 mt-2">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="text-xs text-muted-foreground hover:text-foreground gap-1.5"
-            onClick={handleSaveSnapshotOnly}
+            className="flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
+            onClick={() => handleDownload("xlsx")}
             disabled={isBusy}
-            title="ডাউনলোড ছাড়া কেবল ইতিহাসে স্ন্যাপশট সংরক্ষণ করুন"
           >
-            {isSavingSnapshot ? (
+            {isExportingExcel ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <BookmarkCheck className="h-3.5 w-3.5" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
             )}
-            <span>কেবল স্ন্যাপশট সংরক্ষণ</span>
+            <span>Excel ডাউনলোড</span>
           </Button>
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
-              onClick={() => handleDownload("xlsx")}
-              disabled={isBusy}
-            >
-              {isExportingExcel ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-              )}
-              <span>এক্সেল (XLSX)</span>
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-1.5 text-xs"
-              onClick={() => handleDownload("pdf")}
-              disabled={isBusy}
-            >
-              {isExportingPdf ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <FileDown className="h-3.5 w-3.5" />
-              )}
-              <span>পিডিএফ (PDF)</span>
-            </Button>
-          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-1.5 text-xs"
+            onClick={() => handleDownload("pdf")}
+            disabled={isBusy}
+          >
+            {isExportingPdf ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FileDown className="h-3.5 w-3.5" />
+            )}
+            <span>PDF ডাউনলোড</span>
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

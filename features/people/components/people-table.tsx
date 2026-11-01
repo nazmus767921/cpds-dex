@@ -23,6 +23,7 @@ import { MoreHorizontal, Eye, Edit, Archive, RefreshCw } from "lucide-react";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-details-dialog";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface PeopleTableProps {
   items: PersonItem[];
@@ -49,10 +50,10 @@ export function PeopleTable({
     return (
       <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
         <p className="text-base font-medium text-foreground">
-          কোনো ব্যক্তির তথ্য পাওয়া যায়নি
+          কোনো সদস্য পাওয়া যায়নি
         </p>
         <p className="text-sm text-muted-foreground mt-1">
-          অনুসন্ধানের মান পরিবর্তন করুন অথবা নতুন ব্যক্তি যোগ করুন।
+          অনুসন্ধানের মান পরিবর্তন করুন অথবা নতুন সদস্য যোগ করুন।
         </p>
       </div>
     );
@@ -70,7 +71,9 @@ export function PeopleTable({
             <TableHead className="min-w-32 font-semibold">আনসার আইডি</TableHead>
             <TableHead className="min-w-32 font-semibold">মোবাইল নং</TableHead>
             <TableHead className="min-w-24 text-center font-semibold">অবস্থা</TableHead>
-            <TableHead className="w-16 text-center font-semibold">পদক্ষেপ</TableHead>
+            <TableHead className="w-16 text-center font-semibold">
+              <span className="sr-only">আরও অপশন</span>
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -84,7 +87,7 @@ export function PeopleTable({
                 className={isArchived ? "opacity-60 bg-muted/20" : undefined}
               >
                 <TableCell className="text-center font-mono tabular-nums text-muted-foreground">
-                  {serialNo}
+                  {enToBnDigits(serialNo)}
                 </TableCell>
                 <TableCell className="font-medium text-foreground">
                   {person.fullName}
@@ -116,9 +119,13 @@ export function PeopleTable({
                 <TableCell className="text-center">
                   <Badge
                     variant={isArchived ? "secondary" : "default"}
-                    className="text-xs"
+                    className={
+                      isArchived
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                    }
                   >
-                    {isArchived ? "আর্কাইভড" : "সক্রিয়"}
+                    {isArchived ? "আর্কাইভ" : "সক্রিয়"}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">
@@ -129,7 +136,7 @@ export function PeopleTable({
                           variant="ghost"
                           size="icon-sm"
                           className="h-8 w-8 p-0"
-                          aria-label="পদক্ষেপ মেনু"
+                          aria-label="আরও অপশন"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -138,7 +145,7 @@ export function PeopleTable({
                     <DropdownMenuContent align="end" className="w-40">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
-                          পদক্ষেপসমূহ
+                          অপশন
                         </DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => onView(person)}>
                           <Eye className="mr-2 h-4 w-4" /> বিস্তারিত
@@ -159,7 +166,7 @@ export function PeopleTable({
                             >
                               {isArchived ? (
                                 <>
-                                  <RefreshCw className="mr-2 h-4 w-4" /> পুনর্বহাল
+                                  <RefreshCw className="mr-2 h-4 w-4" /> ফিরিয়ে আনুন
                                 </>
                               ) : (
                                 <>
