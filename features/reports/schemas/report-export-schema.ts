@@ -5,6 +5,7 @@ export const reportExportSchema = z.object({
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   locationName: z.string().trim().default("পাক দরবার শরীফ"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
+  notes: z.string().trim().optional(),
 });
 
 export type ReportExportInput = z.infer<typeof reportExportSchema>;

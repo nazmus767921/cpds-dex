@@ -47,11 +47,11 @@ export async function POST(req: NextRequest) {
       await recordReportRunAndSnapshot({
         actor,
         reportType: "group_all",
-        metadata: payload.metadata,
-        rowCount: payload.totalRosterRows,
+        metadata: payload.metadata || metadataInput,
+        rowCount: payload.totalMembers,
         snapshotData: payload,
         exportIdentifier: "all-groups",
-        notes: (metadataInput as any).notes || null,
+        notes: metadataInput.notes || null,
         initialArtifact: {
           format: "zip",
           buffer: zipBuffer,

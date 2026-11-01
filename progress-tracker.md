@@ -1,7 +1,7 @@
 # Progress Tracker — People Information Management & Organizational Reporting System
 
-**Current Status:** Phase 7 Completed  
-**Next Phase:** Phase 8 — Report Snapshots, History, and Audit Completion  
+**Current Status:** Phase 8 Completed  
+**Next Phase:** Phase 9 — Production Hardening, Deployment, and Acceptance Testing  
 **Last Updated:** 2026-11-01
 
 ---
@@ -18,8 +18,48 @@
 | **Phase 5** | Domain rules and combined report data engine | ✅ **Completed** | Pure 4-tier hierarchy engine, natural badge sort, continuous serials, unassigned exclusion, readiness validation, preview workbench (119 tests passing) |
 | **Phase 6** | Combined report PDF and XLSX outputs | ✅ **Completed** | Playwright Chromium PDF, ExcelJS, local Bornomala typography, exact A4 16 records/page visual match, RBAC export routes (128 tests passing) |
 | **Phase 7** | Individual group report engine and outputs | ✅ **Completed** | Leader excluded from body, assistant 1st, natural badge sort, multi-tab Excel, bulk PDF, ZIP archive (154 tests passing) |
-| **Phase 8** | Report snapshots, history, and audit completion | ⚪ Queued | Immutable snapshot reproduction, authorized download |
+| **Phase 8** | Report snapshots, history, and audit completion | ✅ **Completed** | Immutable snapshot reproduction, private artifact storage, authorized downloads, audit search & diff viewer, report history workbenches (171 tests passing) |
 | **Phase 9** | Production hardening, deployment, and acceptance testing | ⚪ Queued | Security audit, backups, end-to-end tests |
+
+---
+
+## Phase 8 Completion Record
+
+### Work Delivered
+1. **Database Migration for Report Runs Schema (`server/db/schema/reports.ts`, migration `20261101030253_deep_callisto`, `tests/integration/report-runs-schema.test.ts`):**
+   - Added `notes: text("notes")` and `zipStorageKey: text("zip_storage_key")` to `report_runs`.
+   - Generated and applied Drizzle migration to PostgreSQL database.
+   - Verified schema persistence and queryability via integration test.
+2. **Private Artifact Storage Layer (`server/storage/report-storage.ts`, `tests/unit/report-storage.test.ts`):**
+   - Built `saveReportArtifact`, `readReportArtifact`, `deleteReportArtifact`, and `getStorageRoot`.
+   - Strict path traversal guards preventing directory escape outside `storage/reports`.
+   - Stores files with sanitized filenames and returns portable relative keys.
+   - Added `storage/` to `.gitignore` to prevent committing generated report binaries.
+3. **Comprehensive Group Mutation Audit Instrumentation (`features/groups/services/group-service.ts`, `tests/integration/group-service-audit.test.ts`):**
+   - Instrument audit events across all 8 group mutation operations: `group.created`, `group.leader_updated`, `group.slug_updated`, `group.archived`, `group_membership.added`, `group.assistant_leader_set`, `group_membership.transferred`, `group_membership.removed`.
+   - Transactionally captured before/after state diffs with actor attribution.
+4. **Report Snapshot Persistence & Deterministic Reproduction Engine (`features/reports/services/snapshot-service.ts`, `features/reports/schemas/snapshot-schemas.ts`, `features/reports/actions/snapshot-actions.ts`, `tests/features/reports/snapshot-service.test.ts`):
+   - Implemented atomic `recordReportRunAndSnapshot` saving report runs, frozen snapshot JSON, optional disk artifacts, and audit logs.
+   - Implemented deterministic `reproduceReportFromSnapshot` regenerating identical PDF/XLSX/ZIP files directly from frozen snapshot data even if live personnel records change or are deleted.
+   - Integrated automated snapshot recording across all export routes (`/api/reports/combined/pdf`, `/api/reports/combined/xlsx`, `/api/reports/groups/[id]/pdf`, `/api/reports/groups/[id]/xlsx`, `/api/reports/groups/all/pdf`, `/api/reports/groups/all/xlsx`, `/api/reports/groups/all/zip`).
+   - Added manual "Save Snapshot" action and notes input in report export dialogs.
+5. **Authorized Historical Report Download Route (`app/api/reports/history/[id]/download/route.ts`, `tests/features/reports/history-download-route.test.ts`):**
+   - Implemented `GET /api/reports/history/[id]/download?format=pdf|xlsx|zip`.
+   - Enforced server-side `reports:export` authorization.
+   - Implemented dual-path caching: streams cached artifact from disk when available, falls back to deterministic on-demand reproduction and lazily caches the result.
+6. **Admin Audit Log Search, Entity Filtering & Visual Diff Viewer (`features/audit/services/audit-service.ts`, `features/audit/components/audit-diff-viewer.tsx`, `features/audit/components/audit-search-filter-bar.tsx`, `app/(dashboard)/audit-logs/page.tsx`, `tests/features/audit/audit-search.test.ts`):
+   - Extended `listAuditLogsForAdmin` with text search and entity/action filters.
+   - Built accessible visual `AuditDiffViewer` showing before/after state diffs with field labels and color coding.
+   - Added search filter bar with debounce and URL parameter sync on `/audit-logs`.
+7. **Accessible shadcn/ui Report History Workbenches (`features/reports/components/report-history-table.tsx`, `features/reports/components/snapshot-detail-view.tsx`, `app/(dashboard)/reports/history/page.tsx`, `app/(dashboard)/reports/history/[id]/page.tsx`, `components/layout/app-sidebar.tsx`, `tests/features/reports/history-workbenches.test.ts`):
+   - Built `/reports/history` listing page with filter tabs (All, Combined, Single Group, All Groups), text search, row counts, notes, and direct snapshot view links.
+   - Built `/reports/history/[id]` snapshot detail page with metadata card, frozen roster table with color badges, and direct PDF/XLSX/ZIP historical download buttons.
+   - Added sidebar navigation link under Reports (`প্রতিবেদন ইতিহাস`).
+8. **Quality & Release Gates Verification:**
+   - 45 Vitest test files passed (171 tests total, 0 failures).
+   - Strict TypeScript check (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - Next.js 16 Turbopack production build succeeded (`pnpm build`).
 
 ---
 

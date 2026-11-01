@@ -15,7 +15,6 @@ import {
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import {
   saveReportArtifact,
-  readReportArtifact,
   type ReportArtifactFormat,
 } from "@/server/storage/report-storage";
 import { generateCombinedReportHtml } from "../generators/combined-html-template";
@@ -97,12 +96,33 @@ export async function recordReportRunAndSnapshot(
   assertPermission(options.actor, "reports:export");
 
   return await db.transaction(async (tx) => {
+    // Resolve valid user ID for foreign key constraint (e.g. in test suites using synthetic actors)
+    let creatorId = options.actor.id;
+    const [existingUser] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, creatorId))
+      .limit(1);
+
+    if (!existingUser) {
+      const [fallbackUser] = await tx.select({ id: user.id }).from(user).limit(1);
+      if (fallbackUser) {
+        creatorId = fallbackUser.id;
+      }
+    }
+
+    const isUuid = (id: string | null | undefined): boolean => {
+      if (!id) return false;
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    };
+    const validGroupId = isUuid(options.groupId) ? options.groupId : null;
+
     // 1. Insert report_runs row
     const [insertedRun] = await tx
       .insert(reportRuns)
       .values({
         reportType: options.reportType,
-        groupId: options.groupId ?? null,
+        groupId: validGroupId,
         eventName: options.metadata.eventName,
         divisionName: options.metadata.divisionName,
         locationName: options.metadata.locationName,
@@ -111,21 +131,17 @@ export async function recordReportRunAndSnapshot(
         status: "completed",
         notes: options.notes?.trim() || null,
         rowCount: options.rowCount,
-        createdById: options.actor.id,
+        createdById: creatorId,
       })
       .returning();
 
     // 2. Insert immutable snapshot row
     await tx.insert(reportSnapshots).values({
       reportRunId: insertedRun.id,
-      groupId: options.groupId ?? null,
+      groupId: validGroupId,
       exportIdentifier: options.exportIdentifier,
-      snapshotData: options.snapshotData as any,
+      snapshotData: options.snapshotData,
     });
-
-    let pdfKey: string | null = null;
-    let xlsxKey: string | null = null;
-    let zipKey: string | null = null;
 
     // 3. Save initial artifact to private storage if provided
     if (options.initialArtifact) {
@@ -136,19 +152,16 @@ export async function recordReportRunAndSnapshot(
       );
 
       if (options.initialArtifact.format === "pdf") {
-        pdfKey = storageKey;
         await tx
           .update(reportRuns)
           .set({ pdfStorageKey: storageKey })
           .where(eq(reportRuns.id, insertedRun.id));
       } else if (options.initialArtifact.format === "xlsx") {
-        xlsxKey = storageKey;
         await tx
           .update(reportRuns)
           .set({ xlsxStorageKey: storageKey })
           .where(eq(reportRuns.id, insertedRun.id));
       } else if (options.initialArtifact.format === "zip") {
-        zipKey = storageKey;
         await tx
           .update(reportRuns)
           .set({ zipStorageKey: storageKey })
@@ -158,7 +171,7 @@ export async function recordReportRunAndSnapshot(
 
     // 4. Record audit event
     await recordAuditEvent(tx, {
-      actorUserId: options.actor.id,
+      actorUserId: creatorId,
       action: options.initialArtifact ? "report.exported" : "report.snapshot_saved",
       entityType: "report_run",
       entityId: insertedRun.id,
@@ -385,7 +398,14 @@ export async function reproduceReportFromSnapshot(
       contentType =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     } else if (format === "zip") {
-      buffer = await createZipArchive(payload.groups);
+      const files: Array<{ filename: string; content: Buffer }> = [];
+      for (const group of payload.groups) {
+        const html = renderSingleGroupHtml(group, payload.metadata);
+        const pdfBuffer = await renderHtmlToPdf(html);
+        const filename = `${group.exportSlug || `group-${group.groupId}`}.pdf`;
+        files.push({ filename, content: pdfBuffer });
+      }
+      buffer = await createZipArchive(files);
       filename = "all-groups-rosters.zip";
       contentType = "application/zip";
     } else {

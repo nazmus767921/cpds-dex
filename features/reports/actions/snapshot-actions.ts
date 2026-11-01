@@ -62,12 +62,12 @@ export async function createManualReportSnapshotAction(
       }
       const payload = await getGroupReportData(validated.groupId, actor, validated);
       snapshotData = payload;
-      rowCount = payload.rosterRows.length;
+      rowCount = payload.rows.length;
       exportIdentifier = payload.exportSlug || "group";
     } else if (validated.reportType === "group_all") {
       const payload = await getAllGroupsReportData(actor, validated);
       snapshotData = payload;
-      rowCount = payload.totalRosterRows;
+      rowCount = payload.totalMembers;
       exportIdentifier = "all-groups";
     } else {
       return { success: false, error: "অজানা প্রতিবেদন ধরন।" };

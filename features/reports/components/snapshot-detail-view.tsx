@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import {
   FileText,
   FileSpreadsheet,
@@ -30,12 +29,37 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import type { ReportRunDetail } from "../services/snapshot-service";
+import type {
+  CombinedReportPayload,
+  GroupReportPayload,
+  AllGroupsReportPayload,
+} from "@/domain/reports/types";
 
 interface SnapshotDetailViewProps {
   detail: ReportRunDetail;
   canExport: boolean;
+}
+
+interface SnapshotDisplayRow {
+  personId?: string;
+  serialNo?: number;
+  serialNoBn?: string;
+  badgeNoOriginal?: string | null;
+  badgeNo?: string | null;
+  badgeTypeLabel?: string;
+  name?: string;
+  ansarId?: string | null;
+  codeNo?: string | null;
+  phone?: string | null;
+  fatherName?: string | null;
+  motherName?: string | null;
+  designationName?: string | null;
+  designationNameBn?: string | null;
+  membershipRole?: string;
+  tier?: string;
+  groupLabel?: string;
 }
 
 const BADGE_COLOR_STYLES: Record<string, string> = {
@@ -49,20 +73,35 @@ export function SnapshotDetailView({
   detail,
   canExport,
 }: SnapshotDetailViewProps) {
-  const snapshotData = detail.snapshot.snapshotData as any;
-
   // Extract rows depending on payload structure
-  let rows: any[] = [];
+  let rows: SnapshotDisplayRow[] = [];
   if (detail.reportType === "combined") {
-    rows = snapshotData?.rows || [];
+    const payload = detail.snapshot.snapshotData as CombinedReportPayload;
+    rows = (payload?.rows || []).map((r) => ({
+      ...r,
+      designationName: r.designationNameBn,
+    }));
   } else if (detail.reportType === "group_single") {
-    rows = snapshotData?.rows || snapshotData?.rosterRows || [];
+    const payload = detail.snapshot.snapshotData as GroupReportPayload;
+    rows = (payload?.rows || []).map((r) => ({
+      ...r,
+      badgeNoOriginal: r.badgeNo,
+      designationName:
+        r.membershipRole === "assistant_group_leader"
+          ? "সহকারী গ্রুপ লিডার"
+          : "সদস্য",
+    }));
   } else if (detail.reportType === "group_all") {
-    // Collect all group rows or show group summaries
-    const groupsList = snapshotData?.groups || [];
-    rows = groupsList.flatMap((g: any) =>
-      (g.rows || g.rosterRows || []).map((r: any) => ({
+    const payload = detail.snapshot.snapshotData as AllGroupsReportPayload;
+    const groupsList = payload?.groups || [];
+    rows = groupsList.flatMap((g) =>
+      (g.rows || []).map((r) => ({
         ...r,
+        badgeNoOriginal: r.badgeNo,
+        designationName:
+          r.membershipRole === "assistant_group_leader"
+            ? "সহকারী গ্রুপ লিডার"
+            : "সদস্য",
         groupLabel: g.exportSlug || g.groupName || `Group-${g.groupId}`,
       }))
     );
@@ -214,7 +253,7 @@ export function SnapshotDetailView({
                 ) : (
                   rows.map((row, idx) => {
                     const badgeClass =
-                      BADGE_COLOR_STYLES[row.badgeTypeLabel] || "";
+                      row.badgeTypeLabel ? BADGE_COLOR_STYLES[row.badgeTypeLabel] || "" : "";
                     return (
                       <TableRow key={row.personId || idx} className="text-xs hover:bg-muted/20">
                         <TableCell className="px-4 py-2 text-center font-mono tabular-nums text-muted-foreground">

@@ -15,7 +15,7 @@ function resolveSecurePath(storageKey: string): string | null {
   // Normalize and resolve path
   const targetPath = path.isAbsolute(storageKey)
     ? path.resolve(storageKey)
-    : path.resolve(process.cwd(), storageKey);
+    : path.resolve(/*turbopackIgnore: true*/ process.cwd(), storageKey);
 
   // Security check: Must reside within root directory or within storage folder
   const allowedStorageBase = path.resolve(process.cwd(), "storage");
@@ -39,7 +39,7 @@ export async function saveReportArtifact(
 
   const sanitizedRunId = runId.replace(/[^a-zA-Z0-9_-]/g, "");
   const filename = `${sanitizedRunId}.${format}`;
-  const absolutePath = path.join(root, filename);
+  const absolutePath = path.join(/*turbopackIgnore: true*/ root, filename);
 
   await fs.writeFile(absolutePath, buffer);
 
@@ -57,7 +57,7 @@ export async function readReportArtifact(
   }
 
   try {
-    const data = await fs.readFile(securePath);
+    const data = await fs.readFile(/*turbopackIgnore: true*/ securePath);
     return data;
   } catch (err: unknown) {
     const error = err as NodeJS.ErrnoException;

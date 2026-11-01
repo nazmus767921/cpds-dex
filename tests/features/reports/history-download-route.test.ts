@@ -8,11 +8,12 @@ import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot
 import * as auth from "@/server/authorization";
 
 describe("GET /api/reports/history/[id]/download", () => {
-  let adminUser: any;
+  let adminUser: typeof user.$inferSelect;
   let testRunId: string;
 
   beforeAll(async () => {
     const [u] = await db.select().from(user).limit(1);
+    if (!u) throw new Error("No user in database");
     adminUser = u;
 
     const samplePayload = {
@@ -34,9 +35,9 @@ describe("GET /api/reports/history/[id]/download", () => {
 
     const run = await recordReportRunAndSnapshot({
       actor: {
-        id: adminUser.id,
-        name: adminUser.name,
-        email: adminUser.email,
+        id: adminUser!.id,
+        name: adminUser!.name,
+        email: adminUser!.email,
         role: "admin",
         isActive: true,
       },

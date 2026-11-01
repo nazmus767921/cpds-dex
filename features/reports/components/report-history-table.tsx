@@ -14,14 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  FileText,
-  Search,
-  ArrowRight,
-  Download,
-  Calendar,
-  Layers,
-} from "lucide-react";
+import { Search, ArrowRight } from "lucide-react";
 import type { ReportRunListItem } from "../services/snapshot-service";
 import type { ReportType } from "@/server/db/schema";
 
@@ -52,12 +45,11 @@ const TYPE_CONFIG: Record<
 export function ReportHistoryTable({
   runs,
   total,
-  currentPage,
 }: ReportHistoryTableProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const currentType = searchParams.get("reportType") || "";
   const currentSearch = searchParams.get("search") || "";

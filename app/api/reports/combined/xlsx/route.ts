@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
         rowCount: customizedPayload.rows.length,
         snapshotData: customizedPayload,
         exportIdentifier: "combined",
-        notes: (metadataInput as any).notes || null,
+        notes: metadataInput.notes || null,
         initialArtifact: {
           format: "xlsx",
           buffer: excelBuffer,
