@@ -1,0 +1,1027 @@
+import { db } from "@/server/db";
+import { groups, groupMemberships, people } from "@/server/db/schema";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  or,
+} from "drizzle-orm";
+import {
+  assertPermission,
+  type AuthenticatedActor,
+} from "@/server/authorization";
+import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import {
+  computeGroupExportSlug,
+  sortRosterMembers,
+  validateMembershipEligibility,
+  type RosterMemberItem,
+} from "@/domain/groups/roster-engine";
+import type {
+  GroupMembershipRole,
+  RecordStatus,
+} from "@/server/db/schema";
+
+export interface GroupLeaderSummary {
+  id: string;
+  fullName: string;
+  ansarId: string | null;
+  phone: string | null;
+  badgeNoOriginal: string | null;
+  badgeSortKey: string | null;
+  designationName?: string | null;
+}
+
+export interface AssistantLeaderSummary {
+  id: string;
+  personId: string;
+  fullName: string;
+  ansarId: string | null;
+  phone: string | null;
+  badgeNoOriginal: string | null;
+}
+
+export interface GroupListItem {
+  id: string;
+  leaderPersonId: string;
+  exportSlugOverride: string | null;
+  status: RecordStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  leader: GroupLeaderSummary;
+  assistantLeader: AssistantLeaderSummary | null;
+  memberCount: number;
+  computedExportSlug: string;
+}
+
+export interface GroupRosterMember extends RosterMemberItem {
+  ansarId: string | null;
+  phone: string | null;
+  fatherName: string | null;
+  motherName: string | null;
+  designationName: string | null;
+  joinedAt: Date;
+}
+
+export interface GroupDetailWithRoster {
+  id: string;
+  leaderPersonId: string;
+  exportSlugOverride: string | null;
+  status: RecordStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  leader: GroupLeaderSummary;
+  assistantLeader: AssistantLeaderSummary | null;
+  computedExportSlug: string;
+  rosterMembers: GroupRosterMember[];
+}
+
+export class GroupDomainError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GroupDomainError";
+  }
+}
+
+/**
+ * Lists all groups with their leader, assistant leader (if designated),
+ * member counts, and computed export slugs.
+ */
+export async function listGroups(filters?: {
+  status?: RecordStatus;
+}): Promise<GroupListItem[]> {
+  const targetStatus: RecordStatus = filters?.status ?? "active";
+
+  const groupRows = await db
+    .select({
+      id: groups.id,
+      leaderPersonId: groups.leaderPersonId,
+      exportSlugOverride: groups.exportSlugOverride,
+      status: groups.status,
+      createdAt: groups.createdAt,
+      updatedAt: groups.updatedAt,
+      leaderId: people.id,
+      leaderName: people.fullName,
+      leaderAnsarId: people.ansarId,
+      leaderPhone: people.phone,
+      leaderBadge: people.badgeNoOriginal,
+      leaderBadgeSortKey: people.badgeSortKey,
+    })
+    .from(groups)
+    .innerJoin(people, eq(groups.leaderPersonId, people.id))
+    .where(eq(groups.status, targetStatus))
+    .orderBy(desc(groups.createdAt));
+
+  if (groupRows.length === 0) {
+    return [];
+  }
+
+  const groupIds = groupRows.map((g) => g.id);
+
+  // Fetch all active memberships for these groups
+  const membershipRows = await db
+    .select({
+      id: groupMemberships.id,
+      groupId: groupMemberships.groupId,
+      personId: groupMemberships.personId,
+      membershipRole: groupMemberships.membershipRole,
+      status: groupMemberships.status,
+      name: people.fullName,
+      ansarId: people.ansarId,
+      phone: people.phone,
+      badge: people.badgeNoOriginal,
+    })
+    .from(groupMemberships)
+    .innerJoin(people, eq(groupMemberships.personId, people.id))
+    .where(
+      and(
+        inArray(groupMemberships.groupId, groupIds),
+        eq(groupMemberships.status, "active")
+      )
+    );
+
+  // Group memberships by groupId
+  const membershipsByGroup = new Map<string, typeof membershipRows>();
+  for (const m of membershipRows) {
+    const list = membershipsByGroup.get(m.groupId) ?? [];
+    list.push(m);
+    membershipsByGroup.set(m.groupId, list);
+  }
+
+  return groupRows.map((row) => {
+    const gMembers = membershipsByGroup.get(row.id) ?? [];
+    const assistant = gMembers.find(
+      (m) => m.membershipRole === "assistant_group_leader"
+    );
+
+    const computedSlug = computeGroupExportSlug(
+      row.leaderBadge,
+      row.leaderName,
+      row.exportSlugOverride
+    );
+
+    return {
+      id: row.id,
+      leaderPersonId: row.leaderPersonId,
+      exportSlugOverride: row.exportSlugOverride,
+      status: row.status,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      leader: {
+        id: row.leaderId,
+        fullName: row.leaderName,
+        ansarId: row.leaderAnsarId,
+        phone: row.leaderPhone,
+        badgeNoOriginal: row.leaderBadge,
+        badgeSortKey: row.leaderBadgeSortKey,
+      },
+      assistantLeader: assistant
+        ? {
+            id: assistant.id,
+            personId: assistant.personId,
+            fullName: assistant.name,
+            ansarId: assistant.ansarId,
+            phone: assistant.phone,
+            badgeNoOriginal: assistant.badge,
+          }
+        : null,
+      memberCount: gMembers.length,
+      computedExportSlug: computedSlug,
+    };
+  });
+}
+
+/**
+ * Retrieves full group details including sorted roster.
+ */
+export async function getGroupById(
+  id: string
+): Promise<GroupDetailWithRoster | null> {
+  const [groupRow] = await db
+    .select({
+      id: groups.id,
+      leaderPersonId: groups.leaderPersonId,
+      exportSlugOverride: groups.exportSlugOverride,
+      status: groups.status,
+      createdAt: groups.createdAt,
+      updatedAt: groups.updatedAt,
+      leaderId: people.id,
+      leaderName: people.fullName,
+      leaderAnsarId: people.ansarId,
+      leaderPhone: people.phone,
+      leaderBadge: people.badgeNoOriginal,
+      leaderBadgeSortKey: people.badgeSortKey,
+    })
+    .from(groups)
+    .innerJoin(people, eq(groups.leaderPersonId, people.id))
+    .where(eq(groups.id, id));
+
+  if (!groupRow) {
+    return null;
+  }
+
+  // Fetch active memberships
+  const membershipRows = await db
+    .select({
+      id: groupMemberships.id,
+      groupId: groupMemberships.groupId,
+      personId: groupMemberships.personId,
+      membershipRole: groupMemberships.membershipRole,
+      status: groupMemberships.status,
+      joinedAt: groupMemberships.joinedAt,
+      name: people.fullName,
+      ansarId: people.ansarId,
+      phone: people.phone,
+      badgeNoOriginal: people.badgeNoOriginal,
+      badgeSortKey: people.badgeSortKey,
+      fatherName: people.fatherName,
+      motherName: people.motherName,
+    })
+    .from(groupMemberships)
+    .innerJoin(people, eq(groupMemberships.personId, people.id))
+    .where(
+      and(
+        eq(groupMemberships.groupId, id),
+        eq(groupMemberships.status, "active")
+      )
+    );
+
+  const rawRosterItems: GroupRosterMember[] = membershipRows.map((m) => ({
+    id: m.id,
+    personId: m.personId,
+    name: m.name,
+    badgeNo: m.badgeNoOriginal,
+    membershipRole: m.membershipRole,
+    ansarId: m.ansarId,
+    phone: m.phone,
+    fatherName: m.fatherName,
+    motherName: m.motherName,
+    designationName: null,
+    joinedAt: m.joinedAt,
+  }));
+
+  const sortedRoster = sortRosterMembers(rawRosterItems);
+
+  const assistant = sortedRoster.find(
+    (m) => m.membershipRole === "assistant_group_leader"
+  );
+
+  const computedSlug = computeGroupExportSlug(
+    groupRow.leaderBadge,
+    groupRow.leaderName,
+    groupRow.exportSlugOverride
+  );
+
+  return {
+    id: groupRow.id,
+    leaderPersonId: groupRow.leaderPersonId,
+    exportSlugOverride: groupRow.exportSlugOverride,
+    status: groupRow.status,
+    createdAt: groupRow.createdAt,
+    updatedAt: groupRow.updatedAt,
+    leader: {
+      id: groupRow.leaderId,
+      fullName: groupRow.leaderName,
+      ansarId: groupRow.leaderAnsarId,
+      phone: groupRow.leaderPhone,
+      badgeNoOriginal: groupRow.leaderBadge,
+      badgeSortKey: groupRow.leaderBadgeSortKey,
+    },
+    assistantLeader: assistant
+      ? {
+          id: assistant.id,
+          personId: assistant.personId,
+          fullName: assistant.name,
+          ansarId: assistant.ansarId,
+          phone: assistant.phone,
+          badgeNoOriginal: assistant.badgeNo,
+        }
+      : null,
+    computedExportSlug: computedSlug,
+    rosterMembers: sortedRoster,
+  };
+}
+
+/**
+ * Creates a new group with a designated group leader.
+ */
+export async function createGroup(
+  input: {
+    leaderPersonId: string;
+    exportSlugOverride?: string | null;
+  },
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:create");
+
+  // Validate leader exists and is active
+  const [candidate] = await db
+    .select()
+    .from(people)
+    .where(and(eq(people.id, input.leaderPersonId), eq(people.status, "active")));
+
+  if (!candidate) {
+    throw new GroupDomainError("মনোনীত গ্রুপ লিডার ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
+  }
+
+  // Invariant: candidate cannot already be leader of an active group
+  const [existingLeaderGroup] = await db
+    .select({ id: groups.id })
+    .from(groups)
+    .where(
+      and(
+        eq(groups.leaderPersonId, input.leaderPersonId),
+        eq(groups.status, "active")
+      )
+    );
+
+  if (existingLeaderGroup) {
+    throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপের গ্রুপ লিডার হিসেবে দায়িত্বপ্রাপ্ত রয়েছেন।");
+  }
+
+  // Invariant: candidate cannot be active member in any active group roster
+  const [existingMembership] = await db
+    .select({ id: groupMemberships.id })
+    .from(groupMemberships)
+    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+    .where(
+      and(
+        eq(groupMemberships.personId, input.leaderPersonId),
+        eq(groupMemberships.status, "active"),
+        eq(groups.status, "active")
+      )
+    );
+
+  if (existingMembership) {
+    throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন, তাই লিডার করা যাবে না।");
+  }
+
+  const [newGroup] = await db
+    .insert(groups)
+    .values({
+      leaderPersonId: input.leaderPersonId,
+      exportSlugOverride: input.exportSlugOverride?.trim() || null,
+      status: "active",
+      createdById: actor.id,
+      updatedById: actor.id,
+    })
+    .returning();
+
+  await recordAuditEvent(db, {
+    actorUserId: actor.id,
+    action: "group.created",
+    entityType: "group",
+    entityId: newGroup.id,
+    afterState: {
+      id: newGroup.id,
+      leaderPersonId: newGroup.leaderPersonId,
+      leaderName: candidate.fullName,
+      status: newGroup.status,
+    },
+  });
+
+  return newGroup;
+}
+
+type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Adds an eligible person to a group roster.
+ */
+export async function addMemberToGroup(
+  groupId: string,
+  personId: string,
+  role: GroupMembershipRole,
+  actor: AuthenticatedActor,
+  externalTx?: DbOrTx
+) {
+  assertPermission(actor, "groups:assign");
+
+  const executeWithTx = async (tx: DbOrTx) => {
+    // 1. Fetch group
+    const [group] = await tx
+      .select()
+      .from(groups)
+      .where(and(eq(groups.id, groupId), eq(groups.status, "active")));
+
+    if (!group) {
+      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি বা সক্রিয় নয়।");
+    }
+
+    // 2. Fetch candidate person
+    const [person] = await tx
+      .select()
+      .from(people)
+      .where(and(eq(people.id, personId), eq(people.status, "active")));
+
+    if (!person) {
+      throw new GroupDomainError("সদস্য প্রার্থী ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
+    }
+
+    // 3. Fetch all active leaders to validate eligibility
+    const activeLeaderRows = await tx
+      .select({ leaderPersonId: groups.leaderPersonId })
+      .from(groups)
+      .where(eq(groups.status, "active"));
+    const activeLeaderIds = new Set(activeLeaderRows.map((r) => r.leaderPersonId));
+
+    // 4. Fetch person's current active memberships across all active groups
+    const activeMemberships = await tx
+      .select({
+        personId: groupMemberships.personId,
+        groupId: groupMemberships.groupId,
+      })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          eq(groupMemberships.personId, personId),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      );
+
+    const personGroupMap = new Map<string, string>();
+    for (const m of activeMemberships) {
+      personGroupMap.set(m.personId, m.groupId);
+    }
+
+    const eligibility = validateMembershipEligibility(
+      personId,
+      group.leaderPersonId,
+      activeLeaderIds,
+      personGroupMap
+    );
+
+    if (!eligibility.eligible) {
+      throw new GroupDomainError(eligibility.reason ?? "অননুমোদিত সদস্য অন্তর্ভুক্তি।");
+    }
+
+    // 5. If role is assistant_group_leader, demote any existing assistant in this group
+    if (role === "assistant_group_leader") {
+      await tx
+        .update(groupMemberships)
+        .set({
+          membershipRole: "regular_member",
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(groupMemberships.groupId, groupId),
+            eq(groupMemberships.membershipRole, "assistant_group_leader"),
+            eq(groupMemberships.status, "active")
+          )
+        );
+    }
+
+    // 6. Check if an inactive membership record already exists in this group for this person
+    const [existingInactive] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.personId, personId)
+        )
+      );
+
+    let savedMembership;
+    if (existingInactive) {
+      const [updated] = await tx
+        .update(groupMemberships)
+        .set({
+          membershipRole: role,
+          status: "active",
+          leftAt: null,
+          joinedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(groupMemberships.id, existingInactive.id))
+        .returning();
+      savedMembership = updated;
+    } else {
+      const [inserted] = await tx
+        .insert(groupMemberships)
+        .values({
+          groupId,
+          personId,
+          membershipRole: role,
+          status: "active",
+          createdById: actor.id,
+        })
+        .returning();
+      savedMembership = inserted;
+    }
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group_membership.added",
+      entityType: "group_membership",
+      entityId: savedMembership.id,
+      afterState: {
+        groupId,
+        personId,
+        personName: person.fullName,
+        role,
+      },
+    });
+
+    return savedMembership;
+  };
+
+  if (externalTx) {
+    return await executeWithTx(externalTx);
+  }
+
+  return await db.transaction(executeWithTx);
+}
+
+/**
+ * Sets an existing or new member as the Assistant Group Leader.
+ * Demotes any existing assistant in the group to regular_member.
+ */
+export async function setAssistantGroupLeader(
+  groupId: string,
+  personId: string,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:assign");
+
+  return await db.transaction(async (tx) => {
+    // Check if person is already a member in this group
+    const [existing] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.personId, personId),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    // Demote any current active assistant
+    await tx
+      .update(groupMemberships)
+      .set({
+        membershipRole: "regular_member",
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.membershipRole, "assistant_group_leader"),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    if (existing) {
+      // Promote existing member
+      await tx
+        .update(groupMemberships)
+        .set({
+          membershipRole: "assistant_group_leader",
+          updatedAt: new Date(),
+        })
+        .where(eq(groupMemberships.id, existing.id));
+    } else {
+      // If not yet in group, add as assistant
+      await addMemberToGroup(groupId, personId, "assistant_group_leader", actor, tx);
+    }
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.assistant_leader_set",
+      entityType: "group",
+      entityId: groupId,
+      afterState: {
+        groupId,
+        assistantLeaderPersonId: personId,
+      },
+    });
+  });
+}
+
+/**
+ * Soft removes a member from a group.
+ */
+export async function removeMemberFromGroup(
+  groupId: string,
+  membershipId: string,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:assign");
+
+  const [membership] = await db
+    .select()
+    .from(groupMemberships)
+    .where(
+      and(
+        eq(groupMemberships.id, membershipId),
+        eq(groupMemberships.groupId, groupId)
+      )
+    );
+
+  if (!membership) {
+    throw new GroupDomainError("সদস্যপদ পাওয়া যায়নি।");
+  }
+
+  await db
+    .update(groupMemberships)
+    .set({
+      status: "inactive",
+      leftAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(groupMemberships.id, membershipId));
+
+  await recordAuditEvent(db, {
+    actorUserId: actor.id,
+    action: "group_membership.removed",
+    entityType: "group_membership",
+    entityId: membershipId,
+    beforeState: {
+      groupId,
+      personId: membership.personId,
+      status: membership.status,
+    },
+    afterState: {
+      status: "inactive",
+    },
+  });
+}
+
+/**
+ * Atomically transfers a member from one group to another.
+ */
+export async function transferMember(
+  sourceGroupId: string,
+  targetGroupId: string,
+  personId: string,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:assign");
+
+  if (sourceGroupId === targetGroupId) {
+    throw new GroupDomainError("একই গ্রুপে স্থানান্তর সম্ভব নয়।");
+  }
+
+  await db.transaction(async (tx) => {
+    // Find active membership in source group
+    const [sourceMembership] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, sourceGroupId),
+          eq(groupMemberships.personId, personId),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    if (!sourceMembership) {
+      throw new GroupDomainError("উৎস গ্রুপে সক্রিয় সদস্যপদ পাওয়া যায়নি।");
+    }
+
+    // Deactivate in source group
+    await tx
+      .update(groupMemberships)
+      .set({
+        status: "inactive",
+        leftAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(groupMemberships.id, sourceMembership.id));
+
+    // Add to target group using existing transaction
+    await addMemberToGroup(targetGroupId, personId, "regular_member", actor, tx);
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group_membership.transferred",
+      entityType: "group_membership",
+      entityId: sourceMembership.id,
+      beforeState: {
+        sourceGroupId,
+        personId,
+      },
+      afterState: {
+        targetGroupId,
+        personId,
+      },
+    });
+  });
+}
+
+/**
+ * Updates the group leader.
+ */
+export async function updateGroupLeader(
+  groupId: string,
+  newLeaderPersonId: string,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:update");
+
+  return await db.transaction(async (tx) => {
+    const [group] = await tx
+      .select()
+      .from(groups)
+      .where(and(eq(groups.id, groupId), eq(groups.status, "active")));
+
+    if (!group) {
+      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি বা সক্রিয় নয়।");
+    }
+
+    if (group.leaderPersonId === newLeaderPersonId) {
+      return group;
+    }
+
+    // Validate new leader
+    const [newLeader] = await tx
+      .select()
+      .from(people)
+      .where(and(eq(people.id, newLeaderPersonId), eq(people.status, "active")));
+
+    if (!newLeader) {
+      throw new GroupDomainError("মনোনীত নতুন লিডার সক্রিয় নন।");
+    }
+
+    // Check not leader of another group
+    const [otherLeader] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(
+        and(
+          eq(groups.leaderPersonId, newLeaderPersonId),
+          eq(groups.status, "active"),
+          ne(groups.id, groupId)
+        )
+      );
+
+    if (otherLeader) {
+      throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে অন্য একটি সক্রিয় গ্রুপের লিডার।");
+    }
+
+    // Check not an active member in any group
+    const [existingMember] = await tx
+      .select({ id: groupMemberships.id })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          eq(groupMemberships.personId, newLeaderPersonId),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      );
+
+    if (existingMember) {
+      throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন।");
+    }
+
+    const [updated] = await tx
+      .update(groups)
+      .set({
+        leaderPersonId: newLeaderPersonId,
+        updatedById: actor.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(groups.id, groupId))
+      .returning();
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.leader_updated",
+      entityType: "group",
+      entityId: groupId,
+      beforeState: { leaderPersonId: group.leaderPersonId },
+      afterState: { leaderPersonId: newLeaderPersonId, leaderName: newLeader.fullName },
+    });
+
+    return updated;
+  });
+}
+
+/**
+ * Updates the export slug override.
+ */
+export async function updateGroupExportSlug(
+  groupId: string,
+  slugOverride: string | null,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:update");
+
+  const [group] = await db
+    .select()
+    .from(groups)
+    .where(eq(groups.id, groupId));
+
+  if (!group) {
+    throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি।");
+  }
+
+  const cleanSlug = slugOverride?.trim() ? slugOverride.trim() : null;
+
+  const [updated] = await db
+    .update(groups)
+    .set({
+      exportSlugOverride: cleanSlug,
+      updatedById: actor.id,
+      updatedAt: new Date(),
+    })
+    .where(eq(groups.id, groupId))
+    .returning();
+
+  await recordAuditEvent(db, {
+    actorUserId: actor.id,
+    action: "group.slug_updated",
+    entityType: "group",
+    entityId: groupId,
+    beforeState: { exportSlugOverride: group.exportSlugOverride },
+    afterState: { exportSlugOverride: cleanSlug },
+  });
+
+  return updated;
+}
+
+/**
+ * Archives a group and deactivates all active memberships.
+ */
+export async function archiveGroup(groupId: string, actor: AuthenticatedActor) {
+  assertPermission(actor, "groups:update");
+
+  await db.transaction(async (tx) => {
+    const [group] = await tx
+      .select()
+      .from(groups)
+      .where(eq(groups.id, groupId));
+
+    if (!group) {
+      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি।");
+    }
+
+    await tx
+      .update(groups)
+      .set({
+        status: "archived",
+        updatedById: actor.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(groups.id, groupId));
+
+    await tx
+      .update(groupMemberships)
+      .set({
+        status: "inactive",
+        leftAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.archived",
+      entityType: "group",
+      entityId: groupId,
+      beforeState: { status: group.status },
+      afterState: { status: "archived" },
+    });
+  });
+}
+
+/**
+ * Lists active people who are eligible to be chosen as a Group Leader.
+ * (Not currently a leader of an active group, not currently a member of an active group).
+ */
+export async function listEligibleLeaders(search?: string) {
+  // Active leaders
+  const activeLeaders = await db
+    .select({ personId: groups.leaderPersonId })
+    .from(groups)
+    .where(eq(groups.status, "active"));
+  const busyPersonIds = new Set(activeLeaders.map((r) => r.personId));
+
+  // Active members
+  const activeMembers = await db
+    .select({ personId: groupMemberships.personId })
+    .from(groupMemberships)
+    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+    .where(
+      and(
+        eq(groupMemberships.status, "active"),
+        eq(groups.status, "active")
+      )
+    );
+  for (const m of activeMembers) {
+    busyPersonIds.add(m.personId);
+  }
+
+  const conditions = [eq(people.status, "active")];
+  if (busyPersonIds.size > 0) {
+    conditions.push(ne(people.id, Array.from(busyPersonIds)[0])); // basic filter; full set filtered in-memory or query
+  }
+
+  if (search && search.trim().length > 0) {
+    const term = `%${search.trim()}%`;
+    conditions.push(
+      or(
+        ilike(people.fullName, term),
+        ilike(people.ansarId, term),
+        ilike(people.badgeNoOriginal, term),
+        ilike(people.phone, term)
+      )!
+    );
+  }
+
+  const rows = await db
+    .select({
+      id: people.id,
+      fullName: people.fullName,
+      ansarId: people.ansarId,
+      phone: people.phone,
+      badgeNoOriginal: people.badgeNoOriginal,
+    })
+    .from(people)
+    .where(and(...conditions))
+    .orderBy(asc(people.fullName))
+    .limit(50);
+
+  return rows.filter((r) => !busyPersonIds.has(r.id));
+}
+
+/**
+ * Lists active people who are eligible to join a group roster.
+ * (Not the current leader, not a leader of any active group, not an active member in any group).
+ */
+export async function listEligibleMembers(groupId: string, search?: string) {
+  const [currentGroup] = await db
+    .select({ leaderPersonId: groups.leaderPersonId })
+    .from(groups)
+    .where(eq(groups.id, groupId));
+
+  const currentLeaderId = currentGroup?.leaderPersonId;
+
+  // Active leaders
+  const activeLeaders = await db
+    .select({ personId: groups.leaderPersonId })
+    .from(groups)
+    .where(eq(groups.status, "active"));
+  const busyPersonIds = new Set(activeLeaders.map((r) => r.personId));
+  if (currentLeaderId) {
+    busyPersonIds.add(currentLeaderId);
+  }
+
+  // Active members across all groups
+  const activeMembers = await db
+    .select({ personId: groupMemberships.personId })
+    .from(groupMemberships)
+    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+    .where(
+      and(
+        eq(groupMemberships.status, "active"),
+        eq(groups.status, "active")
+      )
+    );
+  for (const m of activeMembers) {
+    busyPersonIds.add(m.personId);
+  }
+
+  const conditions = [eq(people.status, "active")];
+  if (search && search.trim().length > 0) {
+    const term = `%${search.trim()}%`;
+    conditions.push(
+      or(
+        ilike(people.fullName, term),
+        ilike(people.ansarId, term),
+        ilike(people.badgeNoOriginal, term),
+        ilike(people.phone, term)
+      )!
+    );
+  }
+
+  const rows = await db
+    .select({
+      id: people.id,
+      fullName: people.fullName,
+      ansarId: people.ansarId,
+      phone: people.phone,
+      badgeNoOriginal: people.badgeNoOriginal,
+    })
+    .from(people)
+    .where(and(...conditions))
+    .orderBy(asc(people.fullName))
+    .limit(50);
+
+  return rows.filter((r) => !busyPersonIds.has(r.id));
+}

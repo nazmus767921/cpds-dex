@@ -1,0 +1,72 @@
+import { z } from "zod";
+
+export const createGroupSchema = z.object({
+  leaderPersonId: z.string().uuid("একটি বৈধ লিডার নির্বাচন আবশ্যক।"),
+  exportSlugOverride: z
+    .string()
+    .trim()
+    .max(100, "স্লাগ সর্বোচ্চ ১০০ অক্ষরের মধ্যে হতে হবে।")
+    .nullable()
+    .optional(),
+});
+
+export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+
+export const updateGroupLeaderSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  leaderPersonId: z.string().uuid("একটি বৈধ লিডার নির্বাচন আবশ্যক।"),
+});
+
+export type UpdateGroupLeaderInput = z.infer<typeof updateGroupLeaderSchema>;
+
+export const updateGroupExportSlugSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  exportSlugOverride: z
+    .string()
+    .trim()
+    .max(100, "স্লাগ সর্বোচ্চ ১০০ অক্ষরের মধ্যে হতে হবে।")
+    .nullable()
+    .optional(),
+});
+
+export type UpdateGroupExportSlugInput = z.infer<
+  typeof updateGroupExportSlugSchema
+>;
+
+export const addMemberToGroupSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  personId: z.string().uuid("একটি বৈধ সদস্য নির্বাচন আবশ্যক।"),
+  membershipRole: z
+    .enum(["assistant_group_leader", "regular_member"])
+    .default("regular_member"),
+});
+
+export type AddMemberToGroupInput = z.infer<typeof addMemberToGroupSchema>;
+
+export const setAssistantLeaderSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  personId: z.string().uuid("একটি বৈধ ব্যক্তি নির্বাচন আবশ্যক।"),
+});
+
+export type SetAssistantLeaderInput = z.infer<typeof setAssistantLeaderSchema>;
+
+export const removeMemberSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  membershipId: z.string().uuid("অবৈধ সদস্যপদ আইডি।"),
+});
+
+export type RemoveMemberInput = z.infer<typeof removeMemberSchema>;
+
+export const transferMemberSchema = z.object({
+  sourceGroupId: z.string().uuid("অবৈধ উৎস গ্রুপ আইডি।"),
+  targetGroupId: z.string().uuid("অবৈধ গন্তব্য গ্রুপ আইডি।"),
+  personId: z.string().uuid("অবৈধ সদস্য আইডি।"),
+});
+
+export type TransferMemberInput = z.infer<typeof transferMemberSchema>;
+
+export const archiveGroupSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+});
+
+export type ArchiveGroupInput = z.infer<typeof archiveGroupSchema>;

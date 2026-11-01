@@ -1,0 +1,274 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getCurrentActor } from "@/server/auth";
+import { assertPermission } from "@/server/authorization";
+import {
+  createGroup,
+  updateGroupLeader,
+  updateGroupExportSlug,
+  addMemberToGroup,
+  setAssistantGroupLeader,
+  removeMemberFromGroup,
+  transferMember,
+  archiveGroup,
+} from "@/features/groups/services/group-service";
+import {
+  createGroupSchema,
+  updateGroupLeaderSchema,
+  updateGroupExportSlugSchema,
+  addMemberToGroupSchema,
+  setAssistantLeaderSchema,
+  removeMemberSchema,
+  transferMemberSchema,
+  archiveGroupSchema,
+  type CreateGroupInput,
+  type UpdateGroupLeaderInput,
+  type UpdateGroupExportSlugInput,
+  type AddMemberToGroupInput,
+  type SetAssistantLeaderInput,
+  type RemoveMemberInput,
+  type TransferMemberInput,
+  type ArchiveGroupInput,
+} from "../schemas/group-schemas";
+
+export type ActionResult<T = unknown> =
+  | { success: true; data?: T }
+  | { success: false; error: string };
+
+function handleError(err: unknown): ActionResult<never> {
+  if (err instanceof Error) {
+    return { success: false, error: err.message };
+  }
+  return { success: false, error: "একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।" };
+}
+
+export async function createGroupAction(
+  rawInput: CreateGroupInput
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:create");
+
+    const parsed = createGroupSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const group = await createGroup(parsed.data, actor);
+    revalidatePath("/groups");
+    return { success: true, data: { id: group.id } };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function updateGroupLeaderAction(
+  rawInput: UpdateGroupLeaderInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:update");
+
+    const parsed = updateGroupLeaderSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await updateGroupLeader(parsed.data.groupId, parsed.data.leaderPersonId, actor);
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function updateGroupExportSlugAction(
+  rawInput: UpdateGroupExportSlugInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:update");
+
+    const parsed = updateGroupExportSlugSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await updateGroupExportSlug(
+      parsed.data.groupId,
+      parsed.data.exportSlugOverride ?? null,
+      actor
+    );
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function addMemberToGroupAction(
+  rawInput: AddMemberToGroupInput
+): Promise<ActionResult<{ id: string }>> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = addMemberToGroupSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const membership = await addMemberToGroup(
+      parsed.data.groupId,
+      parsed.data.personId,
+      parsed.data.membershipRole,
+      actor
+    );
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true, data: { id: membership.id } };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function setAssistantGroupLeaderAction(
+  rawInput: SetAssistantLeaderInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = setAssistantLeaderSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await setAssistantGroupLeader(parsed.data.groupId, parsed.data.personId, actor);
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function removeMemberFromGroupAction(
+  rawInput: RemoveMemberInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = removeMemberSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await removeMemberFromGroup(parsed.data.groupId, parsed.data.membershipId, actor);
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function transferMemberAction(
+  rawInput: TransferMemberInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = transferMemberSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await transferMember(
+      parsed.data.sourceGroupId,
+      parsed.data.targetGroupId,
+      parsed.data.personId,
+      actor
+    );
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.sourceGroupId}`);
+    revalidatePath(`/groups/${parsed.data.targetGroupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function archiveGroupAction(
+  rawInput: ArchiveGroupInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:update");
+
+    const parsed = archiveGroupSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await archiveGroup(parsed.data.groupId, actor);
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}

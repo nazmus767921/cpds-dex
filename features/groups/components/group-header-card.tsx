@@ -1,0 +1,245 @@
+"use client";
+
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Phone,
+  FileSpreadsheet,
+  Archive,
+  Info,
+} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EditSlugDialog } from "./edit-slug-dialog";
+import { EditLeaderDialog } from "./edit-leader-dialog";
+import { archiveGroupAction } from "../actions/group-actions";
+import type { GroupDetailWithRoster } from "../services/group-service";
+import type { CandidateLeader } from "./create-group-dialog";
+
+interface GroupHeaderCardProps {
+  group: GroupDetailWithRoster;
+  eligibleLeaders: CandidateLeader[];
+  canManage: boolean;
+  canUpdate: boolean;
+}
+
+export function GroupHeaderCard({
+  group,
+  eligibleLeaders,
+  canManage,
+  canUpdate,
+}: GroupHeaderCardProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const handleArchive = () => {
+    if (
+      !confirm(
+        "আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল সদস্যপদ নিষ্ক্রিয় হবে।"
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      const result = await archiveGroupAction({ groupId: group.id });
+      if (result.success) {
+        router.push("/groups");
+      } else {
+        alert(result.error);
+      }
+    });
+  };
+
+  const hasAssistant = Boolean(group.assistantLeader);
+
+  return (
+    <div className="space-y-4">
+      {/* Top Banner / Actions */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Leader Card */}
+        <Card className="border-l-4 border-l-amber-500 bg-card">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  গ্রুপ লিডার (গ্রুপ সনাক্তকারী)
+                </span>
+                <h3 className="text-lg font-bold text-foreground mt-0.5">
+                  {group.leader.fullName}
+                </h3>
+              </div>
+              <Badge
+                variant="outline"
+                className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-medium"
+              >
+                কমলা (গ্রুপ লিডার)
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+              <div>
+                <span>ব্যাজ নং: </span>
+                <span className="font-mono font-semibold text-foreground">
+                  {group.leader.badgeNoOriginal ?? "—"}
+                </span>
+              </div>
+              <div>
+                <span>আইডি নং: </span>
+                <span className="font-mono text-foreground">
+                  {group.leader.ansarId ?? "—"}
+                </span>
+              </div>
+              {group.leader.phone && (
+                <div className="col-span-2 flex items-center gap-1 text-foreground">
+                  <Phone className="h-3 w-3 text-muted-foreground" />
+                  <span>{group.leader.phone}</span>
+                </div>
+              )}
+            </div>
+
+            {canUpdate && (
+              <div className="pt-1 flex items-center justify-between border-t border-border/50">
+                <EditLeaderDialog
+                  groupId={group.id}
+                  currentLeaderId={group.leaderPersonId}
+                  currentLeaderName={group.leader.fullName}
+                  eligibleLeaders={eligibleLeaders}
+                  canEdit={canUpdate}
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleArchive}
+                  disabled={isPending}
+                  className="text-destructive hover:text-destructive h-8 px-2 text-xs"
+                >
+                  <Archive className="h-3.5 w-3.5 mr-1" />
+                  আর্কাইভ
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Assistant Leader Card */}
+        <Card className={`border-l-4 ${hasAssistant ? "border-l-emerald-500" : "border-l-amber-500"} bg-card`}>
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  সহকারী গ্রুপ লিডার (রোস্টার ১ম সারি)
+                </span>
+                <h3 className="text-lg font-bold text-foreground mt-0.5">
+                  {hasAssistant ? group.assistantLeader?.fullName : "নির্ধারিত হয়নি"}
+                </h3>
+              </div>
+              {hasAssistant ? (
+                <Badge
+                  variant="outline"
+                  className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30"
+                >
+                  লাল (সহকারী লিডার)
+                </Badge>
+              ) : (
+                <Badge variant="destructive" className="bg-destructive/15 text-destructive border-destructive/20">
+                  অনুপস্থিত
+                </Badge>
+              )}
+            </div>
+
+            {hasAssistant ? (
+              <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                <div>
+                  <span>ব্যাজ নং: </span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {group.assistantLeader?.badgeNoOriginal ?? "—"}
+                  </span>
+                </div>
+                <div>
+                  <span>আইডি নং: </span>
+                  <span className="font-mono text-foreground">
+                    {group.assistantLeader?.ansarId ?? "—"}
+                  </span>
+                </div>
+                {group.assistantLeader?.phone && (
+                  <div className="col-span-2 flex items-center gap-1 text-foreground">
+                    <Phone className="h-3 w-3 text-muted-foreground" />
+                    <span>{group.assistantLeader.phone}</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 p-2 rounded border border-amber-500/20">
+                অফিসিয়াল রিপোর্টের জন্য একজন সহকারী লিডার আবশ্যক। নিচের রোস্টার তালিকা থেকে যে কাউকে সহকারী লিডার হিসেবে নির্বাচন করুন।
+              </div>
+            )}
+
+            <div className="pt-1 flex items-center justify-between border-t border-border/50 text-xs text-muted-foreground">
+              <span>রোস্টার স্থিতি: </span>
+              {hasAssistant ? (
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  রোস্টার প্রস্তুত
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  সহকারী নির্ধারণ বাকি
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Export Slug & Metadata Card */}
+        <Card className="border-l-4 border-l-blue-500 bg-card">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              <div>
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  এক্সপোর্ট সনাক্তকারী
+                </span>
+                <div className="mt-1">
+                  <code className="text-sm font-bold bg-muted px-2 py-1 rounded text-foreground font-mono">
+                    {group.computedExportSlug}
+                  </code>
+                </div>
+              </div>
+              <FileSpreadsheet className="h-5 w-5 text-blue-500" />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              ব্যক্তিগত গ্রুপ রিপোর্ট এবং এক্সেল এক্সপোর্টে শিট সনাক্তকারী হিসেবে ব্যবহৃত হয়।
+              {group.exportSlugOverride ? " (ম্যানুয়ালি ওভাররাইড করা)" : " (স্বয়ংক্রিয়ভাবে তৈরি)"}
+            </p>
+
+            <div className="pt-1 flex items-center justify-between border-t border-border/50">
+              <span className="text-xs text-muted-foreground">সদস্য সংখ্যা: <strong className="text-foreground">{group.rosterMembers.length} জন</strong></span>
+              {canUpdate && (
+                <EditSlugDialog
+                  groupId={group.id}
+                  currentSlug={group.computedExportSlug}
+                  currentOverride={group.exportSlugOverride}
+                  canEdit={canUpdate}
+                />
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Leader Policy Notice */}
+      <Alert className="bg-muted/40 border-primary/20 text-xs text-muted-foreground">
+        <Info className="h-4 w-4 text-primary shrink-0" />
+        <AlertDescription>
+          <strong>রিপোর্ট নিয়ম নীতি:</strong> গ্রুপ লিডারের নাম ও ব্যাজ দিয়ে রিপোর্ট ফাইল বা এক্সেল শিট সনাক্ত করা হয়, কিন্তু সরকারি নিয়মানুযায়ী গ্রুপ লিডারের তথ্য রিপোর্ট বডি বা সদস্য তালিকায় মুদ্রিত হয় না। সদস্য তালিকার ১ম সারি সর্বদা সহকারী গ্রুপ লিডার হিসেবে নির্ধারিত হয়।
+        </AlertDescription>
+      </Alert>
+    </div>
+  );
+}
