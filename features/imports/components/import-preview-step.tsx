@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowLeft,
@@ -12,6 +13,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { BatchValidationSummary, ImportRowState, RowIssue } from "@/domain/imports/row-validator";
 import { commitBatchAction, cancelBatchAction } from "../actions/import-actions";
 
@@ -53,6 +64,7 @@ export function ImportPreviewStep({
   const [filter, setFilter] = useState<"all" | "valid" | "issues">("all");
   const [isCommitting, setIsCommitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filteredRows = rows.filter((r) => {
@@ -80,15 +92,21 @@ export function ImportPreviewStep({
       return;
     }
 
+    toast.success(`${res.committedRows} জন সদস্য সফলভাবে ডাটাবেজে অন্তর্ভুক্ত হয়েছে`);
     onCommitted(res.committedRows);
   };
 
-  const handleCancel = async () => {
-    if (confirm("আপনি কি নিশ্চিতভাবে এই ইম্পোর্ট ব্যাচটি বাতিল করতে চান?")) {
-      setIsCancelling(true);
-      await cancelBatchAction(batchId);
-      setIsCancelling(false);
+  const handleCancelConfirm = async () => {
+    setIsCancelling(true);
+    const res = await cancelBatchAction(batchId);
+    setIsCancelling(false);
+    if (res.success) {
+      toast.success("ইম্পোর্ট ব্যাচটি সফলভাবে বাতিল করা হয়েছে");
+      setCancelDialogOpen(false);
       onCancelled();
+    } else {
+      toast.error(res.error || "ব্যাচ বাতিল করতে ব্যর্থ হয়েছে");
+      setCancelDialogOpen(false);
     }
   };
 
@@ -280,7 +298,7 @@ export function ImportPreviewStep({
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={handleCancel}
+                onClick={() => setCancelDialogOpen(true)}
                 disabled={isCommitting || isCancelling}
                 className="text-muted-foreground hover:text-destructive"
               >
@@ -299,6 +317,27 @@ export function ImportPreviewStep({
           </div>
         </CardContent>
       </Card>
+      {/* Cancel Import Confirmation Dialog */}
+      <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>ইম্পোর্ট বাতিল নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিতভাবে এই ইম্পোর্ট ব্যাচটি বাতিল করতে চান? এতে প্রক্রিয়াকৃত ডেটা সংরক্ষিত হবে না।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isCancelling}>না, ফিরে যান</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleCancelConfirm}
+              disabled={isCancelling}
+            >
+              {isCancelling ? "বাতিল হচ্ছে..." : "হ্যাঁ, বাতিল করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

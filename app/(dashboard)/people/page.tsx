@@ -12,8 +12,15 @@ export const metadata: Metadata = {
   description: "কেন্দ্রীয় ব্যক্তি ডাটাবেজ ও সদস্য তালিকা",
 };
 
-export default async function PeoplePage() {
+interface PeoplePageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   const actor = await requireAuth();
+
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const isNewAction = resolvedSearchParams.action === "new";
 
   const canCreate = hasPermission(actor.role, "people:create");
   const canEdit = hasPermission(actor.role, "people:update");
@@ -43,6 +50,7 @@ export default async function PeoplePage() {
         canCreate={canCreate}
         canEdit={canEdit}
         canArchive={canArchive}
+        defaultOpenCreate={canCreate && isNewAction}
       />
     </div>
   );

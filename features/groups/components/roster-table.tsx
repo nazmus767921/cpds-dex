@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   MoreHorizontal,
   ShieldCheck,
@@ -21,6 +22,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,24 +78,36 @@ export function RosterTable({
     );
   });
 
-  const handlePromoteAssistant = (personId: string) => {
+  const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null);
+
+  const handlePromoteAssistant = (personId: string, memberName?: string) => {
     startTransition(async () => {
-      await setAssistantGroupLeaderAction({
+      const res = await setAssistantGroupLeaderAction({
         groupId,
         personId,
       });
+      if (res.success) {
+        toast.success(`${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`);
+      } else {
+        toast.error(res.error || "সহকারী গ্রুপ লিডার নির্ধারণ করতে ব্যর্থ হয়েছে");
+      }
     });
   };
 
-  const handleRemoveMember = (membershipId: string) => {
-    if (!confirm("আপনি কি নিশ্চিত যে এই সদস্যকে গ্রুপ রোস্টার থেকে অপসারণ করতে চান?")) {
-      return;
-    }
+  const handleRemoveMemberConfirm = () => {
+    if (!memberToRemove) return;
+    const { id: membershipId, name: memberName } = memberToRemove;
     startTransition(async () => {
-      await removeMemberFromGroupAction({
+      const res = await removeMemberFromGroupAction({
         groupId,
         membershipId,
       });
+      if (res.success) {
+        toast.success(`${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`);
+      } else {
+        toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
+      }
+      setMemberToRemove(null);
     });
   };
 
@@ -219,7 +242,7 @@ export function RosterTable({
                               {!isAssistant && (
                                 <DropdownMenuItem
                                   onClick={() =>
-                                    handlePromoteAssistant(member.personId)
+                                    handlePromoteAssistant(member.personId, member.name)
                                   }
                                   className="cursor-pointer gap-2"
                                 >
@@ -243,7 +266,7 @@ export function RosterTable({
                             <DropdownMenuSeparator />
                             <DropdownMenuGroup>
                               <DropdownMenuItem
-                                onClick={() => handleRemoveMember(member.id)}
+                                onClick={() => setMemberToRemove({ id: member.id, name: member.name })}
                                 className="cursor-pointer gap-2 text-destructive focus:text-destructive"
                               >
                                 <UserMinus className="h-4 w-4" />
@@ -274,6 +297,33 @@ export function RosterTable({
           }}
         />
       )}
+
+      {/* Remove Member Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(memberToRemove)}
+        onOpenChange={(open) => {
+          if (!open) setMemberToRemove(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>সদস্য অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিত যে {memberToRemove?.name ? `"${memberToRemove.name}"-কে` : "এই সদস্যকে"} গ্রুপ রোস্টার থেকে অপসারণ করতে চান?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleRemoveMemberConfirm}
+              disabled={isPending}
+            >
+              {isPending ? "অপসারণ হচ্ছে..." : "অপসারণ করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -49,6 +49,15 @@ import {
 } from "@/components/ui/tooltip";
 import { signOut } from "@/lib/auth-client";
 import { ROLE_LABELS_BN, type Role, hasPermission } from "@/domain/authorization";
+import { useBreadcrumb } from "./breadcrumb-context";
+
+const isIdLike = (segment: string) => {
+  return (
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
+    /^[0-9a-fA-F-]{16,}$/.test(segment) ||
+    /^[a-z0-9_-]{20,}$/i.test(segment)
+  );
+};
 
 const subscribe = () => () => {};
 
@@ -91,6 +100,7 @@ export function AppHeader({
 }: AppHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { titles } = useBreadcrumb();
   const { theme, setTheme } = useTheme();
   const [dbStatus, setDbStatus] = useState<
     "checking" | "connected" | "disconnected"
@@ -148,11 +158,15 @@ export function AppHeader({
       const seg = segments[i];
       currentHref += `/${seg}`;
       const isLast = i === segments.length - 1;
-      const label = ROUTE_LABELS[seg] || decodeURIComponent(seg);
+      const customTitle = titles[seg] || titles[currentHref];
+      const label =
+        customTitle ||
+        ROUTE_LABELS[seg] ||
+        (isIdLike(seg) ? "বিস্তারিত" : decodeURIComponent(seg));
       crumbs.push({ href: currentHref, label, isLast });
     }
     return crumbs;
-  }, [pathname]);
+  }, [pathname, titles]);
 
   const canCreateContent =
     actor?.role &&

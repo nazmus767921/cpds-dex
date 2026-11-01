@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronRight, ArrowLeft, Eye } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
@@ -14,6 +14,7 @@ import { GroupHeaderCard } from "@/features/groups/components/group-header-card"
 import { RosterTable } from "@/features/groups/components/roster-table";
 import { AddMemberDialog } from "@/features/groups/components/add-member-dialog";
 import { Button } from "@/components/ui/button";
+import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -54,20 +55,7 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Link href="/dashboard" className="hover:text-foreground transition-colors">
-          ড্যাশবোর্ড
-        </Link>
-        <ChevronRight className="h-3 w-3" />
-        <Link href="/groups" className="hover:text-foreground transition-colors">
-          গ্রুপ ব্যবস্থাপনা
-        </Link>
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-foreground font-medium">
-          {group.leader.fullName} (গ্রুপ বিস্তারিত)
-        </span>
-      </nav>
+      <SetBreadcrumbTitle title={group.leader.fullName} segment={id} />
 
       {/* Page Title & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

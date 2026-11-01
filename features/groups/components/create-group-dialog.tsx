@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, UserCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,14 +29,22 @@ export interface CandidateLeader {
 interface CreateGroupDialogProps {
   eligibleLeaders: CandidateLeader[];
   canCreate: boolean;
+  defaultOpen?: boolean;
 }
 
 export function CreateGroupDialog({
   eligibleLeaders,
   canCreate,
+  defaultOpen = false,
 }: CreateGroupDialogProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+
+  useEffect(() => {
+    if (defaultOpen) {
+      router.replace("/groups", { scroll: false });
+    }
+  }, [defaultOpen, router]);
   const [search, setSearch] = useState("");
   const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
   const [slugOverride, setSlugOverride] = useState("");

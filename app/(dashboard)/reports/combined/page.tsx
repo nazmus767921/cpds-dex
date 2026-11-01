@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { FileText, Calendar, Building2, ChevronRight } from "lucide-react";
+import { FileText, Calendar, Building2 } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
 import { ReadinessAlertCard } from "@/features/reports/components/readiness-alert-card";
@@ -22,17 +21,6 @@ export default async function CombinedReportPage() {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground flex items-center gap-1.5">
-        <Link href="/dashboard" className="hover:text-foreground transition-colors">
-          ড্যাশবোর্ড
-        </Link>
-        <ChevronRight className="h-3 w-3" />
-        <span>প্রতিবেদন ব্যবস্থাপনা</span>
-        <ChevronRight className="h-3 w-3" />
-        <span className="text-foreground font-medium">সম্মিলিত প্রতিবেদন</span>
-      </nav>
-
       {/* Page Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
         <div>

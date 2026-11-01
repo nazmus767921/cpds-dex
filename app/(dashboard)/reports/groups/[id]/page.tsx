@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft, FileSpreadsheet, Users } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 
 interface GroupReportPageProps {
   params: Promise<{ id: string }>;
@@ -32,6 +33,7 @@ export default async function IndividualGroupReportPage({
 
   return (
     <div className="space-y-6">
+      <SetBreadcrumbTitle title={payload.exportSlug} segment={id} />
       {/* Top Header & Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">

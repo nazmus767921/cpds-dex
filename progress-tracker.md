@@ -23,11 +23,34 @@
 
 ---
 
-## UX Simplification Workstream (Queued — Audit Complete, Not Implemented)
+## UX Simplification Workstream (In Progress)
 
-- Full audit, findings (C1–C4, H1–H9, L1–L9, P-1–P-8), target screen specs and a phased checklist (Phases A–F) are in **`docs/ux-flow-audit.md`**. Start any UX work by reading that file.
+- Full audit, findings (C1–C4, H1–H9, L1–L9, P-1–P-8), target screen specs and a phased checklist (Phases A–F) are in **`docs/ux-flow-audit.md`**.
 - **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
+
+### Phase A: Fix Broken Things (Completed ✅)
+1. **C1 — Header Quick Action Deep Links (`app/(dashboard)/people/page.tsx`, `features/people/components/people-directory-client.tsx`, `app/(dashboard)/groups/page.tsx`, `features/groups/components/create-group-dialog.tsx`):**
+   - Enabled `searchParams` parsing for `action=new`.
+   - On `/people?action=new`, opens the `PersonSheetForm` drawer in create mode for authorized users and clears the param via `router.replace` without reloads.
+   - On `/groups?action=new`, opens the `CreateGroupDialog` for authorized users and clears the param via `router.replace`.
+2. **C2 — Removed Dead `/settings` Sidebar Link (`components/layout/app-sidebar.tsx`):**
+   - Removed the 404-returning `/settings` navigation item from `adminNavItems` and cleaned up unused icon imports.
+3. **C3 — Dynamic Breadcrumbs Without UUIDs (`components/layout/breadcrumb-context.tsx`, `components/layout/app-header.tsx`, `components/layout/app-shell.tsx`, detail pages):**
+   - Built reactive `BreadcrumbTitleContext` and `<SetBreadcrumbTitle />` declarative title registration.
+   - Added automated detection of UUIDs/hashes falling back to `"বিস্তারিত"` so raw database IDs never appear in header breadcrumbs.
+   - Registered contextual human labels on `/groups/[id]` (leader name), `/reports/groups/[id]` (group slug), `/reports/history/[id]` (সংরক্ষিত কপি), and `/imports/[id]` (filename).
+4. **C4 — Replaced Native Dialogs with `AlertDialog` and `sonner` Toasts (`components/ui/alert-dialog.tsx`, `components/ui/sonner.tsx`, `app/layout.tsx`, `group-header-card.tsx`, `roster-table.tsx`, `import-preview-step.tsx`):**
+   - Installed shadcn `alert-dialog` (Base UI primitive) and `sonner`.
+   - Mounted `<Toaster richColors position="top-right" />` in root layout.
+   - Replaced all native `confirm()` and `alert()` calls across group archiving, roster member removal, and import batch cancellation with accessible `AlertDialog` modals and reactive `toast` feedback.
+5. **H9 — Eliminated In-Page Duplicate Breadcrumbs (`app/(dashboard)/groups/[id]/page.tsx`, `app/(dashboard)/reports/combined/page.tsx`):**
+   - Removed duplicate in-page `<nav aria-label="Breadcrumb">` elements, keeping the single authoritative, dynamic app-header breadcrumb trail and detail page back buttons.
+6. **Quality & Release Gates Verification:**
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+   - ESLint passed with 0 errors.
+   - 47 Vitest test suites passed (187 tests total, 0 failures).
+   - Turbopack production build succeeded (`next build`).
 
 ---
 

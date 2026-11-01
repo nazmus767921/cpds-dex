@@ -1,7 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -14,6 +15,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { EditSlugDialog } from "./edit-slug-dialog";
 import { EditLeaderDialog } from "./edit-leader-dialog";
 import { archiveGroupAction } from "../actions/group-actions";
@@ -34,23 +45,19 @@ export function GroupHeaderCard({
   canUpdate,
 }: GroupHeaderCardProps) {
   const router = useRouter();
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const handleArchive = () => {
-    if (
-      !confirm(
-        "আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল সদস্যপদ নিষ্ক্রিয় হবে।"
-      )
-    ) {
-      return;
-    }
-
+  const handleArchiveConfirm = () => {
     startTransition(async () => {
       const result = await archiveGroupAction({ groupId: group.id });
       if (result.success) {
+        toast.success("গ্রুপটি সফলভাবে আর্কাইভ করা হয়েছে");
+        setArchiveDialogOpen(false);
         router.push("/groups");
       } else {
-        alert(result.error);
+        toast.error(result.error || "গ্রুপ আর্কাইভ করতে ব্যর্থ হয়েছে");
+        setArchiveDialogOpen(false);
       }
     });
   };
@@ -114,7 +121,7 @@ export function GroupHeaderCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={handleArchive}
+                  onClick={() => setArchiveDialogOpen(true)}
                   disabled={isPending}
                   className="text-destructive hover:text-destructive h-8 px-2 text-xs"
                 >
@@ -240,6 +247,27 @@ export function GroupHeaderCard({
           <strong>রিপোর্ট নিয়ম নীতি:</strong> গ্রুপ লিডারের নাম ও ব্যাজ দিয়ে রিপোর্ট ফাইল বা এক্সেল শিট সনাক্ত করা হয়, কিন্তু সরকারি নিয়মানুযায়ী গ্রুপ লিডারের তথ্য রিপোর্ট বডি বা সদস্য তালিকায় মুদ্রিত হয় না। সদস্য তালিকার ১ম সারি সর্বদা সহকারী গ্রুপ লিডার হিসেবে নির্ধারিত হয়।
         </AlertDescription>
       </Alert>
+      {/* Archive Group Confirmation Dialog */}
+      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>গ্রুপ আর্কাইভ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল সদস্যপদ নিষ্ক্রিয় হবে।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={handleArchiveConfirm}
+              disabled={isPending}
+            >
+              {isPending ? "আর্কাইভ হচ্ছে..." : "আর্কাইভ করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -423,12 +423,12 @@ Rules: no English in brackets; format names `PDF` / `Excel` / `ZIP` are fine on 
 Do the phases in order. Each phase must leave the app building and tests passing. Add or adjust Vitest tests alongside: unit tests for new helpers (issue-fix-links, event settings service, bulk add), and update existing tests that assert removed UI text.
 
 ### Phase A — Fix broken things (small)
-- [ ] C1 `?action=new` opens the create-person sheet / create-group dialog
-- [ ] C2 remove the `/settings` sidebar link
-- [ ] C3 no UUIDs in the header breadcrumb
-- [ ] C4 install `alert-dialog` + `sonner`, mount `<Toaster />`, replace every `confirm()` / `alert()`
-- [ ] H9 remove in-page breadcrumbs
-- [ ] Verify: typecheck, lint, test, build; update `progress-tracker.md`
+- [x] C1 `?action=new` opens the create-person sheet / create-group dialog
+- [x] C2 remove the `/settings` sidebar link
+- [x] C3 no UUIDs in the header breadcrumb
+- [x] C4 install `alert-dialog` + `sonner`, mount `<Toaster />`, replace every `confirm()` / `alert()`
+- [x] H9 remove in-page breadcrumbs
+- [x] Verify: typecheck, lint, test, build; update `progress-tracker.md`
 
 ### Phase B — Simplify the shell & language (medium)
 - [ ] H1 new 4-item sidebar + admin area (§4, §5.1); add redirects for moved routes

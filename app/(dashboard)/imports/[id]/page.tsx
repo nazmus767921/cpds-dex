@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { ImportBatchStatus } from "@/server/db/schema";
 import type { RowIssue } from "@/domain/imports/row-validator";
+import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -62,6 +63,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
+      <SetBreadcrumbTitle title={batch.sourceFilename || "ইম্পোর্ট বিবরণী"} segment={id} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link

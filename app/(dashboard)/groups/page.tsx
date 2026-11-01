@@ -13,11 +13,18 @@ export const metadata = {
   description: "প্রতিষ্ঠানের সকল গ্রুপের তালিকা ও রোস্টার প্রশাসন",
 };
 
-export default async function GroupsPage() {
+interface GroupsPageProps {
+  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function GroupsPage({ searchParams }: GroupsPageProps) {
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
   }
+
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const isNewAction = resolvedSearchParams.action === "new";
 
   // Ensure view permission
   assertPermission(actor, "groups:view");
@@ -50,6 +57,7 @@ export default async function GroupsPage() {
         <CreateGroupDialog
           eligibleLeaders={eligibleLeaders}
           canCreate={canCreate}
+          defaultOpen={canCreate && isNewAction}
         />
       </div>
 

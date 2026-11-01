@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +35,7 @@ interface PeopleDirectoryClientProps {
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
+  defaultOpenCreate?: boolean;
 }
 
 export function PeopleDirectoryClient({
@@ -46,7 +48,9 @@ export function PeopleDirectoryClient({
   canCreate,
   canEdit,
   canArchive,
+  defaultOpenCreate = false,
 }: PeopleDirectoryClientProps) {
+  const router = useRouter();
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
@@ -62,8 +66,14 @@ export function PeopleDirectoryClient({
   const [isPending, startTransition] = useTransition();
 
   // Modals state
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(defaultOpenCreate);
   const [editingPerson, setEditingPerson] = useState<PersonItem | null>(null);
+
+  useEffect(() => {
+    if (defaultOpenCreate) {
+      router.replace("/people", { scroll: false });
+    }
+  }, [defaultOpenCreate, router]);
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<PersonItem | null>(null);

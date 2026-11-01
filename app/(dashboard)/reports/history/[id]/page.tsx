@@ -5,6 +5,7 @@ import { getReportRunById } from "@/features/reports/services/snapshot-service";
 import { SnapshotDetailView } from "@/features/reports/components/snapshot-detail-view";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { ShieldAlert } from "lucide-react";
+import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,12 @@ export default async function SnapshotDetailPage(props: SnapshotDetailPageProps)
   const canExport = hasPermission(actor.role, "reports:export");
 
   return (
-    <SnapshotDetailView
-      detail={detail}
-      canExport={canExport}
-    />
+    <>
+      <SetBreadcrumbTitle title="সংরক্ষিত কপি" segment={id} />
+      <SnapshotDetailView
+        detail={detail}
+        canExport={canExport}
+      />
+    </>
   );
 }

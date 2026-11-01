@@ -12,7 +12,6 @@ import {
   Files,
   UserCog,
   History,
-  Settings,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -105,12 +104,6 @@ const adminNavItems: NavItem[] = [
     href: "/audit-logs",
     icon: History,
     requiredPermission: "audit:view",
-  },
-  {
-    titleBn: "সিস্টেম সেটিংস",
-    href: "/settings",
-    icon: Settings,
-    requiredPermission: "settings:manage",
   },
 ];
 
