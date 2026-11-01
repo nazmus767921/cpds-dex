@@ -21,8 +21,8 @@ function getLabelFromNode(node: React.ReactNode): React.ReactNode {
 
 function extractItemsFromChildren(
   children: React.ReactNode
-): Array<{ value: any; label: React.ReactNode }> {
-  const items: Array<{ value: any; label: React.ReactNode }> = []
+): Array<{ value: unknown; label: React.ReactNode }> {
+  const items: Array<{ value: unknown; label: React.ReactNode }> = []
 
   function walk(node: React.ReactNode) {
     if (!node) return
@@ -33,10 +33,10 @@ function extractItemsFromChildren(
       return
     }
     if (React.isValidElement(node)) {
-      const props = node.props as Record<string, any> | undefined
+      const props = node.props as Record<string, unknown> | undefined
       if (props) {
         if ("value" in props && props.value !== undefined) {
-          const rawLabel = props.label ?? props.children
+          const rawLabel = (props.label as React.ReactNode | undefined) ?? (props.children as React.ReactNode | undefined)
           const label = getLabelFromNode(rawLabel)
           const exists = items.some((item) => item.value === props.value)
           if (!exists) {
@@ -50,7 +50,7 @@ function extractItemsFromChildren(
             }
           }
         } else if (props.children) {
-          walk(props.children)
+          walk(props.children as React.ReactNode)
         }
       }
     }
