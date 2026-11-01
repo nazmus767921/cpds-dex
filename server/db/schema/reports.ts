@@ -32,6 +32,8 @@ export const reportRuns = pgTable(
       .default("completed"),
     pdfStorageKey: text("pdf_storage_key"),
     xlsxStorageKey: text("xlsx_storage_key"),
+    zipStorageKey: text("zip_storage_key"),
+    notes: text("notes"),
     rowCount: integer("row_count").notNull().default(0),
     createdById: text("created_by_id")
       .notNull()

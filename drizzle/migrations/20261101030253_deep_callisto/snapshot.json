@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8f20d30f-6563-4292-b466-44d6fe2b60d2",
+  "prevIds": [
+    "882c09a1-938c-4f80-b737-b848b1c48f0e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_runs",
+        "zip_storage_key"
+      ],
+      "writes": [
+        "s|col|public.report_runs.zip_storage_key",
+        "n|col|public.report_runs.zip_storage_key",
+        "e|col|public.report_runs.zip_storage_key"
+      ],
+      "reads": [
+        "n|tbl|public.report_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_runs",
+        "notes"
+      ],
+      "writes": [
+        "s|col|public.report_runs.notes",
+        "n|col|public.report_runs.notes",
+        "e|col|public.report_runs.notes"
+      ],
+      "reads": [
+        "n|tbl|public.report_runs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_runs",
+        "name": "zip_storage_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_runs",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
