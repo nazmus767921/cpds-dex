@@ -41,3 +41,6 @@ next-env.d.ts
 
 # superpowers scratch workspace
 /.superpowers/
+
+# private report and file storage
+/storage/
