@@ -9,6 +9,7 @@ import {
   addMemberToGroup,
   addMembersToGroup,
   setAssistantGroupLeader,
+  demoteAssistantGroupLeader,
   removeMemberFromGroup,
   transferMember,
   updateGroupExportSlug,
@@ -311,6 +312,22 @@ describe("Group Service Integration", () => {
     expect(afterDetail?.rosterMembers.length).toBe(beforeCount + 2);
     expect(afterDetail?.rosterMembers.some((m) => m.personId === pA.id)).toBe(true);
     expect(afterDetail?.rosterMembers.some((m) => m.personId === pB.id)).toBe(true);
+  });
+
+  it("demotes assistant group leader back to regular member", async () => {
+    const groupsList = await listGroups();
+    const group = groupsList.find((g) => g.leaderPersonId === leader1Id);
+    expect(group).toBeDefined();
+
+    // Set member1 as assistant
+    await setAssistantGroupLeader(group!.id, member1Id, editorActor);
+    const detailWithAsst = await getGroupById(group!.id);
+    expect(detailWithAsst?.assistantLeader?.personId).toBe(member1Id);
+
+    // Demote member1
+    await demoteAssistantGroupLeader(group!.id, member1Id, editorActor);
+    const detailAfterDemote = await getGroupById(group!.id);
+    expect(detailAfterDemote?.assistantLeader).toBeNull();
   });
 
   it("enforces RBAC: viewer cannot create or mutate groups", async () => {

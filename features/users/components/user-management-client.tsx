@@ -23,6 +23,7 @@ import {
   CardTitle,
   CardContent,
 } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -296,7 +297,18 @@ export function UserManagementClient({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((u) => {
+              {users.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="p-4 text-center">
+                    <EmptyState
+                      title="কোনো ব্যবহারকারী পাওয়া যায়নি"
+                      description="ওপরের ফর্ম ব্যবহার করে নতুন ব্যবহারকারী তৈরি করুন।"
+                      className="border-0 shadow-none py-8"
+                    />
+                  </TableCell>
+                </TableRow>
+              ) : (
+                users.map((u) => {
                 const isSelf = u.id === currentActorId;
                 return (
                   <TableRow key={u.id}>
@@ -365,7 +377,7 @@ export function UserManagementClient({
                     </TableCell>
                   </TableRow>
                 );
-              })}
+              }))}
             </TableBody>
           </Table>
         </CardContent>

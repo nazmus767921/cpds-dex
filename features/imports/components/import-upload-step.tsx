@@ -26,8 +26,9 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (selected) {
-      if (!selected.name.toLowerCase().endsWith(".csv")) {
-        setError("অনুগ্রহ করে শুধুমাত্র .csv ফরম্যাটের ফাইল নির্বাচন করুন");
+      const lower = selected.name.toLowerCase();
+      if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
+        setError("অনুগ্রহ করে শুধুমাত্র .xlsx বা .csv ফরম্যাটের ফাইল নির্বাচন করুন");
         setFile(null);
         return;
       }
@@ -81,9 +82,9 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
     <div className="space-y-6 max-w-2xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>CSV ফাইল আপলোড করুন</CardTitle>
+          <CardTitle>ফাইল নির্বাচন করুন</CardTitle>
           <CardDescription>
-            সদস্যদের তথ্য সংবলিত CSV ফাইল নির্বাচন করুন। ফাইলটি UTF-8 এনকোডেড এবং সর্বোচ্চ ৫MB হতে হবে।
+            সদস্যদের তথ্য সংবলিত Excel (.xlsx) বা CSV (.csv) ফাইল নির্বাচন করুন। ফাইলটি সর্বোচ্চ ৫MB হতে হবে।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -99,20 +100,20 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
             <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="space-y-2">
               <label
-                htmlFor="csv-file-input"
+                htmlFor="file-upload-input"
                 className="cursor-pointer text-primary font-medium hover:underline inline-block text-base"
               >
                 ফাইল ব্রাউজ করুন
                 <input
-                  id="csv-file-input"
+                  id="file-upload-input"
                   type="file"
-                  accept=".csv"
+                  accept=".csv, .xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv"
                   className="sr-only"
                   onChange={handleFileChange}
                   disabled={isUploading}
                 />
               </label>
-              <p className="text-sm text-muted-foreground">অথবা ফাইলটি এখানে টেনে এনে ছাড়ুন</p>
+              <p className="text-sm text-muted-foreground">অথবা ফাইলটি এখানে টেনে এনে ছাড়ুন (.xlsx বা .csv)</p>
             </div>
             {file && (
               <div className="mt-4 inline-flex items-center gap-2 p-2 px-3 bg-primary/10 rounded-md text-sm font-medium">
@@ -132,7 +133,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               className="w-full sm:w-auto"
             >
               <Download className="h-4 w-4 mr-2" />
-              নমুনা CSV ডাউনলোড
+              নমুনা ফরম্যাট ডাউনলোড
             </Button>
 
             <Button
@@ -141,7 +142,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               onClick={handleUpload}
               className="w-full sm:w-auto"
             >
-              {isUploading ? "আপলোড হচ্ছে..." : "পরবর্তী ধাপ: কলাম মিলিয়ে নিন"}
+              {isUploading ? "আপলোড হচ্ছে..." : "ফাইল প্রক্রিয়াকরণ ও এগিয়ে যান"}
             </Button>
           </div>
         </CardContent>

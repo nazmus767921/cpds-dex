@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -150,15 +150,24 @@ export function PeopleDirectoryClient({
     }
   }, [defaultOpenCreate, router]);
 
-  // Load initial person if provided in URL and not in initial items
+  const initialPersonHandledRef = useRef<string | null>(
+    initialPersonId && initialItems.some((p) => p.id === initialPersonId)
+      ? initialPersonId
+      : null
+  );
+
+  // Load initial person if provided in URL and not handled yet
   useEffect(() => {
-    if (initialPersonId && !selectedPerson) {
-      getPersonAction(initialPersonId).then((p) => {
-        if (p) {
-          setSelectedPerson(p as PersonItem);
-          setPanelOpen(true);
-        }
-      });
+    if (initialPersonId && initialPersonHandledRef.current !== initialPersonId) {
+      initialPersonHandledRef.current = initialPersonId;
+      if (!selectedPerson || selectedPerson.id !== initialPersonId) {
+        getPersonAction(initialPersonId).then((p) => {
+          if (p) {
+            setSelectedPerson(p as PersonItem);
+            setPanelOpen(true);
+          }
+        });
+      }
     }
   }, [initialPersonId, selectedPerson]);
 
@@ -621,6 +630,14 @@ export function PeopleDirectoryClient({
           setPanelOpen(isOpen);
           if (!isOpen) {
             setSelectedPerson(null);
+            if (typeof window !== "undefined") {
+              const currentUrl = new URL(window.location.href);
+              if (currentUrl.searchParams.has("person")) {
+                currentUrl.searchParams.delete("person");
+                const newQuery = currentUrl.searchParams.toString();
+                router.replace(newQuery ? `/people?${newQuery}` : "/people", { scroll: false });
+              }
+            }
           }
         }}
         activeGroups={activeGroups}
@@ -628,6 +645,15 @@ export function PeopleDirectoryClient({
         canArchive={canArchive}
         onEdit={(person) => {
           setPanelOpen(false);
+          setSelectedPerson(null);
+          if (typeof window !== "undefined") {
+            const currentUrl = new URL(window.location.href);
+            if (currentUrl.searchParams.has("person")) {
+              currentUrl.searchParams.delete("person");
+              const newQuery = currentUrl.searchParams.toString();
+              router.replace(newQuery ? `/people?${newQuery}` : "/people", { scroll: false });
+            }
+          }
           handleEditClick(person);
         }}
         onPersonUpdated={handleSuccess}

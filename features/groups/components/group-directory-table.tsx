@@ -4,10 +4,11 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  Users,
   Search,
   AlertTriangle,
   CheckCircle2,
+  Layers,
+  Plus,
 } from "lucide-react";
 import {
   Table,
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { GroupListItem } from "../services/group-service";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface GroupDirectoryTableProps {
   groups: GroupListItem[];
@@ -169,12 +171,31 @@ export function GroupDirectoryTable({
                 <TableRow>
                   <TableCell
                     colSpan={5}
-                    className="h-32 text-center text-muted-foreground"
+                    className="p-4 text-center text-muted-foreground"
                   >
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <Users className="h-8 w-8 text-muted-foreground/50" />
-                      <p>কোনো গ্রুপ পাওয়া যায়নি।</p>
-                    </div>
+                    <EmptyState
+                      icon={Layers}
+                      title="কোনো গ্রুপ পাওয়া যায়নি"
+                      description={
+                        filterChip === "all"
+                          ? "এখনো কোনো গ্রুপ তৈরি করা হয়নি। প্রথম গ্রুপ তৈরি করুন।"
+                          : "নির্বাচিত ফিল্টারে কোনো গ্রুপ পাওয়া যায়নি।"
+                      }
+                      action={{
+                        label: "নতুন গ্রুপ তৈরি করুন",
+                        href: "/groups?action=new",
+                        icon: Plus,
+                      }}
+                      secondaryAction={
+                        filterChip !== "all"
+                          ? {
+                              label: "সব গ্রুপ দেখুন",
+                              onClick: () => setFilterChip("all"),
+                            }
+                          : undefined
+                      }
+                      className="border-0 shadow-none py-6"
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

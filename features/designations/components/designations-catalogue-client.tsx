@@ -16,6 +16,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { createNextAssistantDeputyPositionAction } from "../actions/designation-actions";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export interface DesignationItem {
   id: string;
@@ -127,7 +128,18 @@ export function DesignationsCatalogueClient({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {designations.map((d) => (
+                {designations.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="p-4 text-center">
+                      <EmptyState
+                        title="কোনো পদবি ক্যাটালগ পাওয়া যায়নি"
+                        description="সিস্টেমে এখনো কোনো পদবি নথিভুক্ত করা হয়নি।"
+                        className="border-0 shadow-none py-8"
+                      />
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  designations.map((d) => (
                   <TableRow key={d.id}>
                     <TableCell className="text-center font-mono font-medium">
                       {d.reportPriority}
@@ -150,7 +162,7 @@ export function DesignationsCatalogueClient({
                       </Badge>
                     </TableCell>
                   </TableRow>
-                ))}
+                )))}
               </TableBody>
             </Table>
           </div>

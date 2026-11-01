@@ -170,12 +170,24 @@ export function ImportPreviewStep({
       {/* Partial import explanation banner */}
       <Alert className="bg-muted/50 border-border">
         <AlertTriangle className="h-4 w-4 text-amber-600" />
-        <AlertTitle className="text-sm font-semibold">আংশিক ইম্পোর্ট নীতি (Partial Import Policy)</AlertTitle>
-        <AlertDescription className="text-xs text-muted-foreground mt-1">
-          কমিট বাটনে চাপলে শুধুমাত্র <strong>{eligibleToCommitCount}</strong> টি বৈধ সারি
-          ডাটাবেজে যুক্ত হবে। ডুপ্লিকেট বা ত্রুটিপূর্ণ সারিগুলো স্বয়ংক্রিয়ভাবে বাদ দেওয়া হবে
-          এবং পরবর্তীতে হিস্টোরিতে পর্যালোচনা করা যাবে।
-        </AlertDescription>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
+          <div>
+            <AlertTitle className="text-sm font-semibold">আংশিক ইম্পোর্ট নীতি</AlertTitle>
+            <AlertDescription className="text-xs text-muted-foreground mt-1">
+              কমিট বাটনে চাপলে শুধুমাত্র <strong>{eligibleToCommitCount}</strong> টি বৈধ সারি
+              ডাটাবেজে যুক্ত হবে। ডুপ্লিকেট বা ত্রুটিপূর্ণ সারিগুলো স্বয়ংক্রিয়ভাবে বাদ দেওয়া হবে।
+            </AlertDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={onBack}
+            className="text-xs shrink-0 self-start sm:self-center"
+          >
+            কলাম মিলিয়ে দেখুন
+          </Button>
+        </div>
       </Alert>
 
       {/* Table & Filtering */}

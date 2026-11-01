@@ -18,6 +18,7 @@ import { AuditSearchFilterBar } from "@/features/audit/components/audit-search-f
 import { AuditDiffViewer } from "@/features/audit/components/audit-diff-viewer";
 import { AdminSubNav } from "@/components/admin/admin-sub-nav";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -89,9 +90,16 @@ export default async function AuditLogsPage(props: AuditLogsPageProps) {
 
         <CardContent className="p-0">
           {logs.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted-foreground">
-              কোনো অডিট ইভেন্ট পাওয়া যায়নি।
-            </div>
+            <EmptyState
+              icon={History}
+              title="কোনো অডিট লগ পাওয়া যায়নি"
+              description="অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা রিসেট করুন।"
+              action={{
+                label: "ফিল্টার রিসেট করুন",
+                href: "/audit-logs",
+              }}
+              className="border-0 shadow-none py-10"
+            />
           ) : (
             <Table>
               <TableHeader>

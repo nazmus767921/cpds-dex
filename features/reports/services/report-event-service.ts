@@ -15,7 +15,11 @@ import {
   type ReportEventSettingsInput,
 } from "../schemas/report-export-schema";
 
-export { formatReportEventForExport, type CurrentReportEvent };
+export {
+  formatReportEventForExport,
+  formatIsoToBnDate,
+  type CurrentReportEvent,
+};
 
 export async function getCurrentReportEvent(
   actor?: AuthenticatedActor

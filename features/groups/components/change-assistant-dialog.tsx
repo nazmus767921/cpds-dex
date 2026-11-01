@@ -14,7 +14,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { setAssistantGroupLeaderAction } from "../actions/group-actions";
+import {
+  setAssistantGroupLeaderAction,
+  demoteAssistantGroupLeaderAction,
+} from "../actions/group-actions";
 import type { GroupRosterMember } from "../services/group-service";
 import { toast } from "sonner";
 
@@ -37,6 +40,10 @@ export function ChangeAssistantDialog({
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const currentAssistant = rosterMembers.find(
+    (m) => m.personId === currentAssistantPersonId
+  );
 
   const handleOpenChange = (newOpen: boolean) => {
     if (newOpen) {
@@ -81,8 +88,32 @@ export function ChangeAssistantDialog({
         return;
       }
 
+      const previousAssistant = currentAssistant;
+      const promotedPersonId = selectedPersonId;
       toast.success(
-        `${selectedCandidate?.name || "সদস্যকে"} সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`
+        `${selectedCandidate?.name || "সদস্যকে"} সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`,
+        {
+          action: {
+            label: "পূর্বাবস্থা",
+            onClick: async () => {
+              if (previousAssistant) {
+                await setAssistantGroupLeaderAction({
+                  groupId,
+                  personId: previousAssistant.personId,
+                });
+                toast.success(
+                  `${previousAssistant.name}-কে পুনরায় সহকারী করা হয়েছে`
+                );
+              } else {
+                await demoteAssistantGroupLeaderAction({
+                  groupId,
+                  personId: promotedPersonId,
+                });
+                toast.success("সহকারী নির্ধারণ পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
+              }
+            },
+          },
+        }
       );
       handleOpenChange(false);
     });

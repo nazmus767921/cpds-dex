@@ -88,7 +88,7 @@ describe("Import Server Actions RBAC and Validation", () => {
 
     const result = await uploadAndStageCsvAction(formData);
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/শুধুমাত্র CSV ফাইল আপলোড করুন/i);
+    expect(result.error).toMatch(/শুধুমাত্র Excel.*বা CSV/i);
   });
 
   it("allows editor role to access actions without forbidden error", async () => {
@@ -103,6 +103,6 @@ describe("Import Server Actions RBAC and Validation", () => {
     const result = await uploadAndStageCsvAction(formData);
     // Should pass authorization check and hit format validation
     expect(result.success).toBe(false);
-    expect(result.error).toMatch(/শুধুমাত্র CSV ফাইল আপলোড করুন/i);
+    expect(result.error).toMatch(/শুধুমাত্র Excel.*বা CSV/i);
   });
 });

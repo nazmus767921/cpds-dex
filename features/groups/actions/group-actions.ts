@@ -10,6 +10,7 @@ import {
   addMemberToGroup,
   addMembersToGroup,
   setAssistantGroupLeader,
+  demoteAssistantGroupLeader,
   removeMemberFromGroup,
   transferMember,
   archiveGroup,
@@ -165,7 +166,7 @@ export async function addMemberToGroupAction(
 
 export async function addMembersToGroupAction(
   rawInput: AddMembersToGroupInput
-): Promise<ActionResult<{ count: number }>> {
+): Promise<ActionResult<{ count: number; membershipIds: string[] }>> {
   try {
     const actor = await getCurrentActor();
     if (!actor) {
@@ -189,7 +190,13 @@ export async function addMembersToGroupAction(
     revalidatePath("/groups");
     revalidatePath("/people");
     revalidatePath(`/groups/${parsed.data.groupId}`);
-    return { success: true, data: { count: memberships.length } };
+    return {
+      success: true,
+      data: {
+        count: memberships.length,
+        membershipIds: memberships.map((m) => m.id),
+      },
+    };
   } catch (err) {
     return handleError(err);
   }
@@ -214,6 +221,33 @@ export async function setAssistantGroupLeaderAction(
     }
 
     await setAssistantGroupLeader(parsed.data.groupId, parsed.data.personId, actor);
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function demoteAssistantGroupLeaderAction(
+  rawInput: SetAssistantLeaderInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = setAssistantLeaderSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await demoteAssistantGroupLeader(parsed.data.groupId, parsed.data.personId, actor);
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };

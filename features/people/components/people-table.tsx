@@ -21,11 +21,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Eye, Edit, Archive, Users } from "lucide-react";
+import { MoreHorizontal, Eye, Edit, Archive, Users, UserPlus } from "lucide-react";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-panel";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface PeopleTableProps {
   items: PersonItem[];
@@ -58,14 +59,24 @@ export function PeopleTable({
 }: PeopleTableProps) {
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-md border border-dashed p-10 text-center">
-        <p className="text-base font-medium text-foreground">
-          কোনো সদস্য পাওয়া যায়নি
-        </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          অনুসন্ধানের মান পরিবর্তন করুন অথবা নতুন সদস্য যোগ করুন।
-        </p>
-      </div>
+      <EmptyState
+        icon={Users}
+        title="কোনো সদস্য পাওয়া যায়নি"
+        description="অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন সদস্য নিবন্ধন করুন।"
+        action={
+          canEdit
+            ? {
+                label: "নতুন সদস্য নিবন্ধন",
+                href: "/people?action=new",
+                icon: UserPlus,
+              }
+            : undefined
+        }
+        secondaryAction={{
+          label: "ফাইল থেকে তালিকা আনুন",
+          href: "/imports/new",
+        }}
+      />
     );
   }
 

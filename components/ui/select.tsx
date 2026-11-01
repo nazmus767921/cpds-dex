@@ -5,7 +5,78 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "cn"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+function getLabelFromNode(node: React.ReactNode): React.ReactNode {
+  if (node == null) return ""
+  if (typeof node === "string" || typeof node === "number") return node
+  if (Array.isArray(node)) {
+    const isAllText = node.every(
+      (item) => item == null || typeof item === "string" || typeof item === "number"
+    )
+    if (isAllText) {
+      return node.filter((item) => item != null).join("")
+    }
+  }
+  return node
+}
+
+function extractItemsFromChildren(
+  children: React.ReactNode
+): Array<{ value: any; label: React.ReactNode }> {
+  const items: Array<{ value: any; label: React.ReactNode }> = []
+
+  function walk(node: React.ReactNode) {
+    if (!node) return
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        walk(child)
+      }
+      return
+    }
+    if (React.isValidElement(node)) {
+      const props = node.props as Record<string, any> | undefined
+      if (props) {
+        if ("value" in props && props.value !== undefined) {
+          const rawLabel = props.label ?? props.children
+          const label = getLabelFromNode(rawLabel)
+          const exists = items.some((item) => item.value === props.value)
+          if (!exists) {
+            items.push({ value: props.value, label })
+            if (
+              typeof props.value === "string" &&
+              props.value.trim() !== "" &&
+              !Number.isNaN(Number(props.value))
+            ) {
+              items.push({ value: Number(props.value), label })
+            }
+          }
+        } else if (props.children) {
+          walk(props.children)
+        }
+      }
+    }
+  }
+
+  walk(children)
+  return items
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>({
+  items: itemsProp,
+  children,
+  ...props
+}: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const derivedItems = React.useMemo(() => {
+    if (itemsProp) return itemsProp
+    const extracted = extractItemsFromChildren(children)
+    return extracted.length > 0 ? extracted : undefined
+  }, [itemsProp, children])
+
+  return (
+    <SelectPrimitive.Root items={derivedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

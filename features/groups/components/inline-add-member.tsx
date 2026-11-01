@@ -19,7 +19,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { addMembersToGroupAction } from "../actions/group-actions";
+import {
+  addMembersToGroupAction,
+  removeMemberFromGroupAction,
+} from "../actions/group-actions";
 import type { CandidateLeader } from "./create-group-dialog";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { toast } from "sonner";
@@ -62,22 +65,42 @@ export function InlineAddMember({
   const handleAddSubmit = () => {
     if (selectedPersons.length === 0) return;
 
+    const personsToAdd = [...selectedPersons];
     startTransition(async () => {
-      const personIds = selectedPersons.map((p) => p.id);
+      const personIds = personsToAdd.map((p) => p.id);
       const result = await addMembersToGroupAction({
         groupId,
         personIds,
       });
 
-      if (result.success) {
-        toast.success(
-          `${enToBnDigits(selectedPersons.length)} জন সদস্য সফলভাবে গ্রুপে যুক্ত হয়েছেন`
-        );
+      if (result.success && result.data) {
+        const addedMembershipIds = result.data.membershipIds;
+        const count = personsToAdd.length;
+        const msg =
+          count === 1
+            ? `${personsToAdd[0].fullName} গ্রুপে যুক্ত হয়েছেন`
+            : `${enToBnDigits(count)} জন সদস্য গ্রুপে যুক্ত হয়েছেন`;
+
+        toast.success(msg, {
+          action: {
+            label: "পূর্বাবস্থা",
+            onClick: async () => {
+              for (const mId of addedMembershipIds) {
+                await removeMemberFromGroupAction({
+                  groupId,
+                  membershipId: mId,
+                });
+              }
+              toast.success("সদস্য সংযোজন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
+              router.refresh();
+            },
+          },
+        });
         setSelectedPersons([]);
         setPopoverOpen(false);
         router.refresh();
       } else {
-        toast.error(result.error || "সদস্য যোগ করতে ব্যর্থ হয়েছে");
+        toast.error((result as { error?: string }).error || "সদস্য যোগ করতে ব্যর্থ হয়েছে");
       }
     });
   };

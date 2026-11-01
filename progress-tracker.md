@@ -29,6 +29,44 @@
 - **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
 
+### Phase F: Global Helpers & Ergonomic Polish (Completed ✅)
+1. **Command Palette & Header Search (`components/layout/command-palette.tsx`, `components/layout/app-header.tsx`, `features/search/actions/global-search-actions.ts`, `tests/features/search/global-search.test.ts`):**
+   - Built global `Ctrl+K` / `⌘K` Command Palette Dialog backed by shadcn `Command` primitive and server-side global search action (`globalSearchAction`).
+   - Integrated live debounced searching across:
+     - **সদস্য**: Search by name, Ansar ID, original badge number, or phone; navigating opens `/people?person={id}` with the right-side profile panel directly engaged.
+     - **গ্রুপ**: Search active groups by leader name, badge number, or export slug; navigating opens `/groups/[id]`.
+     - **কাজ**: Direct operational shortcuts to register members (`/people?action=new`), create groups (`/groups?action=new`), import files (`/imports/new`), view reports (`/reports`), directory tables, and history.
+   - Added interactive search trigger in `AppHeader` (desktop shortcut trigger with `⌘K` badge and responsive mobile search button).
+2. **Text-Preserving `.xlsx` Import & Auto-Mapping Fast Path (`domain/imports/excel-parser.ts`, `features/imports/actions/import-actions.ts`, `features/imports/components/import-upload-step.tsx`, `features/imports/components/import-wizard.tsx`, `features/imports/components/import-preview-step.tsx`, `tests/domain/imports/excel-parser.test.ts`):**
+   - Implemented `parseExcelToCsvString` extracting worksheets using `exceljs`, treating all cells strictly as text without numeric or date coercion, and preserving leading zeros in IDs, phones, and badge numbers.
+   - Enhanced `uploadAndStageCsvAction` and `ImportUploadStep` to accept both `.xlsx` and `.csv` files up to 5MB.
+   - Implemented automated skipping of Step 2 (column mapping) when all required fields (`name` and `ansar_id`) are auto-mapped, transitioning straight to Step 3 (Preview & Validation).
+   - Added collapsible "কলাম মিলিয়ে দেখুন" option on Step 3 for on-demand mapping inspection and modification.
+3. **Reversible Group Mutations with Undo Toasts (`features/groups/services/group-service.ts`, `features/groups/actions/group-actions.ts`, `features/groups/components/inline-add-member.tsx`, `features/groups/components/roster-table.tsx`, `features/groups/components/change-assistant-dialog.tsx`, `tests/integration/group-service.test.ts`):**
+   - Extended `addMembersToGroupAction` to return generated `membershipIds`.
+   - Wired `sonner` action toasts with `[পূর্বাবস্থা]` (undo) triggers across all reversible actions:
+     - **সদস্য সংযোজন (Add Members):** Instant toast (`X জন সদস্য গ্রুপে যুক্ত হয়েছেন`) with `[পূর্বাবস্থা]` reversing the bulk addition.
+     - **সদস্য অপসারণ (Remove Member):** Instant toast (`X-কে গ্রুপ থেকে অপসারণ করা হয়েছে`) with `[পূর্বাবস্থা]` restoring the membership with previous role.
+     - **সহকারী নির্ধারণ (Set / Change Assistant):** Added `demoteAssistantGroupLeader` service/action; toast provides `[পূর্বাবস্থা]` restoring the prior assistant or returning the member to regular status.
+4. **Actionable Empty States Across All Lists (`components/ui/empty-state.tsx`, Directory and History tables):**
+   - Created reusable `<EmptyState />` component with icons, headings, localized descriptions, and primary/secondary next-action buttons.
+   - Standardized empty states across:
+     - Member directory (`people-table.tsx`): "+ নতুন সদস্য নিবন্ধন" and "ফাইল থেকে তালিকা আনুন".
+     - Group directory (`group-directory-table.tsx`): "+ নতুন গ্রুপ তৈরি করুন" and filter reset.
+     - Group roster (`roster-table.tsx`): Search clear and add member prompts.
+     - Report history (`report-history-table.tsx`): Direct link to report center.
+     - Import history (`import-history-table.tsx`): Direct link to file upload wizard.
+     - Audit logs (`audit-logs/page.tsx`): Filter reset action.
+     - User management & designation catalogue tables: Guided creation prompts.
+5. **Base UI Select Label Resolution & People Deep Link Lifecycle Fixes:**
+   - **Select Component Label Resolution (`components/ui/select.tsx`, `tests/unit/select.test.tsx`):** Enhanced `<Select />` with recursive children inspection (`extractItemsFromChildren` and `getLabelFromNode`) to automatically extract `{ value, label }` options from `<SelectItem>` elements and provide them to `@base-ui/react/select`'s `items` prop. Resolved issue where `<SelectValue>` displayed raw values (e.g., UUIDs, English numbers, or enum codes) instead of localized human labels across People, Groups, and Reports workbenches.
+   - **Person Sheet URL Sync & Reopen Loop Fix (`features/people/components/people-directory-client.tsx`):** Fixed deep link lifecycle where closing `/people?person=[id]` re-triggered the initial fetch effect and reopened the panel in 0.5–1s. Added `initialPersonHandledRef` guard and immediate URL query string cleanup upon closing or editing.
+6. **Quality & Release Gates Verification:**
+   - `pnpm typecheck` passed with 0 errors.
+   - `pnpm lint` passed with 0 errors and 0 warnings.
+   - 51 Vitest test suites passed (209 tests total, 0 failures, including new `excel-parser` and `global-search` test suites).
+   - Turbopack production build (`pnpm build`) compiled successfully with all static and dynamic routes.
+
 ### Phase E: Report Centre & Event Settings (Completed ✅)
 1. **Schema & Migration (`server/db/schema/reports.ts`, `drizzle/migrations/20261101111920_daily_psynapse/migration.sql`):**
    - Created `report_event_settings` table: singleton row (`id = 'current'`), `event_name`, `division_name`, `location_name`, `report_date` (ISO date), `notes`, `updated_by_id`, and `updated_at`.

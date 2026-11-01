@@ -42,12 +42,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   setAssistantGroupLeaderAction,
+  demoteAssistantGroupLeaderAction,
   removeMemberFromGroupAction,
+  addMemberToGroupAction,
 } from "../actions/group-actions";
 import { TransferMemberDialog } from "./transfer-member-dialog";
 import type { GroupRosterMember, GroupListItem } from "../services/group-service";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface RosterTableProps {
   groupId: string;
@@ -69,7 +72,9 @@ export function RosterTable({
   } | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<{
     id: string;
+    personId: string;
     name: string;
+    role: "assistant_group_leader" | "regular_member";
   } | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -89,6 +94,10 @@ export function RosterTable({
   });
 
   const handlePromoteAssistant = (personId: string, memberName?: string) => {
+    const previousAssistant = members.find(
+      (m) => m.membershipRole === "assistant_group_leader"
+    );
+
     startTransition(async () => {
       const res = await setAssistantGroupLeaderAction({
         groupId,
@@ -96,7 +105,31 @@ export function RosterTable({
       });
       if (res.success) {
         toast.success(
-          `${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`
+          `${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`,
+          {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                if (previousAssistant) {
+                  await setAssistantGroupLeaderAction({
+                    groupId,
+                    personId: previousAssistant.personId,
+                  });
+                  toast.success(
+                    `${previousAssistant.name}-কে পুনরায় সহকারী করা হয়েছে`
+                  );
+                } else {
+                  await demoteAssistantGroupLeaderAction({
+                    groupId,
+                    personId,
+                  });
+                  toast.success(
+                    `${memberName || "সদস্যকে"} সাধারণ সদস্য হিসেবে রাখা হয়েছে`
+                  );
+                }
+              },
+            },
+          }
         );
       } else {
         toast.error(res.error || "সহকারী গ্রুপ লিডার নির্ধারণ করতে ব্যর্থ হয়েছে");
@@ -106,14 +139,39 @@ export function RosterTable({
 
   const handleRemoveMemberConfirm = () => {
     if (!memberToRemove) return;
-    const { id: membershipId, name: memberName } = memberToRemove;
+    const { id: membershipId, personId, name: memberName, role: memberRole } =
+      memberToRemove;
+
     startTransition(async () => {
       const res = await removeMemberFromGroupAction({
         groupId,
         membershipId,
       });
       if (res.success) {
-        toast.success(`${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`);
+        toast.success(
+          `${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`,
+          {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                const restoreRes = await addMemberToGroupAction({
+                  groupId,
+                  personId,
+                  membershipRole: memberRole,
+                });
+                if (restoreRes.success) {
+                  toast.success(
+                    `${memberName || "সদস্যকে"} পুনরায় গ্রুপে যুক্ত করা হয়েছে`
+                  );
+                } else {
+                  toast.error(
+                    restoreRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি"
+                  );
+                }
+              },
+            },
+          }
+        );
       } else {
         toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
       }
@@ -163,12 +221,26 @@ export function RosterTable({
               <TableRow>
                 <TableCell
                   colSpan={canManage ? 5 : 4}
-                  className="h-32 text-center text-muted-foreground"
+                  className="p-4 text-center text-muted-foreground"
                 >
-                  <div className="flex flex-col items-center justify-center gap-2">
-                    <Users className="h-8 w-8 text-muted-foreground/50" />
-                    <p>এই গ্রুপে কোনো সদস্য পাওয়া যায়নি।</p>
-                  </div>
+                  <EmptyState
+                    icon={Users}
+                    title="এই গ্রুপে কোনো সদস্য নেই"
+                    description={
+                      search
+                        ? "অনুসন্ধানের সাথে মেলে এমন কোনো সদস্য নেই।"
+                        : "ওপরের অনুসন্ধান বক্স থেকে সদস্য নির্বাচন করে গ্রুপে যোগ করুন।"
+                    }
+                    action={
+                      search
+                        ? {
+                            label: "অনুসন্ধান মুছুন",
+                            onClick: () => setSearch(""),
+                          }
+                        : undefined
+                    }
+                    className="border-0 shadow-none py-6"
+                  />
                 </TableCell>
               </TableRow>
             ) : (
@@ -296,7 +368,13 @@ export function RosterTable({
                                   onClick={() =>
                                     setMemberToRemove({
                                       id: member.id,
+                                      personId: member.personId,
                                       name: member.name,
+                                      role:
+                                        member.membershipRole ===
+                                        "assistant_group_leader"
+                                          ? "assistant_group_leader"
+                                          : "regular_member",
                                     })
                                   }
                                   disabled={isPending}

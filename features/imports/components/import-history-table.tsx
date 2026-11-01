@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ImportBatchStatus } from "@/server/db/schema";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export interface BatchItem {
   id: string;
@@ -45,15 +46,15 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>ইম্পোর্ট হিস্টোরি (Import History)</CardTitle>
+          <CardTitle>আমদানির ইতিহাস</CardTitle>
           <CardDescription>
-            পূর্ববর্তী সকল CSV ফাইল আপলোড ও ব্যাচ প্রক্রিয়াকরণের তথ্য
+            পূর্ববর্তী সকল এক্সেল বা সিএসভি ফাইল আপলোড ও ব্যাচ প্রক্রিয়াকরণের তথ্য
           </CardDescription>
         </div>
         {canImport && (
           <Link href="/imports/new" className={buttonVariants({ variant: "default" })}>
             <PlusCircle className="h-4 w-4 mr-2" />
-            নতুন ইম্পোর্ট
+            ফাইল থেকে আনুন
           </Link>
         )}
       </CardHeader>
@@ -73,18 +74,22 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
             <TableBody>
               {batches.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-28 text-center text-muted-foreground text-sm">
-                    এখনও কোনো CSV ফাইল ইম্পোর্ট করা হয়নি।
-                    {canImport && (
-                      <div className="mt-2">
-                        <Link
-                          href="/imports/new"
-                          className={buttonVariants({ variant: "outline", size: "sm" })}
-                        >
-                          প্রথম ব্যাচ ইম্পোর্ট করুন
-                        </Link>
-                      </div>
-                    )}
+                  <TableCell colSpan={6} className="p-4 text-center">
+                    <EmptyState
+                      icon={FileSpreadsheet}
+                      title="এখনো কোনো ফাইল ইম্পোর্ট করা হয়নি"
+                      description="এক্সেল বা সিএসভি ফাইল থেকে সহজে সদস্যদের ডাটাবেজে অন্তর্ভুক্ত করুন।"
+                      action={
+                        canImport
+                          ? {
+                              label: "ফাইল থেকে তালিকা আনুন",
+                              href: "/imports/new",
+                              icon: FileSpreadsheet,
+                            }
+                          : undefined
+                      }
+                      className="border-0 shadow-none py-6"
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

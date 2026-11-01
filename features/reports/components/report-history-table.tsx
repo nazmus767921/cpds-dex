@@ -14,10 +14,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, FileText } from "lucide-react";
 import type { ReportRunListItem } from "../services/snapshot-service";
 import type { ReportType } from "@/server/db/schema";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface ReportHistoryTableProps {
   runs: ReportRunListItem[];
@@ -129,9 +130,17 @@ export function ReportHistoryTable({
       {/* Table */}
       <div className="rounded-md border border-border bg-card">
         {runs.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">
-            কোনো সংরক্ষিত রিপোর্ট পাওয়া যায়নি।
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="কোনো সংরক্ষিত রিপোর্ট পাওয়া যায়নি"
+            description="এখনো কোনো রিপোর্ট ডাউনলোড বা সংরক্ষিত কপি তৈরি করা হয়নি।"
+            action={{
+              label: "রিপোর্ট সেন্টারে যান",
+              href: "/reports",
+              icon: FileText,
+            }}
+            className="border-0 shadow-none py-10"
+          />
         ) : (
           <Table>
             <TableHeader>

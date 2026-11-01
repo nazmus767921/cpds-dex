@@ -462,11 +462,11 @@ Do the phases in order. Each phase must leave the app building and tests passing
 - [x] Verify + tracker update
 
 ### Phase F — Global helpers (medium)
-- [ ] Command palette (`Ctrl+K`) + header search field
-- [ ] `.xlsx` import support (text-preserving) + skip the mapping step when auto-mapping is complete
-- [ ] Empty states with next actions across all lists
-- [ ] Undo on reversible group actions
-- [ ] Verify + tracker update
+- [x] Command palette (`Ctrl+K`) + header search field
+- [x] `.xlsx` import support (text-preserving) + skip the mapping step when auto-mapping is complete
+- [x] Empty states with next actions across all lists
+- [x] Undo on reversible group actions
+- [x] Verify + tracker update
 
 ---
 

@@ -15,6 +15,7 @@ import {
   validateStagedBatch,
 } from "../services/import-service";
 import type { ColumnMapping } from "@/domain/imports/column-mapper";
+import { parseExcelToCsvString } from "@/domain/imports/excel-parser";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
@@ -39,19 +40,30 @@ export async function uploadAndStageCsvAction(formData: FormData) {
   }
 
   const filename = file.name || "roster.csv";
-  if (!filename.toLowerCase().endsWith(".csv")) {
+  const lowerName = filename.toLowerCase();
+  const isCsv = lowerName.endsWith(".csv");
+  const isXlsx = lowerName.endsWith(".xlsx");
+
+  if (!isCsv && !isXlsx) {
     return {
       success: false,
-      error: "শুধুমাত্র CSV ফাইল আপলোড করুন (.csv ফরম্যাট)",
+      error: "শুধুমাত্র Excel (.xlsx) বা CSV (.csv) ফরম্যাটের ফাইল আপলোড করুন",
     };
   }
 
   try {
-    const csvContent = await file.text();
+    let csvContent: string;
+    if (isXlsx) {
+      const arrayBuffer = await file.arrayBuffer();
+      csvContent = await parseExcelToCsvString(Buffer.from(arrayBuffer));
+    } else {
+      csvContent = await file.text();
+    }
+
     if (!csvContent.trim()) {
       return {
         success: false,
-        error: "আপলোড করা ফাইলটি ফাঁকা",
+        error: "আপলোড করা ফাইলটি ফাঁকা বা কোনো তথ্য পাওয়া যায়নি",
       };
     }
 
@@ -76,7 +88,7 @@ export async function uploadAndStageCsvAction(formData: FormData) {
   } catch (error) {
     return {
       success: false,
-      error: error instanceof Error ? error.message : "CSV প্রক্রিয়াকরণে ব্যর্থ হয়েছে",
+      error: error instanceof Error ? error.message : "ফাইল প্রক্রিয়াকরণে ব্যর্থ হয়েছে",
     };
   }
 }

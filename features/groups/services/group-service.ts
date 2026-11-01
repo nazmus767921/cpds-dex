@@ -656,6 +656,59 @@ export async function setAssistantGroupLeader(
 }
 
 /**
+ * Demotes an assistant group leader back to a regular member.
+ */
+export async function demoteAssistantGroupLeader(
+  groupId: string,
+  personId: string,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:assign");
+
+  return await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.personId, personId),
+          eq(groupMemberships.membershipRole, "assistant_group_leader"),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    if (!existing) {
+      return null;
+    }
+
+    await tx
+      .update(groupMemberships)
+      .set({
+        membershipRole: "regular_member",
+        updatedAt: new Date(),
+      })
+      .where(eq(groupMemberships.id, existing.id));
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.assistant_leader_set",
+      entityType: "group",
+      entityId: groupId,
+      beforeState: {
+        assistantLeaderPersonId: personId,
+      },
+      afterState: {
+        groupId,
+        assistantLeaderPersonId: null,
+      },
+    });
+
+    return existing;
+  });
+}
+
+/**
  * Soft removes a member from a group.
  */
 export async function removeMemberFromGroup(

@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { ImportUploadStep } from "./import-upload-step";
 import { ImportMappingStep } from "./import-mapping-step";
 import { ImportPreviewStep, type PreviewRowData } from "./import-preview-step";
 import { ImportResultsStep } from "./import-results-step";
 import type { ColumnMapping } from "@/domain/imports/column-mapper";
 import type { BatchValidationSummary } from "@/domain/imports/row-validator";
-import { getBatchRowsAction } from "../actions/import-actions";
+import {
+  getBatchRowsAction,
+  validateBatchMappingAction,
+} from "../actions/import-actions";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -41,8 +44,9 @@ export function ImportWizard() {
   const [validationSummary, setValidationSummary] = useState<BatchValidationSummary | null>(null);
   const [previewRows, setPreviewRows] = useState<PreviewRowData[]>([]);
   const [committedCount, setCommittedCount] = useState<number>(0);
+  const [isAutoValidating, setIsAutoValidating] = useState(false);
 
-  const handleStaged = (data: {
+  const handleStaged = async (data: {
     batchId: string;
     detectedMapping: ColumnMapping;
     unmappedHeaders: string[];
@@ -60,15 +64,42 @@ export function ImportWizard() {
       ])
     );
     setAvailableHeaders(allHeaders);
+
+    // P-4: If all required fields (name, ansar_id) were auto-mapped, skip directly to step 3
+    const hasRequiredFields = data.missingRequiredFields.length === 0;
+
+    if (hasRequiredFields) {
+      setIsAutoValidating(true);
+      try {
+        const res = await validateBatchMappingAction(
+          data.batchId,
+          data.detectedMapping
+        );
+        if (res.success && res.summary) {
+          await handleValidated(res.summary, data.detectedMapping, data.batchId);
+          setIsAutoValidating(false);
+          return;
+        }
+      } catch {
+        // Fall back to mapping step if automatic validation fails
+      }
+      setIsAutoValidating(false);
+    }
+
     setCurrentStep(2);
   };
 
-  const handleValidated = async (summary: BatchValidationSummary, updatedMapping: ColumnMapping) => {
+  const handleValidated = async (
+    summary: BatchValidationSummary,
+    updatedMapping: ColumnMapping,
+    explicitBatchId?: string
+  ) => {
     setValidationSummary(summary);
     setMapping(updatedMapping);
 
-    if (batchId) {
-      const rowsRes = await getBatchRowsAction(batchId);
+    const activeBatchId = explicitBatchId || batchId;
+    if (activeBatchId) {
+      const rowsRes = await getBatchRowsAction(activeBatchId);
       if (rowsRes.success && rowsRes.rows) {
         setPreviewRows(
           (rowsRes.rows as Array<{
@@ -104,6 +135,7 @@ export function ImportWizard() {
     setValidationSummary(null);
     setPreviewRows([]);
     setCommittedCount(0);
+    setIsAutoValidating(false);
   };
 
   return (
@@ -148,10 +180,21 @@ export function ImportWizard() {
         })}
       </div>
 
-      {/* Step Views */}
-      {currentStep === 1 && <ImportUploadStep onStaged={handleStaged} />}
+      {isAutoValidating && (
+        <div className="flex flex-col items-center justify-center py-16 space-y-3">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm font-medium text-muted-foreground">
+            কলাম স্বয়ংক্রিয়ভাবে শনাক্ত হয়েছে, তথ্য যাচাই করা হচ্ছে...
+          </p>
+        </div>
+      )}
 
-      {currentStep === 2 && batchId && (
+      {/* Step Views */}
+      {!isAutoValidating && currentStep === 1 && (
+        <ImportUploadStep onStaged={handleStaged} />
+      )}
+
+      {!isAutoValidating && currentStep === 2 && batchId && (
         <ImportMappingStep
           batchId={batchId}
           initialMapping={mapping}
@@ -161,7 +204,7 @@ export function ImportWizard() {
         />
       )}
 
-      {currentStep === 3 && batchId && validationSummary && (
+      {!isAutoValidating && currentStep === 3 && batchId && validationSummary && (
         <ImportPreviewStep
           batchId={batchId}
           summary={validationSummary}
@@ -172,7 +215,7 @@ export function ImportWizard() {
         />
       )}
 
-      {currentStep === 4 && batchId && (
+      {!isAutoValidating && currentStep === 4 && batchId && (
         <ImportResultsStep
           committedRows={committedCount}
           batchId={batchId}
