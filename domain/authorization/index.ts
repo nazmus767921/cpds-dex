@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   "reports:view",
   "reports:generate",
   "reports:export",
+  "reports:configure",
   "users:manage",
   "audit:view",
   "settings:manage",
@@ -42,6 +43,7 @@ const ROLE_PERMISSIONS_MAP: Record<Role, readonly Permission[]> = {
     "reports:view",
     "reports:generate",
     "reports:export",
+    "reports:configure",
   ],
   viewer: [
     "people:view",

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { defaultReportMetadata } from "@/features/reports/schemas/report-export-schema";
+import {
+  defaultReportMetadata,
+  getTodayIsoDate,
+} from "@/features/reports/schemas/report-export-schema";
 
 describe("ExportReportDialog Logic & Schemas", () => {
   it("provides valid default metadata values matching Bengali reference", () => {
@@ -10,6 +13,6 @@ describe("ExportReportDialog Logic & Schemas", () => {
       "খানায়ে তাবারক পরিবেশন মাঠ"
     );
     expect(defaultReportMetadata.locationName).toBe("পাক দরবার শরীফ");
-    expect(defaultReportMetadata.reportDate).toBe("০১/১১/২০২৬");
+    expect(defaultReportMetadata.reportDate).toBe(getTodayIsoDate());
   });
 });

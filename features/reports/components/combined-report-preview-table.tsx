@@ -29,6 +29,7 @@ interface CombinedReportPreviewTableProps {
     locationName: string;
     reportDate: string;
   };
+  hideExportDialog?: boolean;
 }
 
 function getBadgeColorClasses(color: BadgeTypeColor): string {
@@ -61,6 +62,7 @@ function getTierLabelBn(tier: CombinedReportTier): string {
 export function CombinedReportPreviewTable({
   rows,
   metadata,
+  hideExportDialog,
 }: CombinedReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTier, setSelectedTier] = useState<string>("all");
@@ -133,7 +135,9 @@ export function CombinedReportPreviewTable({
             </TabsList>
           </Tabs>
 
-          <ExportReportDialog initialMetadata={metadata} />
+          {!hideExportDialog && (
+            <ExportReportDialog initialMetadata={metadata} />
+          )}
         </div>
       </div>
 

@@ -454,12 +454,12 @@ Do the phases in order. Each phase must leave the app building and tests passing
 - [x] Verify + tracker update
 
 ### Phase E — Report centre + event settings (medium)
-- [ ] §6 schema + migration + service + `reports:configure` permission + audit + tests
-- [ ] `/reports` page (§5.5): event card with date picker, grouped readiness with fix links, 3 download cards, recent history
-- [ ] Export dialogs replaced by direct downloads using the stored event; "snapshot only" removed
-- [ ] Redirect `/reports/combined` and `/reports/groups` → `/reports`
-- [ ] Update `project-overview.md` / `architecture.md` for the new permission and table
-- [ ] Verify + tracker update
+- [x] §6 schema + migration + service + `reports:configure` permission + audit + tests
+- [x] `/reports` page (§5.5): event card with date picker, grouped readiness with fix links, 3 download cards, recent history
+- [x] Export dialogs replaced by direct downloads using the stored event; "snapshot only" removed
+- [x] Redirect `/reports/combined` and `/reports/groups` → `/reports`
+- [x] Update `project-overview.md` / `architecture.md` for the new permission and table
+- [x] Verify + tracker update
 
 ### Phase F — Global helpers (medium)
 - [ ] Command palette (`Ctrl+K`) + header search field

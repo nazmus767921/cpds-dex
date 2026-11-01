@@ -1,0 +1,623 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  FileText,
+  FileSpreadsheet,
+  Archive,
+  Eye,
+  Edit2,
+  CheckCircle2,
+  AlertTriangle,
+  History,
+  ArrowRight,
+  Loader2,
+  Calendar,
+  Building2,
+  MapPin,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import {
+  formatIsoToBnDate,
+  formatReportEventForExport,
+  type CurrentReportEvent,
+} from "../schemas/report-export-schema";
+import { downloadReportFile } from "../lib/download-report";
+import { EditReportEventDialog } from "./edit-report-event-dialog";
+import { CombinedReportPreviewTable } from "./combined-report-preview-table";
+import type {
+  CombinedReportPayload,
+  GroupReportPayload,
+} from "@/domain/reports/types";
+import type { GroupedIssueItem } from "../lib/issue-fix-links";
+import type { ReportRunListItem } from "../services/snapshot-service";
+
+interface ReportCentreViewProps {
+  initialEvent: CurrentReportEvent;
+  canConfigure: boolean;
+  combinedPayload: CombinedReportPayload;
+  allGroups: GroupReportPayload[];
+  groupedIssues: GroupedIssueItem[];
+  recentRuns: ReportRunListItem[];
+}
+
+const TYPE_CONFIG: Record<string, { label: string; badgeClass: string }> = {
+  combined: {
+    label: "সম্মিলিত তালিকা",
+    badgeClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  },
+  group_single: {
+    label: "একক গ্রুপ",
+    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  },
+  group_all: {
+    label: "সকল গ্রুপ",
+    badgeClass: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30",
+  },
+};
+
+export function ReportCentreView({
+  initialEvent,
+  canConfigure,
+  combinedPayload,
+  allGroups,
+  groupedIssues,
+  recentRuns,
+}: ReportCentreViewProps) {
+  const [currentEvent, setCurrentEvent] = useState<CurrentReportEvent>(initialEvent);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
+  const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
+
+  const eventMetadata = formatReportEventForExport(currentEvent);
+
+  const handleDownload = async (
+    actionKey: string,
+    url: string,
+    fallbackName: string,
+    label: string
+  ) => {
+    setDownloadingAction(actionKey);
+    try {
+      await downloadReportFile(url, eventMetadata, fallbackName, label);
+    } finally {
+      setDownloadingAction(null);
+    }
+  };
+
+  const selectedGroup = allGroups.find((g) => g.groupId === selectedGroupId);
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          রিপোর্ট
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          প্রতিবেদন তৈরি, সরাসরি ডাউনলোড ও সংরক্ষিত কপি
+        </p>
+      </div>
+
+      {/* ① চলতি অনুষ্ঠানের তথ্য Card */}
+      <Card className="border-border shadow-xs">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1.5 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold px-2 py-0.5 bg-primary/10 text-primary rounded-xs">
+                  চলতি অনুষ্ঠান
+                </span>
+                <span className="text-sm sm:text-base font-bold text-foreground">
+                  {currentEvent.eventName}
+                </span>
+              </div>
+              <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1">
+                  <Building2 className="size-3.5 text-muted-foreground/70" />
+                  বিভাগ: <span className="font-medium text-foreground">{currentEvent.divisionName}</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="size-3.5 text-muted-foreground/70" />
+                  স্থান: <span className="font-medium text-foreground">{currentEvent.locationName}</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="size-3.5 text-muted-foreground/70" />
+                  তারিখ:{" "}
+                  <span className="font-mono tabular-nums font-medium text-foreground">
+                    {formatIsoToBnDate(currentEvent.reportDate)}
+                  </span>
+                </span>
+                {currentEvent.notes && (
+                  <span className="text-muted-foreground italic">
+                    (মন্তব্য: {currentEvent.notes})
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {canConfigure && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditDialogOpen(true)}
+                className="shrink-0 gap-1.5 h-8 text-xs"
+              >
+                <Edit2 className="size-3.5" />
+                <span>সম্পাদনা</span>
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ② প্রস্তুতি Section */}
+      <div>
+        {combinedPayload.readiness.isReady ? (
+          <div className="p-3.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-medium">
+                সব ঠিক আছে — কোনো সমস্যা নেই, রিপোর্ট ডাউনলোডের জন্য প্রস্তুত।
+              </span>
+            </div>
+            <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs shrink-0">
+              প্রস্তুত
+            </Badge>
+          </div>
+        ) : (
+          <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 text-amber-900 dark:text-amber-200 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  {enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার
+                </span>
+              </div>
+              <span className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">
+              {groupedIssues.map((issue) => (
+                <div
+                  key={issue.code}
+                  className="flex items-center justify-between gap-2 p-2 rounded-md bg-background/80 border border-amber-500/20 text-xs"
+                >
+                  <span className="text-foreground line-clamp-1">{issue.summaryBn}</span>
+                  <Link
+                    href={issue.href}
+                    className="text-primary hover:underline font-medium text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    {issue.actionTextBn}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ③ রিপোর্ট ডাউনলোড Section (3 Cards) */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+          রিপোর্ট ডাউনলোড
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Card 1: সম্মিলিত তালিকা */}
+          <Card className="flex flex-col justify-between border-border shadow-xs hover:border-primary/30 transition-colors">
+            <CardHeader className="p-4 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base font-bold text-foreground">
+                  সম্মিলিত তালিকা
+                </CardTitle>
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                  {enToBnDigits(combinedPayload.readiness.totalIncludedRows)} জন
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                ৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও সদস্যের পূর্ণাঙ্গ তালিকা
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-4 pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setPreviewOpen(true)}
+                className="w-full text-xs h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <Eye className="size-3.5" />
+                <span>তালিকায় নজর দিন (প্রিভিউ)</span>
+              </Button>
+            </CardContent>
+
+            <CardFooter className="p-4 pt-0 flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "combined-pdf",
+                    "/api/reports/combined/pdf",
+                    "combined-report.pdf",
+                    "সম্মিলিত তালিকা PDF"
+                  )
+                }
+                className="flex-1 h-9 text-xs gap-1.5"
+              >
+                {downloadingAction === "combined-pdf" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileText className="size-3.5 text-rose-600" />
+                )}
+                <span>PDF</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "combined-xlsx",
+                    "/api/reports/combined/xlsx",
+                    "combined-report.xlsx",
+                    "সম্মিলিত তালিকা Excel"
+                  )
+                }
+                className="flex-1 h-9 text-xs gap-1.5"
+              >
+                {downloadingAction === "combined-xlsx" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                )}
+                <span>Excel</span>
+              </Button>
+            </CardFooter>
+          </Card>
+
+          {/* Card 2: সকল গ্রুপ */}
+          <Card className="flex flex-col justify-between border-border shadow-xs hover:border-primary/30 transition-colors">
+            <CardHeader className="p-4 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base font-bold text-foreground">
+                  সকল গ্রুপ
+                </CardTitle>
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                  {enToBnDigits(allGroups.length)}টি গ্রুপ
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                প্রত্যেকটি গ্রুপের সদস্য তালিকা একক নথিতে বা জিপ ফাইলে
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-4 pt-2">
+              <div className="text-xs text-muted-foreground">
+                সকল সক্রিয় গ্রুপ এক ক্লিকে ডাউনলোড করুন
+              </div>
+            </CardContent>
+
+            <CardFooter className="p-4 pt-0 grid grid-cols-3 gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "all-pdf",
+                    "/api/reports/groups/all/pdf",
+                    "all-groups-rosters.pdf",
+                    "সকল গ্রুপ PDF"
+                  )
+                }
+                className="h-9 text-xs gap-1 px-2"
+              >
+                {downloadingAction === "all-pdf" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileText className="size-3.5 text-rose-600" />
+                )}
+                <span>PDF</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "all-xlsx",
+                    "/api/reports/groups/all/xlsx",
+                    "all-groups-rosters.xlsx",
+                    "সকল গ্রুপ Excel"
+                  )
+                }
+                className="h-9 text-xs gap-1 px-2"
+              >
+                {downloadingAction === "all-xlsx" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                )}
+                <span>Excel</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "all-zip",
+                    "/api/reports/groups/all/zip",
+                    "all-groups.zip",
+                    "সকল গ্রুপ ZIP"
+                  )
+                }
+                className="h-9 text-xs gap-1 px-2"
+              >
+                {downloadingAction === "all-zip" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Archive className="size-3.5 text-purple-600" />
+                )}
+                <span>ZIP</span>
+              </Button>
+            </CardFooter>
+          </Card>
+
+          {/* Card 3: একটি গ্রুপ */}
+          <Card className="flex flex-col justify-between border-border shadow-xs hover:border-primary/30 transition-colors">
+            <CardHeader className="p-4 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base font-bold text-foreground">
+                  একটি গ্রুপ
+                </CardTitle>
+                <Badge variant="outline" className="text-xs font-normal">
+                  একক নির্বাচন
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                নির্দিষ্ট গ্রুপের সদস্য তালিকা সরাসরি ডাউনলোড করুন
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-4 pt-2">
+              <Select
+                value={selectedGroupId}
+                onValueChange={(val) => setSelectedGroupId(val || "")}
+              >
+                <SelectTrigger className="w-full h-9 text-xs">
+                  <SelectValue placeholder="গ্রুপ বাছুন..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {allGroups.map((g) => {
+                      const leaderLabel = g.leader
+                        ? `${g.leader.name} (ব্যাজ: ${enToBnDigits(g.leader.badgeNo ?? "-")})`
+                        : g.exportSlug || g.groupName;
+                      return (
+                        <SelectItem key={g.groupId} value={g.groupId} className="text-xs">
+                          {leaderLabel} · {enToBnDigits(g.totalMembers)} জন
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </CardContent>
+
+            <CardFooter className="p-4 pt-0 flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!selectedGroupId || downloadingAction !== null}
+                onClick={() => {
+                  if (!selectedGroupId) return;
+                  const fallback = `${selectedGroup?.exportSlug || "group"}.pdf`;
+                  handleDownload(
+                    `group-pdf-${selectedGroupId}`,
+                    `/api/reports/groups/${selectedGroupId}/pdf`,
+                    fallback,
+                    "গ্রুপ PDF"
+                  );
+                }}
+                className="flex-1 h-9 text-xs gap-1.5"
+              >
+                {downloadingAction === `group-pdf-${selectedGroupId}` ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileText className="size-3.5 text-rose-600" />
+                )}
+                <span>PDF</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!selectedGroupId || downloadingAction !== null}
+                onClick={() => {
+                  if (!selectedGroupId) return;
+                  const fallback = `${selectedGroup?.exportSlug || "group"}.xlsx`;
+                  handleDownload(
+                    `group-xlsx-${selectedGroupId}`,
+                    `/api/reports/groups/${selectedGroupId}/xlsx`,
+                    fallback,
+                    "গ্রুপ Excel"
+                  );
+                }}
+                className="flex-1 h-9 text-xs gap-1.5"
+              >
+                {downloadingAction === `group-xlsx-${selectedGroupId}` ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                )}
+                <span>Excel</span>
+              </Button>
+            </CardFooter>
+          </Card>
+        </div>
+      </div>
+
+      {/* ④ আগের রিপোর্ট Section */}
+      <div className="space-y-3 pt-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <History className="size-4 text-muted-foreground" />
+            <h2 className="text-base font-bold text-foreground">
+              আগের রিপোর্ট
+            </h2>
+          </div>
+          <Link
+            href="/reports/history"
+            className="text-xs text-primary hover:underline inline-flex items-center gap-1 font-medium"
+          >
+            <span>সব দেখুন</span>
+            <ArrowRight className="size-3" />
+          </Link>
+        </div>
+
+        {recentRuns.length === 0 ? (
+          <Card className="p-6 text-center text-xs text-muted-foreground border-dashed">
+            এখনো কোনো পূর্ববর্তী রিপোর্ট তৈরি বা সংরক্ষিত হয়নি।
+          </Card>
+        ) : (
+          <div className="rounded-lg border border-border bg-card overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="w-28 text-xs">তারিখ ও সময়</TableHead>
+                    <TableHead className="w-28 text-xs">ধরন</TableHead>
+                    <TableHead className="text-xs">অনুষ্ঠান ও বিবরণ</TableHead>
+                    <TableHead className="w-20 text-center text-xs">সদস্য</TableHead>
+                    <TableHead className="w-32 text-xs">তৈরি করেছেন</TableHead>
+                    <TableHead className="w-28 text-right text-xs">ডাউনলোড</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentRuns.map((run) => {
+                    const typeCfg = TYPE_CONFIG[run.reportType] || {
+                      label: run.reportType,
+                      badgeClass: "",
+                    };
+                    return (
+                      <TableRow key={run.id} className="hover:bg-muted/30">
+                        <TableCell className="text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                          {new Date(run.createdAt).toLocaleString("bn-BD", {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={`text-[11px] font-medium ${typeCfg.badgeClass}`}
+                          >
+                            {typeCfg.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div className="font-semibold text-foreground line-clamp-1">
+                            {run.eventName}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground line-clamp-1">
+                            {run.divisionName} • {run.locationName}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center font-mono font-bold text-xs tabular-nums">
+                          {enToBnDigits(run.rowCount)}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          <span className="line-clamp-1">
+                            {run.creatorName ?? "সিস্টেম"}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right whitespace-nowrap">
+                          <Link
+                            href={`/reports/history/${run.id}`}
+                            className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5"
+                          >
+                            <span>সংরক্ষিত কপি</span>
+                            <ArrowRight className="size-3" />
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Event Dialog */}
+      <EditReportEventDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        event={currentEvent}
+        onSaved={(updated) => setCurrentEvent(updated)}
+      />
+
+      {/* Combined Report Preview Sheet */}
+      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
+        <SheetContent side="bottom" className="h-[90vh] sm:max-w-none w-full p-6 overflow-y-auto">
+          <SheetHeader className="mb-4">
+            <SheetTitle className="text-lg sm:text-xl font-bold">
+              সম্মিলিত রিপোর্ট প্রিভিউ
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
+              অনুষ্ঠান: {currentEvent.eventName} · মোট {enToBnDigits(combinedPayload.rows.length)} জন সদস্য
+            </SheetDescription>
+          </SheetHeader>
+          <CombinedReportPreviewTable
+            rows={combinedPayload.rows}
+            metadata={eventMetadata}
+            hideExportDialog
+          />
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}

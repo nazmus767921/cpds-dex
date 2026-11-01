@@ -38,6 +38,7 @@ The exact role-to-permission matrix is a product policy. Use this baseline unles
 | Create/update groups | Yes | Yes | No |
 | Assign group leader / members | Yes | Yes | No |
 | Generate and export reports | Yes | Yes | Yes |
+| Configure report event settings (`reports:configure`) | Yes | Yes | No |
 | Manage users and roles | Yes | No | No |
 | View audit logs | Yes | No | No |
 

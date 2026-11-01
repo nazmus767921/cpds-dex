@@ -15,13 +15,18 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/reports",
-        destination: "/reports/combined",
+        source: "/reports/groups/:id",
+        destination: "/groups/:id",
         permanent: false,
       },
       {
-        source: "/reports/groups/:id",
-        destination: "/groups/:id",
+        source: "/reports/combined",
+        destination: "/reports",
+        permanent: false,
+      },
+      {
+        source: "/reports/groups",
+        destination: "/reports",
         permanent: false,
       },
     ];

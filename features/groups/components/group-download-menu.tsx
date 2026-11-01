@@ -26,8 +26,8 @@ import {
 } from "@/components/ui/sheet";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { defaultReportMetadata } from "@/features/reports/schemas/report-export-schema";
+import { downloadReportFile } from "@/features/reports/lib/download-report";
 import type { GroupReportRow } from "@/domain/reports/types";
-import { toast } from "sonner";
 
 interface GroupDownloadMenuProps {
   groupId: string;
@@ -45,64 +45,13 @@ export function GroupDownloadMenu({
 
   const handleDownload = async (format: "pdf" | "xlsx") => {
     setIsDownloading(true);
-    const toastId = toast.loading(
-      format === "pdf" ? "PDF তৈরি হচ্ছে..." : "Excel ফাইল তৈরি হচ্ছে..."
-    );
-
     try {
-      const res = await fetch(`/api/reports/groups/${groupId}/${format}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(defaultReportMetadata),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(
-          errorData.error || `ডাউনলোড ব্যর্থ হয়েছে (${res.status})`
-        );
-      }
-
-      const blob = await res.blob();
-      let downloadFilename = `${exportSlug}.${format}`;
-      const contentDisposition = res.headers.get("content-disposition");
-      if (contentDisposition) {
-        const utf8Match = contentDisposition.match(
-          /filename\*=UTF-8''([^;]+)/i
-        );
-        if (utf8Match && utf8Match[1]) {
-          try {
-            downloadFilename = decodeURIComponent(utf8Match[1]);
-          } catch {
-            // fallback
-          }
-        } else {
-          const match = contentDisposition.match(/filename="([^"]+)"/i);
-          if (match && match[1]) {
-            downloadFilename = match[1];
-          }
-        }
-      }
-
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = downloadFilename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-
-      toast.success(
-        format === "pdf"
-          ? "PDF ডাউনলোড সম্পন্ন হয়েছে"
-          : "Excel ডাউনলোড সম্পন্ন হয়েছে",
-        { id: toastId }
+      await downloadReportFile(
+        `/api/reports/groups/${groupId}/${format}`,
+        defaultReportMetadata,
+        `${exportSlug}.${format}`,
+        format === "pdf" ? "PDF" : "Excel"
       );
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "ফাইল ডাউনলোড করতে সমস্যা হয়েছে";
-      toast.error(message, { id: toastId });
     } finally {
       setIsDownloading(false);
     }

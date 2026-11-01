@@ -66,3 +66,18 @@ export const reportSnapshots = pgTable(
   },
   (table) => [index("report_snapshots_run_id_idx").on(table.reportRunId)]
 );
+
+export const reportEventSettings = pgTable("report_event_settings", {
+  id: text("id").primaryKey().default("current"),
+  eventName: text("event_name").notNull(),
+  divisionName: text("division_name").notNull(),
+  locationName: text("location_name").notNull(),
+  reportDate: text("report_date").notNull(),
+  notes: text("notes"),
+  updatedById: text("updated_by_id").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

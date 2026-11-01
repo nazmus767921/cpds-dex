@@ -1,4 +1,26 @@
 import { z } from "zod";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+
+export function getTodayIsoDate(): string {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function formatIsoToBnDate(dateStr: string): string {
+  if (!dateStr) return "";
+  if (dateStr.includes("/")) {
+    return enToBnDigits(dateStr);
+  }
+  const parts = dateStr.split("-");
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    return enToBnDigits(`${d}/${m}/${y}`);
+  }
+  return enToBnDigits(dateStr);
+}
 
 export const reportExportSchema = z.object({
   eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
@@ -10,9 +32,39 @@ export const reportExportSchema = z.object({
 
 export type ReportExportInput = z.infer<typeof reportExportSchema>;
 
+export const reportEventSettingsSchema = z.object({
+  eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
+  divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
+  locationName: z.string().trim().min(1, "স্থানের নাম আবশ্যক").default("পাক দরবার শরীফ"),
+  reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
+  notes: z.string().trim().optional().nullable(),
+});
+
+export type ReportEventSettingsInput = z.infer<typeof reportEventSettingsSchema>;
+
 export const defaultReportMetadata: ReportExportInput = {
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "পাক দরবার শরীফ",
-  reportDate: "০১/১১/২০২৬",
+  reportDate: getTodayIsoDate(),
 };
+
+export interface CurrentReportEvent {
+  eventName: string;
+  divisionName: string;
+  locationName: string;
+  reportDate: string;
+  notes?: string | null;
+  updatedById?: string | null;
+  updatedAt?: Date | null;
+}
+
+export function formatReportEventForExport(event: CurrentReportEvent) {
+  return {
+    eventName: event.eventName,
+    divisionName: event.divisionName,
+    locationName: event.locationName,
+    reportDate: formatIsoToBnDate(event.reportDate),
+    notes: event.notes ?? undefined,
+  };
+}

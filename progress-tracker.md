@@ -29,6 +29,39 @@
 - **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
 
+### Phase E: Report Centre & Event Settings (Completed ✅)
+1. **Schema & Migration (`server/db/schema/reports.ts`, `drizzle/migrations/20261101111920_daily_psynapse/migration.sql`):**
+   - Created `report_event_settings` table: singleton row (`id = 'current'`), `event_name`, `division_name`, `location_name`, `report_date` (ISO date), `notes`, `updated_by_id`, and `updated_at`.
+   - Generated Drizzle migration via `pnpm db:generate` and successfully applied to PostgreSQL with `pnpm db:migrate`.
+2. **Authorization & RBAC Matrix (`domain/authorization/index.ts`, `project-overview.md`, `architecture.md`):**
+   - Added `reports:configure` permission granted exclusively to `admin` and `editor` roles (`viewer` has read-only access).
+   - Updated documentation and test suites to enforce and assert permission checks.
+3. **Report Event Service & Server Actions (`features/reports/services/report-event-service.ts`, `features/reports/actions/report-event-actions.ts`, `features/reports/schemas/report-export-schema.ts`):**
+   - Implemented `getCurrentReportEvent` with fallback to `defaultReportMetadata` when no row exists.
+   - Implemented `updateCurrentReportEvent` validating with `reportEventSettingsSchema`, requiring `reports:configure`, updating the singleton row, and recording audit logs (`report_event.updated` with `beforeState` and `afterState`).
+   - Cleaned `defaultReportMetadata.reportDate` to default to current date (`getTodayIsoDate()`).
+   - Implemented ISO date to Bengali numerals date formatting helper (`formatIsoToBnDate`: `YYYY-MM-DD` -> `dd/mm/yyyy` in Bengali numerals).
+   - Built server actions `getCurrentReportEventAction` and `updateCurrentReportEventAction` with path revalidation.
+4. **Report Centre Workbench (`app/(dashboard)/reports/page.tsx`, `features/reports/components/report-centre-view.tsx`, `features/reports/components/edit-report-event-dialog.tsx`):**
+   - Built unified `/reports` workbench replacing fragmented reporting pages with the 4-section architecture (§5.5):
+     1. **চলতি অনুষ্ঠানের তথ্য:** Read-only event metadata card with inline `[সম্পাদনা]` button opening `EditReportEventDialog` featuring a Popover Calendar date picker.
+     2. **প্রস্তুতি:** Grouped operational issues with direct fix links (`issue-fix-links.ts`), non-blocking warnings, and readiness status badge.
+     3. **রিপোর্ট ডাউনলোড:** 3 download cards in a responsive grid:
+        - *সম্মিলিত তালিকা:* {n} জন, instant `[PDF]` / `[Excel]` downloads with stored event metadata, and `[প্রিভিউ]` launching a bottom Sheet with `CombinedReportPreviewTable`.
+        - *সকল গ্রুপ:* {n}টি গ্রুপ, instant `[PDF]` / `[Excel]` / `[ZIP]` download triggers.
+        - *একটি গ্রুপ:* Interactive group selector dropdown with instant `[PDF]` / `[Excel]` downloads.
+     4. **আগের রিপোর্ট:** Table displaying last 5 report runs (time, type badge, event details, row count, creator, and snapshot link), plus a link to `/reports/history`.
+   - Standardized direct file downloads with `downloadReportFile` helper handling loading states, RFC 5987 / UTF-8 filenames, and real-time `sonner` toasts.
+5. **Next.js Redirects & Legacy Dialog Modernization (`next.config.ts`, `app/(dashboard)/reports/combined/page.tsx`, `app/(dashboard)/reports/groups/page.tsx`, `features/groups/components/group-download-menu.tsx`):**
+   - Configured permanent: false redirects from `/reports/combined` and `/reports/groups` to `/reports`.
+   - Updated `GroupDownloadMenu` to use `downloadReportFile`.
+   - Removed "কেবল স্ন্যাপশট সংরক্ষণ" button; direct downloads now initiate with stored event metadata.
+6. **Quality & Release Gates Verification:**
+   - `pnpm typecheck` passed with 0 errors.
+   - `pnpm lint` passed with 0 errors and 0 warnings.
+   - 49 Vitest test suites passed (203 tests total, 0 failures, including new `report-event-service` and authorization test suites).
+   - Turbopack production build (`pnpm build`) compiled successfully with all static and dynamic routes.
+
 ### Phase B: Simplify the Shell & Language (Completed ✅)
 1. **H1 — Simplified 4-Item Sidebar & Dedicated Admin Area (`components/layout/app-sidebar.tsx`, `components/admin/admin-sub-nav.tsx`, `app/(dashboard)/admin/page.tsx`, `next.config.ts`):**
    - Streamlined sidebar navigation to 4 core primary items for day-to-day operations: **হোম** (`/dashboard`), **সদস্য** (`/people`), **গ্রুপ** (`/groups`), **রিপোর্ট** (`/reports/combined`).

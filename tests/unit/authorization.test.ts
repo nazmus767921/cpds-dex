@@ -32,6 +32,7 @@ describe("Domain RBAC & Server Authorization Guards", () => {
     expect(hasPermission("admin", "people:archive")).toBe(true);
     expect(hasPermission("admin", "audit:view")).toBe(true);
     expect(hasPermission("admin", "settings:manage")).toBe(true);
+    expect(hasPermission("admin", "reports:configure")).toBe(true);
 
     expect(hasPermission("editor", "people:view")).toBe(true);
     expect(hasPermission("editor", "people:create")).toBe(true);
@@ -42,6 +43,7 @@ describe("Domain RBAC & Server Authorization Guards", () => {
     expect(hasPermission("editor", "groups:assign")).toBe(true);
     expect(hasPermission("editor", "reports:generate")).toBe(true);
     expect(hasPermission("editor", "reports:export")).toBe(true);
+    expect(hasPermission("editor", "reports:configure")).toBe(true);
     expect(hasPermission("editor", "people:archive")).toBe(false);
     expect(hasPermission("editor", "users:manage")).toBe(false);
     expect(hasPermission("editor", "audit:view")).toBe(false);
@@ -52,6 +54,7 @@ describe("Domain RBAC & Server Authorization Guards", () => {
     expect(hasPermission("viewer", "reports:view")).toBe(true);
     expect(hasPermission("viewer", "reports:generate")).toBe(true);
     expect(hasPermission("viewer", "reports:export")).toBe(true);
+    expect(hasPermission("viewer", "reports:configure")).toBe(false);
     expect(hasPermission("viewer", "people:create")).toBe(false);
     expect(hasPermission("viewer", "people:update")).toBe(false);
     expect(hasPermission("viewer", "people:archive")).toBe(false);
