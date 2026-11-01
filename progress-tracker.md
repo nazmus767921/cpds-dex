@@ -23,6 +23,14 @@
 
 ---
 
+## UX Simplification Workstream (Queued — Audit Complete, Not Implemented)
+
+- Full audit, findings (C1–C4, H1–H9, L1–L9, P-1–P-8), target screen specs and a phased checklist (Phases A–F) are in **`docs/ux-flow-audit.md`**. Start any UX work by reading that file.
+- **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
+- Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
+
+---
+
 ## People Directory & Quality Hardening (Sorting, Page Size, Phone Formatting & Uppercase Codes)
 
 ### Work Delivered
