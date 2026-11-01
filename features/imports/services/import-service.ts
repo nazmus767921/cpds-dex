@@ -18,6 +18,7 @@ import {
   type BatchValidationSummary,
 } from "@/domain/imports/row-validator";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -288,9 +289,9 @@ export async function commitImportBatch(
         .insert(people)
         .values({
           fullName: payload.name.trim(),
-          ansarId: payload.ansar_id.trim(),
-          codeNo: payload.code_no?.trim() || null,
-          phone: payload.phone?.trim() || null,
+          ansarId: payload.ansar_id.trim().toUpperCase(),
+          codeNo: payload.code_no?.trim() ? payload.code_no.trim().toUpperCase() : null,
+          phone: payload.phone?.trim() ? formatBangladeshiPhone(payload.phone) : null,
           badgeNoOriginal,
           badgeSortKey,
           fatherName: payload.father_name?.trim() || null,

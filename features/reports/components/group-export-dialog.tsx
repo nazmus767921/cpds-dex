@@ -96,10 +96,28 @@ export function GroupExportDialog({
       }
 
       const blob = await res.blob();
+      let downloadFilename = defaultFilename;
+      const contentDisposition = res.headers.get("content-disposition");
+      if (contentDisposition) {
+        const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+        if (utf8Match && utf8Match[1]) {
+          try {
+            downloadFilename = decodeURIComponent(utf8Match[1]);
+          } catch {
+            // fallback to defaultFilename
+          }
+        } else {
+          const match = contentDisposition.match(/filename="([^"]+)"/i);
+          if (match && match[1]) {
+            downloadFilename = match[1];
+          }
+        }
+      }
+
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = defaultFilename;
+      a.download = downloadFilename;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -150,7 +150,7 @@ describe("Import Service Integration", () => {
       expect(person.fullName).toBe("মোঃ টেস্ট ১");
       expect(person.ansarId).toBe(uniqueId1);
       // Verify leading zero preservation in phone
-      expect(person.phone).toBe("01711000001");
+      expect(person.phone).toBe("01711-000 001");
       expect(person.badgeNoOriginal).toBe("১৬/১");
       expect(person.badgeSortKey).toBeTruthy();
     }

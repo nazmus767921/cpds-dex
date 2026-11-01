@@ -2,6 +2,7 @@ import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils";
 import { Agentation } from "agentation";
 
@@ -30,7 +31,9 @@ export default function RootLayout({
       className={cn("antialiased", fontMono.variable, "font-sans", notoSansBengali.variable, geistHeading.variable)}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </ThemeProvider>
         {process.env.NODE_ENV === "development" && <Agentation endpoint="http://localhost:3000" />}
       </body>
     </html>

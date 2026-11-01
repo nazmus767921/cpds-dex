@@ -4,6 +4,7 @@ import type {
   GroupReportPayload,
   ReportMetadata,
 } from "@/domain/reports/types";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FF000000" } },
@@ -141,12 +142,12 @@ function populateGroupWorksheet(
     rLower.getCell(2).value = person.badgeTypeLabel;
 
     // Col C: Ansar ID & Code No
-    rUpper.getCell(3).value = person.ansarId || "";
-    rLower.getCell(3).value = person.codeNo || "";
+    rUpper.getCell(3).value = person.ansarId ? person.ansarId.toUpperCase() : "";
+    rLower.getCell(3).value = person.codeNo ? person.codeNo.toUpperCase() : "";
 
     // Col D: Name & Phone
     rUpper.getCell(4).value = person.name;
-    rLower.getCell(4).value = person.phone || "";
+    rLower.getCell(4).value = person.phone ? formatBangladeshiPhone(person.phone) : "";
 
     // Col E: Parents
     rUpper.getCell(5).value = person.motherName || "";

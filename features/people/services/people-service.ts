@@ -10,6 +10,7 @@ import {
   isNull,
   ne,
   or,
+  sql,
 } from "drizzle-orm";
 import {
   assertPermission,
@@ -17,6 +18,7 @@ import {
 } from "@/server/authorization";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type {
   CreatePersonInput,
   PeopleQueryParams,
@@ -68,17 +70,50 @@ export async function findPeople(rawParams: PeopleQueryParams) {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  // Sorting
-  let orderByClause;
+  // Sorting:
+  // Default is organizational hierarchy:
+  // Tier 1: উপ-প্রধান (deputy_head)
+  // Tier 2: সহকারী উপ-প্রধান (assistant_deputy_head) ordered by position_order ASC
+  // Tier 3: গ্রুপ লিডার (group_leader)
+  // Tier 4: সাধারণ (assistant_group_leader and general members without designation)
+  // Intra-tier: sorted naturally by badge number ASC, then full name ASC, then ID.
   const isAsc = params.sortOrder === "asc";
+  let orderByClauses;
+
   if (params.sortBy === "badge") {
-    orderByClause = isAsc
-      ? asc(people.badgeSortKey)
-      : desc(people.badgeSortKey);
+    orderByClauses = [
+      isAsc ? asc(people.badgeSortKey) : desc(people.badgeSortKey),
+      asc(people.fullName),
+      asc(people.id),
+    ];
   } else if (params.sortBy === "name") {
-    orderByClause = isAsc ? asc(people.fullName) : desc(people.fullName);
+    orderByClauses = [
+      isAsc ? asc(people.fullName) : desc(people.fullName),
+      asc(people.badgeSortKey),
+      asc(people.id),
+    ];
+  } else if (params.sortBy === "created_at") {
+    orderByClauses = [
+      isAsc ? asc(people.createdAt) : desc(people.createdAt),
+      asc(people.id),
+    ];
   } else {
-    orderByClause = isAsc ? asc(people.createdAt) : desc(people.createdAt);
+    // "hierarchy" (Default)
+    const hierarchyTierSql = sql`
+      CASE 
+        WHEN ${designations.category} = 'deputy_head' THEN 1
+        WHEN ${designations.category} = 'assistant_deputy_head' THEN 2
+        WHEN ${designations.category} = 'group_leader' THEN 3
+        ELSE 4
+      END
+    `;
+    orderByClauses = [
+      asc(hierarchyTierSql),
+      asc(designations.positionOrder),
+      asc(people.badgeSortKey),
+      asc(people.fullName),
+      asc(people.id),
+    ];
   }
 
   // Total count
@@ -109,7 +144,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
     .from(people)
     .leftJoin(designations, eq(people.designationId, designations.id))
     .where(whereClause)
-    .orderBy(orderByClause)
+    .orderBy(...orderByClauses)
     .limit(pageSize)
     .offset(offset);
 
@@ -153,7 +188,7 @@ export async function checkDuplicateAnsarId(
   ansarId: string,
   excludePersonId?: string
 ): Promise<boolean> {
-  const trimmed = ansarId.trim();
+  const trimmed = ansarId.trim().toUpperCase();
   if (!trimmed) {
     return false;
   }
@@ -191,12 +226,13 @@ export async function checkDuplicateWarnings(input: {
     : undefined;
 
   if (input.phone && input.phone.trim().length > 0) {
+    const formattedPhone = formatBangladeshiPhone(input.phone);
     const [row] = await db
       .select({ id: people.id })
       .from(people)
       .where(
         and(
-          eq(people.phone, input.phone.trim()),
+          eq(people.phone, formattedPhone),
           eq(people.status, "active"),
           excludeCondition
         )
@@ -206,12 +242,13 @@ export async function checkDuplicateWarnings(input: {
   }
 
   if (input.codeNo && input.codeNo.trim().length > 0) {
+    const upperCode = input.codeNo.trim().toUpperCase();
     const [row] = await db
       .select({ id: people.id })
       .from(people)
       .where(
         and(
-          eq(people.codeNo, input.codeNo.trim()),
+          eq(people.codeNo, upperCode),
           eq(people.status, "active"),
           excludeCondition
         )

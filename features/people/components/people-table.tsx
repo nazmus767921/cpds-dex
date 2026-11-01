@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreHorizontal, Eye, Edit, Archive, RefreshCw } from "lucide-react";
 import { getBadgeColorClass } from "@/lib/badge-colors";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-details-dialog";
 
 interface PeopleTableProps {
@@ -105,11 +107,11 @@ export function PeopleTable({
                 <TableCell className="font-mono font-semibold text-foreground">
                   {person.badgeNoOriginal || "—"}
                 </TableCell>
-                <TableCell className="font-mono text-sm text-foreground">
+                <TableCell className="font-mono text-sm uppercase text-foreground">
                   {person.ansarId || "—"}
                 </TableCell>
                 <TableCell className="font-mono text-sm text-foreground">
-                  {person.phone || "—"}
+                  {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge
@@ -134,34 +136,38 @@ export function PeopleTable({
                       }
                     />
                     <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuLabel className="text-xs text-muted-foreground">
-                        পদক্ষেপসমূহ
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => onView(person)}>
-                        <Eye className="mr-2 h-4 w-4" /> বিস্তারিত
-                      </DropdownMenuItem>
-                      {canEdit && (
-                        <DropdownMenuItem onClick={() => onEdit(person)}>
-                          <Edit className="mr-2 h-4 w-4" /> সম্পাদনা
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel className="text-xs text-muted-foreground">
+                          পদক্ষেপসমূহ
+                        </DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => onView(person)}>
+                          <Eye className="mr-2 h-4 w-4" /> বিস্তারিত
                         </DropdownMenuItem>
-                      )}
+                        {canEdit && (
+                          <DropdownMenuItem onClick={() => onEdit(person)}>
+                            <Edit className="mr-2 h-4 w-4" /> সম্পাদনা
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuGroup>
                       {canArchive && (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => onArchive(person)}
-                            className={isArchived ? "text-primary" : "text-destructive"}
-                          >
-                            {isArchived ? (
-                              <>
-                                <RefreshCw className="mr-2 h-4 w-4" /> পুনর্বহাল
-                              </>
-                            ) : (
-                              <>
-                                <Archive className="mr-2 h-4 w-4" /> আর্কাইভ
-                              </>
-                            )}
-                          </DropdownMenuItem>
+                          <DropdownMenuGroup>
+                            <DropdownMenuItem
+                              onClick={() => onArchive(person)}
+                              className={isArchived ? "text-primary" : "text-destructive"}
+                            >
+                              {isArchived ? (
+                                <>
+                                  <RefreshCw className="mr-2 h-4 w-4" /> পুনর্বহাল
+                                </>
+                              ) : (
+                                <>
+                                  <Archive className="mr-2 h-4 w-4" /> আর্কাইভ
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          </DropdownMenuGroup>
                         </>
                       )}
                     </DropdownMenuContent>

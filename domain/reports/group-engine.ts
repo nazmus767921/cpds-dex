@@ -163,9 +163,10 @@ export function buildGroupReportPayload(
     group.exportSlugOverride
   );
 
-  const exportSlug = existingSheetNames
-    ? sanitizeExcelSheetName(rawSlug, existingSheetNames)
-    : rawSlug;
+  const exportSlug = sanitizeExcelSheetName(
+    rawSlug,
+    existingSheetNames || new Set()
+  );
 
   // 5. Find assistant leader
   const assistantMember = sortedRoster.find(

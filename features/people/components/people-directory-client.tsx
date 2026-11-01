@@ -50,7 +50,7 @@ export function PeopleDirectoryClient({
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
-  const [pageSize] = useState(initialPageSize);
+  const [pageSize, setPageSize] = useState(initialPageSize);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
 
   // Search & Filters
@@ -85,18 +85,19 @@ export function PeopleDirectoryClient({
     currentPage: number = page,
     currentSearch: string = debouncedSearch,
     currentDesignation: string = designationFilter,
-    currentStatus: "active" | "archived" | "all" = statusFilter
+    currentStatus: "active" | "archived" | "all" = statusFilter,
+    currentPageSize: number = pageSize
   ) {
     startTransition(async () => {
       try {
         const res = await getPeopleAction({
           page: currentPage,
-          pageSize,
+          pageSize: currentPageSize,
           search: currentSearch || undefined,
           designationId: currentDesignation === "all" ? undefined : currentDesignation,
           status: currentStatus,
-          sortBy: "created_at",
-          sortOrder: "desc",
+          sortBy: "hierarchy",
+          sortOrder: "asc",
         });
 
         setItems(res.items as PersonItem[]);
@@ -245,13 +246,43 @@ export function PeopleDirectoryClient({
         onArchive={handleArchiveClick}
       />
 
-      {/* Pagination Bar */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-border pt-4">
-          <div className="text-sm text-muted-foreground">
-            পৃষ্ঠা <span className="font-medium tabular-nums">{page}</span> এর{" "}
-            <span className="font-medium tabular-nums">{totalPages}</span>
+      {/* Pagination Bar & Page Size Control */}
+      {total > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="text-sm text-muted-foreground">
+              পৃষ্ঠা <span className="font-medium tabular-nums">{page}</span> এর{" "}
+              <span className="font-medium tabular-nums">{Math.max(1, totalPages)}</span> (মোট{" "}
+              <span className="font-medium tabular-nums">{total}</span> জন)
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground whitespace-nowrap">প্রতি পেজে:</span>
+              <div className="w-24">
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(val) => {
+                    const newSize = Number(val);
+                    setPageSize(newSize);
+                    setPage(1);
+                    loadPeople(1, debouncedSearch, designationFilter, statusFilter, newSize);
+                  }}
+                  disabled={isPending}
+                >
+                  <SelectTrigger className="h-8 w-full">
+                    <SelectValue placeholder={String(pageSize)} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="25">২৫</SelectItem>
+                    <SelectItem value="50">৫০</SelectItem>
+                    <SelectItem value="100">১০০</SelectItem>
+                    <SelectItem value="200">২০০</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
+
           <div className="flex items-center gap-2">
             <Button
               variant="outline"

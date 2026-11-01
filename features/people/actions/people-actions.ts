@@ -32,6 +32,7 @@ export async function createPersonAction(input: CreatePersonInput) {
   const created = await createPerson(validated, verifiedActor);
 
   revalidatePath("/people");
+  revalidatePath("/groups");
   return { success: true, person: created };
 }
 
@@ -44,6 +45,7 @@ export async function updatePersonAction(input: UpdatePersonInput) {
   const updated = await updatePerson(validated, verifiedActor);
 
   revalidatePath("/people");
+  revalidatePath("/groups");
   return { success: true, person: updated };
 }
 
@@ -55,6 +57,7 @@ export async function archivePersonAction(id: string) {
   const archived = await archivePerson(id, verifiedActor);
 
   revalidatePath("/people");
+  revalidatePath("/groups");
   return { success: true, person: archived };
 }
 
@@ -66,6 +69,7 @@ export async function restorePersonAction(id: string) {
   const restored = await restorePerson(id, verifiedActor);
 
   revalidatePath("/people");
+  revalidatePath("/groups");
   return { success: true, person: restored };
 }
 

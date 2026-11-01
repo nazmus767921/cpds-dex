@@ -6,6 +6,11 @@
 
 Design a serious, modern administrative application for day-to-day people and group management. The interface should feel trustworthy, calm, efficient, and document-oriented—not like a marketing website or a consumer social application.
 
+The design archetype is **Modern Executive SaaS (Linear/Vercel-inspired) with a Solid Matte Minimalist finish**:
+- **Tactile Clarity over Decoration:** Crisp, opaque surfaces with razor-sharp borders (`border-border`), eliminating blurry glassmorphism, faux-translucent materials, and gimmick gradients.
+- **Zero Distracting Animations:** Strictly avoid pulsing beacon dots (`animate-pulse`), floating badges, or decorative micro-animations on status indicators.
+- **Bengali-First Hierarchy:** Bengali is the primary, authoritative administrative language across navigation, tables, and dialogs. Avoid dual-language clutter in primary menus.
+
 The primary user is an administrator/editor performing repetitive tasks: finding a person, correcting an identifier, assigning a group, reviewing a roster, importing a CSV, and printing an official report. Optimize for clarity, scanability, error prevention, and speed.
 
 Use **shadcn/ui** as the component foundation and Tailwind CSS for layout and styling. Keep components composable and avoid replacing accessible shadcn primitives with custom controls without a strong reason.
@@ -51,9 +56,12 @@ The Bengali value in the report's `ধরন` column is the authoritative output
 
 ### Typography
 
-- Application UI: use a clean sans-serif system with a bundled Bengali-capable font fallback.
-- Printable reports: use a locally bundled Noto Sans Bengali (or another approved Bengali font) with verified glyph coverage.
-- Use consistent line-height and avoid excessively tight Bengali text leading.
+- Application UI: use a clean sans-serif system with a bundled Bengali-capable font fallback (`Noto Sans Bengali`).
+- Printable reports: use locally bundled Bornomala fonts (`Bornomala-Regular.ttf`, `Bornomala-Bold.ttf`) with inlined base64 definitions for 100% offline determinism.
+- **Invariants for Bengali Typography:**
+  - Enforce `line-height >= 1.5` globally on containers rendering Bengali text to protect conjuncts (যুক্তাক্ষর), top matras (মাত্রা), and bottom vowel modifiers (উ-কার, ঋ-কার, হসন্ত).
+  - Strictly avoid `uppercase`, `lowercase`, or `tracking-wide`/`tracking-widest` transformations on buttons, badges, breadcrumbs, or navigation items displaying Bengali text (Bengali is a non-cased script; tracking distorts ligature connections).
+  - Use `tabular-nums` for all numbers that update, compare, or align in tables (roster counts, serial numbers, timestamps).
 - Do not depend on Google Fonts or another remote font service during PDF generation.
 - Validate that the same font renders correctly in the browser and inside Chromium PDF output.
 
@@ -64,26 +72,54 @@ The Bengali value in the report's `ধরন` column is the authoritative output
 - Prefer a clear border to a heavy shadow for separating work surfaces.
 - Use compact density for data-heavy desktop tables, with enough row height for Bengali text to remain legible.
 
-## 4. Application shell
+## 4. Application shell & layout architecture
 
-### Desktop layout
+The application shell follows a **Solid Matte Minimalist** executive layout designed for maximum horizontal scanability across dense multi-column rosters.
 
-- Fixed or collapsible left sidebar with primary navigation.
-- Top bar with current page context, global quick search (if implemented), and user menu.
-- Main content area with consistent max width and responsive gutters.
-- Breadcrumbs on nested pages such as `/groups/[groupId]` and report detail views.
+### 4.1 Desktop sidebar (`components/layout/app-sidebar.tsx`)
+- **Dual-State Collapsible (`w-60` 240px ↔ `w-16` 64px icon rail):**
+  - Allows instant toggling between full navigation and a compact 64px icon rail to maximize screen width for 12+ column tabular reports.
+  - Toggled via the sidebar toggle button or the global `⌘B` / `Ctrl+B` keyboard shortcut (safeguarded against firing inside input/textarea fields).
+  - Preference is persisted locally in `localStorage` (`cpds:sidebar:collapsed`).
+- **Icon Rail Tooltip Preview:**
+  - In rail mode, icons render accessible shadcn `Tooltip` overlays on hover with side offset (`side="right" sideOffset={12}`), providing instant clarity.
+- **Pure Bengali Navigation Labels:**
+  - Navigation labels strictly use authoritative Bengali typography (`ড্যাশবোর্ড`, `ব্যক্তি তালিকা`, `সিএসভি ইম্পোর্ট`, `গ্রুপ ব্যবস্থাপনা`, `সম্মিলিত রিপোর্ট`, `গ্রুপ রিপোর্ট`, `প্রতিবেদন ইতিহাস`, `ব্যবহারকারী ব্যবস্থাপনা`, `পদবি ক্যাটালগ`, `অডিট লগ`, `সিস্টেম সেটিংস`).
+  - Do not add English subtitles underneath Bengali labels; avoid bilingual clutter in primary menus.
+- **Active Navigation Indicator:**
+  - Active routes render an authoritative solid left-edge indicator bar (`before:w-1 before:bg-primary`) along with `bg-sidebar-accent` and `text-sidebar-accent-foreground`.
+- **Brand Header:**
+  - Minimalist brand typography (`CPDS • আনসার ডিভিশন`) with `সিপি` monogram mark and version tag (`v১.০`).
+  - Strictly omit flashing status beacons or pulse dots.
 
-### Navigation structure
+### 4.2 Action-oriented header (`components/layout/app-header.tsx`)
+- **Dynamic Route Breadcrumbs (`components/ui/breadcrumb.tsx`):**
+  - Header left hosts dynamic breadcrumbs resolving route hierarchies automatically (e.g., `হোম / গ্রুপ ব্যবস্থাপনা / বিস্তারিত`).
+  - Replaces static hardcoded page titles and artificial dev badges (never display developer phase tags like "ফেজ ১: নিরাপত্তা সক্রিয়" in the production UI).
+  - Enforce Bengali typography rules: never apply `uppercase` or `tracking-wide` to breadcrumb lists rendering Bengali characters.
+- **Global `+ নতুন` Quick Launcher:**
+  - Displays a primary action dropdown (`DropdownMenu`) for authorized Admins/Editors providing one-click access to `নতুন ব্যক্তি নিবন্ধন`, `নতুন গ্রুপ তৈরি`, `সিএসভি ফাইল আপলোড`, and `সম্মিলিত রিপোর্ট`.
+- **Discreet Solid Database Health Status:**
+  - Rendered as a quiet, static status icon with a subtle non-pulsing status dot and accessible tooltip (`ডাটাবেজ: সক্রিয় ও সংযুক্ত`).
+  - Never use animated pulse effects (`animate-pulse`) for persistent connection indicators.
+- **User Profile Dropdown Menu (`components/ui/avatar.tsx` + `dropdown-menu.tsx`):**
+  - Displays a compact circular avatar with user initials (`AvatarFallback`), full name, email, and role badge (`প্রশাসক` / `এডিটর` / `দর্শক`).
+  - Menu contains audit links, `⌘B` sidebar keyboard shortcut hint, and confirmed sign out.
+- **Command Palette Policy:**
+  - Global `⌘K` command palette is deliberately omitted for now to preserve tactile simplicity and keep workflows direct.
 
-1. Dashboard
-2. People Directory
-3. CSV Import
-4. Group Management
-5. Combined Report
-6. Group Reports
-7. User Management (Admin only)
-8. Audit Logs (Admin only)
-9. Settings (Admin only or permission-controlled)
+### 4.3 Navigation structure & permissions
+1. ড্যাশবোর্ড (`/dashboard`)
+2. ব্যক্তি তালিকা (`/people`) — requires `people:view`
+3. সিএসভি ইম্পোর্ট (`/imports`) — requires `imports:manage`
+4. গ্রুপ ব্যবস্থাপনা (`/groups`) — requires `groups:view`
+5. সম্মিলিত রিপোর্ট (`/reports/combined`) — requires `reports:view`
+6. গ্রুপ রিপোর্ট (`/reports/groups`) — requires `reports:view`
+7. প্রতিবেদন ইতিহাস (`/reports/history`) — requires `reports:view`
+8. ব্যবহারকারী ব্যবস্থাপনা (`/users`) — requires `users:manage` (Admin only)
+9. পদবি ক্যাটালগ (`/designations`) — requires `people:view`
+10. অডিট লগ (`/audit-logs`) — requires `audit:view` (Admin only)
+11. সিস্টেম সেটিংস (`/settings`) — requires `settings:manage` (Admin only)
 
 Hide navigation entries where the user lacks permission, but still enforce authorization in the server layer.
 

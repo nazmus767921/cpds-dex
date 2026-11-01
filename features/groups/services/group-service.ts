@@ -8,6 +8,7 @@ import {
   ilike,
   inArray,
   ne,
+  notInArray,
   or,
 } from "drizzle-orm";
 import {
@@ -929,7 +930,7 @@ export async function listEligibleLeaders(search?: string) {
 
   const conditions = [eq(people.status, "active")];
   if (busyPersonIds.size > 0) {
-    conditions.push(ne(people.id, Array.from(busyPersonIds)[0])); // basic filter; full set filtered in-memory or query
+    conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
   }
 
   if (search && search.trim().length > 0) {
@@ -955,7 +956,7 @@ export async function listEligibleLeaders(search?: string) {
     .from(people)
     .where(and(...conditions))
     .orderBy(asc(people.fullName))
-    .limit(50);
+    .limit(200);
 
   return rows.filter((r) => !busyPersonIds.has(r.id));
 }
@@ -998,6 +999,10 @@ export async function listEligibleMembers(groupId: string, search?: string) {
   }
 
   const conditions = [eq(people.status, "active")];
+  if (busyPersonIds.size > 0) {
+    conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
+  }
+
   if (search && search.trim().length > 0) {
     const term = `%${search.trim()}%`;
     conditions.push(
@@ -1021,7 +1026,7 @@ export async function listEligibleMembers(groupId: string, search?: string) {
     .from(people)
     .where(and(...conditions))
     .orderBy(asc(people.fullName))
-    .limit(50);
+    .limit(200);
 
   return rows.filter((r) => !busyPersonIds.has(r.id));
 }

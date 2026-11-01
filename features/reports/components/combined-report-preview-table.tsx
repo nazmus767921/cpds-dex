@@ -14,6 +14,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type {
   BadgeTypeColor,
   CombinedReportRow,
@@ -206,14 +207,14 @@ export function CombinedReportPreviewTable({
                         {row.designationNameBn || getTierLabelBn(row.tier)}
                       </span>
                     </TableCell>
-                    <TableCell className="text-center font-mono tabular-nums text-xs">
+                    <TableCell className="text-center font-mono uppercase tabular-nums text-xs">
                       {row.ansarId || "—"}
                     </TableCell>
-                    <TableCell className="text-center font-mono tabular-nums text-xs">
+                    <TableCell className="text-center font-mono uppercase tabular-nums text-xs">
                       {row.codeNo || "—"}
                     </TableCell>
                     <TableCell className="text-center font-mono tabular-nums text-xs">
-                      {row.phone || "—"}
+                      {row.phone ? formatBangladeshiPhone(row.phone) : "—"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {row.fatherName || "—"}

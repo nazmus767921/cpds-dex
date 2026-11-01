@@ -8,6 +8,7 @@ import {
   readReportArtifact,
   type ReportArtifactFormat,
 } from "@/server/storage/report-storage";
+import { buildContentDisposition } from "@/lib/content-disposition";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export async function GET(
           status: 200,
           headers: {
             "Content-Type": contentType,
-            "Content-Disposition": `attachment; filename="${defaultFilename}"`,
+            "Content-Disposition": buildContentDisposition(defaultFilename),
           },
         });
       }
@@ -93,7 +94,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": reproduction.contentType,
-        "Content-Disposition": `attachment; filename="${reproduction.filename}"`,
+        "Content-Disposition": buildContentDisposition(reproduction.filename),
       },
     });
   } catch (error: unknown) {

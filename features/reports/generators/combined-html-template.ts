@@ -1,5 +1,6 @@
 import type { CombinedReportPayload } from "@/domain/reports/types";
 import { getBornomalaFontFaces } from "./font-assets";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 function escapeHtml(str: string | null | undefined): string {
   if (!str) return "";
@@ -40,7 +41,7 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
         <tr>
           <td rowspan="2" class="center-text bold-text serial-cell">${escapeHtml(row.serialNoBn)}</td>
           <td class="center-text badge-cell">${escapeHtml(row.badgeNoOriginal || "")}</td>
-          <td class="center-text id-cell">${escapeHtml(row.ansarId || "")}</td>
+          <td class="center-text id-cell">${escapeHtml(row.ansarId?.toUpperCase() || "")}</td>
           <td class="center-text bold-text name-cell">${escapeHtml(row.name)}</td>
           <td class="center-text mother-cell">${escapeHtml(row.motherName || "")}</td>
           <td class="blank-cell signature-cell"></td>
@@ -48,8 +49,8 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
         </tr>
         <tr>
           <td class="center-text badge-type-cell">${escapeHtml(row.badgeTypeLabel)}</td>
-          <td class="center-text code-cell">${escapeHtml(row.codeNo || "")}</td>
-          <td class="center-text phone-cell">${escapeHtml(row.phone || "")}</td>
+          <td class="center-text code-cell">${escapeHtml(row.codeNo?.toUpperCase() || "")}</td>
+          <td class="center-text phone-cell">${escapeHtml(row.phone ? formatBangladeshiPhone(row.phone) : "")}</td>
           <td class="center-text father-cell">${escapeHtml(row.fatherName || "")}</td>
           <td class="blank-cell date-cell"></td>
         </tr>`;

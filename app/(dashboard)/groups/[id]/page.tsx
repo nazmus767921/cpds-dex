@@ -95,6 +95,7 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
           <Button
             variant="outline"
             size="sm"
+            nativeButton={false}
             className="font-semibold flex items-center gap-1.5 border-emerald-600 text-emerald-800 hover:bg-emerald-500/10"
             render={
               <Link href={`/reports/groups/${group.id}`} className="flex items-center gap-1.5">

@@ -16,7 +16,9 @@
     "db:generate": "node --env-file-if-exists=.env.local ./node_modules/drizzle-kit/bin.cjs generate",
     "db:migrate": "node --env-file-if-exists=.env.local ./node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "node --env-file-if-exists=.env.local ./node_modules/drizzle-kit/bin.cjs studio",
-    "db:bootstrap-admin": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts"
+    "db:bootstrap-admin": "node --env-file-if-exists=.env.local scripts/bootstrap-admin.ts",
+    "db:clear-test-data": "node --env-file-if-exists=.env.local scripts/clear-test-data.ts",
+    "db:seed": "node --env-file-if-exists=.env.local scripts/seed-master-data.ts"
   },
   "imports": {
     "@/*": "./*"

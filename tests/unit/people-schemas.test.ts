@@ -9,17 +9,17 @@ describe("People Validation Schemas", () => {
   it("validates a valid person and preserves leading zeros", () => {
     const valid = {
       fullName: "মোঃ রফিকুল ইসলাম",
-      ansarId: "0012345",
+      ansarId: "ans-0012345",
       phone: "01700000000",
-      codeNo: "0099",
+      codeNo: "c-0099",
       badgeNoOriginal: "১৬/২",
       fatherName: "আবদুর রহিম",
       motherName: "মোসাম্মৎ জমিলা খাতুন",
     };
     const parsed = createPersonSchema.parse(valid);
-    expect(parsed.ansarId).toBe("0012345");
-    expect(parsed.phone).toBe("01700000000");
-    expect(parsed.codeNo).toBe("0099");
+    expect(parsed.ansarId).toBe("ANS-0012345");
+    expect(parsed.phone).toBe("01700-000 000");
+    expect(parsed.codeNo).toBe("C-0099");
     expect(parsed.fullName).toBe("মোঃ রফিকুল ইসলাম");
     expect(parsed.badgeNoOriginal).toBe("১৬/২");
   });
@@ -56,7 +56,9 @@ describe("People Validation Schemas", () => {
   it("parses query params with sensible defaults", () => {
     const parsed = peopleQuerySchema.parse({});
     expect(parsed.page).toBe(1);
-    expect(parsed.pageSize).toBe(10);
+    expect(parsed.pageSize).toBe(50);
+    expect(parsed.sortBy).toBe("hierarchy");
+    expect(parsed.sortOrder).toBe("asc");
     expect(parsed.status).toBe("active");
   });
 

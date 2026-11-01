@@ -99,7 +99,7 @@ describe("ExcelJS Combined Report Worksheet Generator", () => {
 
     const person1RowLower = sheet.getRow(8);
     expect(person1RowLower.getCell(2).value).toBe("কমলা");
-    expect(person1RowLower.getCell(4).value).toBe("01700000000");
+    expect(person1RowLower.getCell(4).value).toBe("01700-000 000");
 
     // Verify blank cells for signature & remarks
     expect(person1RowUpper.getCell(6).value).toBeNull();

@@ -25,6 +25,7 @@ import {
   getDuplicateWarningsAction,
   updatePersonAction,
 } from "../actions/people-actions";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-details-dialog";
 
 export interface DesignationOption {
@@ -215,8 +216,9 @@ function PersonFormInner({
         <Input
           id="ansarId"
           value={ansarId}
-          onChange={(e) => setAnsarId(e.target.value)}
+          onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
           placeholder="যেমন: 0012345"
+          className="uppercase font-mono"
           required
           disabled={loading}
         />
@@ -230,9 +232,10 @@ function PersonFormInner({
         <Input
           id="codeNo"
           value={codeNo}
-          onChange={(e) => setCodeNo(e.target.value)}
+          onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
           onBlur={triggerWarningCheck}
           placeholder="যেমন: 0987"
+          className="uppercase font-mono"
           disabled={loading}
         />
         {warnings.codeNo && (
@@ -250,9 +253,10 @@ function PersonFormInner({
         <Input
           id="phone"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
           onBlur={triggerWarningCheck}
-          placeholder="যেমন: 01700000000"
+          placeholder="যেমন: 01794-799 114"
+          className="font-mono"
           disabled={loading}
         />
         {warnings.phone && (

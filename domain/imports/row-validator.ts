@@ -4,6 +4,7 @@ import {
   type MappedPersonPayload,
 } from "./column-mapper";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 export interface DesignationLookupItem {
   id: string;
@@ -79,6 +80,13 @@ export function validateImportRows(
     const rowNumber = index + 1;
     const rawPayload = rawRows[index];
     const mappedPayload = applyColumnMapping(rawPayload, mapping);
+    mappedPayload.ansar_id = mappedPayload.ansar_id.trim().toUpperCase();
+    if (mappedPayload.code_no) {
+      mappedPayload.code_no = mappedPayload.code_no.trim().toUpperCase();
+    }
+    if (mappedPayload.phone) {
+      mappedPayload.phone = formatBangladeshiPhone(mappedPayload.phone);
+    }
     const issues: RowIssue[] = [];
 
     const name = mappedPayload.name.trim();

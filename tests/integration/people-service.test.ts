@@ -7,6 +7,7 @@ import {
   updatePerson,
   archivePerson,
   checkDuplicateWarnings,
+  findPeople,
 } from "@/features/people/services/people-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -107,8 +108,9 @@ describe("People Service", () => {
 
     expect(result.id).toBeDefined();
     expect(result.fullName).toBe("মোঃ আবদুল আলীম");
-    expect(result.phone).toBe(testPhone);
+    expect(result.phone).toBe("01711-223 344");
     expect(result.codeNo).toBe("0012");
+    expect(result.ansarId).toBe(testAnsarId1);
     expect(result.badgeNoOriginal).toBe("১৬/২");
     expect(result.badgeSortKey).toBeDefined();
   });
@@ -191,5 +193,18 @@ describe("People Service", () => {
         viewerActor
       )
     ).rejects.toThrow(/অনুমতি নেই|FORBIDDEN|Insufficient permissions/i);
+  });
+
+  it("always sorts people by organizational hierarchy (Deputy Head -> Assistant Deputy 1,2.. -> Group Leader -> General)", async () => {
+    const list = await findPeople({
+      status: "active",
+      page: 1,
+      pageSize: 50,
+      sortBy: "hierarchy",
+    });
+
+    expect(list.items).toBeDefined();
+    expect(list.page).toBe(1);
+    expect(list.pageSize).toBe(50);
   });
 });

@@ -67,7 +67,26 @@ describe("domain/imports/row-validator", () => {
     expect(row.resolvedDesignationId).toBe("desig-2");
     expect(row.badgeSortKey).toBeTruthy();
     expect(row.mappedPayload.ansar_id).toBe("001234");
-    expect(row.mappedPayload.phone).toBe("01711223344");
+    expect(row.mappedPayload.phone).toBe("01711-223 344");
+  });
+
+  it("adds a zero at the start of phone numbers that do not start with 0", () => {
+    const rawRows = [
+      {
+        name: "মোঃ রাসেল",
+        ansar_id: "009988",
+        phone: "1914890139", // missing leading 0
+      },
+    ];
+
+    const context: ValidationContext = {
+      designations: activeDesignations,
+      existingAnsarIds: new Set<string>(),
+    };
+
+    const result = validateImportRows(rawRows, standardMapping, context);
+    expect(result.summary.validRows).toBe(1);
+    expect(result.rows[0].mappedPayload.phone).toBe("01914-890 139");
   });
 
   it("marks rows with missing required name or ansar_id as 'invalid'", () => {

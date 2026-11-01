@@ -20,7 +20,7 @@ export default async function PeoplePage() {
   const canArchive = hasPermission(actor.role, "people:archive");
 
   const [peopleResult, designationsList] = await Promise.all([
-    findPeople({ page: 1, pageSize: 10, status: "active", sortBy: "created_at", sortOrder: "desc" }),
+    findPeople({ page: 1, pageSize: 50, status: "active", sortBy: "hierarchy", sortOrder: "asc" }),
     listDesignations(),
   ]);
 

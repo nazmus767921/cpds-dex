@@ -7,6 +7,7 @@ import {
 } from "@/features/reports/schemas/report-export-schema";
 import { generateSingleGroupExcel } from "@/features/reports/generators/group-excel-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
+import { buildContentDisposition } from "@/lib/content-disposition";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ export async function POST(
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Disposition": buildContentDisposition(filename),
       },
     });
   } catch (error: unknown) {

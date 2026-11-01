@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -214,37 +215,41 @@ export function RosterTable({
                             }
                           />
                           <DropdownMenuContent align="end">
-                            {!isAssistant && (
+                            <DropdownMenuGroup>
+                              {!isAssistant && (
+                                <DropdownMenuItem
+                                  onClick={() =>
+                                    handlePromoteAssistant(member.personId)
+                                  }
+                                  className="cursor-pointer gap-2"
+                                >
+                                  <ShieldCheck className="h-4 w-4 text-primary" />
+                                  <span>সহকারী লিডার হিসেবে নির্ধারণ</span>
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem
                                 onClick={() =>
-                                  handlePromoteAssistant(member.personId)
+                                  setTransferCandidate({
+                                    id: member.personId,
+                                    name: member.name,
+                                  })
                                 }
                                 className="cursor-pointer gap-2"
                               >
-                                <ShieldCheck className="h-4 w-4 text-primary" />
-                                <span>সহকারী লিডার হিসেবে নির্ধারণ</span>
+                                <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
+                                <span>অন্য গ্রুপে স্থানান্তর</span>
                               </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              onClick={() =>
-                                setTransferCandidate({
-                                  id: member.personId,
-                                  name: member.name,
-                                  })
-                              }
-                              className="cursor-pointer gap-2"
-                            >
-                              <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
-                              <span>অন্য গ্রুপে স্থানান্তর</span>
-                            </DropdownMenuItem>
+                            </DropdownMenuGroup>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => handleRemoveMember(member.id)}
-                              className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-                            >
-                              <UserMinus className="h-4 w-4" />
-                              <span>গ্রুপ থেকে অপসারণ</span>
-                            </DropdownMenuItem>
+                            <DropdownMenuGroup>
+                              <DropdownMenuItem
+                                onClick={() => handleRemoveMember(member.id)}
+                                className="cursor-pointer gap-2 text-destructive focus:text-destructive"
+                              >
+                                <UserMinus className="h-4 w-4" />
+                                <span>গ্রুপ থেকে অপসারণ</span>
+                              </DropdownMenuItem>
+                            </DropdownMenuGroup>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>

@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getBadgeColorClass } from "@/lib/badge-colors";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 export interface PersonItem {
   id: string;
@@ -88,14 +89,14 @@ export function PersonDetailsDialog({
 
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">আনসার আইডি</div>
-            <div className="mt-1 font-mono font-medium text-foreground">
+            <div className="mt-1 font-mono uppercase font-medium text-foreground">
               {person.ansarId || "—"}
             </div>
           </Card>
 
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">কার্ড / কোড নং</div>
-            <div className="mt-1 font-mono font-medium text-foreground">
+            <div className="mt-1 font-mono uppercase font-medium text-foreground">
               {person.codeNo || "—"}
             </div>
           </Card>
@@ -103,7 +104,7 @@ export function PersonDetailsDialog({
           <Card className="p-3">
             <div className="text-xs text-muted-foreground">মোবাইল নম্বর</div>
             <div className="mt-1 font-mono font-medium text-foreground">
-              {person.phone || "—"}
+              {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
             </div>
           </Card>
 

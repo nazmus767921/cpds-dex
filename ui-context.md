@@ -72,17 +72,28 @@ Official reports and UI roster views require specific badge colors tied to roles
 
 ## 4. Application Shell & Responsive Architecture
 
-The application layout uses a dual-mode shell:
+The application layout uses an executive, brand-grade shell following a Solid Matte Minimalist archetype with zero blur/translucent gimmicks, sharp borders, and pure tactile clarity:
 
 ### 4.1 Desktop Architecture (`md:min-width: 768px`)
-- **Fixed Sidebar (`w-64`):** Fixed left navigation with brand badge, role-filtered navigation items, and current user role summary.
-- **Top Header (`h-16`):** Displays application title, live database health status indicator pill, authenticated user badge, and theme toggle.
-- **Main Viewport:** Flexible container with `overflow-y-auto`, `scroll-pt-16` (to avoid anchor landing under sticky header), and `max-w-7xl` content margin.
+- **Dual-State Collapsible Sidebar (`w-60` ↔ `w-16`):**
+  - Smoothly toggles between full 240px navigation and compact 64px icon-rail via header/sidebar toggle button or `Cmd+B` / `Ctrl+B` keyboard shortcut.
+  - Collapsed state persists in `localStorage` (`cpds:sidebar:collapsed`).
+  - In rail mode, icons render instant accessible `Tooltip` descriptions with side offset.
+  - Navigation labels strictly use pure Bengali typography (`ড্যাশবোর্ড`, `ব্যক্তি তালিকা`, `গ্রুপ ব্যবস্থাপনা`, `সম্মিলিত রিপোর্ট`), eliminating dual-language clutter.
+  - Active links feature an authoritative left-edge indicator bar (`before:w-1 before:bg-primary`).
+- **Action-Oriented Header (`h-16`):**
+  - Left: Desktop sidebar toggle (`PanelLeft` with `⌘B` tooltip), subtle vertical separator, and dynamic interactive route breadcrumbs (`Breadcrumb`) updating automatically per route.
+  - Right:
+    - Context-aware `+ নতুন` quick launcher dropdown for authorized roles (Person, Group, CSV Import).
+    - Minimalist solid database connection indicator (discreet static beacon with tooltip, zero distracting pulse animations).
+    - Theme switcher button with accessible tooltip.
+    - User avatar menu (`Avatar` + `DropdownMenu`) displaying user initials, full name, email, role badge, shortcuts, and confirmed logout.
+- **Main Viewport:** Solid matte surface container with `overflow-y-auto`, `scroll-pt-16` (to avoid anchor landing under sticky header), and `max-w-7xl` content margin.
 
 ### 4.2 Mobile Architecture (`< 768px` down to `320px`)
 - **Sidebar Hidden:** The desktop sidebar is hidden (`hidden md:flex`) so small screens are not crushed.
-- **Accessible Hamburger Trigger:** `AppHeader` renders a mobile menu toggle button with `aria-expanded` and `aria-controls="mobile-sidebar-drawer"`.
-- **Slide-Over Navigation Drawer:** Clicking the hamburger opens a slide-over modal drawer with a dark backdrop (`bg-black/50`).
+- **Accessible Hamburger Trigger:** `AppHeader` renders a mobile menu toggle button with `aria-expanded` and `aria-label`.
+- **Slide-Over Navigation Drawer:** Clicking the hamburger opens a slide-over modal drawer (`Sheet`) with pure Bengali labels and accessible focus management.
 - **Keyboard & Touch Accessibility:** The mobile drawer traps focus, closes on `Escape` key press, closes upon clicking the backdrop, and automatically closes on route navigation changes.
 
 ---

@@ -109,6 +109,41 @@ describe("Group Export Route Handlers (Phase 7)", () => {
     expect(res.headers.get("Content-Disposition")).toContain('filename="2-nazmus_sakib.xlsx"');
   });
 
+  it("handles Bengali exportSlug (e.g. নাজমুস_সাকিব) without ByteString errors in XLSX and PDF", async () => {
+    vi.mocked(authModule.requirePermission).mockResolvedValue(mockActor);
+    const bengaliPayload = {
+      ...mockSingleGroupPayload,
+      exportSlug: "নাজমুস_সাকিব",
+    };
+    vi.mocked(serviceModule.getGroupReportData).mockResolvedValue(bengaliPayload as never);
+    vi.mocked(excelModule.generateSingleGroupExcel).mockResolvedValue(Buffer.from("fake-xlsx"));
+    vi.mocked(pdfModule.renderHtmlToPdf).mockResolvedValue(Buffer.from("%PDF-1.4 test"));
+
+    // Test XLSX
+    const xlsxReq = new NextRequest("http://localhost:3000/api/reports/groups/group-1/xlsx", {
+      method: "POST",
+      body: JSON.stringify({ eventName: "test" }),
+    });
+    const xlsxRes = await singleGroupXlsxPost(xlsxReq, { params: Promise.resolve({ id: "group-1" }) });
+    expect(xlsxRes.status).toBe(200);
+    const xlsxDisp = xlsxRes.headers.get("Content-Disposition");
+    expect(xlsxDisp).toBeDefined();
+    expect(xlsxDisp).toContain("filename*=");
+    expect(xlsxDisp).toContain(encodeURIComponent("নাজমুস_সাকিব.xlsx"));
+
+    // Test PDF
+    const pdfReq = new NextRequest("http://localhost:3000/api/reports/groups/group-1/pdf", {
+      method: "POST",
+      body: JSON.stringify({ eventName: "test" }),
+    });
+    const pdfRes = await singleGroupPdfPost(pdfReq, { params: Promise.resolve({ id: "group-1" }) });
+    expect(pdfRes.status).toBe(200);
+    const pdfDisp = pdfRes.headers.get("Content-Disposition");
+    expect(pdfDisp).toBeDefined();
+    expect(pdfDisp).toContain("filename*=");
+    expect(pdfDisp).toContain(encodeURIComponent("নাজমুস_সাকিব.pdf"));
+  });
+
   it("all groups xlsx handler generates consolidated workbook", async () => {
     vi.mocked(authModule.requirePermission).mockResolvedValue(mockActor);
     vi.mocked(serviceModule.getAllGroupsReportData).mockResolvedValue(mockAllGroupsPayload as never);

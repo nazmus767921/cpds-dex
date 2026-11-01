@@ -39,6 +39,7 @@ export default async function IndividualGroupReportPage({
             <Button
               variant="ghost"
               size="sm"
+              nativeButton={false}
               render={
                 <Link href="/reports/groups" className="flex items-center gap-1 text-muted-foreground hover:text-foreground">
                   <ChevronLeft className="h-4 w-4" />

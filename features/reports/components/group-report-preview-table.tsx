@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search } from "lucide-react";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { GroupReportRow } from "@/domain/reports/types";
 
 interface GroupReportPreviewTableProps {
@@ -94,10 +95,10 @@ export function GroupReportPreviewTable({ rows }: GroupReportPreviewTableProps) 
                         {row.badgeTypeLabel}
                       </span>
                     </TableCell>
-                    <TableCell className="text-center font-mono text-xs">
+                    <TableCell className="text-center font-mono uppercase text-xs">
                       {row.ansarId || "—"}
                     </TableCell>
-                    <TableCell className="text-center font-mono text-xs">
+                    <TableCell className="text-center font-mono uppercase text-xs">
                       {row.codeNo || "—"}
                     </TableCell>
                     <TableCell>
@@ -111,7 +112,7 @@ export function GroupReportPreviewTable({ rows }: GroupReportPreviewTableProps) 
                       </div>
                     </TableCell>
                     <TableCell className="text-center font-mono text-xs">
-                      {row.phone || "—"}
+                      {row.phone ? formatBangladeshiPhone(row.phone) : "—"}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {row.fatherName || "—"}

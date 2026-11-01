@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect, useCallback } from "react";
 import { AppSidebar } from "./app-sidebar";
 import { AppHeader, type HeaderActorInfo } from "./app-header";
 
@@ -9,8 +9,54 @@ interface AppShellProps {
   actor?: HeaderActorInfo | null;
 }
 
+const STORAGE_KEY = "cpds:sidebar:collapsed";
+
 export function AppShell({ children, actor }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Restore sidebar collapsed preference from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "true") {
+        queueMicrotask(() => {
+          setSidebarCollapsed(true);
+        });
+      }
+    } catch {
+      // Ignore localStorage errors (e.g. private mode)
+    }
+  }, []);
+
+  const toggleSidebarCollapse = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(STORAGE_KEY, String(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }, []);
+
+  // Global keyboard shortcut: Cmd+B / Ctrl+B to toggle sidebar
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        // Avoid intercepting inside input / textarea
+        const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
+        if (tag === "input" || tag === "textarea") return;
+
+        e.preventDefault();
+        toggleSidebarCollapse();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [toggleSidebarCollapse]);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
@@ -18,14 +64,18 @@ export function AppShell({ children, actor }: AppShellProps) {
         actorRole={actor?.role}
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapse}
       />
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <AppHeader
           actor={actor}
           mobileNavOpen={mobileNavOpen}
           onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapse}
         />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 scroll-pt-16">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 scroll-pt-16 bg-background">
           <div className="mx-auto max-w-7xl w-full">{children}</div>
         </main>
       </div>

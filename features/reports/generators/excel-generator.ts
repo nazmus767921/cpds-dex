@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import type { CombinedReportPayload } from "@/domain/reports/types";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FF000000" } },
@@ -135,7 +136,7 @@ export async function generateCombinedReportExcel(
     // Upper line
     upperRow.getCell(1).value = person.serialNoBn;
     upperRow.getCell(2).value = person.badgeNoOriginal || "";
-    upperRow.getCell(3).value = person.ansarId || "";
+    upperRow.getCell(3).value = person.ansarId ? person.ansarId.toUpperCase() : "";
     upperRow.getCell(4).value = person.name || "";
     upperRow.getCell(5).value = person.motherName || "";
     upperRow.getCell(6).value = null; // Blank for signature
@@ -143,8 +144,8 @@ export async function generateCombinedReportExcel(
 
     // Lower line
     lowerRow.getCell(2).value = person.badgeTypeLabel || "";
-    lowerRow.getCell(3).value = person.codeNo || "";
-    lowerRow.getCell(4).value = person.phone || "";
+    lowerRow.getCell(3).value = person.codeNo ? person.codeNo.toUpperCase() : "";
+    lowerRow.getCell(4).value = person.phone ? formatBangladeshiPhone(person.phone) : "";
     lowerRow.getCell(5).value = person.fatherName || "";
     lowerRow.getCell(6).value = null; // Blank for date
 

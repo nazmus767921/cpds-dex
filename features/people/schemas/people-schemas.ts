@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 export const createPersonSchema = z.object({
   fullName: z
@@ -10,21 +11,22 @@ export const createPersonSchema = z.object({
     .string()
     .trim()
     .min(1, "আনসার আইডি আবশ্যক")
-    .max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
+    .max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে")
+    .transform((val) => val.trim().toUpperCase()),
   codeNo: z
     .string()
     .trim()
     .max(50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে")
     .optional()
     .nullable()
-    .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
+    .transform((val) => (val && val.trim().length > 0 ? val.trim().toUpperCase() : null)),
   phone: z
     .string()
     .trim()
     .max(30, "মোবাইল নম্বর সর্বোচ্চ ৩০ অক্ষরের হতে পারে")
     .optional()
     .nullable()
-    .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
+    .transform((val) => (val && val.trim().length > 0 ? formatBangladeshiPhone(val) : null)),
   badgeNoOriginal: z
     .string()
     .trim()
@@ -70,9 +72,9 @@ export const peopleQuerySchema = z.object({
   designationId: z.string().optional(),
   status: z.enum(["active", "archived", "all"]).default("active"),
   page: z.coerce.number().int().positive().default(1),
-  pageSize: z.coerce.number().int().positive().max(100).default(10),
-  sortBy: z.enum(["badge", "name", "created_at"]).default("created_at"),
-  sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  pageSize: z.coerce.number().int().positive().max(200).default(50),
+  sortBy: z.enum(["hierarchy", "badge", "name", "created_at"]).default("hierarchy"),
+  sortOrder: z.enum(["asc", "desc"]).default("asc"),
 });
 
 export type PeopleQueryParams = z.input<typeof peopleQuerySchema>;

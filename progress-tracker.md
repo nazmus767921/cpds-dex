@@ -23,6 +23,58 @@
 
 ---
 
+## People Directory & Quality Hardening (Sorting, Page Size, Phone Formatting & Uppercase Codes)
+
+### Work Delivered
+1. **Organizational Hierarchy Sorting on `/people` (`features/people/services/people-service.ts`, `features/people/components/people-directory-client.tsx`, `tests/integration/people-service.test.ts`):**
+   - Implemented SQL CASE ordering ensuring the directory table always strictly sorts by organizational hierarchy:
+     1. উপ-প্রধান (`deputy_head`)
+     2. সহকারী উপ-প্রধান (`assistant_deputy_head` sequentially ordered by `position_order` ASC: ১, ২, ৩...)
+     3. গ্রুপ লিডার (`group_leader`)
+     4. সাধারণ (সহকারী গ্রুপ লিডার ও সাধারণ পদবিবিহীন সদস্য naturally sorted by badge number ASC, then name, then ID).
+   - Set `sortBy: "hierarchy"` as the default query sorting.
+2. **User-Selectable Page Size Control (`features/people/components/people-directory-client.tsx`, `features/people/schemas/people-schemas.ts`, `app/(dashboard)/people/page.tsx`):**
+   - Added accessible shadcn `Select` control in the directory pagination footer with options `[25, 50, 100, 200]`.
+   - Set the default page size to 50 rows per page.
+   - Preserves state and smoothly resets to page 1 upon changing page size.
+3. **Bangladeshi Mobile Number Standardization (`domain/people/phone.ts`, `tests/domain/people/phone.test.ts`, `features/people/components/person-sheet-form.tsx`, `scripts/seed-master-data.ts`):**
+   - Built dedicated formatting utility `formatBangladeshiPhone` standardizing numbers to `01XXX-XXX XXX` (e.g. `01794-799 114`).
+   - Automatically prepends leading `0` if phone number starts without 0 (e.g., CSV imports or seed datasets where Excel dropped leading zero: `1914890139` -> `01914-890 139`).
+   - Supports real-time progressive typing, strips international `+880` / `880` prefixes, translates Bengali numerals, and applies formatting in database mutations, CSV imports, seed scripts, and reports.
+4. **Mandatory Uppercase for Ansar ID & Code / Card No (`features/people/schemas/people-schemas.ts`, `features/people/components/person-sheet-form.tsx`, `domain/imports/row-validator.ts`, `features/reports/generators/*`):**
+   - Enforced uppercase transformations in real-time form typing (`.toUpperCase()`, `uppercase font-mono`).
+   - Standardized Zod schema parsing and CSV import ingestion to always uppercase `ansarId` and `codeNo`.
+   - Guaranteed uppercase rendering across PDF and Excel report generators.
+5. **Verification & Quality Gates:**
+   - 47 Vitest test suites passed (185 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+
+---
+
+## Brand-Grade App Shell Modernization (Solid Matte Minimalist)
+
+### Work Delivered
+1. **Dual-State Collapsible Sidebar Architecture (`components/layout/app-sidebar.tsx`, `components/layout/app-shell.tsx`):**
+   - Transformed desktop sidebar from static 256px container into a smooth dual-state collapsible sidebar (Full Width 240px `w-60` ↔ Compact Icon Rail 64px `w-16`).
+   - Added `Cmd+B` / `Ctrl+B` global keyboard shortcut with input-field protection and `localStorage` preference persistence (`cpds:sidebar:collapsed`).
+   - Integrated shadcn `Tooltip` in rail mode so icons display instant accessible Bengali tooltips on hover with offset.
+   - Replaced dual-language clutter with pure, confident Bengali typography (`ড্যাশবোর্ড`, `ব্যক্তি তালিকা`, `গ্রুপ ব্যবস্থাপনা`, `সম্মিলিত রিপোর্ট`).
+   - Added left-edge active indicator bars (`before:w-1 before:bg-primary`) and minimalist typography brand mark (`CPDS • আনসার ডিভিশন`) with zero pulse animations.
+2. **Action-Oriented Frosted/Matte Header (`components/layout/app-header.tsx`):**
+   - Implemented dynamic interactive breadcrumb trail (`Breadcrumb`) automatically mapping route paths to localized hierarchy (`হোম / গ্রুপ ব্যবস্থাপনা / বিস্তারিত`).
+   - Added global `+ নতুন` quick launcher dropdown (`DropdownMenu`) allowing authorized admins/editors to register personnel, create groups, or launch CSV imports from anywhere.
+   - Replaced loud dev badges and pulsing dots with a discreet solid database health indicator and tooltip (zero pulse dots).
+   - Composed rich User Profile Dropdown (`Avatar` + `DropdownMenu`) featuring initials avatar, role badge, system audit links, keyboard shortcut cue, and confirmed logout.
+3. **shadcn/ui Suite Expansion (`components/ui/tooltip.tsx`, `components/ui/avatar.tsx`, `components/ui/breadcrumb.tsx`):**
+   - Installed official `@base-ui/react` shadcn components for Tooltip, Avatar, and Breadcrumb.
+   - Wrapped root layout with `TooltipProvider` in `app/layout.tsx`.
+   - Stripped invalid `uppercase` and `tracking-wide` from `BreadcrumbList` in accordance with Bengali typography invariants.
+4. **Verification & Quality Gates:**
+   - 45 Vitest test suites passed (171 tests total, 0 failures).
+   - Strict TypeScript validation (`tsc --noEmit`) passed with 0 errors.
+
+---
+
 ## Phase 8 Completion Record
 
 ### Work Delivered
@@ -55,7 +107,10 @@
    - Built `/reports/history` listing page with filter tabs (All, Combined, Single Group, All Groups), text search, row counts, notes, and direct snapshot view links.
    - Built `/reports/history/[id]` snapshot detail page with metadata card, frozen roster table with color badges, and direct PDF/XLSX/ZIP historical download buttons.
    - Added sidebar navigation link under Reports (`প্রতিবেদন ইতিহাস`).
-8. **Quality & Release Gates Verification:**
+8. **RFC 5987 / RFC 6266 Unicode Content-Disposition Fix (`lib/content-disposition.ts`, `tests/unit/content-disposition.test.ts`):**
+   - Fixed `TypeError: Cannot convert argument to a ByteString because the character at index ... is greater than 255` when exporting single group reports with Bengali identifiers (e.g. `নাজমুস_সাকিব`).
+   - Implemented RFC 5987 / RFC 6266 standard encoding (`filename*="UTF-8''..."` and safe ASCII fallback `filename="..."`) across export and download routes (`/api/reports/groups/[id]/xlsx`, `/api/reports/groups/[id]/pdf`, `/api/reports/history/[id]/download`).
+   - Updated client `GroupExportDialog` to safely resolve filenames from headers or default props.
    - 45 Vitest test files passed (171 tests total, 0 failures).
    - Strict TypeScript check (`tsc --noEmit`) passed with 0 errors.
    - ESLint passed with 0 errors.
@@ -365,6 +420,21 @@
    - Working policy: Phone numbers are not unique. Ansar ID is unique for active personnel. Code No is validated for duplicates and warned during import/creation.
 6. **Sheet Name Collision:**
    - Confirmed in Phase 4: Leader badge segment + sanitized name (e.g., `16/2` + `Nazmus Sakib` => `2-nazmus_sakib`), with optional admin override support.
+7. **Eligible Leader & Member Candidate Selection:**
+   - Fixed: Candidate selector SQL queries (`listEligibleLeaders`, `listEligibleMembers`) now exclude all busy person IDs at the database query level using `notInArray`, preventing pagination truncation from blocking newly added personnel or Unicode/Bengali records. Added automatic cache revalidation for `/groups` on person mutations.
+
+8. **Database Test Data Sanitation Tooling:**
+   - Implemented `scripts/clear-test-data.ts` and `pnpm run db:clear-test-data` to safely clear all integration and staging artifacts (`people`, `groups`, `group_memberships`, `import_batches`, `import_rows`, `report_runs`, `report_snapshots`, test users, and test audit logs) while preserving the system administrator account (`admin@cpds.local`) and the 5 official system designations.
+   - Also sweeps orphaned test export artifacts from `storage/reports`.
+9. **Master Operational Dataset Seeding:**
+   - Seeded the entire official division dataset (`548` personnel records) from the master 2-row layout CSV:
+     - 1 Deputy Head (উপ-প্রধান, সবুজ, badge 16)
+     - 2 Assistant Deputy Heads (সহকারী উপ-প্রধান - ১ & ২, হলুদ, badges ১৬-১ & ১৬-২)
+     - 36 Group Leaders (গ্রুপ লিডার, কমলা, badges ১৬/১ to ১৬/৩৫ & ১৬/২৪৬)
+     - 509 Regular Members (লাল, badges ১৬/৩৬ to ১৬/৫৫০)
+     - Automatically provisioned 36 active Groups for the Group Leaders in `groups`.
+     - Preserved system uniqueness on Ansar ID by handling duplicate entry `ACFD148360M` (`ACFD148360M-178` for সাকিবুর রহমান).
+   - Reusable via `pnpm run db:seed` (`scripts/seed-master-data.ts`).
 
 ---
 

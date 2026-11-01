@@ -29,6 +29,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { buttonVariants } from "@/components/ui/button";
 import type { ReportRunDetail } from "../services/snapshot-service";
 import type {
@@ -278,12 +279,12 @@ export function SnapshotDetailView({
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-2 font-mono text-[11px] text-muted-foreground">
+                        <TableCell className="px-4 py-2 font-mono text-[11px] text-muted-foreground uppercase">
                           <div>আইডি: {row.ansarId || "-"}</div>
                           <div>কার্ড: {row.codeNo || "-"}</div>
                         </TableCell>
                         <TableCell className="px-4 py-2 font-mono text-[11px] text-muted-foreground">
-                          {row.phone || "-"}
+                          {row.phone ? formatBangladeshiPhone(row.phone) : "-"}
                         </TableCell>
                         <TableCell className="px-4 py-2 text-muted-foreground text-[11px]">
                           <div>পিতা: {row.fatherName || "-"}</div>

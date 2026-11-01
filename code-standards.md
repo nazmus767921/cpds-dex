@@ -57,6 +57,9 @@ Assistant deputy positions should include a numeric order value rather than requ
 - Do not make a Server Component fetch its own Route Handler over HTTP when it can call the application service directly.
 - Add loading, empty, error, and success states to all meaningful data workflows.
 - Use `Suspense` only where it improves streaming or loading behavior; do not introduce it decoratively.
+- Base UI component conventions:
+  - `DropdownMenuLabel` must always be enclosed within a `<DropdownMenuGroup>` wrapper (`MenuGroupContext` requirement).
+  - When passing non-button elements (such as Next.js `Link` or `<a>`) to `<Button render={...}>`, explicitly set `nativeButton={false}`.
 
 ## 5. Validation and error handling
 
