@@ -81,6 +81,13 @@ const mainNavItems: NavItem[] = [
     icon: Files,
     requiredPermission: "reports:view",
   },
+  {
+    title: "Report History",
+    banglaTitle: "প্রতিবেদন ইতিহাস",
+    href: "/reports/history",
+    icon: History,
+    requiredPermission: "reports:view",
+  },
 ];
 
 const adminNavItems: NavItem[] = [

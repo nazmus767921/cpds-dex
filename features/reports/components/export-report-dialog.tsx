@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileDown, FileSpreadsheet, Loader2, AlertCircle } from "lucide-react";
+import {
+  Download,
+  FileDown,
+  FileSpreadsheet,
+  Loader2,
+  AlertCircle,
+  BookmarkCheck,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +26,7 @@ import {
   defaultReportMetadata,
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
+import { createManualReportSnapshotAction } from "../actions/snapshot-actions";
 
 interface ExportReportDialogProps {
   initialMetadata?: Partial<ReportExportInput>;
@@ -32,13 +40,15 @@ export function ExportReportDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState<ReportExportInput>({
+  const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
     eventName: initialMetadata?.eventName || defaultReportMetadata.eventName,
     divisionName: initialMetadata?.divisionName || defaultReportMetadata.divisionName,
     locationName: initialMetadata?.locationName || defaultReportMetadata.locationName,
     reportDate: initialMetadata?.reportDate || defaultReportMetadata.reportDate,
+    notes: "",
   });
 
   const handleDownload = async (format: "pdf" | "xlsx") => {
@@ -85,6 +95,35 @@ export function ExportReportDialog({
     }
   };
 
+  const handleSaveSnapshotOnly = async () => {
+    setErrorMsg(null);
+    setIsSavingSnapshot(true);
+    try {
+      const res = await createManualReportSnapshotAction({
+        reportType: "combined",
+        eventName: formData.eventName,
+        divisionName: formData.divisionName,
+        locationName: formData.locationName,
+        reportDate: formData.reportDate,
+        notes: formData.notes,
+      });
+
+      if (!res.success) {
+        throw new Error(res.error);
+      }
+
+      setIsOpen(false);
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "স্ন্যাপশট সংরক্ষণে সমস্যা হয়েছে";
+      setErrorMsg(message);
+    } finally {
+      setIsSavingSnapshot(false);
+    }
+  };
+
+  const isBusy = isExportingPdf || isExportingExcel || isSavingSnapshot;
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger
@@ -100,7 +139,7 @@ export function ExportReportDialog({
         }
       />
 
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
             <FileDown className="h-5 w-5 text-primary" />
@@ -108,7 +147,7 @@ export function ExportReportDialog({
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             পিডিএফ বা এক্সেল ফাইল ডাউনলোডের পূর্বে অনুষ্ঠানের বিবরণ ও শিরোনাম যাচাই
-            বা পরিবর্তন করুন।
+            বা পরিবর্তন করুন। ডাউনলোডের সাথে সাথেই একটি অপরিবর্তনীয় স্ন্যাপশট সংরক্ষিত হবে।
           </DialogDescription>
         </DialogHeader>
 
@@ -119,7 +158,7 @@ export function ExportReportDialog({
           </Alert>
         )}
 
-        <div className="grid gap-4 py-2">
+        <div className="grid gap-3.5 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
               অনুষ্ঠানের নাম
@@ -132,7 +171,7 @@ export function ExportReportDialog({
               }
               placeholder="অনুষ্ঠানের নাম লিখুন"
               className="text-sm"
-              disabled={isExportingPdf || isExportingExcel}
+              disabled={isBusy}
             />
           </div>
 
@@ -152,7 +191,7 @@ export function ExportReportDialog({
                 }
                 placeholder="বিভাগের নাম"
                 className="text-sm"
-                disabled={isExportingPdf || isExportingExcel}
+                disabled={isBusy}
               />
             </div>
 
@@ -171,7 +210,7 @@ export function ExportReportDialog({
                 }
                 placeholder="০১/১১/২০২৬"
                 className="text-sm font-mono"
-                disabled={isExportingPdf || isExportingExcel}
+                disabled={isBusy}
               />
             </div>
           </div>
@@ -191,40 +230,80 @@ export function ExportReportDialog({
               }
               placeholder="লোকেশন"
               className="text-sm"
-              disabled={isExportingPdf || isExportingExcel}
+              disabled={isBusy}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="notes" className="text-xs font-semibold">
+              সংস্করণ নোট / শিরোনাম (ঐচ্ছিক)
+            </Label>
+            <Input
+              id="notes"
+              value={formData.notes || ""}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  notes: e.target.value,
+                }))
+              }
+              placeholder="উদাঃ চূড়ান্ত অনুমোদিত তালিকা"
+              className="text-sm"
+              disabled={isBusy}
             />
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end mt-2">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:justify-between items-stretch sm:items-center mt-2">
           <Button
             type="button"
-            variant="outline"
-            className="flex items-center gap-2 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10"
-            onClick={() => handleDownload("xlsx")}
-            disabled={isExportingPdf || isExportingExcel}
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-foreground gap-1.5"
+            onClick={handleSaveSnapshotOnly}
+            disabled={isBusy}
+            title="ডাউনলোড ছাড়া কেবল ইতিহাসে স্ন্যাপশট সংরক্ষণ করুন"
           >
-            {isExportingExcel ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+            {isSavingSnapshot ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <BookmarkCheck className="h-3.5 w-3.5" />
             )}
-            <span>এক্সেল ফাইল (XLSX)</span>
+            <span>কেবল স্ন্যাপশট সংরক্ষণ</span>
           </Button>
 
-          <Button
-            type="button"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-2"
-            onClick={() => handleDownload("pdf")}
-            disabled={isExportingPdf || isExportingExcel}
-          >
-            {isExportingPdf ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <FileDown className="h-4 w-4" />
-            )}
-            <span>পিডিএফ ফাইল (PDF)</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
+              onClick={() => handleDownload("xlsx")}
+              disabled={isBusy}
+            >
+              {isExportingExcel ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              )}
+              <span>এক্সেল (XLSX)</span>
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-1.5 text-xs"
+              onClick={() => handleDownload("pdf")}
+              disabled={isBusy}
+            >
+              {isExportingPdf ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileDown className="h-3.5 w-3.5" />
+              )}
+              <span>পিডিএফ (PDF)</span>
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
