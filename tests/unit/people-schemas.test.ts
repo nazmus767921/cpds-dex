@@ -74,4 +74,22 @@ describe("People Validation Schemas", () => {
     expect(parsed.status).toBe("archived");
     expect(parsed.search).toBe("রফিক");
   });
+
+  it("accepts new operational filter types", () => {
+    const filters = ["all", "unassigned", "no-badge", "duplicate-badge", "archived"] as const;
+    for (const filter of filters) {
+      const parsed = peopleQuerySchema.parse({ filter });
+      expect(parsed.filter).toBe(filter);
+    }
+  });
+
+  it("accepts optional groupId in createPersonSchema", () => {
+    const validWithGroup = {
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "ANS-0012345",
+      groupId: "123e4567-e89b-12d3-a456-426614174000",
+    };
+    const parsed = createPersonSchema.parse(validWithGroup);
+    expect(parsed.groupId).toBe("123e4567-e89b-12d3-a456-426614174000");
+  });
 });

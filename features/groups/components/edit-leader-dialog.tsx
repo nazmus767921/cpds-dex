@@ -24,6 +24,9 @@ interface EditLeaderDialogProps {
   currentLeaderName: string;
   eligibleLeaders: CandidateLeader[];
   canEdit: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode | null;
 }
 
 export function EditLeaderDialog({
@@ -32,12 +35,31 @@ export function EditLeaderDialog({
   currentLeaderName,
   eligibleLeaders,
   canEdit,
+  open: controlledOpen,
+  onOpenChange: setControlledOpen,
+  trigger,
 }: EditLeaderDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : internalOpen;
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (newOpen) {
+      setSelectedLeaderId(null);
+      setSearch("");
+      setError(null);
+    }
+    if (isControlled) {
+      setControlledOpen?.(newOpen);
+    } else {
+      setInternalOpen(newOpen);
+    }
+  };
 
   if (!canEdit) {
     return null;
@@ -56,7 +78,9 @@ export function EditLeaderDialog({
     );
   });
 
-  const selectedCandidate = eligibleLeaders.find((l) => l.id === selectedLeaderId);
+  const selectedCandidate = eligibleLeaders.find(
+    (l) => l.id === selectedLeaderId
+  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,38 +101,41 @@ export function EditLeaderDialog({
         return;
       }
 
-      setOpen(false);
+      handleOpenChange(false);
       setSelectedLeaderId(null);
     });
   };
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          setSelectedLeaderId(null);
-          setOpen(true);
-        }}
-        className="gap-1.5"
-      >
-        <UserCog className="h-4 w-4" />
-        <span>লিডার পরিবর্তন</span>
-      </Button>
+      {trigger !== undefined ? (
+        trigger
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => handleOpenChange(true)}
+          className="gap-1.5"
+        >
+          <UserCog className="h-4 w-4" />
+          <span>লিডার পরিবর্তন</span>
+        </Button>
+      )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+        <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>গ্রুপ লিডার পরিবর্তন</DialogTitle>
             <DialogDescription>
-              বর্তমান লিডার <span className="font-semibold text-foreground">{currentLeaderName}</span>।
-              নতুন একজন যোগ্য ব্যক্তি নির্বাচন করুন যিনি অন্য কোনো সক্রিয় গ্রুপের
-              দায়িত্বে নেই।
+              বর্তমান লিডার: <strong>{currentLeaderName}</strong>। নতুন লিডার
+              নির্বাচন করলে পূর্বের লিডার পদবীন সদস্য তালিকায় ফেরত যাবে।
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 overflow-hidden">
+          <form
+            onSubmit={handleSubmit}
+            className="flex-1 flex flex-col gap-4 overflow-hidden"
+          >
             {error && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
@@ -116,83 +143,113 @@ export function EditLeaderDialog({
               </Alert>
             )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="search-new-leader">নতুন লিডার খুঁজুন</Label>
+            <div className="space-y-2">
+              <Label htmlFor="leader-search">নতুন লিডার খুঁজুন</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="search-new-leader"
-                  placeholder="নাম, আনসার আইডি বা ব্যাজ দিয়ে খুঁজুন..."
-                  className="pl-9"
+                  id="leader-search"
+                  placeholder="নাম, আনসার আইডি, ব্যাজ বা ফোন নম্বর দিয়ে খুঁজুন..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9"
                 />
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto border rounded-md p-2 divide-y max-h-52 min-h-[140px]">
-              {filteredCandidates.length === 0 ? (
-                <div className="p-4 text-center text-sm text-muted-foreground">
-                  কোনো যোগ্য প্রার্থী পাওয়া যায়নি।
-                </div>
-              ) : (
-                filteredCandidates.map((c) => {
-                  const isSelected = selectedLeaderId === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedLeaderId(c.id)}
-                      className={`w-full text-left p-2 rounded-sm flex items-center justify-between transition-colors ${
-                        isSelected
-                          ? "bg-primary/10 border-primary text-primary"
-                          : "hover:bg-muted/50"
-                      }`}
-                    >
-                      <div>
-                        <div className="font-medium text-foreground">{c.fullName}</div>
-                        <div className="text-xs text-muted-foreground flex gap-3 mt-0.5">
-                          {c.badgeNoOriginal && <span>ব্যাজ: {c.badgeNoOriginal}</span>}
-                          {c.ansarId && <span>আইডি: {c.ansarId}</span>}
-                        </div>
-                      </div>
-                      {isSelected && (
-                        <Badge variant="default" className="gap-1">
-                          <UserCheck className="h-3 w-3" />
-                          নির্বাচিত
-                        </Badge>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
             {selectedCandidate && (
-              <div className="bg-muted/40 p-2.5 rounded-md border text-xs flex justify-between items-center">
+              <div className="p-3 bg-primary/5 rounded-md border border-primary/20 flex items-center justify-between">
                 <div>
-                  <span className="text-muted-foreground">নির্বাচিত নতুন লিডার: </span>
-                  <span className="font-semibold text-foreground">
-                    {selectedCandidate.fullName}
+                  <span className="text-xs font-semibold text-primary block">
+                    নির্বাচিত নতুন লিডার
                   </span>
+                  <div className="text-sm font-bold text-foreground">
+                    {selectedCandidate.fullName}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {selectedCandidate.ansarId
+                      ? `আইডি: ${selectedCandidate.ansarId}`
+                      : ""}
+                    {selectedCandidate.phone
+                      ? ` • ${selectedCandidate.phone}`
+                      : ""}
+                  </div>
                 </div>
-                <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30">
-                  কমলা
-                </Badge>
+                {selectedCandidate.badgeNoOriginal && (
+                  <Badge variant="outline" className="font-mono font-bold">
+                    {selectedCandidate.badgeNoOriginal}
+                  </Badge>
+                )}
               </div>
             )}
 
-            <DialogFooter>
+            <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[220px]">
+              {filteredCandidates.length === 0 ? (
+                <div className="text-center py-8 text-sm text-muted-foreground">
+                  কোনো উপযুক্ত প্রার্থী পাওয়া যায়নি
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {filteredCandidates.map((candidate) => {
+                    const isSelected = candidate.id === selectedLeaderId;
+                    return (
+                      <button
+                        type="button"
+                        key={candidate.id}
+                        onClick={() => setSelectedLeaderId(candidate.id)}
+                        className={`w-full text-left p-2.5 rounded-md flex items-center justify-between text-sm transition-colors ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground"
+                            : "hover:bg-muted"
+                        }`}
+                      >
+                        <div className="flex flex-col">
+                          <span className="font-semibold">
+                            {candidate.fullName}
+                          </span>
+                          <span
+                            className={`text-xs ${
+                              isSelected
+                                ? "text-primary-foreground/80"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {candidate.ansarId ? `আইডি: ${candidate.ansarId}` : ""}
+                            {candidate.phone ? ` • ${candidate.phone}` : ""}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {candidate.badgeNoOriginal && (
+                            <Badge
+                              variant={isSelected ? "secondary" : "outline"}
+                              className="font-mono text-xs"
+                            >
+                              {candidate.badgeNoOriginal}
+                            </Badge>
+                          )}
+                          {isSelected && <UserCheck className="h-4 w-4" />}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <DialogFooter className="pt-2 border-t">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setOpen(false)}
+                onClick={() => handleOpenChange(false)}
                 disabled={isPending}
               >
                 বাতিল
               </Button>
-              <Button type="submit" disabled={!selectedLeaderId || isPending}>
-                {isPending ? "হালনাগাদ হচ্ছে..." : "লিডার নিশ্চিত করুন"}
+              <Button
+                type="submit"
+                disabled={isPending || !selectedLeaderId}
+              >
+                {isPending ? "হালনাগাদ হচ্ছে..." : "লিডার পরিবর্তন করুন"}
               </Button>
             </DialogFooter>
           </form>

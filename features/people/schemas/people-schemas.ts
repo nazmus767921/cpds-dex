@@ -55,6 +55,13 @@ export const createPersonSchema = z.object({
     .nullable()
     .or(z.literal(""))
     .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
+  groupId: z
+    .string()
+    .uuid("অবৈধ গ্রুপ আইডি")
+    .optional()
+    .nullable()
+    .or(z.literal(""))
+    .transform((val) => (val && val.trim().length > 0 ? val.trim() : null)),
 });
 
 export type CreatePersonInput = z.input<typeof createPersonSchema>;
@@ -67,10 +74,20 @@ export const updatePersonSchema = createPersonSchema.extend({
 export type UpdatePersonInput = z.input<typeof updatePersonSchema>;
 export type UpdatePersonOutput = z.output<typeof updatePersonSchema>;
 
+export const peopleFilterEnum = z.enum([
+  "all",
+  "unassigned",
+  "no-badge",
+  "duplicate-badge",
+  "archived",
+]);
+export type PeopleFilterType = z.infer<typeof peopleFilterEnum>;
+
 export const peopleQuerySchema = z.object({
   search: z.string().trim().optional(),
   designationId: z.string().optional(),
   status: z.enum(["active", "archived", "all"]).default("active"),
+  filter: peopleFilterEnum.optional(),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(200).default(50),
   sortBy: z.enum(["hierarchy", "badge", "name", "created_at"]).default("hierarchy"),

@@ -11,24 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
-
-export interface PersonItem {
-  id: string;
-  fullName: string;
-  ansarId: string | null;
-  codeNo: string | null;
-  phone: string | null;
-  badgeNoOriginal: string | null;
-  badgeSortKey: string | null;
-  fatherName: string | null;
-  motherName: string | null;
-  designationId: string | null;
-  designationNameBn: string | null;
-  badgeTypeLabel: "সবুজ" | "হলুদ" | "কমলা" | "লাল" | null;
-  status: "active" | "archived";
-  createdAt: Date | string;
-  updatedAt: Date | string;
-}
+import type { PersonItem } from "./person-panel";
+export type { PersonItem };
 
 interface PersonDetailsDialogProps {
   person: PersonItem | null;

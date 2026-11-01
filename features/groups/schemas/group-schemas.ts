@@ -43,6 +43,15 @@ export const addMemberToGroupSchema = z.object({
 
 export type AddMemberToGroupInput = z.infer<typeof addMemberToGroupSchema>;
 
+export const addMembersToGroupSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  personIds: z
+    .array(z.string().uuid("অবৈধ সদস্য আইডি।"))
+    .min(1, "কমপক্ষে একজন সদস্য নির্বাচন করতে হবে।"),
+});
+
+export type AddMembersToGroupInput = z.infer<typeof addMembersToGroupSchema>;
+
 export const setAssistantLeaderSchema = z.object({
   groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
   personId: z.string().uuid("একটি বৈধ ব্যক্তি নির্বাচন আবশ্যক।"),

@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import { designations, people } from "@/server/db/schema";
+import { designations, groupMemberships, groups, people } from "@/server/db/schema";
 import {
   and,
   asc,
@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   ilike,
+  inArray,
   isNull,
   ne,
   or,
@@ -19,6 +20,7 @@ import {
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { addMemberToGroup } from "@/features/groups/services/group-service";
 import type {
   CreatePersonInput,
   PeopleQueryParams,
@@ -30,6 +32,15 @@ import {
   updatePersonSchema,
 } from "../schemas/people-schemas";
 
+export interface PersonActiveGroup {
+  groupId: string;
+  leaderName: string;
+  leaderBadge: string | null;
+  role: "leader" | "assistant_group_leader" | "regular_member";
+  isLeader: boolean;
+  membershipId?: string | null;
+}
+
 export async function findPeople(rawParams: PeopleQueryParams) {
   const params = peopleQuerySchema.parse(rawParams);
   const page = Math.max(1, params.page ?? 1);
@@ -38,11 +49,49 @@ export async function findPeople(rawParams: PeopleQueryParams) {
 
   const conditions = [];
 
-  // Status filter
-  if (params.status === "active") {
-    conditions.push(eq(people.status, "active"));
-  } else if (params.status === "archived") {
+  // Filter chips or status
+  if (params.filter === "archived") {
     conditions.push(eq(people.status, "archived"));
+  } else if (params.filter === "unassigned") {
+    conditions.push(
+      sql`${people.status} = 'active'
+        AND (${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))
+        AND NOT EXISTS (
+          SELECT 1 FROM groups g
+          WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM group_memberships gm
+          JOIN groups g ON gm.group_id = g.id
+          WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+        )`
+    );
+  } else if (params.filter === "no-badge") {
+    conditions.push(
+      sql`${people.status} = 'active' AND (${people.badgeNoOriginal} IS NULL OR TRIM(${people.badgeNoOriginal}) = '')`
+    );
+  } else if (params.filter === "duplicate-badge") {
+    conditions.push(
+      sql`${people.status} = 'active'
+        AND ${people.badgeSortKey} IS NOT NULL
+        AND ${people.badgeSortKey} != '~'
+        AND ${people.badgeSortKey} IN (
+          SELECT p2.badge_sort_key
+          FROM people p2
+          WHERE p2.status = 'active'
+            AND p2.badge_sort_key IS NOT NULL
+            AND p2.badge_sort_key != '~'
+          GROUP BY p2.badge_sort_key
+          HAVING COUNT(*) > 1
+        )`
+    );
+  } else {
+    // "all" or omitted
+    if (params.status === "active") {
+      conditions.push(eq(people.status, "active"));
+    } else if (params.status === "archived") {
+      conditions.push(eq(people.status, "archived"));
+    }
   }
 
   // Designation filter
@@ -70,13 +119,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  // Sorting:
-  // Default is organizational hierarchy:
-  // Tier 1: উপ-প্রধান (deputy_head)
-  // Tier 2: সহকারী উপ-প্রধান (assistant_deputy_head) ordered by position_order ASC
-  // Tier 3: গ্রুপ লিডার (group_leader)
-  // Tier 4: সাধারণ (assistant_group_leader and general members without designation)
-  // Intra-tier: sorted naturally by badge number ASC, then full name ASC, then ID.
+  // Sorting
   const isAsc = params.sortOrder === "asc";
   let orderByClauses;
 
@@ -120,10 +163,11 @@ export async function findPeople(rawParams: PeopleQueryParams) {
   const [{ value: totalCount }] = await db
     .select({ value: count() })
     .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id))
     .where(whereClause);
 
   // Items
-  const items = await db
+  const rawItems = await db
     .select({
       id: people.id,
       fullName: people.fullName,
@@ -136,6 +180,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
       motherName: people.motherName,
       designationId: people.designationId,
       designationNameBn: designations.nameBn,
+      designationCategory: designations.category,
       badgeTypeLabel: designations.badgeTypeLabel,
       status: people.status,
       createdAt: people.createdAt,
@@ -147,6 +192,75 @@ export async function findPeople(rawParams: PeopleQueryParams) {
     .orderBy(...orderByClauses)
     .limit(pageSize)
     .offset(offset);
+
+  const personIds = rawItems.map((p) => p.id);
+  const activeGroupMap = new Map<string, PersonActiveGroup>();
+
+  if (personIds.length > 0) {
+    // 1. Leader groups
+    const leaderRows = await db
+      .select({
+        groupId: groups.id,
+        leaderPersonId: groups.leaderPersonId,
+      })
+      .from(groups)
+      .where(
+        and(inArray(groups.leaderPersonId, personIds), eq(groups.status, "active"))
+      );
+
+    for (const l of leaderRows) {
+      const person = rawItems.find((p) => p.id === l.leaderPersonId);
+      activeGroupMap.set(l.leaderPersonId, {
+        groupId: l.groupId,
+        leaderName: person?.fullName ?? "",
+        leaderBadge: person?.badgeNoOriginal ?? null,
+        role: "leader",
+        isLeader: true,
+        membershipId: null,
+      });
+    }
+
+    // 2. Member groups (for people who aren't already leader)
+    const memberRows = await db
+      .select({
+        membershipId: groupMemberships.id,
+        personId: groupMemberships.personId,
+        groupId: groupMemberships.groupId,
+        membershipRole: groupMemberships.membershipRole,
+        leaderName: people.fullName,
+        leaderBadge: people.badgeNoOriginal,
+      })
+      .from(groupMemberships)
+      .innerJoin(
+        groups,
+        and(eq(groupMemberships.groupId, groups.id), eq(groups.status, "active"))
+      )
+      .innerJoin(people, eq(groups.leaderPersonId, people.id))
+      .where(
+        and(
+          inArray(groupMemberships.personId, personIds),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    for (const m of memberRows) {
+      if (!activeGroupMap.has(m.personId)) {
+        activeGroupMap.set(m.personId, {
+          groupId: m.groupId,
+          leaderName: m.leaderName,
+          leaderBadge: m.leaderBadge,
+          role: m.membershipRole,
+          isLeader: false,
+          membershipId: m.membershipId,
+        });
+      }
+    }
+  }
+
+  const items = rawItems.map((p) => ({
+    ...p,
+    activeGroup: activeGroupMap.get(p.id) ?? null,
+  }));
 
   return {
     items,
@@ -171,6 +285,7 @@ export async function getPersonById(id: string) {
       motherName: people.motherName,
       designationId: people.designationId,
       designationNameBn: designations.nameBn,
+      designationCategory: designations.category,
       badgeTypeLabel: designations.badgeTypeLabel,
       status: people.status,
       createdAt: people.createdAt,
@@ -181,7 +296,65 @@ export async function getPersonById(id: string) {
     .where(eq(people.id, id))
     .limit(1);
 
-  return person ?? null;
+  if (!person) return null;
+
+  // 1. Check if group leader
+  const [leaderGroup] = await db
+    .select({ id: groups.id })
+    .from(groups)
+    .where(and(eq(groups.leaderPersonId, person.id), eq(groups.status, "active")))
+    .limit(1);
+
+  if (leaderGroup) {
+    return {
+      ...person,
+      activeGroup: {
+        groupId: leaderGroup.id,
+        leaderName: person.fullName,
+        leaderBadge: person.badgeNoOriginal,
+        role: "leader" as const,
+        isLeader: true,
+        membershipId: null,
+      },
+    };
+  }
+
+  // 2. Check if member
+  const [memberGroup] = await db
+    .select({
+      membershipId: groupMemberships.id,
+      groupId: groupMemberships.groupId,
+      membershipRole: groupMemberships.membershipRole,
+      leaderName: people.fullName,
+      leaderBadge: people.badgeNoOriginal,
+    })
+    .from(groupMemberships)
+    .innerJoin(
+      groups,
+      and(eq(groupMemberships.groupId, groups.id), eq(groups.status, "active"))
+    )
+    .innerJoin(people, eq(groups.leaderPersonId, people.id))
+    .where(
+      and(
+        eq(groupMemberships.personId, person.id),
+        eq(groupMemberships.status, "active")
+      )
+    )
+    .limit(1);
+
+  return {
+    ...person,
+    activeGroup: memberGroup
+      ? {
+          groupId: memberGroup.groupId,
+          leaderName: memberGroup.leaderName,
+          leaderBadge: memberGroup.leaderBadge,
+          role: memberGroup.membershipRole,
+          isLeader: false,
+          membershipId: memberGroup.membershipId,
+        }
+      : null,
+  };
 }
 
 export async function checkDuplicateAnsarId(
@@ -323,6 +496,16 @@ export async function createPerson(
         entityId: inserted.id,
         afterState: inserted,
       });
+
+      if (input.groupId) {
+        await addMemberToGroup(
+          input.groupId,
+          inserted.id,
+          "regular_member",
+          actor,
+          tx
+        );
+      }
 
       return inserted;
     });
@@ -477,5 +660,66 @@ export async function restorePerson(id: string, actor: AuthenticatedActor) {
     });
 
     return restored;
+  });
+}
+
+export async function bulkArchivePeople(
+  personIds: string[],
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "people:archive");
+  if (!personIds || personIds.length === 0) {
+    return { count: 0 };
+  }
+
+  return await db.transaction(async (tx) => {
+    const targetPeople = await tx
+      .select()
+      .from(people)
+      .where(and(inArray(people.id, personIds), eq(people.status, "active")));
+
+    if (targetPeople.length === 0) {
+      return { count: 0 };
+    }
+
+    const validIds = targetPeople.map((p) => p.id);
+
+    // Inactivate any active group memberships
+    await tx
+      .update(groupMemberships)
+      .set({
+        status: "inactive",
+        leftAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          inArray(groupMemberships.personId, validIds),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    // Mark as archived
+    await tx
+      .update(people)
+      .set({
+        status: "archived",
+        updatedById: actor.id,
+        updatedAt: new Date(),
+      })
+      .where(inArray(people.id, validIds));
+
+    for (const p of targetPeople) {
+      await recordAuditEvent(tx, {
+        actorUserId: actor.id,
+        action: "person.archived",
+        entityType: "person",
+        entityId: p.id,
+        beforeState: p,
+        afterState: { ...p, status: "archived" },
+      });
+    }
+
+    return { count: validIds.length };
   });
 }

@@ -8,12 +8,15 @@ import {
 } from "@/server/authorization";
 import {
   archivePerson,
+  bulkArchivePeople,
   checkDuplicateWarnings,
   createPerson,
   findPeople,
+  getPersonById,
   restorePerson,
   updatePerson,
 } from "../services/people-service";
+import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
 import {
   createPersonSchema,
   peopleQuerySchema,
@@ -71,6 +74,35 @@ export async function restorePersonAction(id: string) {
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, person: restored };
+}
+
+export async function bulkArchivePeopleAction(ids: string[]) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:archive");
+
+  const result = await bulkArchivePeople(ids, verifiedActor);
+
+  revalidatePath("/people");
+  revalidatePath("/groups");
+  return { success: true, count: result.count };
+}
+
+export async function getPersonAction(id: string) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:view");
+
+  const person = await getPersonById(id);
+  return person;
+}
+
+export async function getActiveGroupsAction() {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:view");
+
+  return await getActiveGroupsSummary();
 }
 
 export async function getDuplicateWarningsAction(input: {

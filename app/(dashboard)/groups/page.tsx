@@ -1,13 +1,13 @@
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
-import { listGroups, listEligibleLeaders } from "@/features/groups/services/group-service";
+import {
+  listGroups,
+  listEligibleLeaders,
+} from "@/features/groups/services/group-service";
 import { GroupDirectoryTable } from "@/features/groups/components/group-directory-table";
 import { CreateGroupDialog } from "@/features/groups/components/create-group-dialog";
-import { Card, CardContent } from "@/components/ui/card";
-import { UsersRound, UserCheck, AlertTriangle } from "lucide-react";
 import { redirect } from "next/navigation";
-import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export const metadata = {
   title: "গ্রুপ | CPDS",
@@ -26,6 +26,10 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
 
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const isNewAction = resolvedSearchParams.action === "new";
+  const initialFilter =
+    typeof resolvedSearchParams.filter === "string"
+      ? resolvedSearchParams.filter
+      : "all";
 
   // Ensure view permission
   assertPermission(actor, "groups:view");
@@ -36,11 +40,6 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
     listGroups(),
     canCreate ? listEligibleLeaders() : Promise.resolve([]),
   ]);
-
-  const totalMembers = allGroups.reduce((acc, g) => acc + g.memberCount, 0);
-  const groupsNeedingAssistant = allGroups.filter(
-    (g) => !g.assistantLeader
-  ).length;
 
   return (
     <div className="space-y-6">
@@ -61,59 +60,8 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
         />
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                মোট সক্রিয় গ্রুপ
-              </p>
-              <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {enToBnDigits(allGroups.length)}
-              </h3>
-            </div>
-            <div className="p-2.5 bg-primary/10 rounded-lg text-primary">
-              <UsersRound className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                মোট অন্তর্ভুক্ত সদস্য
-              </p>
-              <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {enToBnDigits(totalMembers)} জন
-              </h3>
-            </div>
-            <div className="p-2.5 bg-emerald-500/10 rounded-lg text-emerald-600 dark:text-emerald-400">
-              <UserCheck className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                সহকারী লিডার নির্ধারণ বাকি
-              </p>
-              <h3 className="text-2xl font-bold text-foreground mt-1 tabular-nums">
-                {enToBnDigits(groupsNeedingAssistant)}টি
-              </h3>
-            </div>
-            <div className="p-2.5 bg-amber-500/10 rounded-lg text-amber-600 dark:text-amber-400">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Group Directory Table */}
-      <GroupDirectoryTable groups={allGroups} />
+      <GroupDirectoryTable groups={allGroups} initialFilter={initialFilter} />
     </div>
   );
 }

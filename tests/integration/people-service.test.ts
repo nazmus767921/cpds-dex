@@ -8,6 +8,7 @@ import {
   archivePerson,
   checkDuplicateWarnings,
   findPeople,
+  bulkArchivePeople,
 } from "@/features/people/services/people-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -206,5 +207,65 @@ describe("People Service", () => {
     expect(list.items).toBeDefined();
     expect(list.page).toBe(1);
     expect(list.pageSize).toBe(50);
+  });
+
+  it("finds people with active group information and operational filters", async () => {
+    const list = await findPeople({
+      filter: "all",
+      page: 1,
+      pageSize: 20,
+    });
+
+    expect(list.items).toBeDefined();
+    for (const item of list.items) {
+      expect("activeGroup" in item).toBe(true);
+    }
+
+    const unassignedList = await findPeople({
+      filter: "unassigned",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(unassignedList.items).toBeDefined();
+
+    const noBadgeList = await findPeople({
+      filter: "no-badge",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(noBadgeList.items).toBeDefined();
+
+    const dupBadgeList = await findPeople({
+      filter: "duplicate-badge",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(dupBadgeList.items).toBeDefined();
+
+    const archivedList = await findPeople({
+      filter: "archived",
+      page: 1,
+      pageSize: 20,
+    });
+    expect(archivedList.items).toBeDefined();
+  });
+
+  it("bulk archives multiple active people and audits each", async () => {
+    const p1 = await createPerson(
+      { fullName: "Bulk Test 1", ansarId: testAnsarId1 },
+      adminActor
+    );
+    const p2 = await createPerson(
+      { fullName: "Bulk Test 2", ansarId: testAnsarId2 },
+      adminActor
+    );
+
+    const result = await bulkArchivePeople([p1.id, p2.id], adminActor);
+    expect(result.count).toBe(2);
+
+    const checkList = await findPeople({ filter: "archived", search: "Bulk Test" });
+    const archivedIds = checkList.items.map((i) => i.id);
+    expect(archivedIds).toContain(p1.id);
+    expect(archivedIds).toContain(p2.id);
   });
 });

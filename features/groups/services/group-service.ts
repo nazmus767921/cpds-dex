@@ -542,6 +542,54 @@ export async function addMemberToGroup(
 }
 
 /**
+ * Adds multiple members to a group in a single audited transaction.
+ */
+export async function addMembersToGroup(
+  groupId: string,
+  personIds: string[],
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "groups:assign");
+
+  return await db.transaction(async (tx) => {
+    const results = [];
+    for (const personId of personIds) {
+      const membership = await addMemberToGroup(
+        groupId,
+        personId,
+        "regular_member",
+        actor,
+        tx
+      );
+      results.push(membership);
+    }
+    return results;
+  });
+}
+
+/**
+ * Returns a minimal active group summary for selection menus.
+ */
+export async function getActiveGroupsSummary(): Promise<
+  Array<{
+    id: string;
+    leaderName: string;
+    leaderBadge: string | null;
+  }>
+> {
+  return await db
+    .select({
+      id: groups.id,
+      leaderName: people.fullName,
+      leaderBadge: people.badgeNoOriginal,
+    })
+    .from(groups)
+    .innerJoin(people, eq(groups.leaderPersonId, people.id))
+    .where(eq(groups.status, "active"))
+    .orderBy(asc(people.badgeSortKey), asc(people.fullName));
+}
+
+/**
  * Sets an existing or new member as the Assistant Group Leader.
  * Demotes any existing assistant in the group to regular_member.
  */

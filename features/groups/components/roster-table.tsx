@@ -47,6 +47,7 @@ import {
 import { TransferMemberDialog } from "./transfer-member-dialog";
 import type { GroupRosterMember, GroupListItem } from "../services/group-service";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 interface RosterTableProps {
   groupId: string;
@@ -66,7 +67,15 @@ export function RosterTable({
     id: string;
     name: string;
   } | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const hasAssistant = members.some(
+    (m) => m.membershipRole === "assistant_group_leader"
+  );
 
   const filteredMembers = members.filter((m) => {
     if (!search.trim()) return true;
@@ -79,8 +88,6 @@ export function RosterTable({
     );
   });
 
-  const [memberToRemove, setMemberToRemove] = useState<{ id: string; name: string } | null>(null);
-
   const handlePromoteAssistant = (personId: string, memberName?: string) => {
     startTransition(async () => {
       const res = await setAssistantGroupLeaderAction({
@@ -88,7 +95,9 @@ export function RosterTable({
         personId,
       });
       if (res.success) {
-        toast.success(`${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`);
+        toast.success(
+          `${memberName || "সদস্যকে"} সফলভাবে সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`
+        );
       } else {
         toast.error(res.error || "সহকারী গ্রুপ লিডার নির্ধারণ করতে ব্যর্থ হয়েছে");
       }
@@ -114,14 +123,15 @@ export function RosterTable({
 
   return (
     <div className="space-y-4">
+      {/* Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="সদস্যের নাম, আইডি বা ব্যাজ দিয়ে খুঁজুন..."
+            placeholder="নাম, ব্যাজ বা আইডি দিয়ে খুঁজুন..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 h-9 text-xs sm:text-sm"
           />
         </div>
         <div className="text-xs text-muted-foreground">
@@ -132,20 +142,18 @@ export function RosterTable({
         </div>
       </div>
 
+      {/* Roster Table */}
       <div className="border rounded-md overflow-hidden bg-card">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-12 text-center">ক্র.</TableHead>
+              <TableHead className="w-28">ব্যাজ নং</TableHead>
               <TableHead>নাম</TableHead>
-              <TableHead>ব্যাজ নং</TableHead>
-              <TableHead>আইডি নং</TableHead>
               <TableHead>মোবাইল নং</TableHead>
-              <TableHead>দায়িত্ব</TableHead>
-              <TableHead>ব্যাজ ধরন</TableHead>
               {canManage && (
-                <TableHead className="w-16 text-right">
-                  <span className="sr-only">আরও অপশন</span>
+                <TableHead className="w-36 text-right">
+                  <span className="sr-only">অ্যাকশন</span>
                 </TableHead>
               )}
             </TableRow>
@@ -154,7 +162,7 @@ export function RosterTable({
             {filteredMembers.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={canManage ? 8 : 7}
+                  colSpan={canManage ? 5 : 4}
                   className="h-32 text-center text-muted-foreground"
                 >
                   <div className="flex flex-col items-center justify-center gap-2">
@@ -181,107 +189,126 @@ export function RosterTable({
                       {enToBnDigits(index + 1)}
                     </TableCell>
                     <TableCell>
-                      <div className="font-semibold text-foreground flex items-center gap-1.5">
-                        {isAssistant && (
-                          <Award className="h-4 w-4 text-primary shrink-0" />
-                        )}
-                        <span>{member.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
                       {member.badgeNo ? (
-                        <span className="font-mono text-sm font-medium">
+                        <Badge
+                          variant="outline"
+                          className="font-mono text-xs font-semibold"
+                        >
                           {member.badgeNo}
-                        </span>
+                        </Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {member.ansarId ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground font-mono">
-                      {member.phone ?? "—"}
-                    </TableCell>
                     <TableCell>
-                      {isAssistant ? (
-                        <Badge
-                          variant="default"
-                          className="bg-primary text-primary-foreground font-medium text-xs"
-                        >
-                          সহকারী গ্রুপ লিডার
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="text-xs font-normal">
-                          সাধারণ সদস্য
-                        </Badge>
+                      <div className="flex items-center gap-2">
+                        {isAssistant && (
+                          <Award className="h-4 w-4 text-primary shrink-0" />
+                        )}
+                        <span className="font-semibold text-foreground">
+                          {member.name}
+                        </span>
+                        {isAssistant && (
+                          <Badge
+                            variant="default"
+                            className="bg-primary text-primary-foreground font-medium text-[10px] px-1.5 py-0"
+                          >
+                            সহকারী
+                          </Badge>
+                        )}
+                      </div>
+                      {member.ansarId && (
+                        <span className="text-[11px] text-muted-foreground block font-mono">
+                          আইডি: {member.ansarId}
+                        </span>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className="bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30 text-xs"
-                      >
-                        লাল
-                      </Badge>
+                    <TableCell className="text-xs text-muted-foreground font-mono">
+                      {member.phone ? formatBangladeshiPhone(member.phone) : "—"}
                     </TableCell>
                     {canManage && (
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                aria-label="আরও অপশন"
-                              >
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            }
-                          />
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuGroup>
-                              {!isAssistant && (
+                        <div className="flex items-center justify-end gap-1">
+                          {/* If no assistant exists yet in group, show direct button on row */}
+                          {!hasAssistant && !isAssistant && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                handlePromoteAssistant(
+                                  member.personId,
+                                  member.name
+                                )
+                              }
+                              disabled={isPending}
+                              className="h-7 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5 mr-1" />
+                              সহকারী করুন
+                            </Button>
+                          )}
+
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  aria-label="আরও অপশন"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              }
+                            />
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuGroup>
+                                {hasAssistant && !isAssistant && (
+                                  <DropdownMenuItem
+                                    onClick={() =>
+                                      handlePromoteAssistant(
+                                        member.personId,
+                                        member.name
+                                      )
+                                    }
+                                    disabled={isPending}
+                                    className="cursor-pointer"
+                                  >
+                                    <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
+                                    <span>সহকারী গ্রুপ লিডার করুন</span>
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem
-                                  onClick={() => handlePromoteAssistant(member.personId, member.name)}
+                                  onClick={() =>
+                                    setTransferCandidate({
+                                      id: member.personId,
+                                      name: member.name,
+                                    })
+                                  }
                                   disabled={isPending}
                                   className="cursor-pointer"
                                 >
-                                  <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
-                                  <span>সহকারী গ্রুপ লিডার করুন</span>
+                                  <ArrowRightLeft className="h-4 w-4 mr-2" />
+                                  <span>অন্য গ্রুপে স্থানান্তর</span>
                                 </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem
-                                onClick={() =>
-                                  setTransferCandidate({
-                                    id: member.personId,
-                                    name: member.name,
-                                  })
-                                }
-                                disabled={isPending}
-                                className="cursor-pointer"
-                              >
-                                <ArrowRightLeft className="h-4 w-4 mr-2" />
-                                <span>অন্য গ্রুপে স্থানান্তর</span>
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onClick={() =>
-                                  setMemberToRemove({
-                                    id: member.id,
-                                    name: member.name,
-                                  })
-                                }
-                                disabled={isPending}
-                                className="cursor-pointer"
-                              >
-                                <UserMinus className="h-4 w-4 mr-2" />
-                                <span>গ্রুপ থেকে অপসারণ</span>
-                              </DropdownMenuItem>
-                            </DropdownMenuGroup>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onClick={() =>
+                                    setMemberToRemove({
+                                      id: member.id,
+                                      name: member.name,
+                                    })
+                                  }
+                                  disabled={isPending}
+                                  className="cursor-pointer"
+                                >
+                                  <UserMinus className="h-4 w-4 mr-2" />
+                                  <span>গ্রুপ থেকে অপসারণ</span>
+                                </DropdownMenuItem>
+                              </DropdownMenuGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
@@ -317,7 +344,9 @@ export function RosterTable({
           <AlertDialogHeader>
             <AlertDialogTitle>সদস্য অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে {memberToRemove?.name ? `"${memberToRemove.name}"-কে` : "এই সদস্যকে"} গ্রুপ থেকে অপসারণ করতে চান?
+              আপনি কি নিশ্চিত যে{" "}
+              {memberToRemove?.name ? `"${memberToRemove.name}"-কে` : "এই সদস্যকে"}{" "}
+              গ্রুপ থেকে অপসারণ করতে চান?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

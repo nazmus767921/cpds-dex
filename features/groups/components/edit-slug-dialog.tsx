@@ -21,6 +21,9 @@ interface EditSlugDialogProps {
   currentSlug: string;
   currentOverride: string | null;
   canEdit: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  trigger?: React.ReactNode | null;
 }
 
 export function EditSlugDialog({
@@ -28,11 +31,29 @@ export function EditSlugDialog({
   currentSlug,
   currentOverride,
   canEdit,
+  open: controlledOpen,
+  onOpenChange: setControlledOpen,
+  trigger,
 }: EditSlugDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [overrideValue, setOverrideValue] = useState(currentOverride ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : internalOpen;
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (newOpen) {
+      setOverrideValue(currentOverride ?? "");
+      setError(null);
+    }
+    if (isControlled) {
+      setControlledOpen?.(newOpen);
+    } else {
+      setInternalOpen(newOpen);
+    }
+  };
 
   if (!canEdit) {
     return null;
@@ -53,26 +74,27 @@ export function EditSlugDialog({
         return;
       }
 
-      setOpen(false);
+      handleOpenChange(false);
     });
   };
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => {
-          setOverrideValue(currentOverride ?? "");
-          setOpen(true);
-        }}
-        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-      >
-        <Edit3 className="h-3.5 w-3.5 mr-1" />
-        ফাইলের নাম পরিবর্তন
-      </Button>
+      {trigger !== undefined ? (
+        trigger
+      ) : (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => handleOpenChange(true)}
+          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <Edit3 className="h-3.5 w-3.5 mr-1" />
+          ফাইলের নাম পরিবর্তন
+        </Button>
+      )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>রিপোর্ট ফাইলের নাম পরিবর্তন</DialogTitle>
@@ -98,7 +120,10 @@ export function EditSlugDialog({
                 placeholder="যেমন: platoon_1 (খালি রাখলে স্বয়ংক্রিয় নাম ব্যবহৃত হবে)"
               />
               <p className="text-xs text-muted-foreground">
-                বর্তমান সক্রিয় মান: <code className="font-mono bg-muted px-1.5 py-0.5 rounded">{currentSlug}</code>
+                বর্তমান সক্রিয় মান:{" "}
+                <code className="font-mono bg-muted px-1.5 py-0.5 rounded">
+                  {currentSlug}
+                </code>
               </p>
             </div>
 
@@ -106,7 +131,7 @@ export function EditSlugDialog({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setOpen(false)}
+                onClick={() => handleOpenChange(false)}
                 disabled={isPending}
               >
                 বাতিল

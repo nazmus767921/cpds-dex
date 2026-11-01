@@ -3,6 +3,7 @@ import * as auth from "@/server/auth";
 import {
   createGroupAction,
   addMemberToGroupAction,
+  addMembersToGroupAction,
   transferMemberAction,
   archiveGroupAction,
 } from "@/features/groups/actions/group-actions";
@@ -21,6 +22,7 @@ vi.mock("@/features/groups/services/group-service", () => ({
   updateGroupLeader: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   updateGroupExportSlug: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   addMemberToGroup: vi.fn().mockResolvedValue({ id: "mock-membership-1" }),
+  addMembersToGroup: vi.fn().mockResolvedValue([{ id: "mock-membership-1" }, { id: "mock-membership-2" }]),
   setAssistantGroupLeader: vi.fn().mockResolvedValue(undefined),
   removeMemberFromGroup: vi.fn().mockResolvedValue(undefined),
   transferMember: vi.fn().mockResolvedValue(undefined),
@@ -163,5 +165,33 @@ describe("Group Server Actions RBAC and Validation", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("denies addMembersToGroupAction for viewer", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(viewerActor);
+
+    const result = await addMembersToGroupAction({
+      groupId: validUuid1,
+      personIds: [validUuid2, validUuid3],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toContain("অনুমতি");
+    }
+  });
+
+  it("allows addMembersToGroupAction for editor with valid data", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(editorActor);
+
+    const result = await addMembersToGroupAction({
+      groupId: validUuid1,
+      personIds: [validUuid2, validUuid3],
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data?.count).toBe(2);
+    }
   });
 });

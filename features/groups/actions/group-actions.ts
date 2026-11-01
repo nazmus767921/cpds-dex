@@ -8,6 +8,7 @@ import {
   updateGroupLeader,
   updateGroupExportSlug,
   addMemberToGroup,
+  addMembersToGroup,
   setAssistantGroupLeader,
   removeMemberFromGroup,
   transferMember,
@@ -18,6 +19,7 @@ import {
   updateGroupLeaderSchema,
   updateGroupExportSlugSchema,
   addMemberToGroupSchema,
+  addMembersToGroupSchema,
   setAssistantLeaderSchema,
   removeMemberSchema,
   transferMemberSchema,
@@ -26,6 +28,7 @@ import {
   type UpdateGroupLeaderInput,
   type UpdateGroupExportSlugInput,
   type AddMemberToGroupInput,
+  type AddMembersToGroupInput,
   type SetAssistantLeaderInput,
   type RemoveMemberInput,
   type TransferMemberInput,
@@ -152,8 +155,41 @@ export async function addMemberToGroupAction(
       actor
     );
     revalidatePath("/groups");
+    revalidatePath("/people");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true, data: { id: membership.id } };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function addMembersToGroupAction(
+  rawInput: AddMembersToGroupInput
+): Promise<ActionResult<{ count: number }>> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = addMembersToGroupSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const memberships = await addMembersToGroup(
+      parsed.data.groupId,
+      parsed.data.personIds,
+      actor
+    );
+    revalidatePath("/groups");
+    revalidatePath("/people");
+    revalidatePath(`/groups/${parsed.data.groupId}`);
+    return { success: true, data: { count: memberships.length } };
   } catch (err) {
     return handleError(err);
   }

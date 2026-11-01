@@ -438,20 +438,20 @@ Do the phases in order. Each phase must leave the app building and tests passing
 - [x] Verify + tracker update
 
 ### Phase C — People page (medium)
-- [ ] `findPeople` returns the active group; new filters `unassigned`, `no-badge`, `duplicate-badge`, `archived`; URL-synced `?filter=` / `?q=` / `?person=`
-- [ ] Group column + filter chips
-- [ ] Row click → person panel with inline group assignment (replaces `PersonDetailsDialog`)
-- [ ] Optional group field in the create form
-- [ ] Bulk select + "গ্রুপে দিন"
-- [ ] "ফাইল থেকে আনুন" button on the page
-- [ ] Verify + tracker update
+- [x] `findPeople` returns the active group; new filters `unassigned`, `no-badge`, `duplicate-badge`, `archived`; URL-synced `?filter=` / `?q=` / `?person=`
+- [x] Group column + filter chips
+- [x] Row click → person panel with inline group assignment (replaces `PersonDetailsDialog`)
+- [x] Optional group field in the create form
+- [x] Bulk select + "গ্রুপে দিন"
+- [x] "ফাইল থেকে আনুন" button on the page
+- [x] Verify + tracker update
 
 ### Phase D — Group page (medium)
-- [ ] Bulk add server action (transactional, audited, reuses eligibility validation) + tests
-- [ ] `/groups` list: filters `needs-assistant`, `empty`; simplified columns; KPI cards removed
-- [ ] `/groups/[id]` single-column layout, inline multi-add, download menu, `⋯` secondary actions, ⓘ policy tooltip
-- [ ] Redirect `/reports/groups/[id]` → `/groups/[id]`
-- [ ] Verify + tracker update
+- [x] Bulk add server action (transactional, audited, reuses eligibility validation) + tests
+- [x] `/groups` list: filters `needs-assistant`, `empty`; simplified columns; KPI cards removed
+- [x] `/groups/[id]` single-column layout, inline multi-add, download menu, `⋯` secondary actions, ⓘ policy tooltip
+- [x] Redirect `/reports/groups/[id]` → `/groups/[id]`
+- [x] Verify + tracker update
 
 ### Phase E — Report centre + event settings (medium)
 - [ ] §6 schema + migration + service + `reports:configure` permission + audit + tests

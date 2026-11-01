@@ -1,0 +1,213 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { ShieldCheck, Search, AlertCircle, UserCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { setAssistantGroupLeaderAction } from "../actions/group-actions";
+import type { GroupRosterMember } from "../services/group-service";
+import { toast } from "sonner";
+
+interface ChangeAssistantDialogProps {
+  groupId: string;
+  currentAssistantPersonId?: string;
+  rosterMembers: GroupRosterMember[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function ChangeAssistantDialog({
+  groupId,
+  currentAssistantPersonId,
+  rosterMembers,
+  open,
+  onOpenChange,
+}: ChangeAssistantDialogProps) {
+  const [search, setSearch] = useState("");
+  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (newOpen) {
+      setSelectedPersonId(null);
+      setSearch("");
+      setError(null);
+    }
+    onOpenChange(newOpen);
+  };
+
+  const filteredCandidates = rosterMembers.filter((m) => {
+    if (!search.trim()) return true;
+    const term = search.toLowerCase();
+    return (
+      m.name.toLowerCase().includes(term) ||
+      (m.ansarId && m.ansarId.toLowerCase().includes(term)) ||
+      (m.badgeNo && m.badgeNo.toLowerCase().includes(term)) ||
+      (m.phone && m.phone.includes(term))
+    );
+  });
+
+  const selectedCandidate = rosterMembers.find(
+    (m) => m.personId === selectedPersonId
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPersonId) {
+      setError("অনুগ্রহ করে একজন সহকারী গ্রুপ লিডার নির্বাচন করুন।");
+      return;
+    }
+
+    setError(null);
+    startTransition(async () => {
+      const result = await setAssistantGroupLeaderAction({
+        groupId,
+        personId: selectedPersonId,
+      });
+
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
+      toast.success(
+        `${selectedCandidate?.name || "সদস্যকে"} সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`
+      );
+      handleOpenChange(false);
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>সহকারী গ্রুপ লিডার পরিবর্তন</DialogTitle>
+          <DialogDescription>
+            গ্রুপের বর্তমান সদস্য তালিকা থেকে একজনকে সহকারী গ্রুপ লিডার হিসেবে
+            নির্ধারণ করুন।
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 flex flex-col gap-4 overflow-hidden"
+        >
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="সদস্যের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 text-xs sm:text-sm"
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[240px]">
+            {filteredCandidates.length === 0 ? (
+              <div className="text-center py-8 text-sm text-muted-foreground">
+                কোনো সদস্য পাওয়া যায়নি
+              </div>
+            ) : (
+              <div className="space-y-1">
+                {filteredCandidates.map((candidate) => {
+                  const isCurrentAssistant =
+                    candidate.personId === currentAssistantPersonId;
+                  const isSelected = candidate.personId === selectedPersonId;
+
+                  return (
+                    <button
+                      type="button"
+                      key={candidate.id}
+                      onClick={() => setSelectedPersonId(candidate.personId)}
+                      className={`w-full text-left p-2.5 rounded-md flex items-center justify-between text-sm transition-colors ${
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold">{candidate.name}</span>
+                          {isCurrentAssistant && (
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] ${
+                                isSelected
+                                  ? "border-primary-foreground/40 text-primary-foreground"
+                                  : "border-primary/40 text-primary"
+                              }`}
+                            >
+                              বর্তমান সহকারী
+                            </Badge>
+                          )}
+                        </div>
+                        <span
+                          className={`text-xs ${
+                            isSelected
+                              ? "text-primary-foreground/80"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {candidate.ansarId ? `আইডি: ${candidate.ansarId}` : ""}
+                          {candidate.phone ? ` • ${candidate.phone}` : ""}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {candidate.badgeNo && (
+                          <Badge
+                            variant={isSelected ? "secondary" : "outline"}
+                            className="font-mono text-xs"
+                          >
+                            {candidate.badgeNo}
+                          </Badge>
+                        )}
+                        {isSelected && <UserCheck className="h-4 w-4" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="pt-2 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isPending}
+            >
+              বাতিল
+            </Button>
+            <Button
+              type="submit"
+              disabled={isPending || !selectedPersonId}
+              className="gap-1.5"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>{isPending ? "নির্ধারণ হচ্ছে..." : "সহকারী নির্ধারণ করুন"}</span>
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

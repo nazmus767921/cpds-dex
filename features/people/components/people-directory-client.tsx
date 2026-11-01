@@ -2,7 +2,18 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import {
+  Plus,
+  Search,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+  FileSpreadsheet,
+  SlidersHorizontal,
+  Users,
+  Archive,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,18 +24,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 import { PeopleTable } from "./people-table";
 import {
   PersonSheetForm,
   type DesignationOption,
 } from "./person-sheet-form";
 import {
-  PersonDetailsDialog,
+  PersonPanel,
   type PersonItem,
-} from "./person-details-dialog";
+  type GroupOptionSummary,
+} from "./person-panel";
 import { PersonArchiveDialog } from "./person-archive-dialog";
-import { getPeopleAction } from "../actions/people-actions";
+import {
+  getPeopleAction,
+  getPersonAction,
+  bulkArchivePeopleAction,
+} from "../actions/people-actions";
+import { addMembersToGroupAction } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import type { PeopleFilterType } from "../schemas/people-schemas";
 
 interface PeopleDirectoryClientProps {
   initialItems: PersonItem[];
@@ -33,11 +75,23 @@ interface PeopleDirectoryClientProps {
   initialPageSize: number;
   initialTotalPages: number;
   designations: DesignationOption[];
+  activeGroups: GroupOptionSummary[];
+  initialFilter?: PeopleFilterType;
+  initialSearch?: string;
+  initialPersonId?: string;
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
   defaultOpenCreate?: boolean;
 }
+
+const FILTER_CHIPS: Array<{ key: PeopleFilterType; label: string }> = [
+  { key: "all", label: "সব" },
+  { key: "unassigned", label: "গ্রুপহীন" },
+  { key: "no-badge", label: "ব্যাজ নেই" },
+  { key: "duplicate-badge", label: "একই ব্যাজ" },
+  { key: "archived", label: "আর্কাইভ" },
+];
 
 export function PeopleDirectoryClient({
   initialItems,
@@ -46,6 +100,10 @@ export function PeopleDirectoryClient({
   initialPageSize,
   initialTotalPages,
   designations,
+  activeGroups,
+  initialFilter = "all",
+  initialSearch = "",
+  initialPersonId,
   canCreate,
   canEdit,
   canArchive,
@@ -58,29 +116,51 @@ export function PeopleDirectoryClient({
   const [pageSize, setPageSize] = useState(initialPageSize || 50);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
 
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+  const [filterChip, setFilterChip] = useState<PeopleFilterType>(initialFilter);
   const [designationFilter, setDesignationFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"active" | "archived" | "all">("active");
 
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
 
-  // Modals state
+  // Modals & Panels state
   const [sheetOpen, setSheetOpen] = useState(defaultOpenCreate);
   const [editingPerson, setEditingPerson] = useState<PersonItem | null>(null);
 
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [selectedPerson, setSelectedPerson] = useState<PersonItem | null>(null);
+  const [panelOpen, setPanelOpen] = useState(Boolean(initialPersonId));
+  const [selectedPerson, setSelectedPerson] = useState<PersonItem | null>(() => {
+    if (initialPersonId) {
+      return initialItems.find((p) => p.id === initialPersonId) ?? null;
+    }
+    return null;
+  });
 
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archivingPerson, setArchivingPerson] = useState<PersonItem | null>(null);
 
-  // Clear query param without triggering re-render cascades
+  // Bulk archive dialog
+  const [bulkArchiveOpen, setBulkArchiveOpen] = useState(false);
+  const [isBulkArchiving, setIsBulkArchiving] = useState(false);
+
+  // Clear ?action=new if present
   useEffect(() => {
     if (defaultOpenCreate) {
       router.replace("/people", { scroll: false });
     }
   }, [defaultOpenCreate, router]);
+
+  // Load initial person if provided in URL and not in initial items
+  useEffect(() => {
+    if (initialPersonId && !selectedPerson) {
+      getPersonAction(initialPersonId).then((p) => {
+        if (p) {
+          setSelectedPerson(p as PersonItem);
+          setPanelOpen(true);
+        }
+      });
+    }
+  }, [initialPersonId, selectedPerson]);
 
   // Debounce search input (350ms)
   useEffect(() => {
@@ -91,17 +171,33 @@ export function PeopleDirectoryClient({
     return () => clearTimeout(handler);
   }, [searchInput]);
 
+  // Sync URL parameters (?filter=, ?q=, ?person=)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (filterChip && filterChip !== "all") {
+      params.set("filter", filterChip);
+    }
+    if (debouncedSearch) {
+      params.set("q", debouncedSearch);
+    }
+    if (panelOpen && selectedPerson) {
+      params.set("person", selectedPerson.id);
+    }
+    const query = params.toString();
+    router.replace(query ? `/people?${query}` : "/people", { scroll: false });
+  }, [filterChip, debouncedSearch, panelOpen, selectedPerson, router]);
+
   // Fetch people on search or filter change
   useEffect(() => {
-    loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize);
+    loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, designationFilter, statusFilter, pageSize]);
+  }, [page, debouncedSearch, filterChip, designationFilter, pageSize]);
 
   function loadPeople(
     targetPage: number,
     query = debouncedSearch,
+    filter = filterChip,
     designation = designationFilter,
-    status = statusFilter,
     targetPageSize = pageSize
   ) {
     startTransition(async () => {
@@ -110,8 +206,8 @@ export function PeopleDirectoryClient({
           page: targetPage,
           pageSize: targetPageSize,
           search: query || undefined,
+          filter: filter,
           designationId: designation === "all" ? undefined : designation,
-          status: status,
           sortBy: "hierarchy",
           sortOrder: "asc",
         });
@@ -138,7 +234,7 @@ export function PeopleDirectoryClient({
 
   function handleViewClick(person: PersonItem) {
     setSelectedPerson(person);
-    setDetailsOpen(true);
+    setPanelOpen(true);
   }
 
   function handleArchiveClick(person: PersonItem) {
@@ -147,12 +243,76 @@ export function PeopleDirectoryClient({
   }
 
   function handleSuccess() {
-    loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize);
+    loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
+    if (selectedPerson) {
+      getPersonAction(selectedPerson.id).then((p) => {
+        if (p) setSelectedPerson(p as PersonItem);
+      });
+    }
+  }
+
+  function handleToggleSelect(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function handleToggleSelectAll() {
+    const allOnPageSelected = items.every((i) => selectedIds.includes(i.id));
+    if (allOnPageSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !items.some((i) => i.id === id)));
+    } else {
+      const pageIds = items.map((i) => i.id);
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    }
+  }
+
+  async function handleBulkAssign(groupId: string, leaderName: string) {
+    if (selectedIds.length === 0) return;
+    try {
+      const res = await addMembersToGroupAction({
+        groupId,
+        personIds: selectedIds,
+      });
+      if (res.success) {
+        toast.success(
+          `${enToBnDigits(selectedIds.length)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে`
+        );
+        setSelectedIds([]);
+        handleSuccess();
+      } else {
+        toast.error(res.error || "গ্রুপে যুক্ত করতে ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    }
+  }
+
+  async function handleBulkArchiveConfirm() {
+    if (selectedIds.length === 0) return;
+    setIsBulkArchiving(true);
+    try {
+      const res = await bulkArchivePeopleAction(selectedIds);
+      if (res.success) {
+        toast.success(
+          `${enToBnDigits(selectedIds.length)} জন সদস্যকে আর্কাইভ করা হয়েছে`
+        );
+        setSelectedIds([]);
+        setBulkArchiveOpen(false);
+        handleSuccess();
+      } else {
+        toast.error("আর্কাইভ করতে ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    } finally {
+      setIsBulkArchiving(false);
+    }
   }
 
   return (
     <div className="space-y-6">
-      {/* Header with Title and Add Button */}
+      {/* Header with Title, Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
@@ -164,85 +324,138 @@ export function PeopleDirectoryClient({
             </Badge>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            এখানে সদস্য খুঁজুন, নতুন সদস্য নিবন্ধন করুন ও তথ্য পরিচালনা করুন।
+            এখানে সদস্য খুঁজুন, নতুন সদস্য নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।
           </p>
         </div>
 
-        {canCreate && (
-          <Button onClick={handleCreateClick} className="gap-2">
-            <Plus className="h-4 w-4" />
-            নতুন সদস্য যোগ করুন
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="gap-1.5 text-xs sm:text-sm"
+            render={<Link href="/imports/new" />}
+            nativeButton={false}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            ফাইল থেকে আনুন
           </Button>
-        )}
+
+          {canCreate && (
+            <Button onClick={handleCreateClick} className="gap-1.5 text-xs sm:text-sm">
+              <Plus className="h-4 w-4" />
+              নতুন সদস্য
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-xs">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="নাম, আনসার আইডি, মোবাইল, ব্যাজ..."
-            className="pl-9"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Designation filter */}
-          <div className="w-48">
-            <Select
-              value={designationFilter}
-              onValueChange={(val) => {
-                setDesignationFilter(val ?? "all");
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="সকল পদবি" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">সকল পদবি</SelectItem>
-                <SelectItem value="none">সাধারণ সদস্য (পদবি নেই)</SelectItem>
-                {designations.map((d) => (
-                  <SelectItem key={d.id} value={d.id}>
-                    {d.nameBn}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <div className="space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Search box */}
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="নাম, আনসার আইডি, মোবাইল, ব্যাজ..."
+              className="pl-9 h-9 text-xs sm:text-sm"
+            />
           </div>
 
-          {/* Status filter */}
-          <div className="w-36">
-            <Select
-              value={statusFilter}
-              onValueChange={(val) => {
-                setStatusFilter((val as "active" | "archived" | "all") ?? "active");
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="অবস্থা" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">সক্রিয়</SelectItem>
-                <SelectItem value="archived">আর্কাইভ</SelectItem>
-                <SelectItem value="all">সকল রেকর্ড</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {/* Quick Filter Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+            {FILTER_CHIPS.map((chip) => (
+              <Button
+                key={chip.key}
+                variant={filterChip === chip.key ? "default" : "outline"}
+                size="sm"
+                onClick={() => {
+                  setFilterChip(chip.key);
+                  setPage(1);
+                }}
+                className={`h-8 text-xs whitespace-nowrap rounded-full px-3 ${
+                  filterChip === chip.key
+                    ? ""
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {chip.label}
+              </Button>
+            ))}
 
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => loadPeople(page, debouncedSearch, designationFilter, statusFilter, pageSize)}
-            disabled={isPending}
-            title="রিফ্রেশ করুন"
-          >
-            <RefreshCw className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`} />
-            <span className="sr-only">রিফ্রেশ</span>
-          </Button>
+            {/* Designation filter popover ("আরও ফিল্টার") */}
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant={designationFilter !== "all" ? "secondary" : "outline"}
+                    size="sm"
+                    className="h-8 text-xs gap-1.5 rounded-full px-3 whitespace-nowrap"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    আরও ফিল্টার
+                    {designationFilter !== "all" && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                    )}
+                  </Button>
+                }
+              />
+              <PopoverContent align="end" className="w-64 p-3 space-y-3">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-foreground">
+                    পদবি অনুযায়ী ফিল্টার:
+                  </div>
+                  <Select
+                    value={designationFilter}
+                    onValueChange={(val) => {
+                      setDesignationFilter(val ?? "all");
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="w-full text-xs h-8">
+                      <SelectValue placeholder="সকল পদবি" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">সকল পদবি</SelectItem>
+                      <SelectItem value="none">সাধারণ সদস্য (পদবি নেই)</SelectItem>
+                      {designations.map((d) => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.nameBn}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {designationFilter !== "all" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-xs text-muted-foreground h-7"
+                    onClick={() => {
+                      setDesignationFilter("all");
+                      setPage(1);
+                    }}
+                  >
+                    ফিল্টার রিসেট
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() =>
+                loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize)
+              }
+              disabled={isPending}
+              title="রিফ্রেশ করুন"
+              className="h-8 w-8 rounded-full shrink-0"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
+              <span className="sr-only">রিফ্রেশ</span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -251,12 +464,78 @@ export function PeopleDirectoryClient({
         items={items}
         page={page}
         pageSize={pageSize}
+        filter={filterChip}
+        selectedIds={selectedIds}
+        onToggleSelect={handleToggleSelect}
+        onToggleSelectAll={handleToggleSelectAll}
         canEdit={canEdit}
         canArchive={canArchive}
         onView={handleViewClick}
         onEdit={handleEditClick}
         onArchive={handleArchiveClick}
       />
+
+      {/* Sticky Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85">
+          <div className="flex items-center gap-2">
+            <Badge variant="default" className="text-xs tabular-nums">
+              {enToBnDigits(selectedIds.length)} জন নির্বাচিত
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedIds([])}
+              className="text-xs text-muted-foreground h-7"
+            >
+              নির্বাচন বাতিল
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {canEdit && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button size="sm" className="h-8 text-xs gap-1.5">
+                      <Users className="h-3.5 w-3.5" />
+                      গ্রুপে দিন
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-60 max-h-64 overflow-y-auto">
+                  <DropdownMenuGroup>
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">
+                      গ্রুপ নির্বাচন করুন
+                    </DropdownMenuLabel>
+                    {activeGroups.map((g) => (
+                      <DropdownMenuItem
+                        key={g.id}
+                        onClick={() => handleBulkAssign(g.id, g.leaderName)}
+                        className="text-xs"
+                      >
+                        লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            {canArchive && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setBulkArchiveOpen(true)}
+                className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+              >
+                <Archive className="h-3.5 w-3.5 mr-1.5" />
+                আর্কাইভ
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Pagination Bar & Page Size Control */}
       {total > 0 && (
@@ -277,7 +556,7 @@ export function PeopleDirectoryClient({
                     const newSize = Number(val);
                     setPageSize(newSize);
                     setPage(1);
-                    loadPeople(1, debouncedSearch, designationFilter, statusFilter, newSize);
+                    loadPeople(1, debouncedSearch, filterChip, designationFilter, newSize);
                   }}
                   disabled={isPending}
                 >
@@ -328,25 +607,65 @@ export function PeopleDirectoryClient({
       <PersonSheetForm
         person={editingPerson}
         designations={designations}
+        activeGroups={activeGroups}
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         onSuccess={handleSuccess}
       />
 
-      {/* View Details Dialog */}
-      <PersonDetailsDialog
+      {/* Right-side Person Details & Group Assignment Panel */}
+      <PersonPanel
         person={selectedPerson}
-        open={detailsOpen}
-        onOpenChange={setDetailsOpen}
+        open={panelOpen}
+        onOpenChange={(isOpen) => {
+          setPanelOpen(isOpen);
+          if (!isOpen) {
+            setSelectedPerson(null);
+          }
+        }}
+        activeGroups={activeGroups}
+        canEdit={canEdit}
+        canArchive={canArchive}
+        onEdit={(person) => {
+          setPanelOpen(false);
+          handleEditClick(person);
+        }}
+        onPersonUpdated={handleSuccess}
       />
 
-      {/* Archive Confirmation Dialog */}
+      {/* Single Person Archive Confirmation Dialog */}
       <PersonArchiveDialog
         person={archivingPerson}
         open={archiveOpen}
         onOpenChange={setArchiveOpen}
         onSuccess={handleSuccess}
       />
+
+      {/* Bulk Archive Confirmation Dialog */}
+      <AlertDialog open={bulkArchiveOpen} onOpenChange={setBulkArchiveOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>একাধিক সদস্য আর্কাইভ করুন</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিতভাবে নির্বাচিত {enToBnDigits(selectedIds.length)} জন সদস্যকে আর্কাইভ করতে চান?
+              এদের সক্রিয় তালিকা ও গ্রুপ থেকে সরানো হবে।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkArchiving}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBulkArchiveConfirm();
+              }}
+              disabled={isBulkArchiving}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isBulkArchiving ? "আর্কাইভ হচ্ছে..." : "আর্কাইভ করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

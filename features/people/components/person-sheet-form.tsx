@@ -25,8 +25,9 @@ import {
   getDuplicateWarningsAction,
   updatePersonAction,
 } from "../actions/people-actions";
+import { toast } from "sonner";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
-import type { PersonItem } from "./person-details-dialog";
+import type { PersonItem, GroupOptionSummary } from "./person-panel";
 
 export interface DesignationOption {
   id: string;
@@ -38,6 +39,7 @@ export interface DesignationOption {
 interface PersonSheetFormProps {
   person: PersonItem | null;
   designations: DesignationOption[];
+  activeGroups?: GroupOptionSummary[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
@@ -46,6 +48,7 @@ interface PersonSheetFormProps {
 interface FormInnerProps {
   person: PersonItem | null;
   designations: DesignationOption[];
+  activeGroups?: GroupOptionSummary[];
   onCancel: () => void;
   onSuccess: () => void;
 }
@@ -53,6 +56,7 @@ interface FormInnerProps {
 function PersonFormInner({
   person,
   designations,
+  activeGroups = [],
   onCancel,
   onSuccess,
 }: FormInnerProps) {
@@ -66,6 +70,7 @@ function PersonFormInner({
   const [fatherName, setFatherName] = useState(person?.fatherName ?? "");
   const [motherName, setMotherName] = useState(person?.motherName ?? "");
   const [designationId, setDesignationId] = useState<string>(person?.designationId ?? "none");
+  const [groupId, setGroupId] = useState<string>("none");
 
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -129,8 +134,13 @@ function PersonFormInner({
           ...payload,
           id: person.id,
         });
+        toast.success("সদস্যের তথ্য সফলভাবে আপডেট করা হয়েছে");
       } else {
-        await createPersonAction(payload);
+        await createPersonAction({
+          ...payload,
+          groupId: groupId === "none" ? null : groupId,
+        });
+        toast.success("নতুন সদস্য সফলভাবে নিবন্ধিত হয়েছে");
       }
 
       onSuccess();
@@ -187,6 +197,35 @@ function PersonFormInner({
           </SelectContent>
         </Select>
       </div>
+
+      {/* Optional Group Assignment on Creation */}
+      {!isEditing && activeGroups && activeGroups.length > 0 && (
+        <div className="space-y-1.5">
+          <Label htmlFor="groupId" className="text-sm font-medium">
+            গ্রুপ নির্ধারণ (ঐচ্ছিক)
+          </Label>
+          <Select
+            value={groupId}
+            onValueChange={(val) => setGroupId(val ?? "none")}
+            disabled={loading}
+          >
+            <SelectTrigger id="groupId" className="w-full">
+              <SelectValue placeholder="গ্রুপ নির্বাচন করুন (ঐচ্ছিক)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</SelectItem>
+              {activeGroups.map((g) => (
+                <SelectItem key={g.id} value={g.id}>
+                  লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            সদস্যকে তৈরি করার সাথে সাথেই একটি গ্রুপে অন্তর্ভুক্ত করতে পারেন।
+          </p>
+        </div>
+      )}
 
       {/* Badge Number */}
       <div className="space-y-1.5">
@@ -314,6 +353,7 @@ function PersonFormInner({
 export function PersonSheetForm({
   person,
   designations,
+  activeGroups,
   open,
   onOpenChange,
   onSuccess,
@@ -328,7 +368,7 @@ export function PersonSheetForm({
       >
         <SheetHeader className="mb-4">
           <SheetTitle className="text-xl font-bold text-foreground">
-            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন ব্যক্তি যোগ করুন"}
+            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
           </SheetTitle>
           <SheetDescription className="text-sm text-muted-foreground">
             সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
@@ -340,6 +380,7 @@ export function PersonSheetForm({
             key={person?.id ?? "new"}
             person={person}
             designations={designations}
+            activeGroups={activeGroups}
             onCancel={() => onOpenChange(false)}
             onSuccess={() => {
               onSuccess();

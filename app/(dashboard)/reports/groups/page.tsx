@@ -196,7 +196,7 @@ export default async function GroupReportsDirectoryPage() {
                           size="sm"
                           nativeButton={false}
                           render={
-                            <Link href={`/reports/groups/${group.groupId}`} className="flex items-center gap-1.5 font-bold">
+                            <Link href={`/groups/${group.groupId}`} className="flex items-center gap-1.5 font-bold">
                               <Eye className="h-3.5 w-3.5" />
                               <span>প্রিভিউ</span>
                               <ArrowRight className="h-3 w-3" />

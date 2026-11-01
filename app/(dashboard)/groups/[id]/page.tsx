@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Eye } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
@@ -11,10 +9,10 @@ import {
   listGroups,
 } from "@/features/groups/services/group-service";
 import { GroupHeaderCard } from "@/features/groups/components/group-header-card";
+import { InlineAddMember } from "@/features/groups/components/inline-add-member";
 import { RosterTable } from "@/features/groups/components/roster-table";
-import { AddMemberDialog } from "@/features/groups/components/add-member-dialog";
-import { Button } from "@/components/ui/button";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
+import { buildGroupReportPayload } from "@/domain/reports/group-engine";
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -30,7 +28,9 @@ export async function generateMetadata({ params }: GroupDetailPageProps) {
   };
 }
 
-export default async function GroupDetailPage({ params }: GroupDetailPageProps) {
+export default async function GroupDetailPage({
+  params,
+}: GroupDetailPageProps) {
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -53,74 +53,59 @@ export default async function GroupDetailPage({ params }: GroupDetailPageProps) 
     listGroups(),
   ]);
 
+  // Compute report payload, issues, and preview rows using the pure domain report engine
+  const reportPayload = buildGroupReportPayload(
+    {
+      id: group.id,
+      name: group.leader.fullName,
+      leader: {
+        id: group.leader.id,
+        name: group.leader.fullName,
+        badgeNo: group.leader.badgeNoOriginal,
+        phone: group.leader.phone,
+        ansarId: group.leader.ansarId,
+      },
+      exportSlugOverride: group.exportSlugOverride,
+      members: group.rosterMembers.map((m) => ({
+        id: m.id,
+        personId: m.personId,
+        name: m.name,
+        badgeNo: m.badgeNo,
+        ansarId: m.ansarId,
+        codeNo: null,
+        phone: m.phone,
+        fatherName: m.fatherName,
+        motherName: m.motherName,
+        membershipRole: m.membershipRole,
+      })),
+    }
+  );
+
   return (
     <div className="space-y-6">
       <SetBreadcrumbTitle title={group.leader.fullName} segment={id} />
 
-      {/* Page Title & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link href="/groups">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              {group.leader.fullName}
-            </h1>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              গ্রুপ লিডার • {group.leader.badgeNoOriginal && <span>ব্যাজ: {group.leader.badgeNoOriginal}</span>}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            className="font-semibold flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
-            render={
-              <Link href={`/reports/groups/${group.id}`} className="flex items-center gap-1.5">
-                <Eye className="h-4 w-4 text-emerald-600" />
-                <span>রিপোর্ট ও ডাউনলোড</span>
-              </Link>
-            }
-          />
-
-          {canManage && (
-            <AddMemberDialog
-              groupId={group.id}
-              eligibleCandidates={eligibleMembers}
-              canAdd={canManage}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Group Header Card */}
+      {/* Top Header Card (Leader info, Readiness chip, Download menu, ⋯ options, Readiness warning, Assistant summary) */}
       <GroupHeaderCard
         group={group}
         eligibleLeaders={eligibleLeaders}
         canManage={canManage}
         canUpdate={canUpdate}
+        readinessIssues={reportPayload.issues}
+        previewRows={reportPayload.rows}
       />
 
-      {/* Member Table Section */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-foreground">
-              গ্রুপ সদস্য তালিকা
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              সহকারী গ্রুপ লিডার তালিকার প্রথমে থাকবে এবং বাকি সদস্যরা স্বাভাবিক ব্যাজ নম্বর ক্রমানুসারে সজ্জিত থাকবে।
-            </p>
-          </div>
-        </div>
+      {/* Inline Multi-Add Member Bar */}
+      {canManage && (
+        <InlineAddMember
+          groupId={group.id}
+          eligibleCandidates={eligibleMembers}
+          canAdd={canManage}
+        />
+      )}
 
+      {/* Member Roster Table */}
+      <div className="space-y-3">
         <RosterTable
           groupId={group.id}
           members={group.rosterMembers}

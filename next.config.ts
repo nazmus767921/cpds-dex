@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
         destination: "/reports/combined",
         permanent: false,
       },
+      {
+        source: "/reports/groups/:id",
+        destination: "/groups/:id",
+        permanent: false,
+      },
     ];
   },
 };

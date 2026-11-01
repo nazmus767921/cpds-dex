@@ -7,6 +7,7 @@ import {
   getGroupById,
   listGroups,
   addMemberToGroup,
+  addMembersToGroup,
   setAssistantGroupLeader,
   removeMemberFromGroup,
   transferMember,
@@ -270,6 +271,46 @@ describe("Group Service Integration", () => {
     const detail = await getGroupById(group!.id);
     expect(detail?.exportSlugOverride).toBe("custom-platoon-1");
     expect(detail?.computedExportSlug).toBe("custom-platoon-1");
+  });
+
+  it("adds multiple members to a group in a single transaction (bulk add)", async () => {
+    // Create new personnel for bulk add
+    const [pA] = await db
+      .insert(people)
+      .values({
+        fullName: "Bulk Person A",
+        ansarId: `ANSAR-BULK-A-${Date.now()}`,
+        badgeNoOriginal: "১৬/১০",
+        badgeSortKey: "00000016:/:00000010",
+        status: "active",
+      })
+      .returning();
+
+    const [pB] = await db
+      .insert(people)
+      .values({
+        fullName: "Bulk Person B",
+        ansarId: `ANSAR-BULK-B-${Date.now()}`,
+        badgeNoOriginal: "১৬/১১",
+        badgeSortKey: "00000016:/:00000011",
+        status: "active",
+      })
+      .returning();
+
+    const groupsList = await listGroups();
+    const group = groupsList.find((g) => g.leaderPersonId === leader1Id);
+    expect(group).toBeDefined();
+
+    const beforeDetail = await getGroupById(group!.id);
+    const beforeCount = beforeDetail?.rosterMembers.length ?? 0;
+
+    const added = await addMembersToGroup(group!.id, [pA.id, pB.id], editorActor);
+    expect(added).toHaveLength(2);
+
+    const afterDetail = await getGroupById(group!.id);
+    expect(afterDetail?.rosterMembers.length).toBe(beforeCount + 2);
+    expect(afterDetail?.rosterMembers.some((m) => m.personId === pA.id)).toBe(true);
+    expect(afterDetail?.rosterMembers.some((m) => m.personId === pB.id)).toBe(true);
   });
 
   it("enforces RBAC: viewer cannot create or mutate groups", async () => {

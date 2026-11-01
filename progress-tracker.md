@@ -60,6 +60,81 @@
    - ESLint passed with 0 errors and 0 warnings.
    - 48 Vitest test suites passed (192 tests total, 0 failures, including new `issue-fix-links` unit tests).
    - Turbopack production build succeeded (`next build`) with 0 errors.
+
+### Phase D: Group Workbench & Roster Flow Simplification (Completed ✅)
+1. **Bulk Add Service & Integration Verification (`features/groups/services/group-service.ts`, `tests/integration/group-service.test.ts`):**
+   - Verified transactional `addMembersToGroup` and `addMembersToGroupAction` handling multi-member addition in a single atomic transaction with individual audit trails (`group_membership.added`).
+   - Added integration test verifying bulk assignment of multiple personnel, natural roster ordering, and status updates (11/11 tests passing).
+2. **Simplified `/groups` Directory (`app/(dashboard)/groups/page.tsx`, `features/groups/components/group-directory-table.tsx`):**
+   - Removed the 3 KPI cards in favor of a single compact Bengali summary line (`মোট Xটি গ্রুপ · Xটি গ্রুপে সহকারী নেই · Xটি গ্রুপে সদস্য নেই`).
+   - Integrated URL-synced filter chips: `সব · সহকারী নেই · সদস্য নেই` (`?filter=all|needs-assistant|empty`) supporting Home readiness deep links.
+   - Simplified table columns: `ক্র.` (Bengali serial), `গ্রুপ লিডার` (name + badge chip), `সহকারী` (name + badge, or a prominent "নেই" warning chip with inline `[নির্ধারণ করুন]` link), `সদস্য সংখ্যা`, and `অবস্থা` (`প্রস্তুত` / `ঠিক করা দরকার`).
+   - Row-click navigation directly to `/groups/[id]` with keyboard accessibility (Enter/Space support).
+   - Preserved `+ নতুন গ্রুপ` as primary header action with `?action=new` deep link.
+3. **Streamlined Single-Column `/groups/[id]` Workbench (`app/(dashboard)/groups/[id]/page.tsx`, `features/groups/components/group-header-card.tsx`):**
+   - Consolidated layout into a top-to-bottom single column, removing the 3-card header grid, in-page breadcrumbs, and redundant headings.
+   - Replaced lengthy report policy text with a concise header tooltip (`ⓘ` "গ্রুপ লিডারের নাম রিপোর্টে ছাপা হয় না; শুধু ফাইলের নাম হিসেবে ব্যবহৃত হয়").
+   - Added top-right readiness indicator (`✅ প্রস্তুত` / `⚠️ ঠিক করা দরকার`) driven by the pure domain report readiness validator, with an actionable issue banner when adjustments are needed.
+   - Built assistant status bar featuring assistant name, badge, and inline `[পরিবর্তন]` button launching `ChangeAssistantDialog`.
+   - Consolidated secondary actions into a `⋯` menu: `লিডার পরিবর্তন`, `ফাইলের নাম পরিবর্তন` (relabelled per L1), and `গ্রুপ আর্কাইভ` (with `AlertDialog`).
+4. **Direct Download Menu & Instant Report Previews (`features/groups/components/group-download-menu.tsx`):**
+   - Built `GroupDownloadMenu` with `PDF ডাউনলোড`, `Excel ডাউনলোড`, and `রিপোর্ট প্রিভিউ`.
+   - Direct download triggers call `/api/reports/groups/[id]/pdf` and `/api/reports/groups/[id]/xlsx` using standard metadata without intermediate dialog friction.
+   - Displays real-time `sonner` toasts during generation and download, with RFC 5987 / UTF-8 filename handling.
+   - Integrated `Sheet` report preview workbench rendering `GroupReportPreviewTable`.
+5. **Inline Multi-Add Member Bar (`features/groups/components/inline-add-member.tsx`):**
+   - Replaced single-person modal dialog with an inline search & multi-select Popover Command bar above the roster table.
+   - Allows selecting multiple candidates with interactive chips and adds them in a single batch via `addMembersToGroupAction` with instant toast feedback.
+6. **Optimized Roster Table (`features/groups/components/roster-table.tsx`):**
+   - Cleaned columns: `ক্র.`, `ব্যাজ নং`, `নাম` (with assistant highlight and badge), and `মোবাইল নং`.
+   - When a group has no assistant leader, renders a prominent `[সহকারী করুন]` button directly on each row for 1-click assignment.
+   - Row actions dropdown (`⋯`) for member promotion, inter-group transfer, and removal with `AlertDialog` confirmation.
+7. **Redirect `/reports/groups/[id]` → `/groups/[id]` (`next.config.ts`, `app/(dashboard)/reports/groups/[id]/page.tsx`, `app/(dashboard)/reports/groups/page.tsx`):**
+   - Added permanent-false Next.js redirect from `/reports/groups/:id` to `/groups/:id`.
+   - Updated report directory links to navigate directly to `/groups/[id]`.
+8. **Quality & Release Gates Verification:**
+   - `pnpm typecheck` passed with 0 errors.
+   - `pnpm lint` passed with 0 errors and 0 warnings.
+   - 48 Vitest test suites passed (199 tests total, 0 failures).
+   - Turbopack production build (`pnpm build`) compiled successfully with static/dynamic route generation.
+
+### Phase C: People Page Redesign & Group Assignment (Completed ✅)
+1. **Extended `findPeople` and Database Queries (`features/people/services/people-service.ts`, `features/people/schemas/people-schemas.ts`):**
+   - Added support for new operational filter types (`all`, `unassigned`, `no-badge`, `duplicate-badge`, `archived`) aligned with domain readiness validation.
+   - Included `designations.category` in item and count queries.
+   - Implemented batch active group hydration returning `activeGroup: { groupId, leaderName, leaderBadge, role, isLeader, membershipId }` for each person.
+   - Extended `getPersonById` to return the same structured `activeGroup` record.
+   - Added `bulkArchivePeople` transactional service that archives selected people and deactivates any existing group memberships with individual audit trails.
+2. **Transaction Bulk Group Operations (`features/groups/services/group-service.ts`, `features/groups/actions/group-actions.ts`, `features/groups/schemas/group-schemas.ts`):**
+   - Implemented `addMembersToGroup` executing multi-member assignments within a single audited transaction, validating individual eligibility.
+   - Added `addMembersToGroupAction` with RBAC assertion (`groups:assign`), input validation, and automatic cache revalidation for `/groups` and `/people`.
+   - Added `getActiveGroupsSummary` service for lightweight combobox and dropdown population.
+3. **Redesigned Member Table & Quick Filters (`features/people/components/people-table.tsx`, `features/people/components/people-directory-client.tsx`):**
+   - Implemented row-level and select-all checkboxes for bulk operations.
+   - Added dedicated **গ্রুপ** column linking directly to group detail views (`/groups/[id]`), rendering group leader name and badge, "লিডার" badges for leaders, and "গ্রুপ নেই" chips for unassigned members.
+   - Conditionally hidden the "অবস্থা" column when filtering by specific active sets, utilizing row opacity for archived state.
+   - Implemented row-click navigation opening the right-side `PersonPanel`, preserving interactive stop-propagation on checkboxes, links, and dropdowns.
+   - Added responsive quick-filter pill buttons (`সব · গ্রুপহীন · ব্যাজ নেই · একই ব্যাজ · আর্কাইভ`) and moved designation filtering to a "আরও ফিল্টার" `Popover`.
+   - Added direct outline button `[ফাইল থেকে আনুন]` (`/imports/new`) alongside primary `[+ নতুন সদস্য]` in the page header.
+   - Implemented reactive URL synchronization for `?filter=`, `?q=`, and `?person=`.
+4. **Interactive Person Panel (`features/people/components/person-panel.tsx`):**
+   - Built right-side `Sheet` replacing `PersonDetailsDialog`.
+   - Integrated full profile field inspection with clean Bengali formatting and an inline `[সম্পাদনা]` toggle to open the edit form.
+   - Built inline group management card:
+     - Clear notices for top-level designations (`deputy_head` / `assistant_deputy_head`) and group leaders.
+     - Direct group transfer combobox with `transferMemberAction` integration.
+     - Direct group assignment combobox for unassigned members with `addMemberToGroupAction`.
+     - "গ্রুপ থেকে সরান" action backed by an `AlertDialog` and immediate toast feedback.
+     - Secondary actions menu with `AlertDialog` confirmation for archiving and restoring.
+5. **Optional Group Field in Create Form (`features/people/components/person-sheet-form.tsx`):**
+   - Added optional "গ্রুপ নির্ধারণ (ঐচ্ছিক)" select field in `PersonSheetForm` for creation workflows, atomically assigning new members upon insertion.
+6. **Sticky Bulk Action Bar:**
+   - Displayed upon selecting 1+ members with selection counter, `[গ্রুপে দিন ▾]` dropdown menu, and `[আর্কাইভ]` confirmation dialog with batch actions.
+7. **Quality & Release Gates Verification:**
+   - `pnpm typecheck` passed with 0 errors.
+   - `pnpm lint` passed with 0 errors and 0 warnings.
+   - 48 Vitest test suites passed (198 tests total, 0 failures).
+   - Turbopack production build (`pnpm build`) compiled successfully with static/dynamic route generation.
 1. **C1 — Header Quick Action Deep Links (`app/(dashboard)/people/page.tsx`, `features/people/components/people-directory-client.tsx`, `app/(dashboard)/groups/page.tsx`, `features/groups/components/create-group-dialog.tsx`):**
    - Enabled `searchParams` parsing for `action=new`.
    - On `/people?action=new`, opens the `PersonSheetForm` drawer in create mode for authorized users and clears the param via `router.replace` without reloads.
