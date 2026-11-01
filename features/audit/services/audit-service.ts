@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { db, type DbClient } from "@/server/db";
 import { auditLogs, user } from "@/server/db/schema";
 import {
@@ -87,13 +87,48 @@ export async function recordAuditEvent(
   return { id: inserted.id };
 }
 
+export interface ListAuditLogsOptions {
+  limit?: number;
+  offset?: number;
+  search?: string | null;
+  entityType?: string | null;
+  action?: string | null;
+}
+
 export async function listAuditLogsForAdmin(
   actor: AuthenticatedActor | null | undefined,
-  options?: { limit?: number }
+  options?: ListAuditLogsOptions
 ): Promise<AuditLogListItem[]> {
   assertPermission(actor, "audit:view");
 
   const limit = Math.min(Math.max(options?.limit ?? 100, 1), 500);
+  const offset = Math.max(options?.offset ?? 0, 0);
+
+  const conditions = [];
+
+  if (options?.entityType) {
+    conditions.push(eq(auditLogs.entityType, options.entityType.trim()));
+  }
+
+  if (options?.action) {
+    conditions.push(eq(auditLogs.action, options.action.trim()));
+  }
+
+  if (options?.search) {
+    const pattern = `%${options.search.trim()}%`;
+    conditions.push(
+      or(
+        ilike(auditLogs.action, pattern),
+        ilike(auditLogs.entityType, pattern),
+        ilike(auditLogs.entityId, pattern),
+        ilike(user.name, pattern),
+        ilike(user.email, pattern)
+      )
+    );
+  }
+
+  const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
   const rows = await db
     .select({
       id: auditLogs.id,
@@ -111,8 +146,10 @@ export async function listAuditLogsForAdmin(
     })
     .from(auditLogs)
     .leftJoin(user, eq(auditLogs.actorUserId, user.id))
+    .where(whereClause)
     .orderBy(desc(auditLogs.createdAt))
-    .limit(limit);
+    .limit(limit)
+    .offset(offset);
 
   return rows;
 }

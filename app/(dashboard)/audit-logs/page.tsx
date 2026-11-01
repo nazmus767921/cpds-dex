@@ -3,6 +3,8 @@ import { ShieldAlert, History } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import { listAuditLogsForAdmin } from "@/features/audit/services/audit-service";
+import { AuditSearchFilterBar } from "@/features/audit/components/audit-search-filter-bar";
+import { AuditDiffViewer } from "@/features/audit/components/audit-diff-viewer";
 import {
   Card,
   CardHeader,
@@ -22,7 +24,15 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 
-export default async function AuditLogsPage() {
+interface AuditLogsPageProps {
+  searchParams: Promise<{
+    search?: string;
+    entityType?: string;
+    action?: string;
+  }>;
+}
+
+export default async function AuditLogsPage(props: AuditLogsPageProps) {
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -46,7 +56,14 @@ export default async function AuditLogsPage() {
     );
   }
 
-  const logs = await listAuditLogsForAdmin(actor, { limit: 100 });
+  const resolvedParams = await props.searchParams;
+
+  const logs = await listAuditLogsForAdmin(actor, {
+    limit: 100,
+    search: resolvedParams.search,
+    entityType: resolvedParams.entityType,
+    action: resolvedParams.action,
+  });
 
   return (
     <div className="space-y-6">
@@ -59,12 +76,14 @@ export default async function AuditLogsPage() {
         </p>
       </div>
 
+      <AuditSearchFilterBar />
+
       <Card>
         <CardHeader className="border-b border-border px-5 sm:px-6 py-4">
           <div className="flex items-center gap-2">
             <History className="size-4 text-primary" />
             <CardTitle className="text-base">
-              সাম্প্রতিক অডিট ইভেন্ট ({logs.length})
+              অডিট ইভেন্ট তালিকা ({logs.length})
             </CardTitle>
           </div>
         </CardHeader>
@@ -72,7 +91,7 @@ export default async function AuditLogsPage() {
         <CardContent className="p-0">
           {logs.length === 0 ? (
             <div className="p-12 text-center text-sm text-muted-foreground">
-              এখনো কোনো অডিট ইভেন্ট রেকর্ড করা হয়নি। নতুন কোনো ব্যবহারকারী তৈরি বা পরিবর্তন করা হলে স্বয়ংক্রিয়ভাবে এখানে লগ যুক্ত হবে।
+              কোনো অডিট ইভেন্ট পাওয়া যায়নি।
             </div>
           ) : (
             <Table>
@@ -82,14 +101,11 @@ export default async function AuditLogsPage() {
                   <TableHead className="px-5 py-3 font-medium text-muted-foreground">সম্পাদনকারী (Actor)</TableHead>
                   <TableHead className="px-5 py-3 font-medium text-muted-foreground">কার্যক্রম (Action)</TableHead>
                   <TableHead className="px-5 py-3 font-medium text-muted-foreground">এনটিটি (Entity)</TableHead>
-                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">পরিবর্তন (After State)</TableHead>
+                  <TableHead className="px-5 py-3 font-medium text-muted-foreground">পরিবর্তন (Changes)</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {logs.map((log) => {
-                  const stateString = log.afterState
-                    ? JSON.stringify(log.afterState)
-                    : null;
                   return (
                     <TableRow key={log.id}>
                       <TableCell className="px-5 py-3 font-mono whitespace-nowrap text-muted-foreground tabular-nums text-xs">
@@ -111,19 +127,11 @@ export default async function AuditLogsPage() {
                       <TableCell className="px-5 py-3 font-mono text-muted-foreground text-xs">
                         {log.entityType}:{log.entityId}
                       </TableCell>
-                      <TableCell className="px-5 py-3 font-mono text-[11px] text-muted-foreground max-w-xs sm:max-w-md">
-                        {stateString ? (
-                          <details className="group cursor-pointer">
-                            <summary className="truncate text-foreground/80 hover:text-foreground font-mono focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded">
-                              {stateString}
-                            </summary>
-                            <pre className="mt-2 whitespace-pre-wrap rounded bg-muted/50 p-2 text-[10px] text-foreground border border-border overflow-x-auto max-h-40">
-                              {JSON.stringify(log.afterState, null, 2)}
-                            </pre>
-                          </details>
-                        ) : (
-                          "-"
-                        )}
+                      <TableCell className="px-5 py-3 max-w-xs sm:max-w-md">
+                        <AuditDiffViewer
+                          beforeState={log.beforeState}
+                          afterState={log.afterState}
+                        />
                       </TableCell>
                     </TableRow>
                   );
