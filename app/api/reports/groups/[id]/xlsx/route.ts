@@ -6,6 +6,7 @@ import {
   reportExportSchema,
 } from "@/features/reports/schemas/report-export-schema";
 import { generateSingleGroupExcel } from "@/features/reports/generators/group-excel-generator";
+import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,25 @@ export async function POST(
     const excelBuffer = await generateSingleGroupExcel(payload, payload.metadata);
 
     const filename = `${payload.exportSlug || "group"}.xlsx`;
+
+    try {
+      await recordReportRunAndSnapshot({
+        actor,
+        reportType: "group_single",
+        groupId: id,
+        metadata: payload.metadata,
+        rowCount: payload.rosterRows.length,
+        snapshotData: payload,
+        exportIdentifier: payload.exportSlug || "group",
+        notes: (metadataInput as any).notes || null,
+        initialArtifact: {
+          format: "xlsx",
+          buffer: excelBuffer,
+        },
+      });
+    } catch (snapshotError) {
+      console.error("Single group XLSX snapshot recording failed:", snapshotError);
+    }
 
     return new NextResponse(new Uint8Array(excelBuffer), {
       status: 200,

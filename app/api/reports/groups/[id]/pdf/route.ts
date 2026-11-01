@@ -7,6 +7,7 @@ import {
 } from "@/features/reports/schemas/report-export-schema";
 import { renderSingleGroupHtml } from "@/features/reports/generators/group-html-template";
 import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
+import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,25 @@ export async function POST(
     const pdfBuffer = await renderHtmlToPdf(html);
 
     const filename = `${payload.exportSlug || "group"}.pdf`;
+
+    try {
+      await recordReportRunAndSnapshot({
+        actor,
+        reportType: "group_single",
+        groupId: id,
+        metadata: payload.metadata,
+        rowCount: payload.rosterRows.length,
+        snapshotData: payload,
+        exportIdentifier: payload.exportSlug || "group",
+        notes: (metadataInput as any).notes || null,
+        initialArtifact: {
+          format: "pdf",
+          buffer: pdfBuffer,
+        },
+      });
+    } catch (snapshotError) {
+      console.error("Single group PDF snapshot recording failed:", snapshotError);
+    }
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

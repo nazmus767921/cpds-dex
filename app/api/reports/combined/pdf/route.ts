@@ -4,6 +4,7 @@ import { getCombinedReportData } from "@/features/reports/services/combined-repo
 import { reportExportSchema } from "@/features/reports/schemas/report-export-schema";
 import { generateCombinedReportHtml } from "@/features/reports/generators/combined-html-template";
 import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
+import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,25 @@ export async function POST(req: NextRequest) {
 
     const html = generateCombinedReportHtml(customizedPayload);
     const pdfBuffer = await renderHtmlToPdf(html);
+
+    // Automatically record report run, immutable snapshot, and persist artifact
+    try {
+      await recordReportRunAndSnapshot({
+        actor,
+        reportType: "combined",
+        metadata: customizedPayload.metadata,
+        rowCount: customizedPayload.rows.length,
+        snapshotData: customizedPayload,
+        exportIdentifier: "combined",
+        notes: (metadataInput as any).notes || null,
+        initialArtifact: {
+          format: "pdf",
+          buffer: pdfBuffer,
+        },
+      });
+    } catch (snapshotError) {
+      console.error("Combined PDF snapshot recording failed:", snapshotError);
+    }
 
     return new NextResponse(new Uint8Array(pdfBuffer), {
       status: 200,

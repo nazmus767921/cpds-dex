@@ -6,6 +6,7 @@ import {
   reportExportSchema,
 } from "@/features/reports/schemas/report-export-schema";
 import { generateAllGroupsExcel } from "@/features/reports/generators/group-excel-generator";
+import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,24 @@ export async function POST(req: NextRequest) {
 
     const payload = await getAllGroupsReportData(actor, metadataInput);
     const excelBuffer = await generateAllGroupsExcel(payload, payload.metadata);
+
+    try {
+      await recordReportRunAndSnapshot({
+        actor,
+        reportType: "group_all",
+        metadata: payload.metadata,
+        rowCount: payload.totalRosterRows,
+        snapshotData: payload,
+        exportIdentifier: "all-groups",
+        notes: (metadataInput as any).notes || null,
+        initialArtifact: {
+          format: "xlsx",
+          buffer: excelBuffer,
+        },
+      });
+    } catch (snapshotError) {
+      console.error("All groups XLSX snapshot recording failed:", snapshotError);
+    }
 
     return new NextResponse(new Uint8Array(excelBuffer), {
       status: 200,

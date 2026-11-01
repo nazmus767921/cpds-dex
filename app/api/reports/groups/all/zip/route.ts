@@ -8,6 +8,7 @@ import {
 import { renderSingleGroupHtml } from "@/features/reports/generators/group-html-template";
 import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
 import { createZipArchive } from "@/features/reports/generators/zip-generator";
+import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +42,24 @@ export async function POST(req: NextRequest) {
     }
 
     const zipBuffer = await createZipArchive(files);
+
+    try {
+      await recordReportRunAndSnapshot({
+        actor,
+        reportType: "group_all",
+        metadata: payload.metadata,
+        rowCount: payload.totalRosterRows,
+        snapshotData: payload,
+        exportIdentifier: "all-groups",
+        notes: (metadataInput as any).notes || null,
+        initialArtifact: {
+          format: "zip",
+          buffer: zipBuffer,
+        },
+      });
+    } catch (snapshotError) {
+      console.error("All groups ZIP snapshot recording failed:", snapshotError);
+    }
 
     return new NextResponse(new Uint8Array(zipBuffer), {
       status: 200,
