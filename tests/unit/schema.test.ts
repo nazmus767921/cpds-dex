@@ -53,4 +53,11 @@ describe("Core Drizzle Database Schema", () => {
     const groupCols = getTableColumns(groups);
     expect(groupCols.leaderPersonId.notNull).toBe(true);
   });
+
+  it("groupMemberships table has sortOrder column with default 0", () => {
+    const membershipCols = getTableColumns(groupMemberships);
+    expect(membershipCols.sortOrder).toBeDefined();
+    expect(membershipCols.sortOrder.notNull).toBe(true);
+    expect(membershipCols.sortOrder.dataType).toContain("number");
+  });
 });

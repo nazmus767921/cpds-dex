@@ -1,4 +1,4 @@
-import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { people, type RecordStatus } from "./people";
 
@@ -47,6 +47,7 @@ export const groupMemberships = pgTable(
       .$type<GroupMembershipRole>()
       .notNull()
       .default("regular_member"),
+    sortOrder: integer("sort_order").notNull().default(0),
     status: text("status")
       .$type<GroupMembershipStatus>()
       .notNull()

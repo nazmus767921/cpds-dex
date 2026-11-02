@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9585798f-6b6d-4d97-97b5-f6c419060963",
+  "prevIds": [
+    "90d7ba8d-375a-432a-ba0e-4558576c04a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "group_memberships",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|public.group_memberships.sort_order",
+        "n|col|public.group_memberships.sort_order",
+        "e|col|public.group_memberships.sort_order"
+      ],
+      "reads": [
+        "n|tbl|public.group_memberships",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_memberships",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

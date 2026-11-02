@@ -1,0 +1,1 @@
+ALTER TABLE "group_memberships" ADD COLUMN "sort_order" integer DEFAULT 0 NOT NULL;
