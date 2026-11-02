@@ -36,6 +36,10 @@
    - Added standard red badge (`লাল`) next to `"আনসার"` designation in the table, detail dialog, and detail panel to maintain visual parity with the other badge-bearing tiers.
    - Updated the group column in `PeopleTable` to display `"—”` (em-dash) for both group leader rows and top roles instead of rendering self-referencing links or text labels.
    - Updated the badge background color palette in `lib/badge-colors.ts` to match brand specifications: `"সবুজ"` (`#70e000`), `"হলুদ"` (`#ffd60a`), `"কমলা"` (`#f77f00`), and `"লাল"` (`#d62828`) with WCAG-compliant high-contrast foreground text.
+2. **Page Size & URL Search Parameters Polish (`features/people/services/people-service.ts`, `app/(dashboard)/people/page.tsx`, `features/people/components/people-directory-client.tsx`, `tests/integration/people-service.test.ts`):**
+   - Fixed rows-per-page clamping bug in `people-service.ts` where `Math.min(100, ...)` capped page sizes at 100, preventing the 200-row selection from loading 200 records. Raised cap to 200 to match `peopleQuerySchema` and UI options.
+   - Wired full URL search parameters support for `page`, `pageSize`, and `designation` alongside existing `filter`, `q`, `person`, and `action=new`.
+   - Added initial mount deduplication in `PeopleDirectoryClient` to avoid redundant fetching when server-side rendered data is already hydrated.
 
 ### Phase F: Global Helpers & Ergonomic Polish (Completed ✅)
 1. **Command Palette & Header Search (`components/layout/command-palette.tsx`, `components/layout/app-header.tsx`, `features/search/actions/global-search-actions.ts`, `tests/features/search/global-search.test.ts`):**

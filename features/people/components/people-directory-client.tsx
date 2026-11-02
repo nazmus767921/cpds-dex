@@ -79,6 +79,7 @@ interface PeopleDirectoryClientProps {
   initialFilter?: PeopleFilterType;
   initialSearch?: string;
   initialPersonId?: string;
+  initialDesignation?: string;
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
@@ -104,6 +105,7 @@ export function PeopleDirectoryClient({
   initialFilter = "all",
   initialSearch = "",
   initialPersonId,
+  initialDesignation = "all",
   canCreate,
   canEdit,
   canArchive,
@@ -119,10 +121,11 @@ export function PeopleDirectoryClient({
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [filterChip, setFilterChip] = useState<PeopleFilterType>(initialFilter);
-  const [designationFilter, setDesignationFilter] = useState("all");
+  const [designationFilter, setDesignationFilter] = useState(initialDesignation);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
+  const isFirstRender = useRef(true);
 
   // Modals & Panels state
   const [sheetOpen, setSheetOpen] = useState(defaultOpenCreate);
@@ -180,7 +183,7 @@ export function PeopleDirectoryClient({
     return () => clearTimeout(handler);
   }, [searchInput]);
 
-  // Sync URL parameters (?filter=, ?q=, ?person=)
+  // Sync URL parameters (?filter=, ?q=, ?person=, ?page=, ?pageSize=, ?designation=)
   useEffect(() => {
     const params = new URLSearchParams();
     if (filterChip && filterChip !== "all") {
@@ -189,15 +192,28 @@ export function PeopleDirectoryClient({
     if (debouncedSearch) {
       params.set("q", debouncedSearch);
     }
+    if (designationFilter && designationFilter !== "all") {
+      params.set("designation", designationFilter);
+    }
     if (panelOpen && selectedPerson) {
       params.set("person", selectedPerson.id);
     }
+    if (page > 1) {
+      params.set("page", String(page));
+    }
+    if (pageSize !== 50) {
+      params.set("pageSize", String(pageSize));
+    }
     const query = params.toString();
     router.replace(query ? `/people?${query}` : "/people", { scroll: false });
-  }, [filterChip, debouncedSearch, panelOpen, selectedPerson, router]);
+  }, [filterChip, debouncedSearch, designationFilter, panelOpen, selectedPerson, page, pageSize, router]);
 
-  // Fetch people on search or filter change
+  // Fetch people on search, filter, page, or pageSize change (skip initial mount since server already rendered initialItems)
   useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
     loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, debouncedSearch, filterChip, designationFilter, pageSize]);
@@ -562,10 +578,10 @@ export function PeopleDirectoryClient({
                 <Select
                   value={String(pageSize)}
                   onValueChange={(val) => {
+                    if (!val) return;
                     const newSize = Number(val);
                     setPageSize(newSize);
                     setPage(1);
-                    loadPeople(1, debouncedSearch, filterChip, designationFilter, newSize);
                   }}
                   disabled={isPending}
                 >
@@ -588,9 +604,7 @@ export function PeopleDirectoryClient({
               variant="outline"
               size="sm"
               onClick={() => {
-                const prev = Math.max(1, page - 1);
-                setPage(prev);
-                loadPeople(prev);
+                setPage((prev) => Math.max(1, prev - 1));
               }}
               disabled={page <= 1 || isPending}
             >
@@ -600,9 +614,7 @@ export function PeopleDirectoryClient({
               variant="outline"
               size="sm"
               onClick={() => {
-                const next = Math.min(totalPages, page + 1);
-                setPage(next);
-                loadPeople(next);
+                setPage((prev) => Math.min(totalPages, prev + 1));
               }}
               disabled={page >= totalPages || isPending}
             >

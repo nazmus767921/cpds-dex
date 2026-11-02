@@ -48,16 +48,35 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
       ? resolvedSearchParams.person
       : undefined;
 
+  const rawPage =
+    typeof resolvedSearchParams.page === "string"
+      ? parseInt(resolvedSearchParams.page, 10)
+      : 1;
+  const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+
+  const rawPageSize =
+    typeof resolvedSearchParams.pageSize === "string"
+      ? parseInt(resolvedSearchParams.pageSize, 10)
+      : 50;
+  const validPageSizes = [25, 50, 100, 200];
+  const pageSize = validPageSizes.includes(rawPageSize) ? rawPageSize : 50;
+
+  const rawDesignation =
+    typeof resolvedSearchParams.designation === "string"
+      ? resolvedSearchParams.designation
+      : "all";
+
   const canCreate = hasPermission(actor.role, "people:create");
   const canEdit = hasPermission(actor.role, "people:update");
   const canArchive = hasPermission(actor.role, "people:archive");
 
   const [peopleResult, designationsList, activeGroupsList] = await Promise.all([
     findPeople({
-      page: 1,
-      pageSize: 50,
+      page,
+      pageSize,
       filter: filter,
       search: searchQuery || undefined,
+      designationId: rawDesignation === "all" ? undefined : rawDesignation,
       sortBy: "hierarchy",
       sortOrder: "asc",
     }),
@@ -85,6 +104,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
         initialFilter={filter}
         initialSearch={searchQuery}
         initialPersonId={personId}
+        initialDesignation={rawDesignation}
         canCreate={canCreate}
         canEdit={canEdit}
         canArchive={canArchive}

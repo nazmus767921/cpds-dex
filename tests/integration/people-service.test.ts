@@ -209,6 +209,17 @@ describe("People Service", () => {
     expect(list.pageSize).toBe(50);
   });
 
+  it("supports pageSize up to 200 without clamping to 100", async () => {
+    const list = await findPeople({
+      status: "active",
+      page: 1,
+      pageSize: 200,
+    });
+
+    expect(list.page).toBe(1);
+    expect(list.pageSize).toBe(200);
+  });
+
   it("finds people with active group information and operational filters", async () => {
     const list = await findPeople({
       filter: "all",
