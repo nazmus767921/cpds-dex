@@ -7,6 +7,12 @@
 ---
 
 ## Recent Fixes
+- **Roster Member Dynamic Search & Suggestions Overhaul (inline-add-member.tsx, group-actions.ts, group-service.ts, roster-table.tsx):**
+  - Resolved member search failure by replacing static in-memory 200-item prefetch with debounced server action search (`searchEligibleMembersAction`).
+  - Added bilingual digit normalization (`bnToEnDigits` / `enToBnDigits`) across `fullName`, `ansarId`, `badgeNoOriginal`, and `phone` in PostgreSQL query.
+  - Implemented initial 10-item suggestion limit on combobox open, cleanly expanding into dynamic server search results on keystroke.
+  - Removed redundant manual "সহকারী করুন" button from table rows since position 1 automatically determines the Assistant Group Leader.
+  - Set `<Command shouldFilter={false}>` to eliminate client-side cmdk Unicode filtering conflicts.
 - **Group Roster Drag-and-Drop Reordering & Assistant Leader Assignment (roster-table.tsx, group-service.ts, group-actions.ts, group-schemas.ts, schema.ts):**
   - Added persistent custom ordering for group members via `group_memberships.sort_order`.
   - Implemented `@dnd-kit/core` and `@dnd-kit/sortable` vertical drag handle (`GripVertical`) in `<RosterTable>`.
