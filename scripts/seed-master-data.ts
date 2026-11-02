@@ -127,7 +127,7 @@ async function seedMasterData() {
 
       // Assign designation based on badgeType and index
       let designationId: string | null = null;
-      if (p.badgeType === "সবুজ" && p.badgeNo === "16") {
+      if (p.badgeType === "সবুজ" && p.badgeNo === "১৬") {
         designationId = deputyHeadId ?? null;
       } else if (p.badgeType === "হলুদ" && (p.badgeNo === "১৬-১" || p.slNo === "2")) {
         designationId = asstDeputy1Id ?? null;

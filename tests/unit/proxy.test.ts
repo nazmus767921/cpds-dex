@@ -25,10 +25,9 @@ describe("Next.js 16 proxy route protection logic", () => {
     });
   });
 
-  it("redirects authenticated users on /login to /dashboard", () => {
+  it("allows /login without redirect loop, letting page safely validate session", () => {
     expect(resolveProxyAction("/login", true)).toEqual({
-      action: "redirect",
-      destination: "/dashboard",
+      action: "next",
     });
     expect(resolveProxyAction("/dashboard", true)).toEqual({
       action: "next",

@@ -10,6 +10,33 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 
 
+<!-- trail:start -->
+## MANDATORY INVARIANT — Trail First for ALL Codebase Exploration
+
+This repository is indexed in `.trail/cache/`: small linked markdown nodes that explain each system and carry exact `file:line` spans, kept in sync with the code through git.
+
+**EVERY AGENT SESSION MUST OBEY THESE RULES WITHOUT EXCEPTION:**
+
+1. **Trail First Before Grep or File Scans:**
+   - **NEVER** run generic directory searches (`Get-ChildItem -Recurse`, `find`, `grep -rn`, or `dir /s`) or read full source files to locate symbols, files, or logic.
+   - For ANY task — understanding architecture, locating where features live, scoping a change, or finding callers:
+     - Run `trail ask "<your question>" --source` to get ranked nodes with exact `file:line` spans inlined.
+     - Run `trail grep "<literal>"` for exhaustive search over indexed files (grouped by enclosing symbol).
+     - Run `trail skeleton <file>` to skim definition signatures and spans (~10× cheaper than reading the file).
+     - Run `trail callers <symbol>` to inspect caller graphs and blast radii.
+     - Run `trail map` when orienting in a new or unfamiliar directory cluster.
+2. **Never Blindly Read Whole Files:**
+   - Edit or inspect directly from the exact `covers:` `file:line` spans returned by `trail`.
+   - Only open a source file if a returned span is truncated (`+N more lines`), and then read **only** that exact line range — never re-read whole files.
+3. **Keep the Graph Fresh:**
+   - After any meaningful code change, run `trail build` (deterministic, fast, zero API key) to refresh `.trail/cache/`.
+4. **Report Trail Savings:**
+   - Whenever `trail` outputs token savings (e.g., `[trail] tokens saved ≈ N`), include the cumulative total at the end of your response:
+     `🌱 trail saved ~N tokens this turn`
+<!-- trail:end -->
+
+
+
 ## Application Building Context
 
 Read the following files in order before implementing

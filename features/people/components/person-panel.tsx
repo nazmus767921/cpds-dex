@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,7 +45,10 @@ import {
   ExternalLink,
   Archive,
   RefreshCw,
-  Info,
+  ShieldCheck,
+  Copy,
+  Check,
+  Phone,
 } from "lucide-react";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
@@ -122,6 +124,9 @@ export function PersonPanel({
   // Remove membership dialog state
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
 
+  // Copy-to-clipboard state
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
   if (!person) return null;
 
   const isArchived = person.status === "archived";
@@ -135,6 +140,16 @@ export function PersonPanel({
   const availableTransferGroups = activeGroups.filter(
     (g) => g.id !== person.activeGroup?.groupId
   );
+
+  function handleCopy(text: string, key: string, label: string) {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    toast.success(`${label} কপি করা হয়েছে`);
+    setTimeout(() => {
+      setCopiedKey(null);
+    }, 1500);
+  }
 
   async function handleAssignGroup() {
     if (!selectedGroupId || !person) return;
@@ -239,134 +254,133 @@ export function PersonPanel({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-lg overflow-y-auto p-6"
+          className="w-full sm:max-w-xl p-0 gap-0 overflow-hidden flex flex-col"
         >
-          <SheetHeader className="space-y-3 pb-4 border-b border-border">
-            <div className="flex items-start justify-between gap-3 pr-6">
-              <div>
-                <SheetTitle className="text-xl sm:text-2xl font-bold text-foreground">
-                  {person.fullName}
-                </SheetTitle>
-                <SheetDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                  সদস্য প্রোফাইল ও গ্রুপ অন্তর্ভুক্তি
-                </SheetDescription>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                {canEdit && (
+          {/* Header */}
+          <div className="bg-muted/30 px-6 py-4 text-left">
+            <SheetHeader className="p-0 text-left">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <SheetTitle className="text-lg font-semibold tracking-tight text-foreground font-heading normal-case tracking-normal">
+                    {person.fullName}
+                  </SheetTitle>
                   <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEdit(person)}
-                    className="gap-1.5 text-xs h-8"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                    onClick={() =>
+                      handleCopy(person.fullName, "name", "নাম")
+                    }
+                    aria-label="নাম কপি করুন"
                   >
-                    <Edit className="h-3.5 w-3.5" />
-                    সম্পাদনা
+                    {copiedKey === "name" ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                   </Button>
-                )}
-
-                {canArchive && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="h-8 w-8 p-0"
-                          aria-label="আরও অপশন"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      }
-                    />
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuGroup>
-                        <DropdownMenuLabel className="text-xs text-muted-foreground">
-                          অতিরিক্ত কাজ
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem
-                          onClick={() => setArchiveDialogOpen(true)}
-                          className={isArchived ? "" : "text-destructive focus:text-destructive"}
-                        >
-                          {isArchived ? (
-                            <>
-                              <RefreshCw className="h-4 w-4 mr-2" />
-                              ফিরিয়ে আনুন
-                            </>
-                          ) : (
-                            <>
-                              <Archive className="h-4 w-4 mr-2" />
-                              আর্কাইভ করুন
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap pt-1">
-              <Badge
-                variant={isArchived ? "secondary" : "default"}
-                className={
-                  isArchived
-                    ? "bg-muted text-muted-foreground"
-                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                }
-              >
-                {isArchived ? "আর্কাইভ" : "সক্রিয়"}
-              </Badge>
-
-              <Badge variant="outline" className="text-xs font-normal">
-                {person.designationNameBn ?? "আনসার"}
-              </Badge>
-
-              <Badge
-                variant="outline"
-                className={`text-xs ${getBadgeColorClass(person.badgeTypeLabel ?? "লাল")}`}
-              >
-                {person.badgeTypeLabel ?? "লাল"}
-              </Badge>
-            </div>
-          </SheetHeader>
-
-          <div className="space-y-6 py-6">
-            {/* Group Assignment Section */}
-            <Card className="p-4 space-y-3.5 bg-muted/20 border-border">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  <span className="font-semibold text-sm text-foreground">
-                    গ্রুপ অন্তর্ভুক্তি
-                  </span>
                 </div>
+
+                {/* Action Toolbar */}
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {canEdit && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onEdit(person)}
+                      className="gap-1.5 text-xs h-8"
+                    >
+                      <Edit className="h-3.5 w-3.5" />
+                      সম্পাদনা
+                    </Button>
+                  )}
+
+                  {canArchive && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="h-8 w-8 p-0"
+                            aria-label="আরও অপশন"
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        }
+                      />
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuGroup>
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">
+                            অতিরিক্ত কাজ
+                          </DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onClick={() => setArchiveDialogOpen(true)}
+                            className={
+                              isArchived
+                                ? ""
+                                : "text-destructive focus:text-destructive"
+                            }
+                          >
+                            {isArchived ? (
+                              <>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                ফিরিয়ে আনুন
+                              </>
+                            ) : (
+                              <>
+                                <Archive className="h-4 w-4 mr-2" />
+                                আর্কাইভ করুন
+                              </>
+                            )}
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              </div>
+
+              <SheetDescription className="sr-only">
+                সদস্য প্রোফাইল ও প্রাতিষ্ঠানিক বিবরণ
+              </SheetDescription>
+            </SheetHeader>
+          </div>
+
+          {/* Dossier Content Body */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            {/* Section 1: Group Allocation Slab */}
+            <div className="rounded-lg bg-card border border-border p-4 space-y-3.5">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-sm text-foreground">
+                  গ্রুপ অন্তর্ভুক্তি ও সাংগঠনিক দায়িত্ব
+                </span>
               </div>
 
               {isTopRole ? (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                  <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="rounded-md border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
                   <span>
-                    ইনি শীর্ষ পদে ({person.designationNameBn}) নিযুক্ত আছেন, তাই কোনো গ্রুপে অন্তর্ভুক্ত হবেন না।
+                    ইনি শীর্ষ পদে ({person.designationNameBn}) নিযুক্ত আছেন। সাংগঠনিক গঠনবিধি মোতাবেক শীর্ষ পদাধিকারীরা কোনো একক গ্রুপে অন্তর্ভুক্ত থাকেন না।
                   </span>
                 </div>
               ) : isLeader ? (
-                <div className="space-y-2">
-                  <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-foreground space-y-1.5">
-                    <div className="font-medium flex items-center gap-1.5">
+                <div className="space-y-3">
+                  <div className="rounded-md border border-primary/20 bg-primary/5 p-3.5 text-xs text-foreground space-y-2">
+                    <div className="font-medium flex items-center gap-2">
                       <UserCheck className="h-4 w-4 text-primary" />
-                      ইনি একটি গ্রুপের লিডার
+                      ইনি গ্রুপ প্রধান (গ্রুপ লিডার)
                     </div>
-                    <p className="text-muted-foreground">
-                      লিডার পরিবর্তন করতে গ্রুপ ব্যবস্থাপনা পাতায় যান।
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      গ্রুপের সদস্য তালিকা ও রস্টার পর্যালোচনা করতে গ্রুপ পাতায় যান।
                     </p>
                   </div>
                   {person.activeGroup && (
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full text-xs"
+                      className="w-full text-xs h-9 justify-center"
                       render={
                         <Link href={`/groups/${person.activeGroup.groupId}`} />
                       }
@@ -379,20 +393,22 @@ export function PersonPanel({
                 </div>
               ) : hasActiveGroup && person.activeGroup ? (
                 <div className="space-y-3">
-                  <div className="rounded-md border border-border bg-card p-3 space-y-1 text-xs">
-                    <div className="text-muted-foreground">বর্তমান গ্রুপ:</div>
-                    <Link
-                      href={`/groups/${person.activeGroup.groupId}`}
-                      className="font-semibold text-sm text-primary hover:underline flex items-center gap-1"
-                    >
-                      গ্রুপ লিডার: {person.activeGroup.leaderName}
-                      {person.activeGroup.leaderBadge && (
-                        <span className="font-mono text-xs">
-                          ({person.activeGroup.leaderBadge})
-                        </span>
-                      )}
-                    </Link>
-                    <div className="pt-1">
+                  <div className="rounded-md bg-muted/30 border border-border/80 p-3.5 space-y-2 text-xs">
+                    <div className="text-muted-foreground text-xs">বর্তমান গ্রুপ:</div>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <Link
+                        href={`/groups/${person.activeGroup.groupId}`}
+                        className="font-semibold text-sm text-primary hover:underline inline-flex items-center gap-1.5"
+                      >
+                        গ্রুপ লিডার: {person.activeGroup.leaderName}
+                        {person.activeGroup.leaderBadge && (
+                          <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                            ({person.activeGroup.leaderBadge})
+                          </span>
+                        )}
+                        <ExternalLink className="h-3.5 w-3.5 ml-0.5 opacity-70" />
+                      </Link>
+
                       <Badge variant="secondary" className="text-xs font-normal">
                         {person.activeGroup.role === "assistant_group_leader"
                           ? "সহকারী গ্রুপ লিডার"
@@ -402,7 +418,7 @@ export function PersonPanel({
                   </div>
 
                   {canEdit && (
-                    <div className="space-y-2 pt-1">
+                    <div className="space-y-2.5 pt-1">
                       <div className="text-xs text-muted-foreground font-medium">
                         গ্রুপ পরিবর্তন করুন:
                       </div>
@@ -433,12 +449,12 @@ export function PersonPanel({
                         </Button>
                       </div>
 
-                      <div className="pt-1">
+                      <div className="pt-0.5">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => setRemoveDialogOpen(true)}
-                          className="text-xs text-destructive hover:bg-destructive/10 w-full justify-center"
+                          className="text-xs text-destructive hover:bg-destructive/10 w-full justify-center h-8"
                         >
                           <UserX className="h-3.5 w-3.5 mr-1.5" />
                           গ্রুপ থেকে সরান
@@ -449,8 +465,8 @@ export function PersonPanel({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                    বর্তমানে কোনো সক্রিয় গ্রুপে নেই
+                  <div className="rounded-md border border-dashed border-border p-3.5 text-center text-xs text-muted-foreground">
+                    বর্তমানে কোনো সক্রিয় গ্রুপে অন্তর্ভুক্ত নেই
                   </div>
 
                   {canEdit && (
@@ -487,67 +503,284 @@ export function PersonPanel({
                   )}
                 </div>
               )}
-            </Card>
+            </div>
 
-            {/* Profile Fields Section */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                ব্যক্তিগত তথ্যাদি
+            {/* Section 2: Official Credentials Grid */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-muted-foreground px-1">
+                প্রাতিষ্ঠানিক পরিচিতি ও তথ্যাদি
               </h3>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">ব্যাজ নম্বর</div>
-                  <div className="mt-1 font-mono text-base font-semibold text-foreground">
-                    {person.badgeNoOriginal || "—"}
+              <div className="space-y-1 rounded-lg bg-muted/20 border border-border p-1.5">
+                {/* Badge Number */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">ব্যাজ নম্বর</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold tabular-nums text-foreground">
+                      {person.badgeNoOriginal || "অনির্ধারিত"}
+                    </span>
+                    {person.badgeNoOriginal && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.badgeNoOriginal!, "badge", "ব্যাজ নম্বর")
+                        }
+                        aria-label="ব্যাজ নম্বর কপি করুন"
+                      >
+                        {copiedKey === "badge" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
                   </div>
-                </Card>
+                </div>
 
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">আনসার আইডি</div>
-                  <div className="mt-1 font-mono uppercase font-medium text-foreground text-sm">
-                    {person.ansarId || "—"}
+                {/* Designation */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">পদবি ও স্তর</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium text-foreground">
+                      {person.designationNameBn ?? "আনসার"}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                      onClick={() =>
+                        handleCopy(
+                          person.designationNameBn ?? "আনসার",
+                          "designation",
+                          "পদবি"
+                        )
+                      }
+                      aria-label="পদবি কপি করুন"
+                    >
+                      {copiedKey === "designation" ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </Button>
                   </div>
-                </Card>
+                </div>
 
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">কার্ড / কোড নং</div>
-                  <div className="mt-1 font-mono uppercase font-medium text-foreground text-sm">
-                    {person.codeNo || "—"}
+                {/* Badge Type */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">ব্যাজ ক্যাটাগরি</span>
+                  <div className="flex items-center gap-1.5">
+                    <Badge
+                      variant="outline"
+                      className={`text-xs ${getBadgeColorClass(person.badgeTypeLabel ?? "লাল")}`}
+                    >
+                      {person.badgeTypeLabel ?? "লাল"} ব্যাজ
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                      onClick={() =>
+                        handleCopy(
+                          `${person.badgeTypeLabel ?? "লাল"} ব্যাজ`,
+                          "badge-type",
+                          "ব্যাজ ক্যাটাগরি"
+                        )
+                      }
+                      aria-label="ব্যাজ ক্যাটাগরি কপি করুন"
+                    >
+                      {copiedKey === "badge-type" ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </Button>
                   </div>
-                </Card>
+                </div>
 
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">মোবাইল নম্বর</div>
-                  <div className="mt-1 font-mono font-medium text-foreground text-sm">
-                    {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
+                {/* Ansar ID */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">আনসার আইডি</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium tabular-nums text-foreground">
+                      {person.ansarId || "অনির্ধারিত"}
+                    </span>
+                    {person.ansarId && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.ansarId!, "ansar", "আনসার আইডি")
+                        }
+                        aria-label="আনসার আইডি কপি করুন"
+                      >
+                        {copiedKey === "ansar" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
                   </div>
-                </Card>
+                </div>
 
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">পিতার নাম</div>
-                  <div className="mt-1 font-medium text-foreground text-sm">
-                    {person.fatherName || "—"}
+                {/* Card / Code No */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">কার্ড বা কোড নম্বর</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium tabular-nums text-foreground">
+                      {person.codeNo || "অনির্ধারিত"}
+                    </span>
+                    {person.codeNo && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.codeNo!, "code", "কোড নম্বর")
+                        }
+                        aria-label="কোড নম্বর কপি করুন"
+                      >
+                        {copiedKey === "code" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
                   </div>
-                </Card>
+                </div>
+              </div>
+            </div>
 
-                <Card className="p-3">
-                  <div className="text-xs text-muted-foreground">মাতার নাম</div>
-                  <div className="mt-1 font-medium text-foreground text-sm">
-                    {person.motherName || "—"}
+            {/* Section 3: Personal & Contact Info Grid */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-muted-foreground px-1">
+                ব্যক্তিগত ও যোগাযোগ তথ্য
+              </h3>
+
+              <div className="space-y-1 rounded-lg bg-muted/20 border border-border p-1.5">
+                {/* Mobile Phone */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">মোবাইল নম্বর</span>
+                  {person.phone ? (
+                    <div className="flex items-center gap-1.5">
+                      <a
+                        href={`tel:${person.phone}`}
+                        className="font-medium tabular-nums text-primary hover:underline inline-flex items-center gap-1"
+                      >
+                        <Phone className="h-3.5 w-3.5 opacity-70" />
+                        {formatBangladeshiPhone(person.phone)}
+                      </a>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.phone!, "phone", "মোবাইল নম্বর")
+                        }
+                        aria-label="মোবাইল নম্বর কপি করুন"
+                      >
+                        {copiedKey === "phone" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">অনির্ধারিত</span>
+                  )}
+                </div>
+
+                {/* Father's Name */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">পিতার নাম</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium text-foreground">
+                      {person.fatherName || "অনির্ধারিত"}
+                    </span>
+                    {person.fatherName && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.fatherName!, "father", "পিতার নাম")
+                        }
+                        aria-label="পিতার নাম কপি করুন"
+                      >
+                        {copiedKey === "father" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
                   </div>
-                </Card>
+                </div>
 
-                <Card className="p-3 sm:col-span-2">
-                  <div className="text-xs text-muted-foreground">নিবন্ধনের তারিখ</div>
-                  <div className="mt-1 text-xs font-medium tabular-nums text-foreground">
+                {/* Mother's Name */}
+                <div className="flex items-center justify-between px-3 py-2 text-sm rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground text-xs">মাতার নাম</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium text-foreground">
+                      {person.motherName || "অনির্ধারিত"}
+                    </span>
+                    {person.motherName && (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
+                        onClick={() =>
+                          handleCopy(person.motherName!, "mother", "মাতার নাম")
+                        }
+                        aria-label="মাতার নাম কপি করুন"
+                      >
+                        {copiedKey === "mother" ? (
+                          <Check className="h-3 w-3 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: System Record & Audit */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-semibold text-muted-foreground px-1">
+                সিস্টেম রেকর্ড ও অডিট
+              </h3>
+
+              <div className="space-y-1 rounded-lg bg-muted/20 border border-border p-1.5 text-xs">
+                {/* Note: "except the নিবন্ধনের তারিখ" - strictly no copy button on registration date */}
+                <div className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground">নিবন্ধনের তারিখ</span>
+                  <span className="font-medium tabular-nums text-foreground">
                     {new Date(person.createdAt).toLocaleDateString("bn-BD", {
                       year: "numeric",
                       month: "long",
                       day: "numeric",
                     })}
-                  </div>
-                </Card>
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-muted/30 transition-colors">
+                  <span className="text-muted-foreground">সর্বশেষ পরিবর্তন</span>
+                  <span className="font-medium tabular-nums text-foreground">
+                    {new Date(person.updatedAt).toLocaleDateString("bn-BD", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

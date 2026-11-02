@@ -5,7 +5,6 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -13,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -152,200 +152,212 @@ function PersonFormInner({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {serverError && (
-        <Alert variant="destructive" className="mb-4">
-          <AlertDescription>{serverError}</AlertDescription>
-        </Alert>
-      )}
+    <form
+      onSubmit={handleSubmit}
+      className="flex flex-col flex-1 min-h-0 overflow-hidden"
+    >
+      <div className="flex-1 overflow-y-auto px-6 py-2 space-y-4">
+        {serverError && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>{serverError}</AlertDescription>
+          </Alert>
+        )}
 
-      {/* Full Name */}
-      <div className="space-y-1.5">
-        <Label htmlFor="fullName" className="text-sm font-medium">
-          নাম <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          id="fullName"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="যেমন: মোঃ রফিকুল ইসলাম"
-          required
-          disabled={loading}
-        />
-      </div>
-
-      {/* Designation */}
-      <div className="space-y-1.5">
-        <Label htmlFor="designation" className="text-sm font-medium">
-          পদবি (ঐচ্ছিক)
-        </Label>
-        <Select
-          value={designationId}
-          onValueChange={(val) => setDesignationId(val ?? "none")}
-          disabled={loading}
-        >
-          <SelectTrigger id="designation" className="w-full">
-            <SelectValue placeholder="পদবি নির্বাচন করুন" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">আনসার (পদবি নেই)</SelectItem>
-            {designations.map((d) => (
-              <SelectItem key={d.id} value={d.id}>
-                {d.nameBn} ({d.badgeTypeLabel})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Optional Group Assignment on Creation */}
-      {!isEditing && activeGroups && activeGroups.length > 0 && (
+        {/* Full Name */}
         <div className="space-y-1.5">
-          <Label htmlFor="groupId" className="text-sm font-medium">
-            গ্রুপ নির্ধারণ (ঐচ্ছিক)
+          <Label htmlFor="fullName" className="text-sm font-medium">
+            নাম <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="fullName"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+            required
+            disabled={loading}
+          />
+        </div>
+
+        {/* Designation */}
+        <div className="space-y-1.5">
+          <Label htmlFor="designation" className="text-sm font-medium">
+            পদবি (ঐচ্ছিক)
           </Label>
           <Select
-            value={groupId}
-            onValueChange={(val) => setGroupId(val ?? "none")}
+            value={designationId}
+            onValueChange={(val) => setDesignationId(val ?? "none")}
             disabled={loading}
           >
-            <SelectTrigger id="groupId" className="w-full">
-              <SelectValue placeholder="গ্রুপ নির্বাচন করুন (ঐচ্ছিক)" />
+            <SelectTrigger id="designation" className="w-full">
+              <SelectValue placeholder="পদবি নির্বাচন করুন" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="none">কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</SelectItem>
-              {activeGroups.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+              <SelectItem value="none">আনসার (পদবি নেই)</SelectItem>
+              {designations.map((d) => (
+                <SelectItem key={d.id} value={d.id}>
+                  {d.nameBn} ({d.badgeTypeLabel})
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
-            সদস্যকে তৈরি করার সাথে সাথেই একটি গ্রুপে অন্তর্ভুক্ত করতে পারেন।
-          </p>
         </div>
-      )}
 
-      {/* Badge Number */}
-      <div className="space-y-1.5">
-        <Label htmlFor="badgeNo" className="text-sm font-medium">
-          ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
-        </Label>
-        <Input
-          id="badgeNo"
-          value={badgeNoOriginal}
-          onChange={(e) => setBadgeNoOriginal(e.target.value)}
-          onBlur={triggerWarningCheck}
-          placeholder="যেমন: ১৬/২ বা 16/2"
-          disabled={loading}
-        />
-        {warnings.badgeNo && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            ⚠️ এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-          </p>
+        {/* Optional Group Assignment on Creation */}
+        {!isEditing && activeGroups && activeGroups.length > 0 && (
+          <div className="space-y-1.5">
+            <Label htmlFor="groupId" className="text-sm font-medium">
+              গ্রুপ নির্ধারণ (ঐচ্ছিক)
+            </Label>
+            <Select
+              value={groupId}
+              onValueChange={(val) => setGroupId(val ?? "none")}
+              disabled={loading}
+            >
+              <SelectTrigger id="groupId" className="w-full">
+                <SelectValue placeholder="গ্রুপ নির্বাচন করুন (ঐচ্ছিক)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</SelectItem>
+                {activeGroups.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>
+                    লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              সদস্যকে তৈরি করার সাথে সাথেই একটি গ্রুপে অন্তর্ভুক্ত করতে পারেন।
+            </p>
+          </div>
         )}
+
+        {/* Badge Number */}
+        <div className="space-y-1.5">
+          <Label htmlFor="badgeNo" className="text-sm font-medium">
+            ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
+          </Label>
+          <Input
+            id="badgeNo"
+            value={badgeNoOriginal}
+            onChange={(e) => setBadgeNoOriginal(e.target.value)}
+            onBlur={triggerWarningCheck}
+            placeholder="যেমন: ১৬/২ বা 16/2"
+            disabled={loading}
+          />
+          {warnings.badgeNo && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+            </p>
+          )}
+        </div>
+
+        {/* Ansar ID */}
+        <div className="space-y-1.5">
+          <Label htmlFor="ansarId" className="text-sm font-medium">
+            আনসার আইডি / আইডি নং <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="ansarId"
+            value={ansarId}
+            onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
+            placeholder="যেমন: 0012345"
+            className="uppercase tabular-nums"
+            required
+            disabled={loading}
+          />
+        </div>
+
+        {/* Code No / Card No */}
+        <div className="space-y-1.5">
+          <Label htmlFor="codeNo" className="text-sm font-medium">
+            কার্ড নং / কোড নং
+          </Label>
+          <Input
+            id="codeNo"
+            value={codeNo}
+            onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
+            onBlur={triggerWarningCheck}
+            placeholder="যেমন: 0987"
+            className="uppercase tabular-nums"
+            disabled={loading}
+          />
+          {warnings.codeNo && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+            </p>
+          )}
+        </div>
+
+        {/* Phone */}
+        <div className="space-y-1.5">
+          <Label htmlFor="phone" className="text-sm font-medium">
+            মোবাইল নম্বর
+          </Label>
+          <Input
+            id="phone"
+            value={phone}
+            onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
+            onBlur={triggerWarningCheck}
+            placeholder="যেমন: 01794-799 114"
+            className="tabular-nums"
+            disabled={loading}
+          />
+          {warnings.phone && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+            </p>
+          )}
+        </div>
+
+        {/* Father Name */}
+        <div className="space-y-1.5">
+          <Label htmlFor="fatherName" className="text-sm font-medium">
+            পিতার নাম
+          </Label>
+          <Input
+            id="fatherName"
+            value={fatherName}
+            onChange={(e) => setFatherName(e.target.value)}
+            placeholder="পিতার নাম"
+            disabled={loading}
+          />
+        </div>
+
+        {/* Mother Name */}
+        <div className="space-y-1.5">
+          <Label htmlFor="motherName" className="text-sm font-medium">
+            মাতার নাম
+          </Label>
+          <Input
+            id="motherName"
+            value={motherName}
+            onChange={(e) => setMotherName(e.target.value)}
+            placeholder="মাতার নাম"
+            disabled={loading}
+          />
+        </div>
       </div>
 
-      {/* Ansar ID */}
-      <div className="space-y-1.5">
-        <Label htmlFor="ansarId" className="text-sm font-medium">
-          আনসার আইডি / আইডি নং <span className="text-destructive">*</span>
-        </Label>
-        <Input
-          id="ansarId"
-          value={ansarId}
-          onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
-          placeholder="যেমন: 0012345"
-          className="uppercase font-mono"
-          required
-          disabled={loading}
-        />
+      {/* Fixed Sticky Footer with Equally Spanned Action Buttons */}
+      <div className="shrink-0 p-6 pt-3 bg-muted/25">
+        <div className="grid grid-cols-2 gap-3 w-full">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={loading}
+            className="w-full"
+          >
+            বাতিল
+          </Button>
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "আপডেট করুন" : "যোগ করুন"}
+          </Button>
+        </div>
       </div>
-
-      {/* Code No / Card No */}
-      <div className="space-y-1.5">
-        <Label htmlFor="codeNo" className="text-sm font-medium">
-          কার্ড নং / কোড নং
-        </Label>
-        <Input
-          id="codeNo"
-          value={codeNo}
-          onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
-          onBlur={triggerWarningCheck}
-          placeholder="যেমন: 0987"
-          className="uppercase font-mono"
-          disabled={loading}
-        />
-        {warnings.codeNo && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            ⚠️ এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-          </p>
-        )}
-      </div>
-
-      {/* Phone */}
-      <div className="space-y-1.5">
-        <Label htmlFor="phone" className="text-sm font-medium">
-          মোবাইল নম্বর
-        </Label>
-        <Input
-          id="phone"
-          value={phone}
-          onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
-          onBlur={triggerWarningCheck}
-          placeholder="যেমন: 01794-799 114"
-          className="font-mono"
-          disabled={loading}
-        />
-        {warnings.phone && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">
-            ⚠️ এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।
-          </p>
-        )}
-      </div>
-
-      {/* Father Name */}
-      <div className="space-y-1.5">
-        <Label htmlFor="fatherName" className="text-sm font-medium">
-          পিতার নাম
-        </Label>
-        <Input
-          id="fatherName"
-          value={fatherName}
-          onChange={(e) => setFatherName(e.target.value)}
-          placeholder="পিতার নাম"
-          disabled={loading}
-        />
-      </div>
-
-      {/* Mother Name */}
-      <div className="space-y-1.5">
-        <Label htmlFor="motherName" className="text-sm font-medium">
-          মাতার নাম
-        </Label>
-        <Input
-          id="motherName"
-          value={motherName}
-          onChange={(e) => setMotherName(e.target.value)}
-          placeholder="মাতার নাম"
-          disabled={loading}
-        />
-      </div>
-
-      <SheetFooter className="mt-6 flex-col gap-2 sm:flex-row">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={loading}
-        >
-          বাতিল
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "আপডেট করুন" : "যোগ করুন"}
-        </Button>
-      </SheetFooter>
     </form>
   );
 }
@@ -364,16 +376,19 @@ export function PersonSheetForm({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-lg overflow-y-auto px-6 py-6"
+        showCloseButton={false}
+        className="w-full sm:max-w-lg p-0 flex flex-col h-full overflow-hidden"
       >
-        <SheetHeader className="mb-4">
-          <SheetTitle className="text-xl font-bold text-foreground">
-            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
-          </SheetTitle>
-          <SheetDescription className="text-sm text-muted-foreground">
-            সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
-          </SheetDescription>
-        </SheetHeader>
+        <div className="px-6 pt-6 pb-2 shrink-0">
+          <SheetHeader className="p-0 text-left">
+            <SheetTitle className="text-xl font-bold text-foreground normal-case tracking-normal font-heading">
+              {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
+            </SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground mt-1">
+              সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
+            </SheetDescription>
+          </SheetHeader>
+        </div>
 
         {open && (
           <PersonFormInner

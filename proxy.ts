@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const PUBLIC_PATH_PREFIXES = ["/api/health", "/api/auth", "/_next", "/favicon.ico"];
+const PUBLIC_PATH_PREFIXES = [
+  "/api/health",
+  "/api/auth",
+  "/_next",
+  "/favicon.ico",
+  "/login",
+  "/forgot-password",
+];
 
 export function resolveProxyAction(
   pathname: string,
   hasSessionCookie: boolean
 ): { action: "next" | "redirect"; destination?: string } {
   if (PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-    return { action: "next" };
-  }
-
-  if (pathname === "/login" || pathname.startsWith("/forgot-password")) {
-    if (hasSessionCookie) {
-      return { action: "redirect", destination: "/dashboard" };
-    }
     return { action: "next" };
   }
 

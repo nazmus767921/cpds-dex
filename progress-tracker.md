@@ -7,6 +7,10 @@
 ---
 
 ## Recent Fixes
+- **Roster Search Row 1 False Assistant Badge Bugfix (roster-table.tsx):**
+  - Fixed issue where searching roster members in `<RosterTable>` caused whoever appeared at index 0 of the filtered search results to display the Assistant Group Leader (`সহকারী`) badge and serial number `১`.
+  - Replaced positional `index === 0` check with strict database-backed `member.membershipRole === "assistant_group_leader"`.
+  - Passed `originalIndex` derived from unfiltered roster order so serial numbers reflect the member's true position in the group roster.
 - **Roster Member Dynamic Search & Suggestions Overhaul (inline-add-member.tsx, group-actions.ts, group-service.ts, roster-table.tsx):**
   - Resolved member search failure by replacing static in-memory 200-item prefetch with debounced server action search (`searchEligibleMembersAction`).
   - Added bilingual digit normalization (`bnToEnDigits` / `enToBnDigits`) across `fullName`, `ansarId`, `badgeNoOriginal`, and `phone` in PostgreSQL query.

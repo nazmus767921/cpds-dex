@@ -83,7 +83,7 @@ interface RosterTableProps {
 
 interface SortableRosterRowProps {
   member: GroupRosterMember;
-  index: number;
+  originalIndex: number;
   canManage: boolean;
   isSearching: boolean;
   isPending: boolean;
@@ -99,7 +99,7 @@ interface SortableRosterRowProps {
 
 function SortableRosterRow({
   member,
-  index,
+  originalIndex,
   canManage,
   isSearching,
   isPending,
@@ -119,7 +119,7 @@ function SortableRosterRow({
     disabled: !canManage || isSearching,
   });
 
-  const isAssistant = index === 0 || member.membershipRole === "assistant_group_leader";
+  const isAssistant = member.membershipRole === "assistant_group_leader";
 
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
@@ -169,7 +169,7 @@ function SortableRosterRow({
         </TableCell>
       )}
       <TableCell className="text-center font-medium text-xs text-muted-foreground font-mono">
-        {enToBnDigits(index + 1)}
+        {enToBnDigits(originalIndex + 1)}
       </TableCell>
       <TableCell>
         {member.badgeNo ? (
@@ -226,7 +226,7 @@ function SortableRosterRow({
               />
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
-                  {!isAssistant && index > 0 && (
+                  {!isAssistant && (
                     <DropdownMenuItem
                       onClick={() => onPromoteToTop(member.id, member.name)}
                       disabled={isPending}
@@ -519,19 +519,24 @@ export function RosterTable({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredMembers.map((member, index) => (
-                    <SortableRosterRow
-                      key={member.id}
-                      member={member}
-                      index={index}
-                      canManage={canManage}
-                      isSearching={isSearching}
-                      isPending={isPending}
-                      onPromoteToTop={handlePromoteToTop}
-                      onTransfer={setTransferCandidate}
-                      onRemove={setMemberToRemove}
-                    />
-                  ))
+                  filteredMembers.map((member, index) => {
+                    const originalIndex = localMembers.findIndex(
+                      (m) => m.id === member.id
+                    );
+                    return (
+                      <SortableRosterRow
+                        key={member.id}
+                        member={member}
+                        originalIndex={originalIndex !== -1 ? originalIndex : index}
+                        canManage={canManage}
+                        isSearching={isSearching}
+                        isPending={isPending}
+                        onPromoteToTop={handlePromoteToTop}
+                        onTransfer={setTransferCandidate}
+                        onRemove={setMemberToRemove}
+                      />
+                    );
+                  })
                 )}
               </TableBody>
             </SortableContext>
