@@ -79,3 +79,14 @@ export const archiveGroupSchema = z.object({
 });
 
 export type ArchiveGroupInput = z.infer<typeof archiveGroupSchema>;
+
+export const reorderGroupMembersSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  orderedMemberIds: z
+    .array(z.string().uuid("অবৈধ সদস্য আইডি।"))
+    .min(1, "কমপক্ষে একজন সদস্য আবশ্যক।"),
+});
+
+export type ReorderGroupMembersInput = z.infer<
+  typeof reorderGroupMembersSchema
+>;
