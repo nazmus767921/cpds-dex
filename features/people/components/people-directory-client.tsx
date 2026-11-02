@@ -426,7 +426,7 @@ export function PeopleDirectoryClient({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">সকল পদবি</SelectItem>
-                      <SelectItem value="none">সাধারণ সদস্য (পদবি নেই)</SelectItem>
+                      <SelectItem value="none">আনসার (পদবি নেই)</SelectItem>
                       {designations.map((d) => (
                         <SelectItem key={d.id} value={d.id}>
                           {d.nameBn}

@@ -51,16 +51,14 @@ export function PersonDetailsDialog({
             <div className="text-xs text-muted-foreground">পদবি ও ধরন</div>
             <div className="mt-1 flex items-center gap-2">
               <span className="font-medium text-foreground">
-                {person.designationNameBn ?? "সাধারণ সদস্য"}
+                {person.designationNameBn ?? "আনসার"}
               </span>
-              {person.badgeTypeLabel && (
-                <Badge
-                  variant="outline"
-                  className={getBadgeColorClass(person.badgeTypeLabel)}
-                >
-                  {person.badgeTypeLabel}
-                </Badge>
-              )}
+              <Badge
+                variant="outline"
+                className={getBadgeColorClass(person.badgeTypeLabel ?? "লাল")}
+              >
+                {person.badgeTypeLabel ?? "লাল"}
+              </Badge>
             </div>
           </Card>
 

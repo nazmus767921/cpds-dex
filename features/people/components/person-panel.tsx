@@ -320,17 +320,15 @@ export function PersonPanel({
               </Badge>
 
               <Badge variant="outline" className="text-xs font-normal">
-                {person.designationNameBn ?? "সাধারণ সদস্য"}
+                {person.designationNameBn ?? "আনসার"}
               </Badge>
 
-              {person.badgeTypeLabel && (
-                <Badge
-                  variant="outline"
-                  className={`text-xs ${getBadgeColorClass(person.badgeTypeLabel)}`}
-                >
-                  {person.badgeTypeLabel}
-                </Badge>
-              )}
+              <Badge
+                variant="outline"
+                className={`text-xs ${getBadgeColorClass(person.badgeTypeLabel ?? "লাল")}`}
+              >
+                {person.badgeTypeLabel ?? "লাল"}
+              </Badge>
             </div>
           </SheetHeader>
 

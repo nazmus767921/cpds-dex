@@ -159,16 +159,16 @@ export function PeopleTable({
                 <TableCell>
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-sm font-medium">
-                      {person.designationNameBn ?? "সাধারণ সদস্য"}
+                      {person.designationNameBn ?? "আনসার"}
                     </span>
-                    {person.badgeTypeLabel && (
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-1.5 py-0 ${getBadgeColorClass(person.badgeTypeLabel)}`}
-                      >
-                        {person.badgeTypeLabel}
-                      </Badge>
-                    )}
+                    <Badge
+                      variant="outline"
+                      className={`text-xs px-1.5 py-0 ${getBadgeColorClass(
+                        person.badgeTypeLabel ?? "লাল"
+                      )}`}
+                    >
+                      {person.badgeTypeLabel ?? "লাল"}
+                    </Badge>
                   </div>
                 </TableCell>
 
@@ -179,20 +179,7 @@ export function PeopleTable({
                 <TableCell onClick={(e) => e.stopPropagation()}>
                   {person.activeGroup ? (
                     person.activeGroup.isLeader ? (
-                      <Link
-                        href={`/groups/${person.activeGroup.groupId}`}
-                        className="inline-flex items-center gap-1.5 hover:underline font-medium text-xs text-primary group"
-                      >
-                        <Badge
-                          variant="outline"
-                          className="text-xs bg-primary/10 text-primary border-primary/20 font-semibold"
-                        >
-                          লিডার
-                        </Badge>
-                        <span className="font-mono text-muted-foreground group-hover:text-primary">
-                          ({person.badgeNoOriginal || "—"})
-                        </span>
-                      </Link>
+                      <span className="text-muted-foreground font-mono">—</span>
                     ) : (
                       <Link
                         href={`/groups/${person.activeGroup.groupId}`}
@@ -215,9 +202,7 @@ export function PeopleTable({
                       </Link>
                     )
                   ) : isTopRole ? (
-                    <span className="text-xs text-muted-foreground italic">
-                      শীর্ষ পদ
-                    </span>
+                    <span className="text-muted-foreground font-mono">—</span>
                   ) : (
                     <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
                       গ্রুপ নেই

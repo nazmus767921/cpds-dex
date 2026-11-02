@@ -29,6 +29,14 @@
 - **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
 
+### Phase G: Personnel Directory & Role Presentation Feedback (Completed ✅)
+1. **Personnel Table & Form Labels (`features/people/components/people-table.tsx`, `features/people/components/people-directory-client.tsx`, `features/people/components/person-details-dialog.tsx`, `features/people/components/person-panel.tsx`, `features/people/components/person-sheet-form.tsx`):**
+   - Replaced default fallback label from `"সাধারণ সদস্য"` to official `"আনসার"` across the directory table, member inspection dialogs, and detail side-panel.
+   - Updated designation filter select and creation form option from `"সাধারণ সদস্য (পদবি নেই)"` to `"আনসার (পদবি নেই)"`.
+   - Added standard red badge (`লাল`) next to `"আনসার"` designation in the table, detail dialog, and detail panel to maintain visual parity with the other badge-bearing tiers.
+   - Updated the group column in `PeopleTable` to display `"—”` (em-dash) for both group leader rows and top roles instead of rendering self-referencing links or text labels.
+   - Updated the badge background color palette in `lib/badge-colors.ts` to match brand specifications: `"সবুজ"` (`#70e000`), `"হলুদ"` (`#ffd60a`), `"কমলা"` (`#f77f00`), and `"লাল"` (`#d62828`) with WCAG-compliant high-contrast foreground text.
+
 ### Phase F: Global Helpers & Ergonomic Polish (Completed ✅)
 1. **Command Palette & Header Search (`components/layout/command-palette.tsx`, `components/layout/app-header.tsx`, `features/search/actions/global-search-actions.ts`, `tests/features/search/global-search.test.ts`):**
    - Built global `Ctrl+K` / `⌘K` Command Palette Dialog backed by shadcn `Command` primitive and server-side global search action (`globalSearchAction`).
