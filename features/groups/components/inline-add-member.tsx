@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search, UserPlus, X } from "lucide-react";
+import { Search, UserPlus, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +22,7 @@ import {
 import {
   addMembersToGroupAction,
   removeMemberFromGroupAction,
+  searchEligibleMembersAction,
 } from "../actions/group-actions";
 import type { CandidateLeader } from "./create-group-dialog";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -42,6 +43,49 @@ export function InlineAddMember({
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [selectedPersons, setSelectedPersons] = useState<CandidateLeader[]>([]);
   const [isPending, startTransition] = useTransition();
+
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<CandidateLeader[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const candidates = query.trim()
+    ? searchResults
+    : eligibleCandidates.slice(0, 10);
+
+  const handleQueryChange = (val: string) => {
+    setQuery(val);
+    if (val.trim()) {
+      setIsSearching(true);
+    } else {
+      setIsSearching(false);
+    }
+  };
+
+  // Debounced server-side search
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchEligibleMembersAction({
+          groupId,
+          query: trimmed,
+          limit: 10,
+        });
+
+        if (res.success && res.data) {
+          setSearchResults(res.data);
+        }
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [query, groupId]);
 
   if (!canAdd) {
     return null;
@@ -98,6 +142,7 @@ export function InlineAddMember({
         });
         setSelectedPersons([]);
         setPopoverOpen(false);
+        setQuery("");
         router.refresh();
       } else {
         toast.error((result as { error?: string }).error || "সদস্য যোগ করতে ব্যর্থ হয়েছে");
@@ -132,50 +177,69 @@ export function InlineAddMember({
               className="w-[320px] sm:w-[420px] p-0"
               align="start"
             >
-              <Command>
-                <CommandInput placeholder="সদস্য খুঁজুন..." />
+              <Command shouldFilter={false}>
+                <CommandInput
+                  value={query}
+                  onValueChange={handleQueryChange}
+                  placeholder="নাম, ব্যাজ বা আইডি লিখে খুঁজুন..."
+                />
                 <CommandList className="max-h-60 overflow-y-auto p-1">
-                  <CommandEmpty>কোনো ব্যক্তি পাওয়া যায়নি।</CommandEmpty>
-                  <CommandGroup heading="উপলব্ধ সদস্যবৃন্দ">
-                    {eligibleCandidates.map((candidate) => {
-                      const isSelected = selectedPersons.some(
-                        (p) => p.id === candidate.id
-                      );
-                      return (
-                        <CommandItem
-                          key={candidate.id}
-                          onSelect={() => toggleCandidate(candidate)}
-                          className="flex items-center justify-between py-2 cursor-pointer"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Checkbox
-                              checked={isSelected}
-                              className="pointer-events-none"
-                            />
-                            <div className="flex flex-col">
-                              <span className="font-medium text-xs sm:text-sm">
-                                {candidate.fullName}
-                              </span>
-                              <span className="text-[11px] text-muted-foreground">
-                                {candidate.ansarId
-                                  ? `আইডি: ${candidate.ansarId}`
-                                  : ""}
-                                {candidate.phone ? ` • ${candidate.phone}` : ""}
-                              </span>
+                  {isSearching ? (
+                    <div className="py-6 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <span>অনুসন্ধান করা হচ্ছে...</span>
+                    </div>
+                  ) : candidates.length === 0 ? (
+                    <CommandEmpty>কোনো ব্যক্তি পাওয়া যায়নি।</CommandEmpty>
+                  ) : (
+                    <CommandGroup
+                      heading={
+                        query.trim()
+                          ? `অনুসন্ধানের ফলাফল (${enToBnDigits(candidates.length)}টি)`
+                          : `প্রস্তাবিত সদস্যবৃন্দ (${enToBnDigits(candidates.length)} জন)`
+                      }
+                    >
+                      {candidates.map((candidate) => {
+                        const isSelected = selectedPersons.some(
+                          (p) => p.id === candidate.id
+                        );
+                        return (
+                          <CommandItem
+                            key={candidate.id}
+                            value={candidate.id}
+                            onSelect={() => toggleCandidate(candidate)}
+                            className="flex items-center justify-between py-2 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                checked={isSelected}
+                                className="pointer-events-none"
+                              />
+                              <div className="flex flex-col">
+                                <span className="font-medium text-xs sm:text-sm">
+                                  {candidate.fullName}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground font-mono">
+                                  {candidate.ansarId
+                                    ? `আইডি: ${candidate.ansarId}`
+                                    : ""}
+                                  {candidate.phone ? ` • ${candidate.phone}` : ""}
+                                </span>
+                              </div>
                             </div>
-                          </div>
-                          {candidate.badgeNoOriginal && (
-                            <Badge
-                              variant="outline"
-                              className="font-mono text-xs"
-                            >
-                              {candidate.badgeNoOriginal}
-                            </Badge>
-                          )}
-                        </CommandItem>
-                      );
-                    })}
-                  </CommandGroup>
+                            {candidate.badgeNoOriginal && (
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-xs"
+                              >
+                                {candidate.badgeNoOriginal}
+                              </Badge>
+                            )}
+                          </CommandItem>
+                        );
+                      })}
+                    </CommandGroup>
+                  )}
                 </CommandList>
               </Command>
             </PopoverContent>

@@ -7,6 +7,7 @@ import {
   transferMemberAction,
   archiveGroupAction,
   reorderGroupMembersAction,
+  searchEligibleMembersAction,
 } from "@/features/groups/actions/group-actions";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -29,6 +30,7 @@ vi.mock("@/features/groups/services/group-service", () => ({
   transferMember: vi.fn().mockResolvedValue(undefined),
   archiveGroup: vi.fn().mockResolvedValue(undefined),
   reorderGroupMembers: vi.fn().mockResolvedValue(undefined),
+  listEligibleMembers: vi.fn().mockResolvedValue([{ id: "p1", fullName: "Test Person" }]),
 }));
 
 describe("Group Server Actions RBAC and Validation", () => {
@@ -231,5 +233,31 @@ describe("Group Server Actions RBAC and Validation", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("denies searchEligibleMembersAction for unauthenticated actor", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(null);
+
+    const result = await searchEligibleMembersAction({
+      groupId: validUuid1,
+      query: "test",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("allows searchEligibleMembersAction for editor", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(editorActor);
+
+    const result = await searchEligibleMembersAction({
+      groupId: validUuid1,
+      query: "test",
+      limit: 10,
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toHaveLength(1);
+    }
   });
 });

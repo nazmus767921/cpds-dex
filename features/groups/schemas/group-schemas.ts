@@ -90,3 +90,13 @@ export const reorderGroupMembersSchema = z.object({
 export type ReorderGroupMembersInput = z.infer<
   typeof reorderGroupMembersSchema
 >;
+
+export const searchEligibleMembersSchema = z.object({
+  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
+  query: z.string().optional(),
+  limit: z.number().int().min(1).max(50).optional().default(10),
+});
+
+export type SearchEligibleMembersInput = z.input<
+  typeof searchEligibleMembersSchema
+>;

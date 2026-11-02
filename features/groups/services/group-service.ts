@@ -22,6 +22,8 @@ import {
   validateMembershipEligibility,
   type RosterMemberItem,
 } from "@/domain/groups/roster-engine";
+import { bnToEnDigits } from "@/domain/people/badge-sorter";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import type {
   GroupMembershipRole,
   RecordStatus,
@@ -1217,7 +1219,11 @@ export async function listEligibleLeaders(search?: string) {
  * Lists active people who are eligible to join a group roster.
  * (Not the current leader, not a leader of any active group, not an active member in any group).
  */
-export async function listEligibleMembers(groupId: string, search?: string) {
+export async function listEligibleMembers(
+  groupId: string,
+  search?: string,
+  limit: number = 10
+) {
   const [currentGroup] = await db
     .select({ leaderPersonId: groups.leaderPersonId })
     .from(groups)
@@ -1256,13 +1262,21 @@ export async function listEligibleMembers(groupId: string, search?: string) {
   }
 
   if (search && search.trim().length > 0) {
-    const term = `%${search.trim()}%`;
+    const raw = search.trim();
+    const term = `%${raw}%`;
+    const enTerm = `%${bnToEnDigits(raw)}%`;
+    const bnTerm = `%${enToBnDigits(raw)}%`;
+
     conditions.push(
       or(
         ilike(people.fullName, term),
         ilike(people.ansarId, term),
+        ilike(people.ansarId, enTerm),
         ilike(people.badgeNoOriginal, term),
-        ilike(people.phone, term)
+        ilike(people.badgeNoOriginal, bnTerm),
+        ilike(people.badgeNoOriginal, enTerm),
+        ilike(people.phone, term),
+        ilike(people.phone, enTerm)
       )!
     );
   }
@@ -1278,7 +1292,7 @@ export async function listEligibleMembers(groupId: string, search?: string) {
     .from(people)
     .where(and(...conditions))
     .orderBy(asc(people.fullName))
-    .limit(200);
+    .limit(limit);
 
   return rows.filter((r) => !busyPersonIds.has(r.id));
 }

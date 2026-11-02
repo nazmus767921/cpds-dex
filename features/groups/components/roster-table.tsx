@@ -212,19 +212,6 @@ function SortableRosterRow({
       {canManage && (
         <TableCell className="text-right">
           <div className="flex items-center justify-end gap-1">
-            {!isAssistant && index > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onPromoteToTop(member.id, member.name)}
-                disabled={isPending}
-                className="h-7 text-xs border-primary/30 text-primary hover:bg-primary/10"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 mr-1" />
-                সহকারী করুন
-              </Button>
-            )}
-
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={

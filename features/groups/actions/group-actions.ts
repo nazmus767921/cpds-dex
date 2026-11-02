@@ -15,6 +15,7 @@ import {
   transferMember,
   archiveGroup,
   reorderGroupMembers,
+  listEligibleMembers,
 } from "@/features/groups/services/group-service";
 import {
   createGroupSchema,
@@ -27,6 +28,7 @@ import {
   transferMemberSchema,
   archiveGroupSchema,
   reorderGroupMembersSchema,
+  searchEligibleMembersSchema,
   type CreateGroupInput,
   type UpdateGroupLeaderInput,
   type UpdateGroupExportSlugInput,
@@ -37,6 +39,7 @@ import {
   type TransferMemberInput,
   type ArchiveGroupInput,
   type ReorderGroupMembersInput,
+  type SearchEligibleMembersInput,
 } from "../schemas/group-schemas";
 
 export type ActionResult<T = unknown> =
@@ -374,6 +377,46 @@ export async function reorderGroupMembersAction(
     revalidatePath(`/groups/${parsed.data.groupId}`);
     revalidatePath("/reports");
     return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function searchEligibleMembersAction(
+  rawInput: SearchEligibleMembersInput
+): Promise<
+  ActionResult<
+    Array<{
+      id: string;
+      fullName: string;
+      ansarId: string | null;
+      phone: string | null;
+      badgeNoOriginal: string | null;
+    }>
+  >
+> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:view");
+
+    const parsed = searchEligibleMembersSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const members = await listEligibleMembers(
+      parsed.data.groupId,
+      parsed.data.query,
+      parsed.data.limit
+    );
+
+    return { success: true, data: members };
   } catch (err) {
     return handleError(err);
   }

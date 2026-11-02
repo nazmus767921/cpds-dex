@@ -48,7 +48,7 @@ export default async function GroupDetailPage({
   const canUpdate = hasPermission(actor.role, "groups:update");
 
   const [eligibleMembers, eligibleLeaders, allGroups] = await Promise.all([
-    canManage ? listEligibleMembers(id) : Promise.resolve([]),
+    canManage ? listEligibleMembers(id, undefined, 10) : Promise.resolve([]),
     canUpdate ? listEligibleLeaders() : Promise.resolve([]),
     listGroups(),
   ]);
