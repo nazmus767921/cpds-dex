@@ -2,7 +2,46 @@
 
 **Current Status:** Phase 8 Completed  
 **Next Phase:** Phase 9 — Production Hardening, Deployment, and Acceptance Testing  
-**Last Updated:** 2026-11-01
+**Last Updated:** 2026-11-02
+
+---
+
+## Recent Fixes
+- **Group Roster Drag-and-Drop Reordering & Assistant Leader Assignment (roster-table.tsx, group-service.ts, group-actions.ts, group-schemas.ts, schema.ts):**
+  - Added persistent custom ordering for group members via `group_memberships.sort_order`.
+  - Implemented `@dnd-kit/core` and `@dnd-kit/sortable` vertical drag handle (`GripVertical`) in `<RosterTable>`.
+  - Automatically designated row 1 (`sort_order = 0`) as `assistant_group_leader` when adding the first member to an empty group and upon reordering.
+  - Automatically promoted the next member when the assistant leader at row 0 is removed or transferred.
+  - Disabled drag handles with helpful Bengali tooltip when search filters are active to prevent ambiguous partial ordering.
+  - Synchronized reports (`group-report-service.ts`, `group-engine.ts`, `app/(dashboard)/groups/[id]/page.tsx`) to respect `sort_order`.
+  - Successfully verified via unit, service integration, and production `next build`.
+- **Enforced Mandatory Trail Rule for All Agent Sessions (AGENTS.md, GEMINI.md, .agents/rules/trail-first.md):**
+  - Elevated Trail repo context graph rules to a top-level mandatory directive across AGENTS.md, GEMINI.md, and .agents/rules/trail-first.md.
+  - Prohibited generic shell search (Get-ChildItem, grep -rn, find) and blind whole-file reads; mandated trail ask, trail grep, trail skeleton, and trail callers.
+  - Mandated trail build after edits and token savings reporting.
+- **Universal Sheet Close Removal & Header Streamlining (sheet.tsx, person-panel.tsx):**
+  - Universally disabled default close (X) button across all sheets by setting showCloseButton={false} in components/ui/sheet.tsx.
+  - Streamlined PersonPanel header by removing the monogram avatar box, removing the description subtitle, and removing redundant header badges (which are already presented in the credentials list).
+  - Reduced person title size to text-lg font-semibold for crisp, compact administrative readability.
+- **Person Detail Panel & Form Sheet Feedback Polish (person-panel.tsx, person-sheet-form.tsx):**
+  - Added one-tap copy buttons to all person detail attributes (Name, Designation, Badge Category, Father Name, Mother Name, Ansar ID, Code No, Badge No, Phone) except registration date.
+  - Elevated PersonPanel SheetHeader layout with unified avatar, copyable name, and integrated badge strip without action/close collisions.
+  - Removed extraneous horizontal px padding on PersonSheetForm SheetHeader to align flush with form inputs.
+  - Removed floating Close (X) button from PersonSheetForm via showCloseButton={false}.
+  - Converted PersonSheetForm footer to a fixed, pinned footer with equally spanned (50/50) action buttons (বাতিল / সংরক্ষণ).
+  - Verified 0 FAILs, 0 WARNs via scripts/lint.mjs.
+- **Personnel Sheet UX & Design Taste Redesign (features/people/components/person-panel.tsx):**
+  - Replaced disjointed 7-card tile layout ("Card Soup") with an executive tabular dossier layout grouping records into "প্রাতিষ্ঠানিক পরিচিতি ও তথ্যাদি", "ব্যক্তিগত ও যোগাযোগ তথ্য", and "সিস্টেম রেকর্ড ও অডিট".
+  - Created an authoritative identity hero header featuring personnel monogram, full name, prominent badge chip (`ব্যাজ ১৬/২`), dual-cue badge category indicator, and operational status.
+  - Eliminated header action button collisions with Sheet `<SheetClose>` trigger by giving clear margins and structured toolbar spacing.
+  - Replaced static text with interactive utilities: one-tap copy buttons for Ansar ID, Code/Card No, and Badge No, plus direct `tel:` calling and copy button for phone numbers.
+  - Resolved Bengali typography violations (`uppercase tracking-wider` and raw `font-mono`) by switching to standard case and `tabular-nums` in `Noto Sans Bengali`.
+  - Expanded desktop width to `sm:max-w-xl` (576px) for optimal horizontal measure on wide viewports (1920×959).
+  - Verified 0 FAILs and 0 WARNs via `scripts/lint.mjs`.
+- **Proxy Route Protection & Redirect Loop Fix (proxy.ts, tests/unit/proxy.test.ts):**
+  - Resolved ERR_TOO_MANY_REDIRECTS (HTTP 307 loop between /dashboard and /login) caused by proxy.ts redirecting /login to /dashboard on raw cookie presence alone.
+  - Allowed /login and /forgot-password to pass through proxy so LoginPage safely validates session authenticity via getCurrentActor().
+  - Updated tests/unit/proxy.test.ts to verify the loop-free proxy routing.
 
 ---
 
