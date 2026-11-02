@@ -6,16 +6,33 @@ export interface RosterMemberItem {
   name: string;
   badgeNo: string | null;
   membershipRole: "assistant_group_leader" | "regular_member" | string;
+  sortOrder?: number | null;
   [key: string]: unknown;
 }
 
 /**
  * Sorts roster members according to official organizational report rules:
- * 1. Assistant Group Leader (সহকারী গ্রুপ লিডার) is placed first.
- * 2. Remaining members sort ascending by natural badge number.
- * 3. Members without badge numbers appear at the end.
+ * 1. If explicit sortOrder is specified, sorts ascending by sortOrder.
+ * 2. Fallback: Assistant Group Leader (সহকারী গ্রুপ লিডার) is placed first.
+ * 3. Remaining members sort ascending by natural badge number.
+ * 4. Members without badge numbers appear at the end.
  */
 export function sortRosterMembers<T extends RosterMemberItem>(members: T[]): T[] {
+  const hasExplicitSortOrder = members.some(
+    (m) => typeof m.sortOrder === "number"
+  );
+
+  if (hasExplicitSortOrder) {
+    return [...members].sort((a, b) => {
+      const orderA = typeof a.sortOrder === "number" ? a.sortOrder : 999999;
+      const orderB = typeof b.sortOrder === "number" ? b.sortOrder : 999999;
+      if (orderA !== orderB) return orderA - orderB;
+      const badgeDiff = compareBadgeNumbers(a.badgeNo, b.badgeNo);
+      if (badgeDiff !== 0) return badgeDiff;
+      return (a.name || "").localeCompare(b.name || "", "bn");
+    });
+  }
+
   const assistants: T[] = [];
   const regularMembers: T[] = [];
 

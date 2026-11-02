@@ -232,6 +232,7 @@ export async function getGroupById(
       groupId: groupMemberships.groupId,
       personId: groupMemberships.personId,
       membershipRole: groupMemberships.membershipRole,
+      sortOrder: groupMemberships.sortOrder,
       status: groupMemberships.status,
       joinedAt: groupMemberships.joinedAt,
       name: people.fullName,
@@ -249,7 +250,8 @@ export async function getGroupById(
         eq(groupMemberships.groupId, id),
         eq(groupMemberships.status, "active")
       )
-    );
+    )
+    .orderBy(asc(groupMemberships.sortOrder));
 
   const rawRosterItems: GroupRosterMember[] = membershipRows.map((m) => ({
     id: m.id,
@@ -257,6 +259,7 @@ export async function getGroupById(
     name: m.name,
     badgeNo: m.badgeNoOriginal,
     membershipRole: m.membershipRole,
+    sortOrder: m.sortOrder,
     ansarId: m.ansarId,
     phone: m.phone,
     fatherName: m.fatherName,
@@ -462,21 +465,48 @@ export async function addMemberToGroup(
       throw new GroupDomainError(eligibility.reason ?? "অননুমোদিত সদস্য অন্তর্ভুক্তি।");
     }
 
-    // 5. If role is assistant_group_leader, demote any existing assistant in this group
-    if (role === "assistant_group_leader") {
-      await tx
-        .update(groupMemberships)
-        .set({
-          membershipRole: "regular_member",
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(groupMemberships.groupId, groupId),
-            eq(groupMemberships.membershipRole, "assistant_group_leader"),
-            eq(groupMemberships.status, "active")
-          )
-        );
+    // 5. Determine sort order and role
+    const currentActiveMembers = await tx
+      .select({
+        id: groupMemberships.id,
+        sortOrder: groupMemberships.sortOrder,
+        role: groupMemberships.membershipRole,
+      })
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.status, "active")
+        )
+      )
+      .orderBy(asc(groupMemberships.sortOrder));
+
+    let finalRole: GroupMembershipRole = role;
+    let nextSortOrder = 0;
+
+    if (currentActiveMembers.length === 0) {
+      // First member added to group is automatically Assistant Group Leader at row 0
+      finalRole = "assistant_group_leader";
+      nextSortOrder = 0;
+    } else if (finalRole === "assistant_group_leader") {
+      // Explicitly added as assistant leader -> put at row 0, shift existing active members to sortOrder + 1
+      nextSortOrder = 0;
+      for (const m of currentActiveMembers) {
+        await tx
+          .update(groupMemberships)
+          .set({
+            sortOrder: m.sortOrder + 1,
+            membershipRole: "regular_member",
+            updatedAt: new Date(),
+          })
+          .where(eq(groupMemberships.id, m.id));
+      }
+    } else {
+      const maxSortOrder = currentActiveMembers.reduce(
+        (max, m) => Math.max(max, m.sortOrder ?? 0),
+        -1
+      );
+      nextSortOrder = maxSortOrder + 1;
     }
 
     // 6. Check if an inactive membership record already exists in this group for this person
@@ -495,7 +525,8 @@ export async function addMemberToGroup(
       const [updated] = await tx
         .update(groupMemberships)
         .set({
-          membershipRole: role,
+          membershipRole: finalRole,
+          sortOrder: nextSortOrder,
           status: "active",
           leftAt: null,
           joinedAt: new Date(),
@@ -510,7 +541,8 @@ export async function addMemberToGroup(
         .values({
           groupId,
           personId,
-          membershipRole: role,
+          membershipRole: finalRole,
+          sortOrder: nextSortOrder,
           status: "active",
           createdById: actor.id,
         })
@@ -527,7 +559,7 @@ export async function addMemberToGroup(
         groupId,
         personId,
         personName: person.fullName,
-        role,
+        role: finalRole,
       },
     });
 
@@ -629,14 +661,38 @@ export async function setAssistantGroupLeader(
       );
 
     if (existing) {
-      // Promote existing member
+      // Promote existing member to sortOrder 0 and shift others
+      const otherMembers = await tx
+        .select({ id: groupMemberships.id })
+        .from(groupMemberships)
+        .where(
+          and(
+            eq(groupMemberships.groupId, groupId),
+            eq(groupMemberships.status, "active"),
+            ne(groupMemberships.id, existing.id)
+          )
+        )
+        .orderBy(asc(groupMemberships.sortOrder));
+
       await tx
         .update(groupMemberships)
         .set({
+          sortOrder: 0,
           membershipRole: "assistant_group_leader",
           updatedAt: new Date(),
         })
         .where(eq(groupMemberships.id, existing.id));
+
+      for (let i = 0; i < otherMembers.length; i++) {
+        await tx
+          .update(groupMemberships)
+          .set({
+            sortOrder: i + 1,
+            membershipRole: "regular_member",
+            updatedAt: new Date(),
+          })
+          .where(eq(groupMemberships.id, otherMembers[i].id));
+      }
     } else {
       // If not yet in group, add as assistant
       await addMemberToGroup(groupId, personId, "assistant_group_leader", actor, tx);
@@ -709,7 +765,35 @@ export async function demoteAssistantGroupLeader(
 }
 
 /**
- * Soft removes a member from a group.
+ * Normalizes roster sortOrder (0..N-1) and assigns position 0 as assistant_group_leader.
+ */
+async function normalizeGroupRosterRolesAndOrders(groupId: string, tx: DbOrTx) {
+  const remaining = await tx
+    .select({ id: groupMemberships.id })
+    .from(groupMemberships)
+    .where(
+      and(
+        eq(groupMemberships.groupId, groupId),
+        eq(groupMemberships.status, "active")
+      )
+    )
+    .orderBy(asc(groupMemberships.sortOrder));
+
+  for (let i = 0; i < remaining.length; i++) {
+    const role: GroupMembershipRole = i === 0 ? "assistant_group_leader" : "regular_member";
+    await tx
+      .update(groupMemberships)
+      .set({
+        sortOrder: i,
+        membershipRole: role,
+        updatedAt: new Date(),
+      })
+      .where(eq(groupMemberships.id, remaining[i].id));
+  }
+}
+
+/**
+ * Soft removes a member from a group and auto-normalizes roster order and assistant leader.
  */
 export async function removeMemberFromGroup(
   groupId: string,
@@ -718,42 +802,46 @@ export async function removeMemberFromGroup(
 ) {
   assertPermission(actor, "groups:assign");
 
-  const [membership] = await db
-    .select()
-    .from(groupMemberships)
-    .where(
-      and(
-        eq(groupMemberships.id, membershipId),
-        eq(groupMemberships.groupId, groupId)
-      )
-    );
+  await db.transaction(async (tx) => {
+    const [membership] = await tx
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.id, membershipId),
+          eq(groupMemberships.groupId, groupId)
+        )
+      );
 
-  if (!membership) {
-    throw new GroupDomainError("সদস্যপদ পাওয়া যায়নি।");
-  }
+    if (!membership) {
+      throw new GroupDomainError("সদস্যপদ পাওয়া যায়নি।");
+    }
 
-  await db
-    .update(groupMemberships)
-    .set({
-      status: "inactive",
-      leftAt: new Date(),
-      updatedAt: new Date(),
-    })
-    .where(eq(groupMemberships.id, membershipId));
+    await tx
+      .update(groupMemberships)
+      .set({
+        status: "inactive",
+        leftAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(groupMemberships.id, membershipId));
 
-  await recordAuditEvent(db, {
-    actorUserId: actor.id,
-    action: "group_membership.removed",
-    entityType: "group_membership",
-    entityId: membershipId,
-    beforeState: {
-      groupId,
-      personId: membership.personId,
-      status: membership.status,
-    },
-    afterState: {
-      status: "inactive",
-    },
+    await normalizeGroupRosterRolesAndOrders(groupId, tx);
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group_membership.removed",
+      entityType: "group_membership",
+      entityId: membershipId,
+      beforeState: {
+        groupId,
+        personId: membership.personId,
+        status: membership.status,
+      },
+      afterState: {
+        status: "inactive",
+      },
+    });
   });
 }
 
@@ -799,6 +887,8 @@ export async function transferMember(
       })
       .where(eq(groupMemberships.id, sourceMembership.id));
 
+    await normalizeGroupRosterRolesAndOrders(sourceGroupId, tx);
+
     // Add to target group using existing transaction
     await addMemberToGroup(targetGroupId, personId, "regular_member", actor, tx);
 
@@ -817,6 +907,67 @@ export async function transferMember(
       },
     });
   });
+}
+
+/**
+ * Persistently reorders group roster members by IDs, assigning sortOrder 0..N-1
+ * and automatically designating position 0 as assistant_group_leader.
+ */
+export async function reorderGroupMembers(
+  groupId: string,
+  orderedMemberIds: string[],
+  actor: AuthenticatedActor,
+  externalTx?: DbOrTx
+) {
+  assertPermission(actor, "groups:assign");
+
+  const executeWithTx = async (tx: DbOrTx) => {
+    const [group] = await tx
+      .select()
+      .from(groups)
+      .where(and(eq(groups.id, groupId), eq(groups.status, "active")));
+
+    if (!group) {
+      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি বা সক্রিয় নয়।");
+    }
+
+    for (let i = 0; i < orderedMemberIds.length; i++) {
+      const memberId = orderedMemberIds[i];
+      const assignedRole: GroupMembershipRole =
+        i === 0 ? "assistant_group_leader" : "regular_member";
+
+      await tx
+        .update(groupMemberships)
+        .set({
+          sortOrder: i,
+          membershipRole: assignedRole,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(groupMemberships.id, memberId),
+            eq(groupMemberships.groupId, groupId)
+          )
+        );
+    }
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group_membership.reordered",
+      entityType: "group",
+      entityId: groupId,
+      afterState: {
+        groupId,
+        orderedMemberIds,
+      },
+    });
+  };
+
+  if (externalTx) {
+    return await executeWithTx(externalTx);
+  }
+
+  return await db.transaction(executeWithTx);
 }
 
 /**

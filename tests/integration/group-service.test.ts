@@ -13,6 +13,7 @@ import {
   removeMemberFromGroup,
   transferMember,
   updateGroupExportSlug,
+  reorderGroupMembers,
 } from "@/features/groups/services/group-service";
 
 describe("Group Service Integration", () => {
@@ -181,9 +182,11 @@ describe("Group Service Integration", () => {
 
     const detail = await getGroupById(group!.id);
     expect(detail?.rosterMembers).toHaveLength(2);
-    // 16/1 must be sorted before 16/10
-    expect(detail?.rosterMembers[0].personId).toBe(member2Id);
-    expect(detail?.rosterMembers[1].personId).toBe(member1Id);
+    // Member 1 was added first to empty group, so automatically assigned assistant group leader at index 0
+    expect(detail?.rosterMembers[0].personId).toBe(member1Id);
+    expect(detail?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detail?.rosterMembers[1].personId).toBe(member2Id);
+    expect(detail?.rosterMembers[1].membershipRole).toBe("regular_member");
   });
 
   it("prevents adding the group leader to their own roster", async () => {
@@ -334,5 +337,99 @@ describe("Group Service Integration", () => {
     await expect(
       createGroup({ leaderPersonId: leader2Id }, viewerActor)
     ).rejects.toThrowError();
+  });
+
+  let freshGroupId: string;
+  let freshMember1PersonId: string;
+  let freshMember2PersonId: string;
+
+  it("automatically assigns the first added member as assistant group leader with sort_order 0", async () => {
+    // Create new leader and new members
+    const [freshLeader] = await db
+      .insert(people)
+      .values({
+        fullName: "Fresh Leader",
+        gender: "male",
+        status: "active",
+        badgeNoOriginal: "99/1",
+        badgeSortKey: 9901,
+      })
+      .returning();
+
+    const [p1] = await db
+      .insert(people)
+      .values({
+        fullName: "Fresh Member 1",
+        gender: "male",
+        status: "active",
+        badgeNoOriginal: "99/2",
+        badgeSortKey: 9902,
+      })
+      .returning();
+    freshMember1PersonId = p1.id;
+
+    const [p2] = await db
+      .insert(people)
+      .values({
+        fullName: "Fresh Member 2",
+        gender: "male",
+        status: "active",
+        badgeNoOriginal: "99/3",
+        badgeSortKey: 9903,
+      })
+      .returning();
+    freshMember2PersonId = p2.id;
+
+    const newGroup = await createGroup({ leaderPersonId: freshLeader.id }, adminActor);
+    freshGroupId = newGroup.id;
+
+    const detailBefore = await getGroupById(newGroup.id);
+    expect(detailBefore?.rosterMembers).toHaveLength(0);
+
+    // Add first member
+    await addMemberToGroup(newGroup.id, freshMember1PersonId, "regular_member", adminActor);
+    const detailAfterFirst = await getGroupById(newGroup.id);
+    expect(detailAfterFirst?.rosterMembers).toHaveLength(1);
+    expect(detailAfterFirst?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detailAfterFirst?.assistantLeader?.personId).toBe(freshMember1PersonId);
+
+    // Add second member
+    await addMemberToGroup(newGroup.id, freshMember2PersonId, "regular_member", adminActor);
+    const detailAfterSecond = await getGroupById(newGroup.id);
+    expect(detailAfterSecond?.rosterMembers).toHaveLength(2);
+    expect(detailAfterSecond?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detailAfterSecond?.rosterMembers[1].membershipRole).toBe("regular_member");
+  });
+
+  it("reorders group members and updates assistant group leader to row 0", async () => {
+    const detailBefore = await getGroupById(freshGroupId);
+    const idsBefore = detailBefore!.rosterMembers.map((m) => m.id);
+    expect(idsBefore).toHaveLength(2);
+
+    // Reverse order
+    const reversedIds = [idsBefore[1], idsBefore[0]];
+    await reorderGroupMembers(freshGroupId, reversedIds, adminActor);
+
+    const detailAfter = await getGroupById(freshGroupId);
+    const idsAfter = detailAfter!.rosterMembers.map((m) => m.id);
+    expect(idsAfter).toEqual(reversedIds);
+    expect(detailAfter!.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detailAfter!.rosterMembers[1].membershipRole).toBe("regular_member");
+    expect(detailAfter!.assistantLeader?.personId).toBe(detailAfter!.rosterMembers[0].personId);
+  });
+
+  it("automatically promotes next member when row 0 assistant is removed", async () => {
+    const detailBefore = await getGroupById(freshGroupId);
+    const topMember = detailBefore!.rosterMembers[0];
+    const secondMember = detailBefore!.rosterMembers[1];
+
+    // Remove top member
+    await removeMemberFromGroup(freshGroupId, topMember.id, adminActor);
+
+    const detailAfter = await getGroupById(freshGroupId);
+    expect(detailAfter!.rosterMembers).toHaveLength(1);
+    expect(detailAfter!.rosterMembers[0].personId).toBe(secondMember.personId);
+    expect(detailAfter!.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detailAfter!.assistantLeader?.personId).toBe(secondMember.personId);
   });
 });
