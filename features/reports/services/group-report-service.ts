@@ -4,7 +4,7 @@ import {
   groups,
   people,
 } from "@/server/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   assertPermission,
   type AuthenticatedActor,
@@ -64,6 +64,7 @@ export async function getGroupReportData(
     .select({
       personId: groupMemberships.personId,
       membershipRole: groupMemberships.membershipRole,
+      sortOrder: groupMemberships.sortOrder,
       name: people.fullName,
       badgeNo: people.badgeNoOriginal,
       ansarId: people.ansarId,
@@ -79,7 +80,8 @@ export async function getGroupReportData(
         eq(groupMemberships.groupId, groupId),
         eq(groupMemberships.status, "active")
       )
-    );
+    )
+    .orderBy(asc(groupMemberships.sortOrder));
 
   const rawGroupData: RawGroupReportData = {
     id: groupRecord.id,
@@ -108,6 +110,7 @@ export async function getGroupReportData(
         fatherName: m.fatherName,
         motherName: m.motherName,
         membershipRole: m.membershipRole,
+        sortOrder: m.sortOrder,
       })
     ),
   };
@@ -167,6 +170,7 @@ export async function getAllGroupsReportData(
       groupId: groupMemberships.groupId,
       personId: groupMemberships.personId,
       membershipRole: groupMemberships.membershipRole,
+      sortOrder: groupMemberships.sortOrder,
       name: people.fullName,
       badgeNo: people.badgeNoOriginal,
       ansarId: people.ansarId,
@@ -182,7 +186,8 @@ export async function getAllGroupsReportData(
         inArray(groupMemberships.groupId, groupIds),
         eq(groupMemberships.status, "active")
       )
-    );
+    )
+    .orderBy(asc(groupMemberships.sortOrder));
 
   // Group members by groupId
   const membersByGroup = new Map<string, GroupReportMember[]>();
@@ -199,6 +204,7 @@ export async function getAllGroupsReportData(
       fatherName: m.fatherName,
       motherName: m.motherName,
       membershipRole: m.membershipRole,
+      sortOrder: m.sortOrder,
     });
     membersByGroup.set(m.groupId, list);
   }

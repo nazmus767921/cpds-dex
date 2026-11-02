@@ -349,10 +349,9 @@ describe("Group Service Integration", () => {
       .insert(people)
       .values({
         fullName: "Fresh Leader",
-        gender: "male",
         status: "active",
         badgeNoOriginal: "99/1",
-        badgeSortKey: 9901,
+        badgeSortKey: "00000099:/:00000001",
       })
       .returning();
 
@@ -360,10 +359,9 @@ describe("Group Service Integration", () => {
       .insert(people)
       .values({
         fullName: "Fresh Member 1",
-        gender: "male",
         status: "active",
         badgeNoOriginal: "99/2",
-        badgeSortKey: 9902,
+        badgeSortKey: "00000099:/:00000002",
       })
       .returning();
     freshMember1PersonId = p1.id;
@@ -372,10 +370,9 @@ describe("Group Service Integration", () => {
       .insert(people)
       .values({
         fullName: "Fresh Member 2",
-        gender: "male",
         status: "active",
         badgeNoOriginal: "99/3",
-        badgeSortKey: 9903,
+        badgeSortKey: "00000099:/:00000003",
       })
       .returning();
     freshMember2PersonId = p2.id;

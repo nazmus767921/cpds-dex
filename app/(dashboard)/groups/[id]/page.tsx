@@ -77,6 +77,7 @@ export default async function GroupDetailPage({
         fatherName: m.fatherName,
         motherName: m.motherName,
         membershipRole: m.membershipRole,
+        sortOrder: m.sortOrder,
       })),
     }
   );

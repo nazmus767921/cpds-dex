@@ -116,6 +116,7 @@ export interface GroupReportMember {
   fatherName: string | null;
   motherName: string | null;
   membershipRole: "assistant_group_leader" | "regular_member" | string;
+  sortOrder?: number | null;
   [key: string]: unknown;
 }
 
