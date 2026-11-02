@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/server/db";
-import { people, user } from "@/server/db/schema";
+import { eq } from "drizzle-orm";
+import { designations, people, user } from "@/server/db/schema";
 import type { AuthenticatedActor } from "@/server/authorization";
 import {
   createGroup,
@@ -13,7 +14,10 @@ import {
   removeMemberFromGroup,
   transferMember,
   updateGroupExportSlug,
+  updateGroupLeader,
   reorderGroupMembers,
+  listEligibleLeaders,
+  listEligibleMembers,
 } from "@/features/groups/services/group-service";
 
 describe("Group Service Integration", () => {
@@ -309,7 +313,8 @@ describe("Group Service Integration", () => {
     const beforeCount = beforeDetail?.rosterMembers.length ?? 0;
 
     const added = await addMembersToGroup(group!.id, [pA.id, pB.id], editorActor);
-    expect(added).toHaveLength(2);
+    expect(added.memberships).toHaveLength(2);
+    expect(added.addedCount).toBe(2);
 
     const afterDetail = await getGroupById(group!.id);
     expect(afterDetail?.rosterMembers.length).toBe(beforeCount + 2);
@@ -428,5 +433,99 @@ describe("Group Service Integration", () => {
     expect(detailAfter!.rosterMembers[0].personId).toBe(secondMember.personId);
     expect(detailAfter!.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
     expect(detailAfter!.assistantLeader?.personId).toBe(secondMember.personId);
+  });
+
+  describe("Deputy Head and Assistant Deputy Head Independence Rules", () => {
+    let deputyDesignationId: string;
+    let deputyPersonId: string;
+    let regularPersonId: string;
+
+    beforeAll(async () => {
+      // Find or insert deputy designation
+      const [existingDeputy] = await db
+        .select()
+        .from(designations)
+        .where(eq(designations.category, "deputy_head"))
+        .limit(1);
+
+      if (existingDeputy) {
+        deputyDesignationId = existingDeputy.id;
+      } else {
+        const [created] = await db
+          .insert(designations)
+          .values({
+            code: `deputy_${Date.now()}`,
+            nameBn: "উপ-প্রধান",
+            category: "deputy_head",
+            badgeTypeLabel: "সবুজ",
+            reportPriority: 1,
+            positionOrder: 1,
+            isActive: true,
+          })
+          .returning();
+        deputyDesignationId = created.id;
+      }
+
+      // Create a person with deputy designation
+      const [deputyPerson] = await db
+        .insert(people)
+        .values({
+          fullName: "উপ-প্রধান ব্যক্তিত্ব",
+          ansarId: `ANS-DEP-${Date.now()}`,
+          designationId: deputyDesignationId,
+          status: "active",
+        })
+        .returning();
+      deputyPersonId = deputyPerson.id;
+
+      // Create a regular person
+      const [regPerson] = await db
+        .insert(people)
+        .values({
+          fullName: "সাধারণ সদস্য",
+          ansarId: `ANS-REG-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+      regularPersonId = regPerson.id;
+    });
+
+    it("prohibits assigning a deputy head as a group leader on group creation", async () => {
+      await expect(
+        createGroup({ leaderPersonId: deputyPersonId }, adminActor)
+      ).rejects.toThrow("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না");
+    });
+
+    it("prohibits updating a group leader to a deputy head", async () => {
+      await expect(
+        updateGroupLeader(freshGroupId, deputyPersonId, adminActor)
+      ).rejects.toThrow("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না");
+    });
+
+    it("prohibits adding a deputy head as a roster member to a group", async () => {
+      await expect(
+        addMemberToGroup(freshGroupId, deputyPersonId, "regular_member", adminActor)
+      ).rejects.toThrow("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না");
+    });
+
+    it("skips deputy heads automatically during bulk group assignment", async () => {
+      const result = await addMembersToGroup(
+        freshGroupId,
+        [deputyPersonId, regularPersonId],
+        adminActor
+      );
+
+      expect(result.skippedDeputyCount).toBe(1);
+      expect(result.addedCount).toBe(1);
+      expect(result.memberships).toHaveLength(1);
+    });
+
+    it("excludes deputy heads from eligible leaders and eligible members lists", async () => {
+      const eligibleLeaders = await listEligibleLeaders("উপ-প্রধান ব্যক্তিত্ব");
+      expect(eligibleLeaders.some((p) => p.id === deputyPersonId)).toBe(false);
+
+      const eligibleMembers = await listEligibleMembers(freshGroupId, "উপ-প্রধান ব্যক্তিত্ব");
+      expect(eligibleMembers.some((p) => p.id === deputyPersonId)).toBe(false);
+    });
   });
 });

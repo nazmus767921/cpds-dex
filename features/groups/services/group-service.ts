@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import { groups, groupMemberships, people } from "@/server/db/schema";
+import { groups, groupMemberships, people, designations } from "@/server/db/schema";
 import {
   and,
   asc,
@@ -10,6 +10,7 @@ import {
   ne,
   notInArray,
   or,
+  sql,
 } from "drizzle-orm";
 import {
   assertPermission,
@@ -326,12 +327,24 @@ export async function createGroup(
 
   // Validate leader exists and is active
   const [candidate] = await db
-    .select()
+    .select({
+      id: people.id,
+      fullName: people.fullName,
+      designationCategory: designations.category,
+    })
     .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id))
     .where(and(eq(people.id, input.leaderPersonId), eq(people.status, "active")));
 
   if (!candidate) {
     throw new GroupDomainError("মনোনীত গ্রুপ লিডার ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
+  }
+
+  if (
+    candidate.designationCategory === "deputy_head" ||
+    candidate.designationCategory === "assistant_deputy_head"
+  ) {
+    throw new GroupDomainError("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না।");
   }
 
   // Invariant: candidate cannot already be leader of an active group
@@ -420,12 +433,25 @@ export async function addMemberToGroup(
 
     // 2. Fetch candidate person
     const [person] = await tx
-      .select()
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        status: people.status,
+        designationCategory: designations.category,
+      })
       .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
       .where(and(eq(people.id, personId), eq(people.status, "active")));
 
     if (!person) {
       throw new GroupDomainError("সদস্য প্রার্থী ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
+    }
+
+    if (
+      person.designationCategory === "deputy_head" ||
+      person.designationCategory === "assistant_deputy_head"
+    ) {
+      throw new GroupDomainError("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না।");
     }
 
     // 3. Fetch all active leaders to validate eligibility
@@ -460,7 +486,8 @@ export async function addMemberToGroup(
       personId,
       group.leaderPersonId,
       activeLeaderIds,
-      personGroupMap
+      personGroupMap,
+      person.designationCategory
     );
 
     if (!eligibility.eligible) {
@@ -586,8 +613,38 @@ export async function addMembersToGroup(
   assertPermission(actor, "groups:assign");
 
   return await db.transaction(async (tx) => {
+    if (personIds.length === 0) {
+      return {
+        addedCount: 0,
+        skippedDeputyCount: 0,
+        memberships: [],
+      };
+    }
+
+    // Inspect candidate designations to separate deputy heads
+    const candidateRows = await tx
+      .select({
+        id: people.id,
+        designationCategory: designations.category,
+      })
+      .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
+      .where(inArray(people.id, personIds));
+
+    const deputyPersonIds = new Set(
+      candidateRows
+        .filter(
+          (c) =>
+            c.designationCategory === "deputy_head" ||
+            c.designationCategory === "assistant_deputy_head"
+        )
+        .map((c) => c.id)
+    );
+
+    const eligiblePersonIds = personIds.filter((id) => !deputyPersonIds.has(id));
+
     const results = [];
-    for (const personId of personIds) {
+    for (const personId of eligiblePersonIds) {
       const membership = await addMemberToGroup(
         groupId,
         personId,
@@ -597,7 +654,11 @@ export async function addMembersToGroup(
       );
       results.push(membership);
     }
-    return results;
+    return {
+      addedCount: results.length,
+      skippedDeputyCount: deputyPersonIds.size,
+      memberships: results,
+    };
   });
 }
 
@@ -998,12 +1059,24 @@ export async function updateGroupLeader(
 
     // Validate new leader
     const [newLeader] = await tx
-      .select()
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        designationCategory: designations.category,
+      })
       .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
       .where(and(eq(people.id, newLeaderPersonId), eq(people.status, "active")));
 
     if (!newLeader) {
       throw new GroupDomainError("মনোনীত নতুন লিডার সক্রিয় নন।");
+    }
+
+    if (
+      newLeader.designationCategory === "deputy_head" ||
+      newLeader.designationCategory === "assistant_deputy_head"
+    ) {
+      throw new GroupDomainError("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না।");
     }
 
     // Check not leader of another group
@@ -1182,7 +1255,10 @@ export async function listEligibleLeaders(search?: string) {
     busyPersonIds.add(m.personId);
   }
 
-  const conditions = [eq(people.status, "active")];
+  const conditions = [
+    eq(people.status, "active"),
+    sql`(${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))`,
+  ];
   if (busyPersonIds.size > 0) {
     conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
   }
@@ -1208,6 +1284,7 @@ export async function listEligibleLeaders(search?: string) {
       badgeNoOriginal: people.badgeNoOriginal,
     })
     .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id))
     .where(and(...conditions))
     .orderBy(asc(people.fullName))
     .limit(200);
@@ -1256,7 +1333,10 @@ export async function listEligibleMembers(
     busyPersonIds.add(m.personId);
   }
 
-  const conditions = [eq(people.status, "active")];
+  const conditions = [
+    eq(people.status, "active"),
+    sql`(${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))`,
+  ];
   if (busyPersonIds.size > 0) {
     conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
   }
@@ -1290,6 +1370,7 @@ export async function listEligibleMembers(
       badgeNoOriginal: people.badgeNoOriginal,
     })
     .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id))
     .where(and(...conditions))
     .orderBy(asc(people.fullName))
     .limit(limit);

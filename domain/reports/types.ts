@@ -53,7 +53,8 @@ export type ReadinessIssueCode =
   | "UNASSIGNED_ACTIVE_PERSONNEL"
   | "MISSING_DEPUTY_HEAD"
   | "GROUP_MISSING_ASSISTANT_LEADER"
-  | "INACTIVE_GROUP_LEADER";
+  | "INACTIVE_GROUP_LEADER"
+  | "DEPUTY_ASSIGNED_TO_GROUP";
 
 export interface ReadinessIssue {
   code: ReadinessIssueCode;

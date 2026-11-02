@@ -24,7 +24,11 @@ vi.mock("@/features/groups/services/group-service", () => ({
   updateGroupLeader: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   updateGroupExportSlug: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   addMemberToGroup: vi.fn().mockResolvedValue({ id: "mock-membership-1" }),
-  addMembersToGroup: vi.fn().mockResolvedValue([{ id: "mock-membership-1" }, { id: "mock-membership-2" }]),
+  addMembersToGroup: vi.fn().mockResolvedValue({
+    addedCount: 2,
+    skippedDeputyCount: 0,
+    memberships: [{ id: "mock-membership-1" }, { id: "mock-membership-2" }],
+  }),
   setAssistantGroupLeader: vi.fn().mockResolvedValue(undefined),
   removeMemberFromGroup: vi.fn().mockResolvedValue(undefined),
   transferMember: vi.fn().mockResolvedValue(undefined),

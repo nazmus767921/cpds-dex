@@ -299,15 +299,28 @@ export function PeopleDirectoryClient({
         groupId,
         personIds: selectedIds,
       });
-      if (res.success) {
-        toast.success(
-          `${enToBnDigits(selectedIds.length)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে`
-        );
-        setSelectedIds([]);
-        handleSuccess();
-      } else {
+      if (!res.success) {
         toast.error(res.error || "গ্রুপে যুক্ত করতে ব্যর্থ হয়েছে।");
+        return;
       }
+
+      if (res.data?.skippedDeputyCount && res.data.skippedDeputyCount > 0) {
+        if (res.data.count > 0) {
+          toast.success(
+            `${enToBnDigits(res.data.count)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে (${enToBnDigits(res.data.skippedDeputyCount)} জন উপ-প্রধান/সহকারী উপ-প্রধানকে স্বতন্ত্র পদবি বিধায় বাদ রাখা হয়েছে)`
+          );
+        } else {
+          toast.error(
+            `নির্বাচিত ${enToBnDigits(res.data.skippedDeputyCount)} জন উপ-প্রধান/সহকারী উপ-প্রধান স্বতন্ত্র পদবি বিধায় কোনো গ্রুপে যুক্ত করা সম্ভব নয়।`
+          );
+        }
+      } else {
+        toast.success(
+          `${enToBnDigits(res.data?.count ?? 0)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে`
+        );
+      }
+      setSelectedIds([]);
+      handleSuccess();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
     }

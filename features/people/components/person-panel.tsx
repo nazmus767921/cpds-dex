@@ -350,22 +350,16 @@ export function PersonPanel({
           {/* Dossier Content Body */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {/* Section 1: Group Allocation Slab */}
-            <div className="rounded-lg bg-card border border-border p-4 space-y-3.5">
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-sm text-foreground">
-                  গ্রুপ অন্তর্ভুক্তি ও সাংগঠনিক দায়িত্ব
-                </span>
-              </div>
-
-              {isTopRole ? (
-                <div className="rounded-md border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-                  <span>
-                    ইনি শীর্ষ পদে ({person.designationNameBn}) নিযুক্ত আছেন। সাংগঠনিক গঠনবিধি মোতাবেক শীর্ষ পদাধিকারীরা কোনো একক গ্রুপে অন্তর্ভুক্ত থাকেন না।
+            {!isTopRole && (
+              <div className="rounded-lg bg-card border border-border p-4 space-y-3.5">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-primary" />
+                  <span className="font-semibold text-sm text-foreground">
+                    গ্রুপ অন্তর্ভুক্তি ও সাংগঠনিক দায়িত্ব
                   </span>
                 </div>
-              ) : isLeader ? (
+
+                {isLeader ? (
                 <div className="space-y-3">
                   <div className="rounded-md border border-primary/20 bg-primary/5 p-3.5 text-xs text-foreground space-y-2">
                     <div className="font-medium flex items-center gap-2">
@@ -504,6 +498,7 @@ export function PersonPanel({
                 </div>
               )}
             </div>
+          )}
 
             {/* Section 2: Official Credentials Grid */}
             <div className="space-y-2">

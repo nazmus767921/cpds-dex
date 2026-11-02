@@ -179,5 +179,27 @@ describe("roster-engine", () => {
       expect(result.eligible).toBe(true);
       expect(result.reason).toBeUndefined();
     });
+
+    it("rejects person if designation is deputy_head or assistant_deputy_head", () => {
+      const resDeputy = validateMembershipEligibility(
+        "deputy-1",
+        "leader-1",
+        activeLeaderIds,
+        personActiveGroupMap,
+        "deputy_head"
+      );
+      expect(resDeputy.eligible).toBe(false);
+      expect(resDeputy.reason).toContain("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না");
+
+      const resAsstDeputy = validateMembershipEligibility(
+        "asst-deputy-1",
+        "leader-1",
+        activeLeaderIds,
+        personActiveGroupMap,
+        "assistant_deputy_head"
+      );
+      expect(resAsstDeputy.eligible).toBe(false);
+      expect(resAsstDeputy.reason).toContain("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না");
+    });
   });
 });

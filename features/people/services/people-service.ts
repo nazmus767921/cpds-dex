@@ -498,6 +498,23 @@ export async function createPerson(
       });
 
       if (input.groupId) {
+        if (input.designationId) {
+          const [des] = await tx
+            .select({ category: designations.category })
+            .from(designations)
+            .where(eq(designations.id, input.designationId))
+            .limit(1);
+
+          if (
+            des?.category === "deputy_head" ||
+            des?.category === "assistant_deputy_head"
+          ) {
+            throw new Error(
+              "উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না।"
+            );
+          }
+        }
+
         await addMemberToGroup(
           input.groupId,
           inserted.id,
@@ -547,6 +564,51 @@ export async function updatePerson(
 
       if (!beforeState) {
         throw new Error("ব্যক্তি রেকর্ডটি খুঁজে পাওয়া যায়নি।");
+      }
+
+      if (input.designationId) {
+        const [des] = await tx
+          .select({ category: designations.category })
+          .from(designations)
+          .where(eq(designations.id, input.designationId))
+          .limit(1);
+
+        if (
+          des?.category === "deputy_head" ||
+          des?.category === "assistant_deputy_head"
+        ) {
+          // Check if person is active leader of any active group
+          const [activeLeaderGroup] = await tx
+            .select({ id: groups.id })
+            .from(groups)
+            .where(
+              and(
+                eq(groups.leaderPersonId, input.id),
+                eq(groups.status, "active")
+              )
+            )
+            .limit(1);
+
+          // Check if person is active member of any active group
+          const [activeMembership] = await tx
+            .select({ id: groupMemberships.id })
+            .from(groupMemberships)
+            .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+            .where(
+              and(
+                eq(groupMemberships.personId, input.id),
+                eq(groupMemberships.status, "active"),
+                eq(groups.status, "active")
+              )
+            )
+            .limit(1);
+
+          if (activeLeaderGroup || activeMembership) {
+            throw new Error(
+              "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
+            );
+          }
+        }
       }
 
       const [updated] = await tx

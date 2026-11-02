@@ -105,6 +105,7 @@ export interface EligibilityResult {
 /**
  * Pure validator to verify if a candidate person can be added to a group roster.
  * Invariants:
+ * - Deputy heads and assistant deputy heads cannot belong to any group.
  * - A group's leader cannot be in their own roster.
  * - An active group leader of any group cannot be a roster member.
  * - A person cannot belong to multiple active groups at the same time.
@@ -113,8 +114,19 @@ export function validateMembershipEligibility(
   personId: string,
   currentLeaderId: string,
   allActiveLeaderIds: Set<string>,
-  personActiveGroupMap: Map<string, string>
+  personActiveGroupMap: Map<string, string>,
+  candidateDesignationCategory?: string | null
 ): EligibilityResult {
+  if (
+    candidateDesignationCategory === "deputy_head" ||
+    candidateDesignationCategory === "assistant_deputy_head"
+  ) {
+    return {
+      eligible: false,
+      reason: "উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না।",
+    };
+  }
+
   if (personId === currentLeaderId) {
     return {
       eligible: false,

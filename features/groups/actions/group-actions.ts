@@ -172,7 +172,13 @@ export async function addMemberToGroupAction(
 
 export async function addMembersToGroupAction(
   rawInput: AddMembersToGroupInput
-): Promise<ActionResult<{ count: number; membershipIds: string[] }>> {
+): Promise<
+  ActionResult<{
+    count: number;
+    skippedDeputyCount?: number;
+    membershipIds: string[];
+  }>
+> {
   try {
     const actor = await getCurrentActor();
     if (!actor) {
@@ -188,7 +194,7 @@ export async function addMembersToGroupAction(
       };
     }
 
-    const memberships = await addMembersToGroup(
+    const result = await addMembersToGroup(
       parsed.data.groupId,
       parsed.data.personIds,
       actor
@@ -199,8 +205,9 @@ export async function addMembersToGroupAction(
     return {
       success: true,
       data: {
-        count: memberships.length,
-        membershipIds: memberships.map((m) => m.id),
+        count: result.addedCount,
+        skippedDeputyCount: result.skippedDeputyCount,
+        membershipIds: result.memberships.map((m) => m.id),
       },
     };
   } catch (err) {

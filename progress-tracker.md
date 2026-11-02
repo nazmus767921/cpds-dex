@@ -7,6 +7,15 @@
 ---
 
 ## Recent Fixes
+- **Deputy Head & Assistant Deputy Head Total Group Independence (roster-engine.ts, group-service.ts, group-actions.ts, people-service.ts, readiness-validator.ts, person-panel.tsx, person-sheet-form.tsx, people-directory-client.tsx):**
+  - Enforced strict domain invariant prohibiting individuals with `deputy_head` (উপ-প্রধান) or `assistant_deputy_head` (সহকারী উপ-প্রধান) designations from being assigned to any group, either as a group leader or as a group member (assistant group leader or regular member).
+  - Excluded deputy heads from `listEligibleLeaders` and `listEligibleMembers` dropdown/search candidates so they cannot be selected for group roles.
+  - Enforced server-side domain rejections in `createGroup`, `updateGroupLeader`, and `addMemberToGroup` with clear Bengali error messages.
+  - Implemented automatic skip handling in `addMembersToGroup` during bulk assignment from `/people`, skipping deputy heads with explanatory feedback without aborting the batch.
+  - Added guard in `updatePerson` blocking changes of designation to `deputy_head` or `assistant_deputy_head` if the person is currently an active group leader or member.
+  - Hid the group assignment section entirely in `PersonPanel` for deputy heads and disabled/hid the group selector in `PersonSheetForm` when a deputy head designation is chosen.
+  - Added critical `DEPUTY_ASSIGNED_TO_GROUP` safety audit issue to `validateCombinedReportReadiness`.
+  - Comprehensive unit and integration test coverage added across domain and service layers.
 - **Roster Search Row 1 False Assistant Badge Bugfix (roster-table.tsx):**
   - Fixed issue where searching roster members in `<RosterTable>` caused whoever appeared at index 0 of the filtered search results to display the Assistant Group Leader (`সহকারী`) badge and serial number `১`.
   - Replaced positional `index === 0` check with strict database-backed `member.membershipRole === "assistant_group_leader"`.

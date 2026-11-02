@@ -109,6 +109,24 @@ export function validateCombinedReportReadiness(
     });
   }
 
+  // Check for invariant violation: Deputy head or assistant deputy head assigned to a group
+  for (const person of activeCandidates) {
+    const isDeputy =
+      person.designationCategory === "deputy_head" ||
+      person.designationCategory === "assistant_deputy_head";
+
+    if (isDeputy && (person.activeGroupLeaderOfId || person.activeMembershipGroupId)) {
+      issues.push({
+        code: "DEPUTY_ASSIGNED_TO_GROUP",
+        severity: "error",
+        personId: person.id,
+        personName: person.name,
+        messageBn: `স্বতন্ত্র পদবিপ্রাপ্ত '${person.name}' (${person.designationNameBn ?? "উপ-প্রধান"}) গ্রুপে অন্তর্ভুক্ত রয়েছেন, যা অননুমোদিত`,
+        messageEn: `Deputy '${person.name}' is assigned to a group, which violates independent role hierarchy`,
+      });
+    }
+  }
+
   // Check for missing badge numbers among included rows
   for (const person of includedPersons) {
     const rawBadge = person.badgeNoOriginal?.trim();
@@ -162,9 +180,11 @@ export function validateCombinedReportReadiness(
     }
   }
 
+  const hasErrors = issues.some((i) => i.severity === "error");
+
   return {
-    isReady: true,
-    canExport: true,
+    isReady: !hasErrors,
+    canExport: !hasErrors,
     totalActivePersonnel: activeCandidates.length,
     totalIncludedRows: includedPersons.length,
     totalUnassignedPersonnel,

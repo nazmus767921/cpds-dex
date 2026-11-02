@@ -206,4 +206,35 @@ describe("Combined Report Readiness Validator", () => {
       groupMember: 2, // 1 asst leader + 1 regular member
     });
   });
+
+  it("flags error if deputy head or assistant deputy head is assigned to a group", () => {
+    const candidates: CombinedReportSourcePerson[] = [
+      {
+        ...basePerson,
+        id: "deputy-in-group",
+        name: "Deputy In Group",
+        badgeNoOriginal: "১",
+        designationCategory: "deputy_head",
+        designationNameBn: "উপ-প্রধান",
+        activeMembershipGroupId: "group-1",
+      },
+      {
+        ...basePerson,
+        id: "asst-deputy-leader",
+        name: "Asst Deputy Leader",
+        badgeNoOriginal: "২",
+        designationCategory: "assistant_deputy_head",
+        designationNameBn: "সহকারী উপ-প্রধান - ১",
+        activeGroupLeaderOfId: "group-2",
+      },
+    ];
+
+    const result = validateCombinedReportReadiness(candidates);
+
+    expect(result.isReady).toBe(false);
+    const errors = result.issues.filter((i) => i.code === "DEPUTY_ASSIGNED_TO_GROUP");
+    expect(errors).toHaveLength(2);
+    expect(errors[0].severity).toBe("error");
+    expect(errors[0].messageBn).toContain("গ্রুপে অন্তর্ভুক্ত রয়েছেন, যা অননুমোদিত");
+  });
 });

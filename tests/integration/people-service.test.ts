@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { db } from "@/server/db";
-import { people, user } from "@/server/db/schema";
+import { designations, groupMemberships, groups, people, user } from "@/server/db/schema";
 import { eq, or } from "drizzle-orm";
 import {
   createPerson,
@@ -278,5 +278,141 @@ describe("People Service", () => {
     const archivedIds = checkList.items.map((i) => i.id);
     expect(archivedIds).toContain(p1.id);
     expect(archivedIds).toContain(p2.id);
+  });
+
+  describe("Deputy designation and group independence invariants", () => {
+    it("blocks creating a person with deputy designation and a groupId", async () => {
+      // Find or create deputy designation
+      const [deputy] = await db
+        .select()
+        .from(designations)
+        .where(eq(designations.category, "deputy_head"))
+        .limit(1);
+
+      const designationId =
+        deputy?.id ??
+        (
+          await db
+            .insert(designations)
+            .values({
+              code: `deputy_${Date.now()}`,
+              nameBn: "উপ-প্রধান",
+              category: "deputy_head",
+              badgeTypeLabel: "সবুজ",
+              reportPriority: 1,
+              positionOrder: 1,
+              isActive: true,
+            })
+            .returning()
+        )[0].id;
+
+      // Create a test leader and group
+      const leader = await createPerson(
+        { fullName: "Test Group Leader", ansarId: `LDR-${Date.now()}` },
+        adminActor
+      );
+      const [testGroup] = await db
+        .insert(groups)
+        .values({
+          leaderPersonId: leader.id,
+          exportSlugOverride: `grp-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+
+      await expect(
+        createPerson(
+          {
+            fullName: "Deputy Candidate",
+            ansarId: `DEP-NEW-${Date.now()}`,
+            designationId,
+            groupId: testGroup.id,
+          },
+          adminActor
+        )
+      ).rejects.toThrow("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের সদস্য হতে পারেন না");
+    });
+
+    it("blocks updating a person's designation to deputy if they are already in a group", async () => {
+      const [deputy] = await db
+        .select()
+        .from(designations)
+        .where(eq(designations.category, "deputy_head"))
+        .limit(1);
+
+      const designationId =
+        deputy?.id ??
+        (
+          await db
+            .insert(designations)
+            .values({
+              code: `deputy_${Date.now()}`,
+              nameBn: "উপ-প্রধান",
+              category: "deputy_head",
+              badgeTypeLabel: "সবুজ",
+              reportPriority: 1,
+              positionOrder: 1,
+              isActive: true,
+            })
+            .returning()
+        )[0].id;
+
+      // Create leader & group
+      const groupLeader = await createPerson(
+        { fullName: "Leader Person", ansarId: `LDR2-${Date.now()}` },
+        adminActor
+      );
+      const [testGroup] = await db
+        .insert(groups)
+        .values({
+          leaderPersonId: groupLeader.id,
+          exportSlugOverride: `grp2-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+
+      // Create member in group
+      const member = await createPerson(
+        { fullName: "Ordinary Member", ansarId: `MBR-${Date.now()}` },
+        adminActor
+      );
+      await db.insert(groupMemberships).values({
+        groupId: testGroup.id,
+        personId: member.id,
+        membershipRole: "regular_member",
+        sortOrder: 0,
+        status: "active",
+      });
+
+      // Attempt to update member's designation to deputy
+      await expect(
+        updatePerson(
+          {
+            id: member.id,
+            fullName: member.fullName,
+            ansarId: member.ansarId!,
+            designationId,
+          },
+          adminActor
+        )
+      ).rejects.toThrow(
+        "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
+      );
+
+      // Attempt to update group leader's designation to deputy
+      await expect(
+        updatePerson(
+          {
+            id: groupLeader.id,
+            fullName: groupLeader.fullName,
+            ansarId: groupLeader.ansarId!,
+            designationId,
+          },
+          adminActor
+        )
+      ).rejects.toThrow(
+        "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
+      );
+    });
   });
 });

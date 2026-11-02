@@ -82,6 +82,23 @@ function PersonFormInner({
     badgeNo?: boolean;
   }>({});
 
+  const selectedDesignation = designations.find((d) => d.id === designationId);
+  const isTopRole =
+    selectedDesignation?.category === "deputy_head" ||
+    selectedDesignation?.category === "assistant_deputy_head";
+
+  const handleDesignationChange = (val: string | null) => {
+    const nextDesId = val ?? "none";
+    setDesignationId(nextDesId);
+    const chosen = designations.find((d) => d.id === nextDesId);
+    if (
+      chosen?.category === "deputy_head" ||
+      chosen?.category === "assistant_deputy_head"
+    ) {
+      setGroupId("none");
+    }
+  };
+
   // Live duplicate warning check on blur
   async function triggerWarningCheck() {
     try {
@@ -138,7 +155,7 @@ function PersonFormInner({
       } else {
         await createPersonAction({
           ...payload,
-          groupId: groupId === "none" ? null : groupId,
+          groupId: isTopRole || groupId === "none" ? null : groupId,
         });
         toast.success("নতুন সদস্য সফলভাবে নিবন্ধিত হয়েছে");
       }
@@ -185,7 +202,7 @@ function PersonFormInner({
           </Label>
           <Select
             value={designationId}
-            onValueChange={(val) => setDesignationId(val ?? "none")}
+            onValueChange={handleDesignationChange}
             disabled={loading}
           >
             <SelectTrigger id="designation" className="w-full">
@@ -203,7 +220,7 @@ function PersonFormInner({
         </div>
 
         {/* Optional Group Assignment on Creation */}
-        {!isEditing && activeGroups && activeGroups.length > 0 && (
+        {!isEditing && !isTopRole && activeGroups && activeGroups.length > 0 && (
           <div className="space-y-1.5">
             <Label htmlFor="groupId" className="text-sm font-medium">
               গ্রুপ নির্ধারণ (ঐচ্ছিক)
