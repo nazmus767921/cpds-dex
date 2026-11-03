@@ -61,6 +61,7 @@ export interface GroupListItem {
   leader: GroupLeaderSummary;
   assistantLeader: AssistantLeaderSummary | null;
   memberCount: number;
+  missingBadgeCount: number;
   computedExportSlug: string;
 }
 
@@ -199,6 +200,7 @@ export async function listGroups(filters?: {
           }
         : null,
       memberCount: gMembers.length,
+      missingBadgeCount: gMembers.filter((m) => !m.badge || !m.badge.trim()).length,
       computedExportSlug: computedSlug,
     };
   });

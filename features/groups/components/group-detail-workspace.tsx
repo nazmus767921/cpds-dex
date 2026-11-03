@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GroupHeaderCard } from "./group-header-card";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { AddMemberDialog } from "./add-member-dialog";
+import { ExpressCheckinBar } from "./express-checkin-bar";
 import type {
   GroupDetailWithRoster,
   GroupListItem,
@@ -48,7 +49,9 @@ export function GroupDetailWorkspace({
       />
 
       {/* Main Full-Width Ledger Table */}
-      <div className="space-y-2">
+      <div className="space-y-3.5">
+        <ExpressCheckinBar groupId={group.id} canManage={canManage} />
+
         <GroupReportPreviewTable
           groupId={group.id}
           rows={previewRows}

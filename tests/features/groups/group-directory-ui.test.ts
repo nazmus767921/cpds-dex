@@ -44,6 +44,7 @@ describe("GroupDirectoryTable UI Component", () => {
         badgeNoOriginal: "১৬/২",
       },
       memberCount: 8,
+      missingBadgeCount: 2,
       computedExportSlug: "16-1-rafiq",
     },
     {
@@ -64,6 +65,7 @@ describe("GroupDirectoryTable UI Component", () => {
       },
       assistantLeader: null,
       memberCount: 0,
+      missingBadgeCount: 0,
       computedExportSlug: "16-3-jalal",
     },
   ];

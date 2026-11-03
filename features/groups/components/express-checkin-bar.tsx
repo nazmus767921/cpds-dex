@@ -1,0 +1,148 @@
+"use client";
+
+import { useState, useRef, useTransition } from "react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { UserCheck, Loader2, UserPlus, ScanLine } from "lucide-react";
+import { expressAddMemberAction } from "@/features/groups/actions/express-checkin-actions";
+import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
+
+export interface ExpressCheckinBarProps {
+  groupId: string;
+  canManage?: boolean;
+  onMemberAdded?: () => void;
+}
+
+export function ExpressCheckinBar({
+  groupId,
+  canManage = false,
+  onMemberAdded,
+}: ExpressCheckinBarProps) {
+  const [ansarId, setAnsarId] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [searchedNotFoundId, setSearchedNotFoundId] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  if (!canManage) {
+    return null;
+  }
+
+  const handleCheckin = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const cleanId = ansarId.trim();
+    if (!cleanId) return;
+
+    startTransition(async () => {
+      const res = await expressAddMemberAction({
+        groupId,
+        ansarId: cleanId,
+      });
+
+      if (res.success) {
+        toast.success(
+          `${res.data.fullName} (${res.data.ansarId || cleanId}) গ্রুপে যুক্ত হয়েছেন`
+        );
+        setAnsarId("");
+        onMemberAdded?.();
+        inputRef.current?.focus();
+      } else {
+        if (res.notFound) {
+          toast.warning("আইডিটি পাওয়া যায়নি। নতুন সদস্য নিবন্ধন করুন।");
+          setSearchedNotFoundId(cleanId);
+          setQuickCreateOpen(true);
+        } else {
+          toast.error(res.error || "যুক্ত করতে ব্যর্থ হয়েছে।");
+          inputRef.current?.focus();
+        }
+      }
+    });
+  };
+
+  return (
+    <>
+      <div className="rounded-xl border border-border/80 bg-card/60 backdrop-blur-sm p-2 sm:p-2.5 shadow-sm">
+        <form onSubmit={handleCheckin} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          {/* Label icon strip */}
+          <div className="flex items-center gap-2 px-2 text-xs font-semibold text-primary shrink-0">
+            <ScanLine className="h-4 w-4" />
+            <span className="hidden md:inline">দ্রুত অন্তর্ভুক্তি:</span>
+          </div>
+
+          {/* Rapid input */}
+          <div className="relative flex-1">
+            <Input
+              ref={inputRef}
+              type="text"
+              placeholder="আনসার আইডি লিখুন বা স্ক্যান করে Enter চাপুন..."
+              value={ansarId}
+              onChange={(e) => setAnsarId(e.target.value)}
+              disabled={isPending}
+              className="h-9 sm:h-9 text-xs sm:text-sm pl-3 pr-14 font-mono tabular-nums bg-background"
+            />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-1">
+              <kbd className="text-[10px] text-muted-foreground bg-muted border border-border/60 px-1 py-0.5 rounded font-mono">
+                ↵ Enter
+              </kbd>
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              type="submit"
+              disabled={isPending || !ansarId.trim()}
+              className="h-9 px-3.5 text-xs sm:text-sm font-medium gap-1.5"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  যাচাই হচ্ছে...
+                </>
+              ) : (
+                <>
+                  <UserCheck className="h-3.5 w-3.5" />
+                  গ্রুপে যুক্ত করুন
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearchedNotFoundId("");
+                setQuickCreateOpen(true);
+              }}
+              disabled={isPending}
+              className="h-9 px-2.5 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground"
+              title="নতুন সদস্য তৈরি ও গ্রুপে যুক্ত করুন"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">নতুন সদস্য</span>
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      <QuickCreateMemberDialog
+        groupId={groupId}
+        open={quickCreateOpen}
+        onOpenChange={(open) => {
+          setQuickCreateOpen(open);
+          if (!open) {
+            setAnsarId("");
+            inputRef.current?.focus();
+          }
+        }}
+        initialAnsarId={searchedNotFoundId}
+        onSuccess={() => {
+          onMemberAdded?.();
+          setAnsarId("");
+          inputRef.current?.focus();
+        }}
+      />
+    </>
+  );
+}

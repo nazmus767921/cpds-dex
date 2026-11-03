@@ -9,6 +9,8 @@ import {
   UserMinus,
   Search,
   GripVertical,
+  AlertCircle,
+  Sparkles,
 } from "lucide-react";
 import {
   DndContext,
@@ -70,6 +72,7 @@ import {
   reorderGroupMembersAction,
 } from "@/features/groups/actions/group-actions";
 import { TransferMemberDialog } from "@/features/groups/components/transfer-member-dialog";
+import { SmartBadgeAssignDialog } from "@/features/groups/components/smart-badge-assign-dialog";
 import type { GroupListItem } from "@/features/groups/services/group-service";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -397,6 +400,9 @@ export function GroupReportPreviewTable({
     role: "assistant_group_leader" | "regular_member";
   } | null>(null);
 
+  const [smartBadgeOpen, setSmartBadgeOpen] = useState(false);
+  const [showMissingBadgeOnly, setShowMissingBadgeOnly] = useState(false);
+
   useEffect(() => {
     setTableRows(rows);
   }, [rows]);
@@ -564,7 +570,14 @@ export function GroupReportPreviewTable({
     });
   };
 
+  const missingBadgeCount = tableRows.filter(
+    (row) => !row.badgeNo || !row.badgeNo.trim()
+  ).length;
+
   const filteredRows = tableRows.filter((row) => {
+    if (showMissingBadgeOnly && row.badgeNo && row.badgeNo.trim().length > 0) {
+      return false;
+    }
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase().trim();
     return (
@@ -581,17 +594,41 @@ export function GroupReportPreviewTable({
   return (
     <div className="space-y-4">
       {/* Search Bar & Total Members Count */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="নাম, ব্যাজ, আইডি বা কোড দিয়ে খুঁজুন..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 text-base sm:text-sm"
-          />
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1">
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="নাম, ব্যাজ, আইডি বা কোড দিয়ে খুঁজুন..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 text-base sm:text-sm h-9"
+            />
+          </div>
+
+          {missingBadgeCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowMissingBadgeOnly(!showMissingBadgeOnly)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors border ${
+                showMissingBadgeOnly
+                  ? "bg-amber-600 text-white border-amber-700 shadow-sm"
+                  : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
+              }`}
+              title="শুধুমাত্র ব্যাজবিহীন সদস্যদের তালিকা দেখতে ক্লিক করুন"
+            >
+              <AlertCircle className="h-3.5 w-3.5" />
+              <span>{enToBnDigits(missingBadgeCount)} জনের ব্যাজ বাকি</span>
+              {showMissingBadgeOnly && (
+                <span className="text-[10px] bg-black/20 px-1 py-0.2 rounded font-mono">
+                  ফিল্টার সক্রিয়
+                </span>
+              )}
+            </button>
+          )}
         </div>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground font-medium">
+
+        <div className="flex items-center justify-between sm:justify-end gap-3 text-sm text-muted-foreground font-medium shrink-0">
           <span>
             মোট সদস্যঃ{" "}
             <span className="font-mono font-bold text-foreground tabular-nums">
@@ -599,6 +636,24 @@ export function GroupReportPreviewTable({
             </span>{" "}
             জন
           </span>
+
+          {canManage && groupId && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSmartBadgeOpen(true)}
+              className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>ব্যাজ বরাদ্দ</span>
+              {missingBadgeCount > 0 && (
+                <span className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                  {enToBnDigits(missingBadgeCount)} বাকি
+                </span>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -690,6 +745,16 @@ export function GroupReportPreviewTable({
           allGroups={allGroups}
           open={!!transferCandidate}
           onOpenChange={(open) => !open && setTransferCandidate(null)}
+        />
+      )}
+
+      {/* Smart Badge Allocation Dialog */}
+      {groupId && canManage && (
+        <SmartBadgeAssignDialog
+          groupId={groupId}
+          rows={tableRows}
+          open={smartBadgeOpen}
+          onOpenChange={setSmartBadgeOpen}
         />
       )}
 

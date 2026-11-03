@@ -227,16 +227,23 @@ function SortableGroupRow({
 
       {/* 4. Roster Member Count */}
       <TableCell className="text-center py-3">
-        <Badge
-          variant={group.memberCount === 0 ? "outline" : "secondary"}
-          className={`font-mono tabular-nums text-xs px-2.5 py-0.5 ${
-            group.memberCount === 0
-              ? "border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/5"
-              : "text-foreground font-semibold"
-          }`}
-        >
-          {enToBnDigits(group.memberCount)} জন
-        </Badge>
+        <div className="flex flex-col items-center gap-1">
+          <Badge
+            variant={group.memberCount === 0 ? "outline" : "secondary"}
+            className={`font-mono tabular-nums text-xs px-2.5 py-0.5 ${
+              group.memberCount === 0
+                ? "border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/5"
+                : "text-foreground font-semibold"
+            }`}
+          >
+            {enToBnDigits(group.memberCount)} জন
+          </Badge>
+          {group.missingBadgeCount > 0 && (
+            <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 whitespace-nowrap">
+              {enToBnDigits(group.missingBadgeCount)} জনের ব্যাজ বাকি
+            </span>
+          )}
+        </div>
       </TableCell>
 
       {/* 5. Navigation Affordance Chevron */}

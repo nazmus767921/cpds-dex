@@ -1,0 +1,253 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { eq, and, sql, or } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/server/db";
+import { people, groups, groupMemberships } from "@/server/db/schema";
+import { getCurrentActor } from "@/server/auth";
+import { assertAuthenticatedActor, assertPermission } from "@/server/authorization";
+import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { addMemberToGroup } from "@/features/groups/services/group-service";
+import { createPerson } from "@/features/people/services/people-service";
+
+export type ExpressActionResult<T = unknown> =
+  | { success: true; data: T }
+  | {
+      success: false;
+      error: string;
+      notFound?: boolean;
+      searchedId?: string;
+    };
+
+const expressAddMemberSchema = z.object({
+  groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
+  ansarId: z.string().min(1, "আনসার আইডি আবশ্যক।"),
+});
+
+const quickCreateAndAssignSchema = z.object({
+  groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
+  fullName: z.string().min(1, "নাম আবশ্যক।").max(100, "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।"),
+  ansarId: z.string().min(1, "আনসার আইডি আবশ্যক।").max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে।"),
+  codeNo: z.string().max(50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে।").nullable().optional(),
+  phone: z.string().max(30, "মোবাইল নম্বর সর্বোচ্চ ৩০ অক্ষরের হতে পারে।").nullable().optional(),
+  fatherName: z.string().max(100, "পিতার নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।").nullable().optional(),
+  motherName: z.string().max(100, "মাতার নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।").nullable().optional(),
+});
+
+const bulkAssignBadgesSchema = z.object({
+  groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
+  assignments: z.array(
+    z.object({
+      personId: z.string().min(1),
+      badgeNo: z.string().min(1),
+    })
+  ).min(1, "কমপক্ষে একজন সদস্যের ব্যাজ নম্বর প্রদান করুন।"),
+});
+
+/**
+ * Rapidly adds an existing Ansar member to a group by their Ansar ID.
+ */
+export async function expressAddMemberAction(
+  rawInput: z.infer<typeof expressAddMemberSchema>
+): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string | null }>> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "groups:assign");
+
+    const parsed = expressAddMemberSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
+    }
+
+    const { groupId, ansarId } = parsed.data;
+    const cleanId = ansarId.trim();
+    const enCleanId = bnToEnDigits(cleanId);
+
+    // 1. Search for person by Ansar ID (case-insensitive and digit-normalized)
+    const matchingPeople = await db
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        ansarId: people.ansarId,
+        status: people.status,
+      })
+      .from(people)
+      .where(
+        and(
+          eq(people.status, "active"),
+          or(
+            sql`LOWER(${people.ansarId}) = LOWER(${cleanId})`,
+            sql`LOWER(${people.ansarId}) = LOWER(${enCleanId})`
+          )
+        )
+      )
+      .limit(1);
+
+    const person = matchingPeople[0];
+    if (!person) {
+      return {
+        success: false,
+        notFound: true,
+        searchedId: cleanId,
+        error: `এই আইডি নম্বরের (${cleanId}) কোনো সক্রিয় সদস্য ডাটাবেজে পাওয়া যায়নি।`,
+      };
+    }
+
+    // 2. Add member to group using standard service (enforces deputy invariants, leader checks, active memberships)
+    await addMemberToGroup(groupId, person.id, "regular_member", verifiedActor);
+
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath("/reports");
+
+    return {
+      success: true,
+      data: {
+        id: person.id,
+        fullName: person.fullName,
+        ansarId: person.ansarId,
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।",
+    };
+  }
+}
+
+/**
+ * Creates a brand new Ansar person record with full 6 administrative fields and immediately enrolls them into the active group.
+ */
+export async function quickCreateAndAssignMemberAction(
+  rawInput: z.infer<typeof quickCreateAndAssignSchema>
+): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string }>> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "groups:assign");
+    assertPermission(verifiedActor, "people:create");
+
+    const parsed = quickCreateAndAssignSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
+    }
+
+    const { groupId, fullName, ansarId, codeNo, phone, fatherName, motherName } = parsed.data;
+
+    // Create the person record in people directory
+    const newPerson = await createPerson(
+      {
+        fullName: fullName.trim(),
+        ansarId: ansarId.trim(),
+        codeNo: codeNo?.trim() || null,
+        phone: phone?.trim() || null,
+        fatherName: fatherName?.trim() || null,
+        motherName: motherName?.trim() || null,
+        badgeNoOriginal: null,
+        designationId: null,
+      },
+      verifiedActor
+    );
+
+    // Immediately enroll them into the current group
+    await addMemberToGroup(groupId, newPerson.id, "regular_member", verifiedActor);
+
+    revalidatePath("/people");
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath("/reports");
+
+    return {
+      success: true,
+      data: {
+        id: newPerson.id,
+        fullName: newPerson.fullName,
+        ansarId: newPerson.ansarId ?? ansarId,
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "নতুন সদস্য তৈরি ও গ্রুপে যুক্ত করতে ব্যর্থ হয়েছে।",
+    };
+  }
+}
+
+/**
+ * Bulk updates badge numbers for members of a group and recalculates natural sort keys.
+ */
+export async function bulkAssignBadgesAction(
+  rawInput: z.infer<typeof bulkAssignBadgesSchema>
+): Promise<ExpressActionResult<{ count: number }>> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "groups:assign");
+    assertPermission(verifiedActor, "people:update");
+
+    const parsed = bulkAssignBadgesSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
+    }
+
+    const { groupId, assignments } = parsed.data;
+
+    await db.transaction(async (tx) => {
+      for (const item of assignments) {
+        const cleanBadge = item.badgeNo.trim();
+        const sortKey = computeBadgeSortKey(cleanBadge);
+
+        await tx
+          .update(people)
+          .set({
+            badgeNoOriginal: cleanBadge,
+            badgeSortKey: sortKey,
+            updatedAt: new Date(),
+          })
+          .where(eq(people.id, item.personId));
+      }
+    });
+
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath("/reports");
+
+    return {
+      success: true,
+      data: { count: assignments.length },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "ব্যাজ নম্বর সংরক্ষণ করতে সমস্যা হয়েছে।",
+    };
+  }
+}
+
+/**
+ * Returns all currently assigned non-empty badge numbers across active personnel in the system.
+ */
+export async function getActiveOccupiedBadgesAction(): Promise<string[]> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "groups:view");
+
+    const rows = await db
+      .select({ badge: people.badgeNoOriginal })
+      .from(people)
+      .where(
+        and(
+          eq(people.status, "active"),
+          sql`${people.badgeNoOriginal} IS NOT NULL AND TRIM(${people.badgeNoOriginal}) != ''`
+        )
+      );
+
+    return rows.map((r) => r.badge!).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
