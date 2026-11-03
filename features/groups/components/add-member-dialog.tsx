@@ -1,11 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { UserPlus, Search, AlertCircle, UserCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Search, Check, X, Loader2, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -14,221 +12,295 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { addMemberToGroupAction } from "../actions/group-actions";
+  addMembersToGroupAction,
+  removeMemberFromGroupAction,
+  searchEligibleMembersAction,
+} from "../actions/group-actions";
 import type { CandidateLeader } from "./create-group-dialog";
-import type { GroupMembershipRole } from "@/server/db/schema";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface AddMemberDialogProps {
   groupId: string;
   eligibleCandidates: CandidateLeader[];
-  canAdd: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export function AddMemberDialog({
   groupId,
   eligibleCandidates,
-  canAdd,
+  open,
+  onOpenChange,
 }: AddMemberDialogProps) {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
-  const [role, setRole] = useState<GroupMembershipRole>("regular_member");
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const [selectedPersons, setSelectedPersons] = useState<CandidateLeader[]>([]);
   const [isPending, startTransition] = useTransition();
 
-  if (!canAdd) {
-    return null;
-  }
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<CandidateLeader[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
-  const filteredCandidates = eligibleCandidates.filter((c) => {
-    if (!search.trim()) return true;
-    const term = search.toLowerCase();
-    return (
-      c.fullName.toLowerCase().includes(term) ||
-      (c.ansarId && c.ansarId.toLowerCase().includes(term)) ||
-      (c.badgeNoOriginal && c.badgeNoOriginal.toLowerCase().includes(term)) ||
-      (c.phone && c.phone.includes(term))
-    );
-  });
+  const candidates = query.trim()
+    ? searchResults
+    : eligibleCandidates.slice(0, 15);
 
-  const selectedCandidate = eligibleCandidates.find(
-    (c) => c.id === selectedPersonId
-  );
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedPersonId) {
-      setError("অনুগ্রহ করে গ্রুপে যুক্ত করার জন্য একজন ব্যক্তি নির্বাচন করুন।");
+  // Debounced server search
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      setIsSearching(false);
       return;
     }
 
-    setError(null);
-    startTransition(async () => {
-      const result = await addMemberToGroupAction({
-        groupId,
-        personId: selectedPersonId,
-        membershipRole: role,
-      });
-
-      if (!result.success) {
-        setError(result.error);
-        return;
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchEligibleMembersAction({
+          groupId,
+          query: trimmed,
+          limit: 15,
+        });
+        if (results.success && results.data) {
+          setSearchResults(results.data);
+        }
+      } catch (err) {
+        console.error("Search failed:", err);
+      } finally {
+        setIsSearching(false);
       }
+    }, 250);
 
-      setOpen(false);
-      setSelectedPersonId(null);
-      setSearch("");
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const toggleCandidate = (candidate: CandidateLeader) => {
+    setSelectedPersons((prev) => {
+      const exists = prev.some((p) => p.id === candidate.id);
+      if (exists) {
+        return prev.filter((p) => p.id !== candidate.id);
+      } else {
+        return [...prev, candidate];
+      }
     });
   };
 
+  const removeCandidate = (personId: string) => {
+    setSelectedPersons((prev) => prev.filter((p) => p.id !== personId));
+  };
+
+  const handleSubmit = () => {
+    if (selectedPersons.length === 0) return;
+
+    const personsToAdd = [...selectedPersons];
+    startTransition(async () => {
+      const personIds = personsToAdd.map((p) => p.id);
+      const result = await addMembersToGroupAction({
+        groupId,
+        personIds,
+      });
+
+      if (result.success && result.data) {
+        const addedMembershipIds = result.data.membershipIds;
+        const count = personsToAdd.length;
+        const msg =
+          count === 1
+            ? `${personsToAdd[0].fullName} গ্রুপে যুক্ত হয়েছেন`
+            : `${enToBnDigits(count)} জন সদস্য গ্রুপে যুক্ত হয়েছেন`;
+
+        toast.success(msg, {
+          action: {
+            label: "পূর্বাবস্থা",
+            onClick: async () => {
+              for (const mId of addedMembershipIds) {
+                await removeMemberFromGroupAction({
+                  groupId,
+                  membershipId: mId,
+                });
+              }
+              toast.success("সদস্য সংযোজন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
+              router.refresh();
+            },
+          },
+        });
+
+        setSelectedPersons([]);
+        setQuery("");
+        onOpenChange(false);
+        router.refresh();
+      } else {
+        toast.error(
+          (result as { error?: string }).error || "সদস্য যোগ করতে ব্যর্থ হয়েছে"
+        );
+      }
+    });
+  };
+
+  const handleClose = (newOpen: boolean) => {
+    if (!newOpen) {
+      setSelectedPersons([]);
+      setQuery("");
+      setSearchResults([]);
+    }
+    onOpenChange(newOpen);
+  };
+
   return (
-    <>
-      <Button onClick={() => setOpen(true)} className="gap-2">
-        <UserPlus className="h-4 w-4" />
-        <span>সদস্য যোগ করুন</span>
-      </Button>
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base font-bold">
+            <UserPlus className="h-5 w-5 text-primary" />
+            <span>গ্রুপে নতুন সদস্য যোগ করুন</span>
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            অন্যাসাইনড সক্রিয় সদস্যদের মধ্য থেকে নাম, ব্যাজ বা আইডি দিয়ে খুঁজে নির্বাচন করুন।
+          </DialogDescription>
+        </DialogHeader>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>গ্রুপে নতুন সদস্য যোগ করুন</DialogTitle>
-            <DialogDescription>
-              যেসব ব্যক্তি বর্তমানে কোনো গ্রুপে নেই তাদের মধ্য থেকে সদস্য নির্বাচন করুন।
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 overflow-hidden">
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+        <div className="space-y-3 py-2">
+          {/* Search Input */}
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="নাম, ব্যাজ বা আইডি লিখে খুঁজুন..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="pl-9 h-9 text-xs sm:text-sm"
+              autoFocus
+            />
+            {isSearching && (
+              <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
             )}
+          </div>
 
-            {/* Role selector */}
-            <div className="space-y-1.5">
-              <Label>সদস্যপদ ভূমিকা</Label>
-              <Select
-                value={role}
-                onValueChange={(val) =>
-                  setRole((val as GroupMembershipRole) ?? "regular_member")
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="ভূমিকা নির্বাচন করুন" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="regular_member">
-                    সাধারণ গ্রুপ সদস্য
-                  </SelectItem>
-                  <SelectItem value="assistant_group_leader">
-                    সহকারী গ্রুপ লিডার (তালিকার ১ম সারি)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Candidate search */}
-            <div className="space-y-1.5">
-              <Label htmlFor="search-member">ব্যক্তি খুঁজুন</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="search-member"
-                  placeholder="নাম, আনসার আইডি বা ব্যাজ দিয়ে খুঁজুন..."
-                  className="pl-9"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Candidate list */}
-            <div className="flex-1 overflow-y-auto border rounded-md p-2 divide-y max-h-52 min-h-[140px]">
-              {filteredCandidates.length === 0 ? (
-                <div className="p-4 text-center text-sm text-muted-foreground">
-                  কোনো সদস্য পাওয়া যায়নি।
-                </div>
-              ) : (
-                filteredCandidates.map((c) => {
-                  const isSelected = selectedPersonId === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedPersonId(c.id)}
-                      className={`w-full text-left p-2 rounded-sm flex items-center justify-between transition-colors ${
-                        isSelected
-                          ? "bg-primary/10 border-primary text-primary"
-                          : "hover:bg-muted/50"
-                      }`}
-                    >
-                      <div>
-                        <div className="font-medium text-foreground">{c.fullName}</div>
-                        <div className="text-xs text-muted-foreground flex gap-3 mt-0.5">
-                          {c.badgeNoOriginal && <span>ব্যাজ: {c.badgeNoOriginal}</span>}
-                          {c.ansarId && <span>আইডি: {c.ansarId}</span>}
-                        </div>
-                      </div>
-                      {isSelected && (
-                        <Badge variant="default" className="gap-1">
-                          <UserCheck className="h-3 w-3" />
-                          নির্বাচিত
-                        </Badge>
-                      )}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {selectedCandidate && (
-              <div className="bg-muted/40 p-2.5 rounded-md border text-xs flex justify-between items-center">
-                <div>
-                  <span className="text-muted-foreground">নির্বাচিত সদস্য: </span>
-                  <span className="font-semibold text-foreground">
-                    {selectedCandidate.fullName}
-                  </span>
-                  {selectedCandidate.badgeNoOriginal && (
-                    <span className="ml-1 font-mono">
-                      (ব্যাজ: {selectedCandidate.badgeNoOriginal})
+          {/* Selected Candidates Badges */}
+          {selectedPersons.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 p-2 bg-muted/40 rounded-md border border-border/60 max-h-24 overflow-y-auto">
+              {selectedPersons.map((p) => (
+                <Badge
+                  key={p.id}
+                  variant="secondary"
+                  className="gap-1 px-2 py-0.5 text-xs font-normal"
+                >
+                  <span className="font-medium text-foreground">{p.fullName}</span>
+                  {p.badgeNoOriginal && (
+                    <span className="font-mono text-muted-foreground text-[10px]">
+                      ({p.badgeNoOriginal})
                     </span>
                   )}
-                </div>
-                <Badge
-                  variant={role === "assistant_group_leader" ? "default" : "secondary"}
-                >
-                  {role === "assistant_group_leader"
-                    ? "সহকারী লিডার"
-                    : "সাধারণ সদস্য"}
+                  <button
+                    type="button"
+                    onClick={() => removeCandidate(p.id)}
+                    className="hover:text-destructive focus:outline-none ml-0.5 rounded-full"
+                    aria-label={`মুছুন ${p.fullName}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
                 </Badge>
-              </div>
-            )}
+              ))}
+            </div>
+          )}
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-                disabled={isPending}
-              >
-                বাতিল
-              </Button>
-              <Button type="submit" disabled={!selectedPersonId || isPending}>
-                {isPending ? "যুক্ত হচ্ছে..." : "গ্রুপে যোগ করুন"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+          {/* Candidates List */}
+          <div className="border rounded-md overflow-hidden bg-background">
+            <Command shouldFilter={false}>
+              <CommandList className="max-h-56 overflow-y-auto p-1">
+                {candidates.length === 0 ? (
+                  <CommandEmpty className="p-4 text-center text-xs text-muted-foreground">
+                    {query.trim()
+                      ? "কোনো সদস্য পাওয়া যায়নি।"
+                      : "কোনো অন্যাসাইনড সদস্য পাওয়া যায়নি।"}
+                  </CommandEmpty>
+                ) : (
+                  <CommandGroup>
+                    {candidates.map((c) => {
+                      const isSelected = selectedPersons.some((p) => p.id === c.id);
+                      return (
+                        <CommandItem
+                          key={c.id}
+                          value={c.id}
+                          onSelect={() => toggleCandidate(c)}
+                          className="flex items-center justify-between p-2 rounded cursor-pointer hover:bg-muted/80 text-xs sm:text-sm"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div
+                              className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                                isSelected
+                                  ? "bg-primary border-primary text-primary-foreground"
+                                  : "border-muted-foreground/30"
+                              }`}
+                            >
+                              {isSelected && <Check className="h-3 w-3" />}
+                            </div>
+                            <span className="font-medium text-foreground">
+                              {c.fullName}
+                            </span>
+                            {c.badgeNoOriginal && (
+                              <Badge
+                                variant="outline"
+                                className="font-mono text-[11px] py-0 px-1"
+                              >
+                                {c.badgeNoOriginal}
+                              </Badge>
+                            )}
+                          </div>
+                          {c.ansarId && (
+                            <span className="text-[11px] text-muted-foreground font-mono">
+                              {c.ansarId}
+                            </span>
+                          )}
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </Command>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleClose(false)}
+            disabled={isPending}
+          >
+            বাতিল
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSubmit}
+            disabled={selectedPersons.length === 0 || isPending}
+            className="gap-1.5"
+          >
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <UserPlus className="h-4 w-4" />
+            )}
+            <span>
+              {selectedPersons.length > 0
+                ? `${enToBnDigits(selectedPersons.length)} জন যুক্ত করুন`
+                : "যুক্ত করুন"}
+            </span>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

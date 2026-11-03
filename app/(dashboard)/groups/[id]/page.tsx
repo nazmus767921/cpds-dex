@@ -83,9 +83,6 @@ export default async function GroupDetailPage({
     }
   );
 
-  const initialTab =
-    resolvedSearchParams.tab === "report" ? "report" : "roster";
-
   return (
     <div className="space-y-6">
       <SetBreadcrumbTitle title={group.leader.fullName} segment={id} />
@@ -99,7 +96,6 @@ export default async function GroupDetailPage({
         canUpdate={canUpdate}
         readinessIssues={reportPayload.issues}
         previewRows={reportPayload.rows}
-        initialTab={initialTab}
       />
     </div>
   );

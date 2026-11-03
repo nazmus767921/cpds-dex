@@ -6,7 +6,7 @@ import {
   ChevronDown,
   FileDown,
   FileSpreadsheet,
-  Eye,
+  Printer,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,13 +25,11 @@ interface GroupDownloadMenuProps {
   groupId: string;
   exportSlug: string;
   previewRows?: GroupReportRow[];
-  onSelectPreview?: () => void;
 }
 
 export function GroupDownloadMenu({
   groupId,
   exportSlug,
-  onSelectPreview,
 }: GroupDownloadMenuProps) {
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -83,18 +81,14 @@ export function GroupDownloadMenu({
             <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
             <span>Excel ডাউনলোড</span>
           </DropdownMenuItem>
-          {onSelectPreview && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={onSelectPreview}
-                className="cursor-pointer gap-2"
-              >
-                <Eye className="h-4 w-4 text-blue-500" />
-                <span>রিপোর্ট প্রিভিউ দেখুন</span>
-              </DropdownMenuItem>
-            </>
-          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => window.print()}
+            className="cursor-pointer gap-2"
+          >
+            <Printer className="h-4 w-4 text-sky-500" />
+            <span>প্রিন্ট করুন</span>
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

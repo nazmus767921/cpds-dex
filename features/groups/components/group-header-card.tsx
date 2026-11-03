@@ -13,6 +13,7 @@ import {
   UserCog,
   FileSpreadsheet,
   Archive,
+  UserPlus,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ interface GroupHeaderCardProps {
   canUpdate: boolean;
   readinessIssues: GroupReadinessIssue[];
   previewRows: GroupReportRow[];
-  onSelectPreview?: () => void;
+  onAddMember?: () => void;
 }
 
 export function GroupHeaderCard({
@@ -66,7 +67,7 @@ export function GroupHeaderCard({
   canUpdate,
   readinessIssues,
   previewRows,
-  onSelectPreview,
+  onAddMember,
 }: GroupHeaderCardProps) {
   const router = useRouter();
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -162,8 +163,19 @@ export function GroupHeaderCard({
             groupId={group.id}
             exportSlug={group.computedExportSlug}
             previewRows={previewRows}
-            onSelectPreview={onSelectPreview}
           />
+
+          {/* Add Member Button */}
+          {canManage && onAddMember && (
+            <Button
+              size="sm"
+              onClick={onAddMember}
+              className="gap-1.5 font-semibold text-xs sm:text-sm h-9 shadow-xs"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>সদস্য যোগ করুন</span>
+            </Button>
+          )}
 
           {/* Secondary Actions Menu (⋯) */}
           {canUpdate && (

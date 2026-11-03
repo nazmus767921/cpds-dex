@@ -7,6 +7,14 @@
 ---
 
 ## Recent Fixes
+- **Unified Group View & Retirement of Redundant Member Management Tab (group-detail-workspace.tsx, group-header-card.tsx, add-member-dialog.tsx, group-download-menu.tsx, page.tsx):**
+  - Retired the redundant "সদস্য ব্যবস্থাপনা" tab and tabs container, making `/groups/[id]` a single, unified group ledger workspace.
+  - Consolidated top toolbars into `<GroupHeaderCard>` with leader details, readiness status, PDF and Excel downloads, native document printing, secondary options menu (leader change, file slug edit, archive), and discrepancy warning notices.
+  - Replaced inline member addition with a clean modal `<AddMemberDialog>` triggered by the "+ সদস্য যোগ করুন" button in `<GroupHeaderCard>`.
+  - Promoted `<GroupReportPreviewTable>` as the primary full-width responsive roster ledger directly on the page, incorporating full interactive editing, drag-and-drop reordering, assistant leader assignment, group transfer, and member removal.
+  - Cleaned up obsolete component files (`group-report-view.tsx`, `roster-table.tsx`, `inline-add-member.tsx`).
+  - Verified with TypeScript typecheck (`tsc --noEmit`, 0 errors) and Vitest suite (18/18 passed).
+
 - **Group Report Preview Table Drag Rearrange, Action Menu & Assistant Row Polish (group-report-preview-table.tsx, group-report-view.tsx, group-detail-workspace.tsx, group-engine.ts, types.ts, group-report-service.ts):**
   - Integrated `@dnd-kit/core` and `@dnd-kit/sortable` into `<GroupReportPreviewTable>` with dedicated vertical drag handles (`GripVertical`) at the far left column.
   - Enabled reorder-based assistant assignment where moving a member to row 1 automatically sets them as Assistant Group Leader, immediately recalculating Bengali serial numbers (`১, ২, ৩...`) and persisting order with `reorderGroupMembersAction`.
