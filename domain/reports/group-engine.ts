@@ -139,6 +139,8 @@ export function buildGroupReportPayload(
     const serialNo = index + 1;
     return {
       serialNo,
+      id: member.id || member.personId,
+      membershipId: (member.membershipId as string | undefined) || member.id || member.personId,
       serialNoBn: enToBnDigits(serialNo),
       personId: member.personId,
       name: member.name,

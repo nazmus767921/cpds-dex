@@ -7,6 +7,15 @@
 ---
 
 ## Recent Fixes
+- **Group Report Preview Table Drag Rearrange, Action Menu & Assistant Row Polish (group-report-preview-table.tsx, group-report-view.tsx, group-detail-workspace.tsx, group-engine.ts, types.ts, group-report-service.ts):**
+  - Integrated `@dnd-kit/core` and `@dnd-kit/sortable` into `<GroupReportPreviewTable>` with dedicated vertical drag handles (`GripVertical`) at the far left column.
+  - Enabled reorder-based assistant assignment where moving a member to row 1 automatically sets them as Assistant Group Leader, immediately recalculating Bengali serial numbers (`১, ২, ৩...`) and persisting order with `reorderGroupMembersAction`.
+  - Removed obsolete static placeholder columns `স্বাক্ষর` (Signature) and `মন্তব্য` (Remarks) from the preview table.
+  - Added a 3-dots (`MoreHorizontal`) row action dropdown providing full parity with the member management tab: Promote to Assistant Leader (`১ম ক্রমিকে নিন (সহকারী লিডার)`), Transfer to another group (`অন্য গ্রুপে স্থানান্তর করুন` via `<TransferMemberDialog>`), and Remove from group (`গ্রুপ থেকে অপসারণ করুন` with undo toast action).
+  - Removed the inline `<Badge>সহকারী লিডার</Badge>` and styled the Assistant Leader row with a subtle primary brand tint and left accent border (`bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium`).
+  - Updated `GroupReportRow` to carry `id` and `membershipId`, ensuring seamless database membership mutations.
+  - Verified with Vitest tests for drag handle presence, action menu rendering, column removal, and assistant styling.
+
 - **Excel-like Inline Cell Editing & Code No Propagation Fix (inline-editable-cell.tsx, inline-update-action.ts, group-report-preview-table.tsx, group-service.ts, page.tsx):**
   - Resolved `codeNo` rendering dash issue by selecting `people.codeNo` in `getGroupById` query, adding `codeNo: string | null` to `GroupRosterMember`, and propagating `codeNo: m.codeNo` in `app/(dashboard)/groups/[id]/page.tsx`.
   - Built `<InlineEditableCell>` with click-to-edit interaction, auto-focus, Enter/Blur to save, Escape to revert, optimistic UI updating, and error toast rollback.

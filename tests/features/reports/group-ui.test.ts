@@ -88,6 +88,26 @@ describe("Group Report UI Components (Phase 7)", () => {
 
     // Leader is NOT in table rows
     expect(html).not.toContain("Nazmus Sakib");
+    // Signature and Remarks placeholder columns removed
+    expect(html).not.toContain("স্বাক্ষর");
+    expect(html).not.toContain("মন্তব্য");
+    // Assistant badge removed
+    expect(html).not.toContain("সহকারী লিডার");
+    // Row styling contains primary border accent
+    expect(html).toContain("border-l-primary");
+  });
+
+  it("renders drag handle and action button when canManage is true", () => {
+    const html = renderToString(
+      React.createElement(GroupReportPreviewTable, {
+        rows: samplePayload.rows,
+        canManage: true,
+        groupId: "group-1",
+      })
+    );
+
+    expect(html).toContain("ক্রম পরিবর্তন");
+    expect(html).toContain("আরও অপশন");
   });
 
   it("renders GroupReadinessCard with leader info, export slug, and warnings", () => {

@@ -143,6 +143,8 @@ export function GroupDetailWorkspace({
             readinessIssues={readinessIssues}
             previewRows={previewRows}
             canEdit={canManage || canUpdate}
+            canManage={canManage}
+            allGroups={allGroups}
             onFixIssues={() => handleTabChange("roster")}
           />
         </TabsContent>

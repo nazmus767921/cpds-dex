@@ -1,6 +1,32 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  MoreHorizontal,
+  ShieldCheck,
+  ArrowRightLeft,
+  UserMinus,
+  Search,
+  GripVertical,
+} from "lucide-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   Table,
   TableBody,
@@ -10,27 +36,372 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  removeMemberFromGroupAction,
+  addMemberToGroupAction,
+  reorderGroupMembersAction,
+} from "@/features/groups/actions/group-actions";
+import { TransferMemberDialog } from "@/features/groups/components/transfer-member-dialog";
+import type { GroupListItem } from "@/features/groups/services/group-service";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { InlineEditableCell } from "./inline-editable-cell";
 import type { GroupReportRow } from "@/domain/reports/types";
 
 interface GroupReportPreviewTableProps {
+  groupId?: string;
   rows: GroupReportRow[];
   canEdit?: boolean;
+  canManage?: boolean;
+  allGroups?: GroupListItem[];
+}
+
+function getRowId(row: GroupReportRow): string {
+  return row.id || row.membershipId || row.personId;
+}
+
+interface SortableReportRowProps {
+  row: GroupReportRow;
+  originalIndex: number;
+  canEdit: boolean;
+  canManage: boolean;
+  isSearching: boolean;
+  isPending: boolean;
+  onCellUpdated: (
+    personId: string,
+    field: keyof GroupReportRow,
+    newValue: string | null
+  ) => void;
+  onPromoteToTop: (membershipId: string, memberName?: string) => void;
+  onTransfer: (candidate: { id: string; name: string }) => void;
+  onRemove: (candidate: {
+    id: string;
+    personId: string;
+    name: string;
+    role: "assistant_group_leader" | "regular_member";
+  }) => void;
+}
+
+function SortableReportRow({
+  row,
+  originalIndex,
+  canEdit,
+  canManage,
+  isSearching,
+  isPending,
+  onCellUpdated,
+  onPromoteToTop,
+  onTransfer,
+  onRemove,
+}: SortableReportRowProps) {
+  const rowId = getRowId(row);
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: rowId,
+    disabled: !canManage || isSearching,
+  });
+
+  const isAssistant = row.membershipRole === "assistant_group_leader";
+
+  const style: React.CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : undefined,
+    position: isDragging ? "relative" : undefined,
+    opacity: isDragging ? 0.6 : 1,
+    background: isDragging ? "var(--accent)" : undefined,
+  };
+
+  return (
+    <TableRow
+      ref={setNodeRef}
+      style={style}
+      className={
+        isAssistant
+          ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
+          : "hover:bg-muted/40"
+      }
+    >
+      {/* Drag handle column */}
+      {canManage && (
+        <TableCell className="w-10 text-center px-1">
+          {isSearching ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span className="inline-flex cursor-not-allowed text-muted-foreground/30 p-1">
+                    <GripVertical className="h-4 w-4" />
+                  </span>
+                }
+              />
+              <TooltipContent side="right">
+                রস্টার সাজাতে সার্চ ফিল্টার মুছে ফেলুন
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`পুনর্বিন্যাস করুন: ${row.name}`}
+              className="inline-flex items-center justify-center p-1 rounded text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <GripVertical className="h-4 w-4" />
+            </button>
+          )}
+        </TableCell>
+      )}
+
+      {/* ক্র. নং (Non-editable, auto serial) */}
+      <TableCell className="text-center font-mono font-bold">
+        {enToBnDigits(originalIndex + 1)}
+      </TableCell>
+
+      {/* ব্যাজ নং (Inline editable) */}
+      <TableCell className="text-center font-mono font-semibold">
+        <InlineEditableCell
+          personId={row.personId}
+          field="badgeNoOriginal"
+          value={row.badgeNo}
+          canEdit={canEdit}
+          align="center"
+          placeholder="নেই"
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "badgeNo", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* ধরন (Derived from designation/badge, non-editable) */}
+      <TableCell className="text-center">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-rose-800 bg-rose-500/10">
+          {row.badgeTypeLabel}
+        </span>
+      </TableCell>
+
+      {/* আইডি নং (Inline editable) */}
+      <TableCell className="text-center font-mono uppercase text-xs">
+        <InlineEditableCell
+          personId={row.personId}
+          field="ansarId"
+          value={row.ansarId}
+          canEdit={canEdit}
+          align="center"
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "ansarId", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* কোড নং (Inline editable) */}
+      <TableCell className="text-center font-mono uppercase text-xs">
+        <InlineEditableCell
+          personId={row.personId}
+          field="codeNo"
+          value={row.codeNo}
+          canEdit={canEdit}
+          align="center"
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "codeNo", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* নাম ও ভূমিকা (Inline editable name, assistant badge removed as requested) */}
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <InlineEditableCell
+            personId={row.personId}
+            field="fullName"
+            value={row.name}
+            canEdit={canEdit}
+            className="font-medium text-foreground"
+            onSuccess={(newVal) =>
+              onCellUpdated(row.personId, "name", newVal ?? "")
+            }
+          />
+        </div>
+      </TableCell>
+
+      {/* মোবাইল নং (Inline editable) */}
+      <TableCell className="text-center font-mono text-xs">
+        <InlineEditableCell
+          personId={row.personId}
+          field="phone"
+          value={row.phone}
+          canEdit={canEdit}
+          align="center"
+          renderValue={(val) => (val ? formatBangladeshiPhone(val) : "—")}
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "phone", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* পিতা (Inline editable) */}
+      <TableCell className="text-sm text-muted-foreground">
+        <InlineEditableCell
+          personId={row.personId}
+          field="fatherName"
+          value={row.fatherName}
+          canEdit={canEdit}
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "fatherName", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* মাতা (Inline editable) */}
+      <TableCell className="text-sm text-muted-foreground">
+        <InlineEditableCell
+          personId={row.personId}
+          field="motherName"
+          value={row.motherName}
+          canEdit={canEdit}
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "motherName", newVal)
+          }
+        />
+      </TableCell>
+
+      {/* Action 3-dots column replacing signature & remarks */}
+      {canManage && (
+        <TableCell className="w-14 text-center">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="আরও অপশন"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end">
+              <DropdownMenuGroup>
+                {!isAssistant && (
+                  <DropdownMenuItem
+                    onClick={() => onPromoteToTop(rowId, row.name)}
+                    disabled={isPending}
+                    className="cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
+                    <span>১ম ক্রমিকে নিন (সহকারী লিডার)</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem
+                  onClick={() =>
+                    onTransfer({
+                      id: row.personId,
+                      name: row.name,
+                    })
+                  }
+                  disabled={isPending}
+                  className="cursor-pointer"
+                >
+                  <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <span>অন্য গ্রুপে স্থানান্তর করুন</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onClick={() =>
+                    onRemove({
+                      id: rowId,
+                      personId: row.personId,
+                      name: row.name,
+                      role: isAssistant
+                        ? "assistant_group_leader"
+                        : "regular_member",
+                    })
+                  }
+                  disabled={isPending}
+                  className="text-destructive focus:text-destructive cursor-pointer"
+                >
+                  <UserMinus className="h-4 w-4 mr-2 text-destructive" />
+                  <span>গ্রুপ থেকে অপসারণ করুন</span>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </TableCell>
+      )}
+    </TableRow>
+  );
 }
 
 export function GroupReportPreviewTable({
+  groupId,
   rows,
   canEdit = false,
+  canManage = false,
+  allGroups = [],
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [tableRows, setTableRows] = useState<GroupReportRow[]>(rows);
+  const [isPending, startTransition] = useTransition();
+
+  const [transferCandidate, setTransferCandidate] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  const [memberToRemove, setMemberToRemove] = useState<{
+    id: string;
+    personId: string;
+    name: string;
+    role: "assistant_group_leader" | "regular_member";
+  } | null>(null);
 
   useEffect(() => {
     setTableRows(rows);
   }, [rows]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const isSearching = searchQuery.trim().length > 0;
 
   const handleCellUpdated = (
     personId: string,
@@ -42,6 +413,144 @@ export function GroupReportPreviewTable({
         r.personId === personId ? { ...r, [field]: newValue } : r
       )
     );
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = tableRows.findIndex((r) => getRowId(r) === active.id);
+    const newIndex = tableRows.findIndex((r) => getRowId(r) === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const previousOrder = tableRows;
+    const newOrder = arrayMove(tableRows, oldIndex, newIndex).map(
+      (r, idx) => ({
+        ...r,
+        serialNo: idx + 1,
+        serialNoBn: enToBnDigits(idx + 1),
+        membershipRole: (idx === 0
+          ? "assistant_group_leader"
+          : "regular_member") as "assistant_group_leader" | "regular_member",
+      })
+    );
+
+    setTableRows(newOrder);
+
+    if (!groupId) return;
+
+    startTransition(async () => {
+      const res = await reorderGroupMembersAction({
+        groupId,
+        orderedMemberIds: newOrder.map(getRowId),
+      });
+
+      if (res.success) {
+        toast.success("রস্টারের নতুন ক্রম সংরক্ষিত হয়েছে", {
+          description: `সহকারী গ্রুপ লিডার: ${newOrder[0].name}`,
+        });
+      } else {
+        setTableRows(previousOrder);
+        toast.error(res.error || "রস্টার সাজাতে ব্যর্থ হয়েছে");
+      }
+    });
+  };
+
+  const handlePromoteToTop = (membershipId: string, memberName?: string) => {
+    const currentIndex = tableRows.findIndex(
+      (r) => getRowId(r) === membershipId
+    );
+    if (currentIndex <= 0) return;
+
+    const previousOrder = tableRows;
+    const newOrder = arrayMove(tableRows, currentIndex, 0).map(
+      (r, idx) => ({
+        ...r,
+        serialNo: idx + 1,
+        serialNoBn: enToBnDigits(idx + 1),
+        membershipRole: (idx === 0
+          ? "assistant_group_leader"
+          : "regular_member") as "assistant_group_leader" | "regular_member",
+      })
+    );
+
+    setTableRows(newOrder);
+
+    if (!groupId) return;
+
+    startTransition(async () => {
+      const res = await reorderGroupMembersAction({
+        groupId,
+        orderedMemberIds: newOrder.map(getRowId),
+      });
+
+      if (res.success) {
+        toast.success(
+          `${memberName || "সদস্যকে"} সহকারী গ্রুপ লিডার হিসেবে ১ম ক্রমিকে নির্ধারণ করা হয়েছে`
+        );
+      } else {
+        setTableRows(previousOrder);
+        toast.error(res.error || "সহকারী নির্ধারণ করতে ব্যর্থ হয়েছে");
+      }
+    });
+  };
+
+  const handleRemoveMemberConfirm = () => {
+    if (!memberToRemove || !groupId) return;
+    const {
+      id: membershipId,
+      personId,
+      name: memberName,
+      role: memberRole,
+    } = memberToRemove;
+
+    startTransition(async () => {
+      const res = await removeMemberFromGroupAction({
+        groupId,
+        membershipId,
+      });
+
+      if (res.success) {
+        setTableRows((prev) => {
+          const remaining = prev.filter((r) => getRowId(r) !== membershipId);
+          return remaining.map((r, idx) => ({
+            ...r,
+            serialNo: idx + 1,
+            serialNoBn: enToBnDigits(idx + 1),
+            membershipRole:
+              idx === 0 ? "assistant_group_leader" : r.membershipRole,
+          }));
+        });
+
+        toast.success(
+          `${memberName || "সদস্যকে"} গ্রুপ থেকে অপসারণ করা হয়েছে`,
+          {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                const restoreRes = await addMemberToGroupAction({
+                  groupId,
+                  personId,
+                  membershipRole: memberRole,
+                });
+                if (restoreRes.success) {
+                  toast.success(
+                    `${memberName || "সদস্যকে"} পুনরায় গ্রুপে যুক্ত করা হয়েছে`
+                  );
+                } else {
+                  toast.error(
+                    restoreRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি"
+                  );
+                }
+              },
+            },
+          }
+        );
+      } else {
+        toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
+      }
+      setMemberToRemove(null);
+    });
   };
 
   const filteredRows = tableRows.filter((row) => {
@@ -56,9 +565,11 @@ export function GroupReportPreviewTable({
     );
   });
 
+  const totalColumns = 9 + (canManage ? 2 : 0);
+
   return (
     <div className="space-y-4">
-      {/* Search Bar & Edit Mode Indicator */}
+      {/* Search Bar & Total Members Count */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -72,8 +583,8 @@ export function GroupReportPreviewTable({
         <div className="flex items-center gap-3 text-sm text-muted-foreground font-medium">
           <span>
             মোট সদস্যঃ{" "}
-            <span className="font-mono font-bold text-foreground">
-              {tableRows.length}
+            <span className="font-mono font-bold text-foreground tabular-nums">
+              {enToBnDigits(tableRows.length)}
             </span>{" "}
             জন
           </span>
@@ -85,6 +596,11 @@ export function GroupReportPreviewTable({
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
+              {canManage && (
+                <TableHead className="w-10 text-center px-1">
+                  <span className="sr-only">ক্রম পরিবর্তন</span>
+                </TableHead>
+              )}
               <TableHead className="w-16 text-center">ক্র. নং</TableHead>
               <TableHead className="w-24 text-center">ব্যাজ নং</TableHead>
               <TableHead className="w-24 text-center">ধরন</TableHead>
@@ -94,183 +610,104 @@ export function GroupReportPreviewTable({
               <TableHead className="w-36 text-center">মোবাইল নং</TableHead>
               <TableHead className="min-w-[140px]">পিতা</TableHead>
               <TableHead className="min-w-[140px]">মাতা</TableHead>
-              <TableHead className="w-28 text-center">স্বাক্ষর</TableHead>
-              <TableHead className="w-24 text-center">মন্তব্য</TableHead>
+              {canManage && (
+                <TableHead className="w-14 text-center">
+                  <span className="sr-only">অ্যাকশন</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {filteredRows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={11}
-                  className="h-24 text-center text-muted-foreground"
-                >
-                  কোনো রেকর্ড পাওয়া যায়নি।
-                </TableCell>
-              </TableRow>
-            ) : (
-              filteredRows.map((row) => {
-                const isAssistant =
-                  row.membershipRole === "assistant_group_leader";
-                return (
-                  <TableRow
-                    key={row.personId}
-                    className={
-                      isAssistant
-                        ? "bg-amber-500/5 hover:bg-amber-500/10 font-medium"
-                        : undefined
-                    }
-                  >
-                    {/* ক্র. নং (Non-editable, auto serial) */}
-                    <TableCell className="text-center font-mono font-bold">
-                      {row.serialNoBn}
-                    </TableCell>
-
-                    {/* ব্যাজ নং (Inline editable) */}
-                    <TableCell className="text-center font-mono font-semibold">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="badgeNoOriginal"
-                        value={row.badgeNo}
-                        canEdit={canEdit}
-                        align="center"
-                        placeholder="নেই"
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(row.personId, "badgeNo", newVal)
-                        }
-                      />
-                    </TableCell>
-
-                    {/* ধরন (Derived from designation/badge, non-editable) */}
-                    <TableCell className="text-center">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-rose-800 bg-rose-500/10">
-                        {row.badgeTypeLabel}
-                      </span>
-                    </TableCell>
-
-                    {/* আইডি নং (Inline editable) */}
-                    <TableCell className="text-center font-mono uppercase text-xs">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="ansarId"
-                        value={row.ansarId}
-                        canEdit={canEdit}
-                        align="center"
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(row.personId, "ansarId", newVal)
-                        }
-                      />
-                    </TableCell>
-
-                    {/* কোড নং (Inline editable) */}
-                    <TableCell className="text-center font-mono uppercase text-xs">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="codeNo"
-                        value={row.codeNo}
-                        canEdit={canEdit}
-                        align="center"
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(row.personId, "codeNo", newVal)
-                        }
-                      />
-                    </TableCell>
-
-                    {/* নাম ও ভূমিকা (Inline editable name) */}
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <InlineEditableCell
-                          personId={row.personId}
-                          field="fullName"
-                          value={row.name}
-                          canEdit={canEdit}
-                          className="font-medium text-foreground"
-                          onSuccess={(newVal) =>
-                            handleCellUpdated(
-                              row.personId,
-                              "name",
-                              newVal ?? ""
-                            )
-                          }
-                        />
-                        {isAssistant && (
-                          <Badge
-                            variant="outline"
-                            className="border-amber-600 text-amber-700 bg-amber-50 text-[10px] py-0 shrink-0"
-                          >
-                            সহকারী লিডার
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    {/* মোবাইল নং (Inline editable) */}
-                    <TableCell className="text-center font-mono text-xs">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="phone"
-                        value={row.phone}
-                        canEdit={canEdit}
-                        align="center"
-                        renderValue={(val) =>
-                          val ? formatBangladeshiPhone(val) : "—"
-                        }
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(row.personId, "phone", newVal)
-                        }
-                      />
-                    </TableCell>
-
-                    {/* পিতা (Inline editable) */}
-                    <TableCell className="text-sm text-muted-foreground">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="fatherName"
-                        value={row.fatherName}
-                        canEdit={canEdit}
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(
-                            row.personId,
-                            "fatherName",
-                            newVal
-                          )
-                        }
-                      />
-                    </TableCell>
-
-                    {/* মাতা (Inline editable) */}
-                    <TableCell className="text-sm text-muted-foreground">
-                      <InlineEditableCell
-                        personId={row.personId}
-                        field="motherName"
-                        value={row.motherName}
-                        canEdit={canEdit}
-                        onSuccess={(newVal) =>
-                          handleCellUpdated(
-                            row.personId,
-                            "motherName",
-                            newVal
-                          )
-                        }
-                      />
-                    </TableCell>
-
-                    {/* স্বাক্ষর (Printed placeholder) */}
-                    <TableCell className="text-center text-muted-foreground text-xs italic">
-                      [ফাঁকা ঘর]
-                    </TableCell>
-
-                    {/* মন্তব্য (Printed placeholder) */}
-                    <TableCell className="text-center text-muted-foreground text-xs italic">
-                      [ফাঁকা ঘর]
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={filteredRows.map(getRowId)}
+              strategy={verticalListSortingStrategy}
+            >
+              <TableBody>
+                {filteredRows.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={totalColumns}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      কোনো রেকর্ড পাওয়া যায়নি।
                     </TableCell>
                   </TableRow>
-                );
-              })
-            )}
-          </TableBody>
+                ) : (
+                  filteredRows.map((row, index) => {
+                    const rowId = getRowId(row);
+                    const originalIndex = tableRows.findIndex(
+                      (r) => getRowId(r) === rowId
+                    );
+                    return (
+                      <SortableReportRow
+                        key={rowId}
+                        row={row}
+                        originalIndex={
+                          originalIndex !== -1 ? originalIndex : index
+                        }
+                        canEdit={canEdit}
+                        canManage={canManage}
+                        isSearching={isSearching}
+                        isPending={isPending}
+                        onCellUpdated={handleCellUpdated}
+                        onPromoteToTop={handlePromoteToTop}
+                        onTransfer={setTransferCandidate}
+                        onRemove={setMemberToRemove}
+                      />
+                    );
+                  })
+                )}
+              </TableBody>
+            </SortableContext>
+          </DndContext>
         </Table>
       </div>
+
+      {/* Transfer Member Dialog */}
+      {groupId && (
+        <TransferMemberDialog
+          currentGroupId={groupId}
+          personId={transferCandidate?.id ?? ""}
+          personName={transferCandidate?.name ?? ""}
+          allGroups={allGroups}
+          open={!!transferCandidate}
+          onOpenChange={(open) => !open && setTransferCandidate(null)}
+        />
+      )}
+
+      {/* Remove Member Confirmation Dialog */}
+      <AlertDialog
+        open={!!memberToRemove}
+        onOpenChange={(open) => !open && setMemberToRemove(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>সদস্য অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিত যে{" "}
+              <strong className="text-foreground">
+                {memberToRemove?.name}
+              </strong>
+              -কে এই গ্রুপ থেকে অপসারণ করতে চান? অপসারণের পর পরবর্তী সদস্য
+              স্বয়ংক্রিয়ভাবে সহকারী পদে পদোন্নতি পাবেন।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleRemoveMemberConfirm}
+              disabled={isPending}
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+            >
+              অপসারণ করুন
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

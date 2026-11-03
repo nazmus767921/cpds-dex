@@ -62,6 +62,7 @@ export async function getGroupReportData(
   // 2. Fetch active members with joined person master records
   const memberRecords = await db
     .select({
+      id: groupMemberships.id,
       personId: groupMemberships.personId,
       membershipRole: groupMemberships.membershipRole,
       sortOrder: groupMemberships.sortOrder,
@@ -100,7 +101,8 @@ export async function getGroupReportData(
       : null,
     members: memberRecords.map(
       (m): GroupReportMember => ({
-        id: m.personId,
+        id: m.id,
+        membershipId: m.id,
         personId: m.personId,
         name: m.name,
         badgeNo: m.badgeNo,

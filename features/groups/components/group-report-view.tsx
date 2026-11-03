@@ -16,6 +16,7 @@ import { defaultReportMetadata } from "@/features/reports/schemas/report-export-
 import { downloadReportFile } from "@/features/reports/lib/download-report";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import type { GroupReadinessIssue, GroupReportRow } from "@/domain/reports/types";
+import type { GroupListItem } from "../services/group-service";
 
 interface GroupReportViewProps {
   groupId: string;
@@ -32,6 +33,8 @@ interface GroupReportViewProps {
   readinessIssues: GroupReadinessIssue[];
   previewRows: GroupReportRow[];
   canEdit?: boolean;
+  canManage?: boolean;
+  allGroups?: GroupListItem[];
   onFixIssues?: () => void;
 }
 
@@ -43,6 +46,8 @@ export function GroupReportView({
   readinessIssues,
   previewRows,
   canEdit = false,
+  canManage = false,
+  allGroups = [],
   onFixIssues,
 }: GroupReportViewProps) {
   const [downloadingFormat, setDownloadingFormat] = useState<"pdf" | "xlsx" | null>(null);
@@ -179,7 +184,13 @@ export function GroupReportView({
 
       {/* Main Full-Width Roster Table */}
       <div className="space-y-2">
-        <GroupReportPreviewTable rows={previewRows} canEdit={canEdit} />
+        <GroupReportPreviewTable
+          groupId={groupId}
+          rows={previewRows}
+          canEdit={canEdit}
+          canManage={canManage}
+          allGroups={allGroups}
+        />
       </div>
     </div>
   );

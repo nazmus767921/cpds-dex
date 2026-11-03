@@ -122,6 +122,8 @@ export interface GroupReportMember {
 }
 
 export interface GroupReportRow {
+  id?: string;
+  membershipId?: string;
   serialNo: number;
   serialNoBn: string;
   personId: string;
