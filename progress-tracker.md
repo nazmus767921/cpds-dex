@@ -7,6 +7,20 @@
 ---
 
 ## Recent Fixes
+- **Department Badge Prefix System & Unified Admin Settings (prefixed-badge-input.tsx, system-settings-client.tsx, batch-prefix-sync-service.ts, system-settings-actions.ts, person-sheet-form.tsx, reports.ts, next.config.ts, admin-sub-nav.tsx):**
+  - **Universal Department Badge Prefix (`reportEventSettings.departmentBadgePrefix`):** Added a centralized organization setting (defaulting to `'১৬/'`) persisted in PostgreSQL, enabling departments and units to configure their badge prefix universally across the entire application.
+  - **Transparent Composed Storage Model:** Preserved full composite badge numbers (`১৬/১`, `১৬/২৪`) in `people.badge_no_original`. Guarantees zero migration breakage or formatting drift for all PDF templates, Excel XLSX spreadsheets, snapshot services, audit logs, and sorting algorithms.
+  - **Brand-Grade `PrefixedBadgeInput` Component:** Crafted a reusable input using shadcn `<InputGroup>` with a locked prefix addon badge (`১৬/`), numeric suffix typing, intelligent paste normalizer (auto-strips prefixes to prevent duplicate bugs like `১৬/১৬/২৪`), automatic Bengali numeral harmonization, and a custom format override toggle ("ব্যতিক্রমী ফরম্যাট") for special tags.
+  - **Unified Admin System Settings (`/settings`):** Removed old redirect to `/dashboard`, integrated the "সিস্টেম সেটিংস" tab into `AdminSubNav`, and built a settings console for Department Badge Prefix with live sample preview (`১৬/১`, `১৬/২৪`, `১৬/১৫০`) and event metadata configuration.
+  - **Safe Batch Sync Migration Utility:** Included an audit-logged batch sync action and confirmation modal allowing administrators to safely re-prefix existing active member badges from old prefix to new prefix with a single click.
+  - **Verification:** Verified with comprehensive test suite (17 tests across `report-event-service.test.ts`, `batch-prefix-sync.test.ts`, `system-settings-actions.test.ts`, `prefixed-badge-input.test.tsx`, `person-badge-prefix-integration.test.tsx`, `system-settings-page.test.tsx`) and refreshed trail index graph.
+
+- **Badge Clearing Architecture & Semantic Icon Update (group-report-preview-table.tsx, smart-badge-assign-dialog.tsx, people-directory-client.tsx, express-checkin-actions.ts, people-actions.ts, people-service.ts):**
+  - **Semantic Icon Alignment:** Replaced generic `<Sparkles>` icon with semantic `<IdCard>` icon on the "ব্যাজ বরাদ্দ" button in `GroupReportPreviewTable`, establishing an accurate metaphor for participant credentials and badge allocation.
+  - **Group-Wise Badge Clearing Action (`clearGroupBadgesAction`):** Added a secure, transactional server action to clear all assigned badge numbers (`badgeNoOriginal: null`, `badgeSortKey: null`) across group members. Group leaders and assistant leaders are safely preserved by default, with an optional toggle (`includeLeader: true`) to include them when requested.
+  - **Directory Multi-Select Badge Clearing (`bulkClearPeopleBadgesAction`, `bulkClearPeopleBadges`):** Integrated a bulk clear action in the sticky action bar on `/people` (`"ব্যাজ মুছুন"`), enabling operators to reset badges for any arbitrary selection of members.
+  - **Brand-Grade Confirmation Dialogs & Full Audit Trail:** Protected destructive clearing actions with Shadcn `<AlertDialog>` modals presenting exact counts in Bengali numerals (`tabular-nums`) and destructive confirmation buttons. Every clearing operation writes structured audit records to `audit_events` (`group.badges_cleared`, `person.badge_cleared`).
+  - **Verification:** Tested server actions and UI behavior across 18 tests (`express-checkin.test.ts`, `people-badge-actions.test.ts`, `smart-badge-dialog.test.tsx`, `group-ui.test.ts`).
 - **QuickCreateMemberDialog UI & Input Ergonomics Refinements (quick-create-member-dialog.tsx, express-checkin-ui.test.tsx):**
   - **Action Button Spacing:** Changed DialogFooter spacing to `gap-2 sm:gap-2 pt-2`, eliminating cramped button collisions on desktop breakpoints.
   - **Header Decluttering:** Removed avatar icon badge container from `DialogHeader`, adopting clean standard typography hierarchy for `DialogTitle` and `DialogDescription`.

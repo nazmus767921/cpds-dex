@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserCog, ShieldCheck, History, FileSpreadsheet } from "lucide-react";
+import { UserCog, ShieldCheck, History, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminTab {
@@ -31,6 +31,11 @@ const adminTabs: AdminTab[] = [
     titleBn: "আমদানির ইতিহাস",
     href: "/imports",
     icon: FileSpreadsheet,
+  },
+  {
+    titleBn: "সিস্টেম সেটিংস",
+    href: "/settings",
+    icon: SlidersHorizontal,
   },
 ];
 
