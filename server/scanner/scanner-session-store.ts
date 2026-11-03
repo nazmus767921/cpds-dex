@@ -167,6 +167,31 @@ export function getScannerSessionById(sessionId: string): ScannerSession | null 
   return session;
 }
 
+export function findActiveScannerSessionForGroup(
+  groupId: string,
+  actorId: string
+): { session: ScannerSession; token: string } | null {
+  const store = getStore();
+  const now = Date.now();
+  for (const session of store.values()) {
+    if (
+      session.groupId === groupId &&
+      session.actorId === actorId &&
+      session.status !== "closed" &&
+      session.expiresAt > now
+    ) {
+      const token = generateScannerToken({
+        sessionId: session.sessionId,
+        groupId: session.groupId,
+        actorId: session.actorId,
+        expiresAt: session.expiresAt,
+      });
+      return { session, token };
+    }
+  }
+  return null;
+}
+
 function broadcastUpdate(session: ScannerSession, event: ScannerEvent) {
   session.lastEvent = event;
   session.recentEvents = [event, ...session.recentEvents.slice(0, 19)];

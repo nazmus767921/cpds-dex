@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useEffect, useTransition } from "react";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +42,12 @@ export function QuickCreateMemberDialog({
   const [isPending, startTransition] = useTransition();
 
   // Keep ansarId in sync when initialAnsarId changes
+  useEffect(() => {
+    if (initialAnsarId) {
+      setAnsarId(initialAnsarId);
+    }
+  }, [initialAnsarId]);
+
   const handleOpenChange = (newOpen: boolean) => {
     if (newOpen) {
       setAnsarId(initialAnsarId);

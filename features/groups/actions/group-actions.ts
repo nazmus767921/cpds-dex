@@ -17,6 +17,8 @@ import {
   reorderGroupMembers,
   reorderGroups,
   listEligibleMembers,
+  getGroupById,
+  type GroupRosterMember,
 } from "@/features/groups/services/group-service";
 import {
   createGroupSchema,
@@ -455,6 +457,61 @@ export async function searchEligibleMembersAction(
     );
 
     return { success: true, data: members };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/**
+ * Loads updated group report preview rows dynamically.
+ */
+export async function getGroupReportPreviewRowsAction(groupId: string) {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:view");
+
+    const group = await getGroupById(groupId);
+    if (!group) {
+      return { success: false, error: "গ্রুপটি পাওয়া যায়নি।" };
+    }
+
+    const { buildGroupReportPayload } = await import("@/domain/reports/group-engine");
+    const payload = buildGroupReportPayload({
+      id: group.id,
+      name: group.leader.fullName,
+      leader: {
+        id: group.leader.id,
+        name: group.leader.fullName,
+        badgeNo: group.leader.badgeNoOriginal,
+        phone: group.leader.phone,
+        ansarId: group.leader.ansarId,
+      },
+      exportSlugOverride: group.exportSlugOverride,
+      members: group.rosterMembers.map((m: GroupRosterMember) => ({
+        id: m.id,
+        personId: m.personId,
+        name: m.name,
+        badgeNo: m.badgeNo,
+        ansarId: m.ansarId,
+        codeNo: m.codeNo,
+        phone: m.phone,
+        fatherName: m.fatherName,
+        motherName: m.motherName,
+        membershipRole: m.membershipRole,
+        sortOrder: m.sortOrder,
+      })),
+    });
+
+    return {
+      success: true,
+      data: {
+        rows: payload.rows,
+        issues: payload.issues,
+      },
+    };
   } catch (err) {
     return handleError(err);
   }

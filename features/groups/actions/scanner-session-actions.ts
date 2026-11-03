@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 import {
   createScannerSession,
   getScannerSessionByToken,
+  findActiveScannerSessionForGroup,
   markScannerConnected,
   recordScannerScanAdded,
   recordScannerScanNotFound,
@@ -69,11 +70,21 @@ export async function createScannerPairingSessionAction(input: {
     }
 
     const groupName = groupRecord.exportSlug || groupRecord.leaderName;
-    const { session, token } = createScannerSession({
-      groupId: input.groupId,
-      groupName,
-      actor: verifiedActor,
-    });
+
+    // Reuse existing active session if one already exists for this group and operator
+    const existing = findActiveScannerSessionForGroup(input.groupId, verifiedActor.id);
+    let session = existing?.session;
+    let token = existing?.token;
+
+    if (!session || !token) {
+      const created = createScannerSession({
+        groupId: input.groupId,
+        groupName,
+        actor: verifiedActor,
+      });
+      session = created.session;
+      token = created.token;
+    }
 
     const origin =
       input.origin?.trim() ||
@@ -123,6 +134,62 @@ export async function getScannerPairingSessionAction(token: string): Promise<{
     return { success: false, error: "অবৈধ বা মেয়াদোত্তীর্ণ স্ক্যানার সেশন।" };
   }
   return { success: true, session };
+}
+
+/**
+ * Checks if the current authenticated user already has an active scanner session for this group.
+ */
+export async function getActiveGroupScannerSessionAction(input: {
+  groupId: string;
+  origin?: string;
+}): Promise<
+  | {
+      success: true;
+      data: {
+        token: string;
+        pairUrl: string;
+        qrSvgDataUrl: string;
+        session: ScannerSession;
+      };
+    }
+  | { success: false }
+> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) return { success: false };
+
+    const existing = findActiveScannerSessionForGroup(input.groupId, actor.id);
+    if (!existing) return { success: false };
+
+    const origin =
+      input.origin?.trim() ||
+      process.env.BETTER_AUTH_URL ||
+      "http://localhost:3000";
+
+    const pairUrl = `${origin.replace(/\/$/, "")}/scan/${encodeURIComponent(existing.token)}`;
+
+    const qrSvgDataUrl = await QRCode.toDataURL(pairUrl, {
+      type: "image/png",
+      width: 320,
+      margin: 1,
+      color: {
+        dark: "#000000",
+        light: "#ffffff",
+      },
+    });
+
+    return {
+      success: true,
+      data: {
+        token: existing.token,
+        pairUrl,
+        qrSvgDataUrl,
+        session: existing.session,
+      },
+    };
+  } catch {
+    return { success: false };
+  }
 }
 
 /**

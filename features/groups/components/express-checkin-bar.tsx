@@ -9,6 +9,7 @@ import { UserCheck, Loader2, UserPlus, ScanLine, Smartphone } from "lucide-react
 import { expressAddMemberAction } from "@/features/groups/actions/express-checkin-actions";
 import {
   createScannerPairingSessionAction,
+  getActiveGroupScannerSessionAction,
   resumeScannerPairingSessionAction,
   closeScannerPairingSessionAction,
 } from "@/features/groups/actions/scanner-session-actions";
@@ -44,6 +45,27 @@ export function ExpressCheckinBar({
     session: ScannerSession;
   } | null>(null);
   const [liveSession, setLiveSession] = useState<ScannerSession | null>(null);
+
+  // Auto-connect to existing active session for this group on mount or from localStorage
+  useEffect(() => {
+    let isMounted = true;
+    const restoreSession = async () => {
+      try {
+        const origin = typeof window !== "undefined" ? window.location.origin : undefined;
+        const res = await getActiveGroupScannerSessionAction({ groupId, origin });
+        if (isMounted && res.success && res.data) {
+          setSessionData(res.data);
+          setLiveSession(res.data.session);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    restoreSession();
+    return () => {
+      isMounted = false;
+    };
+  }, [groupId]);
 
   // Open or initialize mobile scanner pairing
   const handleOpenScanner = () => {
@@ -96,6 +118,8 @@ export function ExpressCheckinBar({
   );
 
   // SSE subscription to scanner session updates on the desktop
+  const lastProcessedEventIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!sessionData?.token) return;
 
@@ -103,6 +127,34 @@ export function ExpressCheckinBar({
     let pollInterval: NodeJS.Timeout | null = null;
 
     const token = sessionData.token;
+
+    const handleSessionUpdate = (data: ScannerSession) => {
+      setLiveSession(data);
+
+      const event = data.lastEvent;
+      if (!event) return;
+
+      // Ensure each event is processed exactly once
+      if (lastProcessedEventIdRef.current === event.id) {
+        return;
+      }
+      lastProcessedEventIdRef.current = event.id;
+
+      if (event.type === "scan_added") {
+        toast.success(event.message);
+        router.refresh();
+        onMemberAdded?.();
+      } else if (
+        (event.type === "scan_not_found" || data.status === "paused_for_registration") &&
+        (event.ansarId || data.pendingAnsarId)
+      ) {
+        const missingId = event.ansarId || data.pendingAnsarId || "";
+        toast.warning(`নতুন আইডি স্ক্যান হয়েছে: ${missingId}`);
+        setSearchedNotFoundId(missingId);
+        setQuickCreateOpen(true);
+        setPairDialogOpen(false);
+      }
+    };
 
     const setupSSE = () => {
       try {
@@ -112,19 +164,7 @@ export function ExpressCheckinBar({
         eventSource.addEventListener("state", (e) => {
           try {
             const data = JSON.parse(e.data) as ScannerSession;
-            setLiveSession(data);
-
-            // Handle incoming events from the mobile phone
-            if (data.lastEvent?.type === "scan_added") {
-              toast.success(data.lastEvent.message);
-              router.refresh();
-              onMemberAdded?.();
-            } else if (data.lastEvent?.type === "scan_not_found" && data.pendingAnsarId) {
-              toast.warning(`নতুন আইডি স্ক্যান হয়েছে: ${data.pendingAnsarId}`);
-              setSearchedNotFoundId(data.pendingAnsarId);
-              setQuickCreateOpen(true);
-              setPairDialogOpen(false);
-            }
+            handleSessionUpdate(data);
           } catch {
             // ignore
           }
@@ -150,27 +190,7 @@ export function ExpressCheckinBar({
         if (res.ok) {
           const json = (await res.json()) as { session: ScannerSession };
           if (json.session) {
-            const prev = liveSession;
-            setLiveSession(json.session);
-
-            if (
-              json.session.lastEvent &&
-              json.session.lastEvent.id !== prev?.lastEvent?.id
-            ) {
-              if (json.session.lastEvent.type === "scan_added") {
-                toast.success(json.session.lastEvent.message);
-                router.refresh();
-                onMemberAdded?.();
-              } else if (
-                json.session.lastEvent.type === "scan_not_found" &&
-                json.session.pendingAnsarId
-              ) {
-                toast.warning(`নতুন আইডি স্ক্যান হয়েছে: ${json.session.pendingAnsarId}`);
-                setSearchedNotFoundId(json.session.pendingAnsarId);
-                setQuickCreateOpen(true);
-                setPairDialogOpen(false);
-              }
-            }
+            handleSessionUpdate(json.session);
           }
         }
       } catch {
@@ -184,7 +204,7 @@ export function ExpressCheckinBar({
       if (eventSource) eventSource.close();
       if (pollInterval) clearInterval(pollInterval);
     };
-  }, [sessionData?.token, router, onMemberAdded, liveSession]);
+  }, [sessionData?.token, router, onMemberAdded]);
 
   if (!canManage) {
     return null;

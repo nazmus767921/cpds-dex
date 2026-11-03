@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GroupHeaderCard } from "./group-header-card";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { AddMemberDialog } from "./add-member-dialog";
 import { ExpressCheckinBar } from "./express-checkin-bar";
+import { getGroupReportPreviewRowsAction } from "@/features/groups/actions/group-actions";
 import type {
   GroupDetailWithRoster,
   GroupListItem,
@@ -30,10 +31,30 @@ export function GroupDetailWorkspace({
   allGroups,
   canManage,
   canUpdate,
-  readinessIssues,
-  previewRows,
+  readinessIssues: initialIssues,
+  previewRows: initialRows,
 }: GroupDetailWorkspaceProps) {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
+  const [currentRows, setCurrentRows] = useState<GroupReportRow[]>(initialRows);
+  const [currentIssues, setCurrentIssues] = useState<GroupReadinessIssue[]>(initialIssues);
+
+  // Sync state if initial server props update
+  useEffect(() => {
+    setCurrentRows(initialRows);
+    setCurrentIssues(initialIssues);
+  }, [initialRows, initialIssues]);
+
+  const handleRefreshRoster = async () => {
+    try {
+      const res = await getGroupReportPreviewRowsAction(group.id);
+      if (res.success && res.data) {
+        setCurrentRows(res.data.rows);
+        setCurrentIssues(res.data.issues);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -43,18 +64,22 @@ export function GroupDetailWorkspace({
         eligibleLeaders={eligibleLeaders}
         canManage={canManage}
         canUpdate={canUpdate}
-        readinessIssues={readinessIssues}
-        previewRows={previewRows}
+        readinessIssues={currentIssues}
+        previewRows={currentRows}
         onAddMember={canManage ? () => setAddMemberOpen(true) : undefined}
       />
 
       {/* Main Full-Width Ledger Table */}
       <div className="space-y-3.5">
-        <ExpressCheckinBar groupId={group.id} canManage={canManage} />
+        <ExpressCheckinBar
+          groupId={group.id}
+          canManage={canManage}
+          onMemberAdded={handleRefreshRoster}
+        />
 
         <GroupReportPreviewTable
           groupId={group.id}
-          rows={previewRows}
+          rows={currentRows}
           canEdit={canManage || canUpdate}
           canManage={canManage}
           allGroups={allGroups}
@@ -67,7 +92,12 @@ export function GroupDetailWorkspace({
           groupId={group.id}
           eligibleCandidates={eligibleMembers}
           open={addMemberOpen}
-          onOpenChange={setAddMemberOpen}
+          onOpenChange={(open) => {
+            setAddMemberOpen(open);
+            if (!open) {
+              handleRefreshRoster();
+            }
+          }}
         />
       )}
     </div>
