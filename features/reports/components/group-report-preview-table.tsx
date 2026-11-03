@@ -101,7 +101,11 @@ interface SortableReportRowProps {
     newValue: string | null
   ) => void;
   onPromoteToTop: (membershipId: string, memberName?: string) => void;
-  onTransfer: (candidate: { id: string; name: string }) => void;
+  onTransfer: (candidate: {
+    id: string;
+    name: string;
+    badgeNo?: string | null;
+  }) => void;
   onRemove: (candidate: {
     id: string;
     personId: string;
@@ -333,6 +337,7 @@ function SortableReportRow({
                     onTransfer({
                       id: row.personId,
                       name: row.name,
+                      badgeNo: row.badgeNo,
                     })
                   }
                   disabled={isPending}
@@ -384,6 +389,7 @@ export function GroupReportPreviewTable({
   const [transferCandidate, setTransferCandidate] = useState<{
     id: string;
     name: string;
+    badgeNo?: string | null;
   } | null>(null);
 
   const [memberToRemove, setMemberToRemove] = useState<{
@@ -681,6 +687,7 @@ export function GroupReportPreviewTable({
           currentGroupId={groupId}
           personId={transferCandidate?.id ?? ""}
           personName={transferCandidate?.name ?? ""}
+          personBadgeNo={transferCandidate?.badgeNo}
           allGroups={allGroups}
           open={!!transferCandidate}
           onOpenChange={(open) => !open && setTransferCandidate(null)}

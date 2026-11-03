@@ -7,6 +7,14 @@
 ---
 
 ## Recent Fixes
+- **Transfer Member Dialog Effortless & Brand-Grade Overhaul (transfer-member-dialog.tsx, group-report-preview-table.tsx):**
+  - Removed top-right `X` close button (`showCloseButton={false}`) from `<DialogContent>` for a clean spotlight command palette aesthetic.
+  - Replaced the plain, restrictive `<Select>` dropdown with a real-time, multi-field search engine across Leader Name, Leader Badge (`tabular-nums`), Ansar ID, and Group details with zero item limits.
+  - Designed interactive group cards featuring leader details, original badge tag, assistant leader context, and live member counts (`১০ জন সদস্য`).
+  - Added two-step intentional selection with keyboard navigation (`↑`/`↓` and `↵ Enter` transfer support, `Esc` cancel hint).
+  - Enriched member transfer candidate metadata to display name and badge tag (`স্থানান্তর প্রার্থী: [নাম] (ব্যাজ [নম্বর])`).
+  - Verified with `pnpm typecheck` (0 errors) and Vitest suite (15/15 passed).
+
 - **Unified Group View & Retirement of Redundant Member Management Tab (group-detail-workspace.tsx, group-header-card.tsx, add-member-dialog.tsx, group-download-menu.tsx, page.tsx):**
   - Retired the redundant "সদস্য ব্যবস্থাপনা" tab and tabs container, making `/groups/[id]` a single, unified group ledger workspace.
   - Consolidated top toolbars into `<GroupHeaderCard>` with leader details, readiness status, PDF and Excel downloads, native document printing, secondary options menu (leader change, file slug edit, archive), and discrepancy warning notices.
