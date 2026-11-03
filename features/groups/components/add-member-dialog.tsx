@@ -159,7 +159,7 @@ export function AddMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <UserPlus className="h-5 w-5 text-primary" />
@@ -233,44 +233,51 @@ export function AddMemberDialog({
                           key={c.id}
                           value={c.id}
                           onSelect={() => toggleCandidate(c)}
-                          className="flex items-center justify-between p-2.5 rounded cursor-pointer hover:bg-muted/80 text-xs sm:text-sm"
+                          className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div
-                              className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
-                                isSelected
-                                  ? "bg-primary border-primary text-primary-foreground"
-                                  : "border-muted-foreground/30"
-                              }`}
-                            >
-                              {isSelected && <Check className="h-3 w-3" />}
+                          {/* Checkbox */}
+                          <div
+                            className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "border-muted-foreground/30 bg-background"
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </div>
+
+                          {/* Member Info: 2-line clean layout */}
+                          <div className="flex-1 min-w-0 space-y-0.5">
+                            {/* Line 1: Full name on left, Badge on right */}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-foreground truncate">
+                                {c.fullName}
+                              </span>
+                              {c.badgeNoOriginal && (
+                                <Badge
+                                  variant="outline"
+                                  className="font-mono text-[11px] font-medium px-1.5 py-0 h-5 shrink-0 bg-muted/30"
+                                >
+                                  {c.badgeNoOriginal}
+                                </Badge>
+                              )}
                             </div>
-                            <div className="flex flex-col min-w-0">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="font-medium text-foreground truncate">
-                                  {c.fullName}
-                                </span>
-                                {c.badgeNoOriginal && (
-                                  <Badge
-                                    variant="outline"
-                                    className="font-mono text-[10px] py-0 px-1 shrink-0"
-                                  >
-                                    {c.badgeNoOriginal}
-                                  </Badge>
-                                )}
-                              </div>
-                              {c.phone && (
-                                <span className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                                  {formatBangladeshiPhone(c.phone)}
-                                </span>
+
+                            {/* Line 2: Phone • Ansar ID */}
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+                              {c.phone ? (
+                                <span>{formatBangladeshiPhone(c.phone)}</span>
+                              ) : (
+                                <span className="text-muted-foreground/60">—</span>
+                              )}
+                              {c.ansarId && (
+                                <>
+                                  <span className="text-muted-foreground/30">•</span>
+                                  <span>আইডি: {c.ansarId}</span>
+                                </>
                               )}
                             </div>
                           </div>
-                          {c.ansarId && (
-                            <span className="text-[11px] text-muted-foreground font-mono shrink-0 ml-2">
-                              আইডি: {c.ansarId}
-                            </span>
-                          )}
                         </CommandItem>
                       );
                     })}
