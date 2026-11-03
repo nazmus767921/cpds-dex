@@ -19,6 +19,7 @@ This repository is indexed in `.trail/cache/` (875+ nodes, 2440 edges).
 - Base UI Primitives:
   - `<DropdownMenuLabel>` MUST be wrapped in `<DropdownMenuGroup>`.
   - `<Button>` rendering a Next.js `<Link>` via `render={<Link ... />}` MUST pass `nativeButton={false}`.
+  - NEVER wrap a `<Button>` inside a `<Link>` (e.g. `<Link><Button ...>...</Button></Link>`). Always use `render={<Link ... />}` with `nativeButton={false}` or use `<Link className={buttonVariants(...)}>`.
 
 ## 3. Typography & Bengali Invariants
 - Enforce `line-height >= 1.5` globally on Bengali text.

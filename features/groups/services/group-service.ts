@@ -64,6 +64,7 @@ export interface GroupListItem {
 
 export interface GroupRosterMember extends RosterMemberItem {
   ansarId: string | null;
+  codeNo: string | null;
   phone: string | null;
   fatherName: string | null;
   motherName: string | null;
@@ -240,6 +241,7 @@ export async function getGroupById(
       joinedAt: groupMemberships.joinedAt,
       name: people.fullName,
       ansarId: people.ansarId,
+      codeNo: people.codeNo,
       phone: people.phone,
       badgeNoOriginal: people.badgeNoOriginal,
       badgeSortKey: people.badgeSortKey,
@@ -264,6 +266,7 @@ export async function getGroupById(
     membershipRole: m.membershipRole,
     sortOrder: m.sortOrder,
     ansarId: m.ansarId,
+    codeNo: m.codeNo,
     phone: m.phone,
     fatherName: m.fatherName,
     motherName: m.motherName,

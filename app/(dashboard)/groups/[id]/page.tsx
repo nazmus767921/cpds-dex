@@ -8,14 +8,13 @@ import {
   listEligibleLeaders,
   listGroups,
 } from "@/features/groups/services/group-service";
-import { GroupHeaderCard } from "@/features/groups/components/group-header-card";
-import { InlineAddMember } from "@/features/groups/components/inline-add-member";
-import { RosterTable } from "@/features/groups/components/roster-table";
+import { GroupDetailWorkspace } from "@/features/groups/components/group-detail-workspace";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { buildGroupReportPayload } from "@/domain/reports/group-engine";
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ tab?: string }>;
 }
 
 export async function generateMetadata({ params }: GroupDetailPageProps) {
@@ -30,6 +29,7 @@ export async function generateMetadata({ params }: GroupDetailPageProps) {
 
 export default async function GroupDetailPage({
   params,
+  searchParams,
 }: GroupDetailPageProps) {
   const actor = await getCurrentActor();
   if (!actor) {
@@ -39,6 +39,7 @@ export default async function GroupDetailPage({
   assertPermission(actor, "groups:view");
 
   const { id } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : {};
   const group = await getGroupById(id);
   if (!group) {
     notFound();
@@ -72,7 +73,7 @@ export default async function GroupDetailPage({
         name: m.name,
         badgeNo: m.badgeNo,
         ansarId: m.ansarId,
-        codeNo: null,
+        codeNo: m.codeNo,
         phone: m.phone,
         fatherName: m.fatherName,
         motherName: m.motherName,
@@ -82,38 +83,24 @@ export default async function GroupDetailPage({
     }
   );
 
+  const initialTab =
+    resolvedSearchParams.tab === "report" ? "report" : "roster";
+
   return (
     <div className="space-y-6">
       <SetBreadcrumbTitle title={group.leader.fullName} segment={id} />
 
-      {/* Top Header Card (Leader info, Readiness chip, Download menu, ⋯ options, Readiness warning, Assistant summary) */}
-      <GroupHeaderCard
+      <GroupDetailWorkspace
         group={group}
         eligibleLeaders={eligibleLeaders}
+        eligibleMembers={eligibleMembers}
+        allGroups={allGroups}
         canManage={canManage}
         canUpdate={canUpdate}
         readinessIssues={reportPayload.issues}
         previewRows={reportPayload.rows}
+        initialTab={initialTab}
       />
-
-      {/* Inline Multi-Add Member Bar */}
-      {canManage && (
-        <InlineAddMember
-          groupId={group.id}
-          eligibleCandidates={eligibleMembers}
-          canAdd={canManage}
-        />
-      )}
-
-      {/* Member Roster Table */}
-      <div className="space-y-3">
-        <RosterTable
-          groupId={group.id}
-          members={group.rosterMembers}
-          allGroups={allGroups}
-          canManage={canManage}
-        />
-      </div>
     </div>
   );
 }

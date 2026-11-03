@@ -73,4 +73,6 @@ All UI interfaces, pages, layouts, dialogs, forms, controls, inputs, badges, dat
 3. **Custom code only as an absolute last resort:** Write custom UI code or raw elements only if it is genuinely impossible to construct or compose them using shadcn primitives. Even when custom code is required, it must strictly adhere to the project design tokens, OKLCH CSS variables, and WCAG 2.2 AA accessibility standards documented in `ui-context.md`.
 4. **Base UI Primitive Rules:**
    - **`DropdownMenuLabel` requires `DropdownMenuGroup`:** Always wrap `<DropdownMenuLabel>` inside `<DropdownMenuGroup>` (`<MenuPrimitive.GroupLabel>` requires `MenuGroupContext`). Never place `<DropdownMenuLabel>` directly under `<DropdownMenuContent>`.
-   - **`Button` rendering links:** When rendering Next.js `<Link>` or `<a>` via `render={<Link ... />} `, always pass `nativeButton={false}` to `<Button>` to prevent Base UI button semantic warnings.
+   - **`Button` rendering links:**
+     - When rendering a link, use either `<Button render={<Link ... />} nativeButton={false} />` or `<Link className={buttonVariants({ ... })}>...</Link>`.
+     - **NEVER** wrap a `<Button>` inside a `<Link>` (e.g. `<Link><Button ...>...</Button></Link>`), as `<Button>` renders a native `<button>` by default which causes Base UI console warnings and hydration issues.

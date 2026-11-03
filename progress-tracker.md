@@ -7,6 +7,25 @@
 ---
 
 ## Recent Fixes
+- **Excel-like Inline Cell Editing & Code No Propagation Fix (inline-editable-cell.tsx, inline-update-action.ts, group-report-preview-table.tsx, group-service.ts, page.tsx):**
+  - Resolved `codeNo` rendering dash issue by selecting `people.codeNo` in `getGroupById` query, adding `codeNo: string | null` to `GroupRosterMember`, and propagating `codeNo: m.codeNo` in `app/(dashboard)/groups/[id]/page.tsx`.
+  - Built `<InlineEditableCell>` with click-to-edit interaction, auto-focus, Enter/Blur to save, Escape to revert, optimistic UI updating, and error toast rollback.
+  - Implemented `updatePersonInlineFieldAction` with strict RBAC (`people:update`), transactional PostgreSQL mutation, automatic audit logging (`action: "person.updated"`), Bangladeshi phone validation, Ansar ID uniqueness verification, and automatic badge sort key recalculation (`badgeSortKey`).
+  - Integrated inline editing across all 7 personnel columns in `GroupReportPreviewTable` (ব্যাজ নং, আইডি নং, কোড নং, নাম, মোবাইল নং, পিতা, মাতা) enabled for authorized editors (`canManage || canUpdate`).
+  - Verified with `pnpm typecheck` (0 errors) and Vitest suite (17/17 passed).
+
+- **Group Detail In-Page Tabbed View & Report Review Overhaul (group-detail-workspace.tsx, group-report-view.tsx, group-download-menu.tsx, group-header-card.tsx, app/(dashboard)/groups/[id]/page.tsx):**
+  - Replaced the narrow slide-over `<Sheet>` for report review with an in-page tabbed workspace (`[সদস্য ব্যবস্থাপনা] | [প্রতিবেদন প্রিভিউ]`).
+  - Created `<GroupDetailWorkspace>` orchestrator with bidirectional URL state synchronization (`?tab=report` / `?tab=roster`).
+  - Created full-width `<GroupReportView>` featuring:
+    - Sticky document summary bar with export slug, member count, and readiness status badge.
+    - One-click direct export actions: PDF download, Excel download, and native document print.
+    - Prominent discrepancy/warning banner with one-click return link to roster management if readiness issues exist.
+    - Context strip displaying group supervisor leader notes, assistant leader position, and total printable roster rows.
+    - Full 11-column responsive roster ledger table utilizing 100% of the desktop viewport without drawer squishing.
+  - Eliminated the cramped `<Sheet>` from `<GroupDownloadMenu>`, wiring the dropdown's "রিপোর্ট প্রিভিউ" action to seamlessly switch to the in-page Report tab.
+  - Complied strictly with shadcn/ui primitives (`Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`, `Button`), Base UI standards (`nativeButton={false}` on links), and Bengali typography invariants (no uppercase/tracking on Bengali text, `tabular-nums` for numbers).
+
 - **Deputy Head & Assistant Deputy Head Total Group Independence (roster-engine.ts, group-service.ts, group-actions.ts, people-service.ts, readiness-validator.ts, person-panel.tsx, person-sheet-form.tsx, people-directory-client.tsx):**
   - Enforced strict domain invariant prohibiting individuals with `deputy_head` (উপ-প্রধান) or `assistant_deputy_head` (সহকারী উপ-প্রধান) designations from being assigned to any group, either as a group leader or as a group member (assistant group leader or regular member).
   - Excluded deputy heads from `listEligibleLeaders` and `listEligibleMembers` dropdown/search candidates so they cannot be selected for group roles.

@@ -83,6 +83,8 @@ describe("Group Report UI Components (Phase 7)", () => {
     expect(html).toContain("Karim Ullah");
     expect(html).toContain("১৬/২");
     expect(html).toContain("লাল");
+    expect(html).toContain("C-50");
+    expect(html).toContain("C-02");
 
     // Leader is NOT in table rows
     expect(html).not.toContain("Nazmus Sakib");

@@ -56,6 +56,7 @@ interface GroupHeaderCardProps {
   canUpdate: boolean;
   readinessIssues: GroupReadinessIssue[];
   previewRows: GroupReportRow[];
+  onSelectPreview?: () => void;
 }
 
 export function GroupHeaderCard({
@@ -65,6 +66,7 @@ export function GroupHeaderCard({
   canUpdate,
   readinessIssues,
   previewRows,
+  onSelectPreview,
 }: GroupHeaderCardProps) {
   const router = useRouter();
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -96,12 +98,18 @@ export function GroupHeaderCard({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         {/* Leader Info with Tooltip */}
         <div className="flex items-center gap-3">
-          <Link href="/groups">
-            <Button variant="outline" size="sm" className="h-9 w-9 p-0">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-9 w-9 p-0"
+            nativeButton={false}
+            render={
+              <Link href="/groups">
+                <ArrowLeft className="h-4 w-4" />
+                <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
+              </Link>
+            }
+          />
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
               <span>গ্রুপ লিডার: {group.leader.fullName}</span>
@@ -154,6 +162,7 @@ export function GroupHeaderCard({
             groupId={group.id}
             exportSlug={group.computedExportSlug}
             previewRows={previewRows}
+            onSelectPreview={onSelectPreview}
           />
 
           {/* Secondary Actions Menu (⋯) */}
@@ -224,58 +233,7 @@ export function GroupHeaderCard({
         </div>
       )}
 
-      {/* Assistant & Member Count Summary Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 rounded-lg border bg-card">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-muted-foreground font-medium">
-            সহকারী:
-          </span>
-          {hasAssistant ? (
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">
-                {group.assistantLeader?.fullName}
-              </span>
-              {group.assistantLeader?.badgeNoOriginal && (
-                <Badge variant="outline" className="font-mono text-xs">
-                  ব্যাজ: {group.assistantLeader.badgeNoOriginal}
-                </Badge>
-              )}
-              {canManage && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setChangeAssistantOpen(true)}
-                  className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground ml-1"
-                >
-                  পরিবর্তন
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Badge
-                variant="destructive"
-                className="bg-destructive/15 text-destructive border-destructive/20 text-xs"
-              >
-                নির্ধারিত হয়নি
-              </Badge>
-              <span className="text-xs text-amber-700 dark:text-amber-400">
-                (নিচের তালিকা থেকে একজনকে সহকারী করুন)
-              </span>
-            </div>
-          )}
-        </div>
 
-        <div className="text-xs text-muted-foreground flex items-center gap-2">
-          <span>সদস্য সংখ্যা:</span>
-          <Badge
-            variant="secondary"
-            className="font-mono font-bold text-xs text-foreground"
-          >
-            {enToBnDigits(group.rosterMembers.length)} জন
-          </Badge>
-        </div>
-      </div>
 
       {/* Controlled Dialogs */}
       <EditLeaderDialog
