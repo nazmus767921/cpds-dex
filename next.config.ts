@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  allowedDevOrigins: ["mineral-relates-serves-toxic.trycloudflare.com"],
   async redirects() {
     return [
       {
