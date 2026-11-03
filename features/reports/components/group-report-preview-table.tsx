@@ -27,7 +27,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import {
+  restrictToVerticalAxis,
+  restrictToParentElement,
+} from "@dnd-kit/modifiers";
 import {
   Table,
   TableBody,
@@ -141,8 +144,6 @@ function SortableReportRow({
     transition,
     zIndex: isDragging ? 50 : undefined,
     position: isDragging ? "relative" : undefined,
-    opacity: isDragging ? 0.6 : 1,
-    background: isDragging ? "var(--accent)" : undefined,
   };
 
   return (
@@ -150,7 +151,9 @@ function SortableReportRow({
       ref={setNodeRef}
       style={style}
       className={
-        isAssistant
+        isDragging
+          ? "bg-primary/10 border-y-2 border-primary shadow-md font-medium"
+          : isAssistant
           ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
           : "hover:bg-muted/40"
       }
@@ -623,7 +626,7 @@ export function GroupReportPreviewTable({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
