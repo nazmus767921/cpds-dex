@@ -1,0 +1,95 @@
+import { sql, eq, and, isNotNull, like } from "drizzle-orm";
+import { db } from "@/server/db";
+import { people } from "@/server/db/schema";
+import {
+  assertPermission,
+  type AuthenticatedActor,
+} from "@/server/authorization";
+import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { recordAuditEvent } from "@/features/audit/services/audit-service";
+
+export async function getPrefixMemberCount(prefix: string): Promise<number> {
+  const cleanPrefix = prefix.trim();
+  if (!cleanPrefix) return 0;
+
+  const [res] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(people)
+    .where(
+      and(
+        eq(people.status, "active"),
+        isNotNull(people.badgeNoOriginal),
+        like(people.badgeNoOriginal, `${cleanPrefix}%`)
+      )
+    );
+
+  return res?.count ?? 0;
+}
+
+export async function batchSyncDepartmentBadgePrefix(
+  actor: AuthenticatedActor,
+  params: { oldPrefix: string; newPrefix: string }
+): Promise<{ scannedCount: number; updatedCount: number }> {
+  assertPermission(actor, "settings:manage");
+
+  const cleanOld = params.oldPrefix.trim();
+  const cleanNew = params.newPrefix.trim();
+
+  if (!cleanOld || !cleanNew || cleanOld === cleanNew) {
+    return { scannedCount: 0, updatedCount: 0 };
+  }
+
+  return await db.transaction(async (tx) => {
+    const matchingMembers = await tx
+      .select({
+        id: people.id,
+        badgeNoOriginal: people.badgeNoOriginal,
+      })
+      .from(people)
+      .where(
+        and(
+          eq(people.status, "active"),
+          isNotNull(people.badgeNoOriginal),
+          like(people.badgeNoOriginal, `${cleanOld}%`)
+        )
+      );
+
+    let updatedCount = 0;
+    const now = new Date();
+
+    for (const member of matchingMembers) {
+      if (!member.badgeNoOriginal || !member.badgeNoOriginal.startsWith(cleanOld)) {
+        continue;
+      }
+
+      const suffix = member.badgeNoOriginal.slice(cleanOld.length);
+      const newBadge = `${cleanNew}${suffix}`;
+      const newSortKey = computeBadgeSortKey(newBadge);
+
+      await tx
+        .update(people)
+        .set({
+          badgeNoOriginal: newBadge,
+          badgeSortKey: newSortKey,
+          updatedAt: now,
+        })
+        .where(eq(people.id, member.id));
+
+      updatedCount++;
+    }
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "person.batch_prefix_sync",
+      entityType: "settings",
+      entityId: "department_badge_prefix",
+      beforeState: { prefix: cleanOld },
+      afterState: { prefix: cleanNew, count: updatedCount },
+    });
+
+    return {
+      scannedCount: matchingMembers.length,
+      updatedCount,
+    };
+  });
+}

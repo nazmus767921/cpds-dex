@@ -1,0 +1,123 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import {
+  getPrefixMemberCount,
+  batchSyncDepartmentBadgePrefix,
+} from "@/features/settings/services/batch-prefix-sync-service";
+import type { AuthenticatedActor } from "@/server/authorization";
+
+const mockDb = {
+  select: vi.fn(),
+  update: vi.fn(),
+  transaction: vi.fn(),
+};
+
+vi.mock(import("@/server/db"), async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    db: {
+      ...actual.db,
+      select: () => mockDb.select(),
+      update: () => mockDb.update(),
+      transaction: (cb: any) => cb({
+        select: () => mockDb.select(),
+        update: () => mockDb.update(),
+      }),
+    },
+  };
+});
+
+const mockRecordAudit = vi.fn().mockResolvedValue(undefined);
+vi.mock("@/features/audit/services/audit-service", () => ({
+  recordAuditEvent: (...args: any[]) => mockRecordAudit(...args),
+}));
+
+describe("batch-prefix-sync-service", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const adminActor: AuthenticatedActor = {
+    id: "admin-1",
+    name: "Admin User",
+    email: "admin@cpds.local",
+    role: "admin",
+    isActive: true,
+  };
+
+  const editorActor: AuthenticatedActor = {
+    id: "editor-1",
+    name: "Editor User",
+    email: "editor@cpds.local",
+    role: "editor",
+    isActive: true,
+  };
+
+  it("throws permission error if actor does not have settings:manage", async () => {
+    await expect(
+      batchSyncDepartmentBadgePrefix(editorActor, {
+        oldPrefix: "১৬/",
+        newPrefix: "১৭/",
+      })
+    ).rejects.toThrow();
+  });
+
+  it("counts members matching a specific prefix", async () => {
+    mockDb.select.mockReturnValue({
+      from: () => ({
+        where: () => Promise.resolve([{ count: 42 }]),
+      }),
+    });
+
+    const count = await getPrefixMemberCount("১৬/");
+    expect(count).toBe(42);
+  });
+
+  it("safely re-prefixes members matching oldPrefix and updates badgeSortKey", async () => {
+    const peopleRows = [
+      { id: "p1", badgeNoOriginal: "১৬/১" },
+      { id: "p2", badgeNoOriginal: "১৬/২৪" },
+    ];
+
+    mockDb.select.mockReturnValue({
+      from: () => ({
+        where: () => Promise.resolve(peopleRows),
+      }),
+    });
+
+    const setFn = vi.fn().mockReturnValue({
+      where: vi.fn().mockResolvedValue(undefined),
+    });
+    mockDb.update.mockReturnValue({ set: setFn });
+
+    const result = await batchSyncDepartmentBadgePrefix(adminActor, {
+      oldPrefix: "১৬/",
+      newPrefix: "১৭/",
+    });
+
+    expect(result.scannedCount).toBe(2);
+    expect(result.updatedCount).toBe(2);
+
+    expect(setFn).toHaveBeenCalledTimes(2);
+    expect(setFn).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        badgeNoOriginal: "১৭/১",
+      })
+    );
+    expect(setFn).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        badgeNoOriginal: "১৭/২৪",
+      })
+    );
+
+    expect(mockRecordAudit).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "person.batch_prefix_sync",
+        actorUserId: "admin-1",
+      })
+    );
+  });
+});
