@@ -73,6 +73,7 @@ export const reportEventSettings = pgTable("report_event_settings", {
   divisionName: text("division_name").notNull(),
   locationName: text("location_name").notNull(),
   reportDate: text("report_date").notNull(),
+  departmentBadgePrefix: text("department_badge_prefix").notNull().default("১৬/"),
   notes: text("notes"),
   updatedById: text("updated_by_id").references(() => user.id, {
     onDelete: "set null",

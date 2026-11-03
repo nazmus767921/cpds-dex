@@ -40,6 +40,7 @@ export async function getCurrentReportEvent(
       divisionName: defaultReportMetadata.divisionName,
       locationName: defaultReportMetadata.locationName,
       reportDate: defaultReportMetadata.reportDate,
+      departmentBadgePrefix: defaultReportMetadata.departmentBadgePrefix ?? "১৬/",
       notes: null,
       updatedById: null,
       updatedAt: null,
@@ -51,6 +52,7 @@ export async function getCurrentReportEvent(
     divisionName: existing.divisionName,
     locationName: existing.locationName,
     reportDate: existing.reportDate,
+    departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
     notes: existing.notes,
     updatedById: existing.updatedById,
     updatedAt: existing.updatedAt,
@@ -77,6 +79,7 @@ export async function updateCurrentReportEvent(
         divisionName: existing.divisionName,
         locationName: existing.locationName,
         reportDate: existing.reportDate,
+    departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
         notes: existing.notes,
       }
     : null;
@@ -86,6 +89,7 @@ export async function updateCurrentReportEvent(
     divisionName: validated.divisionName,
     locationName: validated.locationName,
     reportDate: validated.reportDate,
+    departmentBadgePrefix: validated.departmentBadgePrefix,
     notes: validated.notes ?? null,
   };
 
@@ -99,6 +103,7 @@ export async function updateCurrentReportEvent(
       divisionName: validated.divisionName,
       locationName: validated.locationName,
       reportDate: validated.reportDate,
+    departmentBadgePrefix: validated.departmentBadgePrefix,
       notes: validated.notes ?? null,
       updatedById: actor.id,
       updatedAt: now,
@@ -110,6 +115,7 @@ export async function updateCurrentReportEvent(
         divisionName: validated.divisionName,
         locationName: validated.locationName,
         reportDate: validated.reportDate,
+    departmentBadgePrefix: validated.departmentBadgePrefix,
         notes: validated.notes ?? null,
         updatedById: actor.id,
         updatedAt: now,

@@ -27,6 +27,7 @@ export const reportExportSchema = z.object({
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   locationName: z.string().trim().default("পাক দরবার শরীফ"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
+  departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   notes: z.string().trim().optional(),
 });
 
@@ -37,6 +38,7 @@ export const reportEventSettingsSchema = z.object({
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   locationName: z.string().trim().min(1, "স্থানের নাম আবশ্যক").default("পাক দরবার শরীফ"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
+  departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   notes: z.string().trim().optional().nullable(),
 });
 
@@ -47,6 +49,7 @@ export const defaultReportMetadata: ReportExportInput = {
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "পাক দরবার শরীফ",
   reportDate: getTodayIsoDate(),
+  departmentBadgePrefix: "১৬/",
 };
 
 export interface CurrentReportEvent {
@@ -54,6 +57,7 @@ export interface CurrentReportEvent {
   divisionName: string;
   locationName: string;
   reportDate: string;
+  departmentBadgePrefix: string;
   notes?: string | null;
   updatedById?: string | null;
   updatedAt?: Date | null;
@@ -65,6 +69,7 @@ export function formatReportEventForExport(event: CurrentReportEvent) {
     divisionName: event.divisionName,
     locationName: event.locationName,
     reportDate: formatIsoToBnDate(event.reportDate),
+    departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
     notes: event.notes ?? undefined,
   };
 }
