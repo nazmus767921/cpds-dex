@@ -29,6 +29,7 @@ import {
 } from "../actions/group-actions";
 import type { CandidateLeader } from "./create-group-dialog";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 interface AddMemberDialogProps {
   groupId: string;
@@ -216,7 +217,7 @@ export function AddMemberDialog({
           {/* Candidates List */}
           <div className="border rounded-md overflow-hidden bg-background">
             <Command shouldFilter={false}>
-              <CommandList className="max-h-56 overflow-y-auto p-1">
+              <CommandList className="max-h-64 overflow-y-auto p-1">
                 {candidates.length === 0 ? (
                   <CommandEmpty className="p-4 text-center text-xs text-muted-foreground">
                     {query.trim()
@@ -232,9 +233,9 @@ export function AddMemberDialog({
                           key={c.id}
                           value={c.id}
                           onSelect={() => toggleCandidate(c)}
-                          className="flex items-center justify-between p-2 rounded cursor-pointer hover:bg-muted/80 text-xs sm:text-sm"
+                          className="flex items-center justify-between p-2.5 rounded cursor-pointer hover:bg-muted/80 text-xs sm:text-sm"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <div
                               className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
                                 isSelected
@@ -244,21 +245,30 @@ export function AddMemberDialog({
                             >
                               {isSelected && <Check className="h-3 w-3" />}
                             </div>
-                            <span className="font-medium text-foreground">
-                              {c.fullName}
-                            </span>
-                            {c.badgeNoOriginal && (
-                              <Badge
-                                variant="outline"
-                                className="font-mono text-[11px] py-0 px-1"
-                              >
-                                {c.badgeNoOriginal}
-                              </Badge>
-                            )}
+                            <div className="flex flex-col min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-medium text-foreground truncate">
+                                  {c.fullName}
+                                </span>
+                                {c.badgeNoOriginal && (
+                                  <Badge
+                                    variant="outline"
+                                    className="font-mono text-[10px] py-0 px-1 shrink-0"
+                                  >
+                                    {c.badgeNoOriginal}
+                                  </Badge>
+                                )}
+                              </div>
+                              {c.phone && (
+                                <span className="text-[11px] text-muted-foreground font-mono mt-0.5">
+                                  {formatBangladeshiPhone(c.phone)}
+                                </span>
+                              )}
+                            </div>
                           </div>
                           {c.ansarId && (
-                            <span className="text-[11px] text-muted-foreground font-mono">
-                              {c.ansarId}
+                            <span className="text-[11px] text-muted-foreground font-mono shrink-0 ml-2">
+                              আইডি: {c.ansarId}
                             </span>
                           )}
                         </CommandItem>
@@ -271,7 +281,7 @@ export function AddMemberDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="flex flex-row items-center justify-end gap-3 sm:gap-3 pt-2">
           <Button
             type="button"
             variant="outline"
