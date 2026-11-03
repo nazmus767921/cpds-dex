@@ -144,6 +144,7 @@ function SortableReportRow({
     transition,
     zIndex: isDragging ? 50 : undefined,
     position: isDragging ? "relative" : undefined,
+    backgroundColor: isDragging ? "var(--card)" : undefined,
   };
 
   return (
@@ -152,7 +153,7 @@ function SortableReportRow({
       style={style}
       className={
         isDragging
-          ? "bg-primary/10 border-y-2 border-primary shadow-md font-medium"
+          ? "bg-card [&>td]:bg-card border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-none"
           : isAssistant
           ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
           : "hover:bg-muted/40"
