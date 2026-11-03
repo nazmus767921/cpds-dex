@@ -606,40 +606,41 @@ export function GroupReportPreviewTable({
 
       {/* Table */}
       <div className="rounded-md border bg-card overflow-x-auto">
-        <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              {canManage && (
-                <TableHead className="w-10 text-center px-1">
-                  <span className="sr-only">ক্রম পরিবর্তন</span>
-                </TableHead>
-              )}
-              <TableHead className="w-16 text-center">ক্র. নং</TableHead>
-              <TableHead className="w-24 text-center">ব্যাজ নং</TableHead>
-              <TableHead className="w-24 text-center">ধরন</TableHead>
-              <TableHead className="w-32 text-center">আইডি নং</TableHead>
-              <TableHead className="w-28 text-center">কোড নং</TableHead>
-              <TableHead className="min-w-[160px]">নাম ও ভূমিকা</TableHead>
-              <TableHead className="w-36 text-center">মোবাইল নং</TableHead>
-              <TableHead className="min-w-[140px]">পিতা</TableHead>
-              <TableHead className="min-w-[140px]">মাতা</TableHead>
-              {canManage && (
-                <TableHead className="w-14 text-center">
-                  <span className="sr-only">অ্যাকশন</span>
-                </TableHead>
-              )}
-            </TableRow>
-          </TableHeader>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-            onDragEnd={handleDragEnd}
+        <DndContext
+          id={groupId ? `group-report-dnd-${groupId}` : "group-report-dnd"}
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext
+            items={filteredRows.map(getRowId)}
+            strategy={verticalListSortingStrategy}
           >
-            <SortableContext
-              items={filteredRows.map(getRowId)}
-              strategy={verticalListSortingStrategy}
-            >
+            <Table>
+              <TableHeader className="bg-muted/50">
+                <TableRow>
+                  {canManage && (
+                    <TableHead className="w-10 text-center px-1">
+                      <span className="sr-only">ক্রম পরিবর্তন</span>
+                    </TableHead>
+                  )}
+                  <TableHead className="w-16 text-center">ক্র. নং</TableHead>
+                  <TableHead className="w-24 text-center">ব্যাজ নং</TableHead>
+                  <TableHead className="w-24 text-center">ধরন</TableHead>
+                  <TableHead className="w-32 text-center">আইডি নং</TableHead>
+                  <TableHead className="w-28 text-center">কোড নং</TableHead>
+                  <TableHead className="min-w-[160px]">নাম ও ভূমিকা</TableHead>
+                  <TableHead className="w-36 text-center">মোবাইল নং</TableHead>
+                  <TableHead className="min-w-[140px]">পিতা</TableHead>
+                  <TableHead className="min-w-[140px]">মাতা</TableHead>
+                  {canManage && (
+                    <TableHead className="w-14 text-center">
+                      <span className="sr-only">অ্যাকশন</span>
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
               <TableBody>
                 {filteredRows.length === 0 ? (
                   <TableRow>
@@ -676,9 +677,9 @@ export function GroupReportPreviewTable({
                   })
                 )}
               </TableBody>
-            </SortableContext>
-          </DndContext>
-        </Table>
+            </Table>
+          </SortableContext>
+        </DndContext>
       </div>
 
       {/* Transfer Member Dialog */}

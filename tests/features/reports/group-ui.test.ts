@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/groups/group-1",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { GroupReadinessCard } from "@/features/reports/components/group-readiness-card";
 import type { GroupReportPayload } from "@/domain/reports/types";
