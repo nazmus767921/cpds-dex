@@ -7,6 +7,14 @@
 ---
 
 ## Recent Fixes
+- **QuickCreateMemberDialog UI & Input Ergonomics Refinements (quick-create-member-dialog.tsx, express-checkin-ui.test.tsx):**
+  - **Action Button Spacing:** Changed DialogFooter spacing to `gap-2 sm:gap-2 pt-2`, eliminating cramped button collisions on desktop breakpoints.
+  - **Header Decluttering:** Removed avatar icon badge container from `DialogHeader`, adopting clean standard typography hierarchy for `DialogTitle` and `DialogDescription`.
+  - **Auto-Uppercasing for Card/Code No:** Enforced automatic `.toUpperCase()` transformation in `#qc-codeNo` input handler, maintaining case consistency with Ansar ID.
+  - **Bangladeshi Mobile Number Auto-Formatting:** Integrated `formatBangladeshiPhone` progressive formatter and updated placeholder to `"যেমন: 01794-799 114"`, ensuring clean real-time phone input masking.
+  - **Grid Alignment:** Arranged Mother's Name on the left column and Father's Name on the right column according to user preference.
+  - **Verification:** Verified with Vitest (`tests/features/groups/express-checkin-ui.test.tsx`) and refreshed trail index graph.
+
 - **Wireless Mobile Companion 1D Barcode Scanner for Group Check-In & Real-Time Cross-Worker Sync (express-checkin-bar.tsx, pair-scanner-dialog.tsx, mobile-companion-scanner.tsx, scanner-session-store.ts, scanner-session-actions.ts, barcode-feedback.ts, app/scan/[token]/page.tsx, app/api/scanner/session/[token]/*):**
   - **Zero-Login QR Pairing:** Operators on `/groups/[id]` can click "মোবাইল স্ক্যানার" in `ExpressCheckinBar` to generate an HMAC-SHA256 signed pairing session (2-hour TTL) with a crisp SVG QR code. Scanning the QR code with any mobile camera opens `/scan/[token]` directly into the session with zero credentials or password entry required on the phone.
   - **PostgreSQL-Persisted Session Store (`cpds_scanner_sessions`) + Self-Healing Tokens:** Eliminated Next.js multi-worker / serverless / HMR memory isolation by persisting scanner sessions in PostgreSQL (`cpds_scanner_sessions` auto-ensured table via `pool.query`) and embedding `groupName` and `actorRole` in the signed HMAC token. Both phone scans (`POST /scan`) and desktop reads (`GET /state`, `GET /stream`, Server Actions) read and write the exact same shared PostgreSQL source of truth.

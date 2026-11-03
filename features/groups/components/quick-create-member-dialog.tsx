@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { quickCreateAndAssignMemberAction } from "@/features/groups/actions/express-checkin-actions";
 
 export interface QuickCreateMemberDialogProps {
@@ -104,17 +105,10 @@ export function QuickCreateMemberDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <UserPlus className="h-5 w-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-lg font-semibold">নতুন আনসার সদস্য নিবন্ধন</DialogTitle>
-              <DialogDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                আইডিটি ডাটাবেজে পাওয়া যায়নি। প্রয়োজনীয় তথ্য দিয়ে তাৎক্ষণিক নিবন্ধন ও গ্রুপে যুক্ত করুন।
-              </DialogDescription>
-            </div>
-          </div>
+          <DialogTitle className="text-lg font-semibold">নতুন আনসার সদস্য নিবন্ধন</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            আইডিটি ডাটাবেজে পাওয়া যায়নি। প্রয়োজনীয় তথ্য দিয়ে তাৎক্ষণিক নিবন্ধন ও গ্রুপে যুক্ত করুন।
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
@@ -167,7 +161,7 @@ export function QuickCreateMemberDialog({
                 id="qc-codeNo"
                 placeholder="যেমন: BDDHA01"
                 value={codeNo}
-                onChange={(e) => setCodeNo(e.target.value)}
+                onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
                 disabled={isPending}
                 className="h-9 text-sm font-mono"
               />
@@ -180,26 +174,11 @@ export function QuickCreateMemberDialog({
               </Label>
               <Input
                 id="qc-phone"
-                placeholder="যেমন: 01712-345678"
+                placeholder="যেমন: 01794-799 114"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
                 disabled={isPending}
                 className="h-9 text-sm tabular-nums"
-              />
-            </div>
-
-            {/* Father's Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="qc-fatherName" className="text-xs font-semibold">
-                পিতার নাম
-              </Label>
-              <Input
-                id="qc-fatherName"
-                placeholder="পিতার নাম"
-                value={fatherName}
-                onChange={(e) => setFatherName(e.target.value)}
-                disabled={isPending}
-                className="h-9 text-sm"
               />
             </div>
 
@@ -217,9 +196,24 @@ export function QuickCreateMemberDialog({
                 className="h-9 text-sm"
               />
             </div>
+
+            {/* Father's Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="qc-fatherName" className="text-xs font-semibold">
+                পিতার নাম
+              </Label>
+              <Input
+                id="qc-fatherName"
+                placeholder="পিতার নাম"
+                value={fatherName}
+                onChange={(e) => setFatherName(e.target.value)}
+                disabled={isPending}
+                className="h-9 text-sm"
+              />
+            </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          <DialogFooter className="gap-2 sm:gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
