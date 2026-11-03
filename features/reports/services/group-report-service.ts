@@ -149,7 +149,8 @@ export async function getAllGroupsReportData(
     })
     .from(groups)
     .leftJoin(people, eq(groups.leaderPersonId, people.id))
-    .where(eq(groups.status, "active"));
+    .where(eq(groups.status, "active"))
+    .orderBy(asc(groups.sortOrder), asc(groups.createdAt));
 
   if (activeGroups.length === 0) {
     return {

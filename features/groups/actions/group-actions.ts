@@ -15,6 +15,7 @@ import {
   transferMember,
   archiveGroup,
   reorderGroupMembers,
+  reorderGroups,
   listEligibleMembers,
 } from "@/features/groups/services/group-service";
 import {
@@ -28,6 +29,7 @@ import {
   transferMemberSchema,
   archiveGroupSchema,
   reorderGroupMembersSchema,
+  reorderGroupsSchema,
   searchEligibleMembersSchema,
   type CreateGroupInput,
   type UpdateGroupLeaderInput,
@@ -39,6 +41,7 @@ import {
   type TransferMemberInput,
   type ArchiveGroupInput,
   type ReorderGroupMembersInput,
+  type ReorderGroupsInput,
   type SearchEligibleMembersInput,
 } from "../schemas/group-schemas";
 
@@ -382,6 +385,34 @@ export async function reorderGroupMembersAction(
 
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
+    revalidatePath("/reports");
+    return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function reorderGroupsAction(
+  rawInput: ReorderGroupsInput
+): Promise<ActionResult> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = reorderGroupsSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    await reorderGroups(parsed.data.orderedGroupIds, actor);
+
+    revalidatePath("/groups");
     revalidatePath("/reports");
     return { success: true };
   } catch (err) {

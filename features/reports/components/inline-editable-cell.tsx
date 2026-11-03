@@ -39,11 +39,14 @@ export function InlineEditableCell({
   const [currentVal, setCurrentVal] = useState<string>(value ?? "");
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const isSavingRef = useRef(false);
 
   // Sync internal state when prop changes from outside
   useEffect(() => {
-    setCurrentVal(value ?? "");
-  }, [value]);
+    if (!isEditing) {
+      setCurrentVal(value ?? "");
+    }
+  }, [value, isEditing]);
 
   // Auto-focus and select text when entering edit mode
   useEffect(() => {
@@ -54,32 +57,36 @@ export function InlineEditableCell({
   }, [isEditing]);
 
   const handleSave = () => {
+    if (isSavingRef.current) return;
     const trimmed = currentVal.trim();
     const prevTrimmed = (value ?? "").trim();
 
+    setIsEditing(false);
+
     // If no change, just exit
     if (trimmed === prevTrimmed) {
-      setIsEditing(false);
       return;
     }
 
+    isSavingRef.current = true;
     startTransition(async () => {
-      const res = await updatePersonInlineFieldAction({
-        personId,
-        field,
-        value: trimmed.length > 0 ? trimmed : null,
-      });
+      try {
+        const res = await updatePersonInlineFieldAction({
+          personId,
+          field,
+          value: trimmed.length > 0 ? trimmed : null,
+        });
 
-      if (res.success) {
-        toast.success("তথ্য সফলভাবে হালনাগাদ হয়েছে");
-        setIsEditing(false);
-        const savedVal = res.updatedValue ?? null;
-        setCurrentVal(savedVal ?? "");
-        onSuccess?.(savedVal);
-      } else {
-        toast.error(res.error || "সংরক্ষণ করতে ব্যর্থ হয়েছে");
-        setCurrentVal(value ?? "");
-        setIsEditing(false);
+        if (res.success) {
+          const savedVal = res.updatedValue ?? null;
+          setCurrentVal(savedVal ?? "");
+          onSuccess?.(savedVal);
+        } else {
+          toast.error(res.error || "সংরক্ষণ করতে ব্যর্থ হয়েছে");
+          setCurrentVal(value ?? "");
+        }
+      } finally {
+        isSavingRef.current = false;
       }
     });
   };
@@ -92,12 +99,38 @@ export function InlineEditableCell({
       e.preventDefault();
       setCurrentVal(value ?? "");
       setIsEditing(false);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      handleSave();
+
+      const direction = e.shiftKey ? -1 : 1;
+      const currentWrapper = inputRef.current?.closest(
+        "[data-inline-cell-wrapper]"
+      );
+      const table = inputRef.current?.closest("table");
+      if (table && currentWrapper) {
+        const allWrappers = Array.from(
+          table.querySelectorAll<HTMLElement>("[data-inline-cell-wrapper]")
+        );
+        const currentIndex = allWrappers.indexOf(currentWrapper as HTMLElement);
+        const targetIndex = currentIndex + direction;
+        if (targetIndex >= 0 && targetIndex < allWrappers.length) {
+          const targetWrapper = allWrappers[targetIndex];
+          requestAnimationFrame(() => {
+            const trigger =
+              targetWrapper.querySelector<HTMLElement>(
+                "[data-inline-editable='true']"
+              ) || targetWrapper;
+            trigger.click();
+          });
+        }
+      }
     }
   };
 
   if (!canEdit) {
     return (
-      <span className={className}>
+      <span className={cn("inline-flex items-center h-7 text-xs", className)}>
         {renderValue ? renderValue(value) : value || placeholder}
       </span>
     );
@@ -105,7 +138,10 @@ export function InlineEditableCell({
 
   if (isEditing) {
     return (
-      <div className="relative inline-flex items-center w-full min-w-[70px]">
+      <div
+        data-inline-cell-wrapper="true"
+        className="relative flex items-center h-7 w-full min-w-0"
+      >
         <Input
           ref={inputRef}
           type="text"
@@ -115,14 +151,14 @@ export function InlineEditableCell({
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-7 text-xs px-2 py-0 border-primary shadow-xs focus-visible:ring-1 bg-background text-foreground",
+            "h-7 text-xs px-2 py-0 border-primary shadow-2xs ring-1 ring-primary/40 focus-visible:ring-1 focus-visible:ring-primary bg-background text-foreground w-full min-w-0 font-inherit",
             align === "center" && "text-center",
             align === "right" && "text-right",
             inputClassName
           )}
         />
         {isPending && (
-          <div className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none">
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
             <Loader2 className="size-3 animate-spin text-primary" />
           </div>
         )}
@@ -132,6 +168,8 @@ export function InlineEditableCell({
 
   return (
     <div
+      data-inline-cell-wrapper="true"
+      data-inline-editable="true"
       role="button"
       tabIndex={0}
       onClick={() => setIsEditing(true)}
@@ -142,18 +180,28 @@ export function InlineEditableCell({
         }
       }}
       className={cn(
-        "group/inline-cell relative rounded px-1.5 py-0.5 cursor-pointer transition-colors duration-150",
-        "hover:bg-muted/80 hover:ring-1 hover:ring-border/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        align === "center" && "text-center",
-        align === "right" && "text-right",
+        "group/inline-cell relative flex items-center h-7 w-full min-w-0 rounded border border-transparent px-2 text-xs cursor-pointer select-none transition-colors duration-150",
+        "hover:bg-muted/80 hover:border-border/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+        align === "center" && "justify-center text-center",
+        align === "right" && "justify-end text-right",
+        align === "left" && "justify-start text-left",
         className
       )}
       title="সম্পাদনা করতে ক্লিক করুন"
     >
-      <span className={cn(!value && "text-muted-foreground italic")}>
-        {renderValue ? renderValue(value) : value || placeholder}
+      <span
+        className={cn(
+          "truncate min-w-0",
+          !currentVal && "text-muted-foreground italic"
+        )}
+      >
+        {renderValue ? renderValue(currentVal) : currentVal || placeholder}
       </span>
-      <Pencil className="size-2.5 text-muted-foreground/0 group-hover/inline-cell:text-muted-foreground/60 transition-opacity ml-1 inline-block -translate-y-0.5" />
+      {isPending ? (
+        <Loader2 className="size-2.5 shrink-0 animate-spin text-primary ml-1.5" />
+      ) : (
+        <Pencil className="size-2.5 shrink-0 text-muted-foreground/0 group-hover/inline-cell:text-muted-foreground/60 transition-opacity ml-1.5" />
+      )}
     </div>
   );
 }

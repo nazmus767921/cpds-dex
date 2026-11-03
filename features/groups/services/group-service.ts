@@ -7,6 +7,7 @@ import {
   eq,
   ilike,
   inArray,
+  max,
   ne,
   notInArray,
   or,
@@ -53,6 +54,7 @@ export interface GroupListItem {
   id: string;
   leaderPersonId: string;
   exportSlugOverride: string | null;
+  sortOrder: number;
   status: RecordStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -106,6 +108,7 @@ export async function listGroups(filters?: {
       id: groups.id,
       leaderPersonId: groups.leaderPersonId,
       exportSlugOverride: groups.exportSlugOverride,
+      sortOrder: groups.sortOrder,
       status: groups.status,
       createdAt: groups.createdAt,
       updatedAt: groups.updatedAt,
@@ -119,7 +122,7 @@ export async function listGroups(filters?: {
     .from(groups)
     .innerJoin(people, eq(groups.leaderPersonId, people.id))
     .where(eq(groups.status, targetStatus))
-    .orderBy(desc(groups.createdAt));
+    .orderBy(asc(groups.sortOrder), asc(groups.createdAt));
 
   if (groupRows.length === 0) {
     return [];
@@ -173,6 +176,7 @@ export async function listGroups(filters?: {
       id: row.id,
       leaderPersonId: row.leaderPersonId,
       exportSlugOverride: row.exportSlugOverride,
+      sortOrder: row.sortOrder,
       status: row.status,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
@@ -382,11 +386,18 @@ export async function createGroup(
     throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন, তাই লিডার করা যাবে না।");
   }
 
+  const [maxOrderRow] = await db
+    .select({ maxOrder: max(groups.sortOrder) })
+    .from(groups)
+    .where(eq(groups.status, "active"));
+  const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+
   const [newGroup] = await db
     .insert(groups)
     .values({
       leaderPersonId: input.leaderPersonId,
       exportSlugOverride: input.exportSlugOverride?.trim() || null,
+      sortOrder: nextSortOrder,
       status: "active",
       createdById: actor.id,
       updatedById: actor.id,
@@ -1025,6 +1036,48 @@ export async function reorderGroupMembers(
       afterState: {
         groupId,
         orderedMemberIds,
+      },
+    });
+  };
+
+  if (externalTx) {
+    return await executeWithTx(externalTx);
+  }
+
+  return await db.transaction(executeWithTx);
+}
+
+/**
+ * Reorders groups by updating their sortOrder in sequence.
+ * Preserves group leaders and roster members as-is (does not change assistant assignment).
+ */
+export async function reorderGroups(
+  orderedGroupIds: string[],
+  actor: AuthenticatedActor,
+  externalTx?: DbOrTx
+) {
+  assertPermission(actor, "groups:assign");
+
+  const executeWithTx = async (tx: DbOrTx) => {
+    for (let i = 0; i < orderedGroupIds.length; i++) {
+      const groupId = orderedGroupIds[i];
+      await tx
+        .update(groups)
+        .set({
+          sortOrder: i,
+          updatedAt: new Date(),
+          updatedById: actor.id,
+        })
+        .where(and(eq(groups.id, groupId), eq(groups.status, "active")));
+    }
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.reordered",
+      entityType: "group",
+      entityId: orderedGroupIds[0] || "all",
+      afterState: {
+        orderedGroupIds,
       },
     });
   };

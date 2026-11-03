@@ -91,6 +91,14 @@ export type ReorderGroupMembersInput = z.infer<
   typeof reorderGroupMembersSchema
 >;
 
+export const reorderGroupsSchema = z.object({
+  orderedGroupIds: z
+    .array(z.string().uuid("অবৈধ গ্রুপ আইডি।"))
+    .min(1, "কমপক্ষে একটি গ্রুপ আবশ্যক।"),
+});
+
+export type ReorderGroupsInput = z.infer<typeof reorderGroupsSchema>;
+
 export const searchEligibleMembersSchema = z.object({
   groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
   query: z.string().optional(),

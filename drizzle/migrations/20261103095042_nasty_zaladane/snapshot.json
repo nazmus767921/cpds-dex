@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e9cdcd04-f31e-40bf-b512-602b53ef21e6",
+  "prevIds": [
+    "9585798f-6b6d-4d97-97b5-f6c419060963"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "groups",
+        "sort_order"
+      ],
+      "writes": [
+        "s|col|public.groups.sort_order",
+        "n|col|public.groups.sort_order",
+        "e|col|public.groups.sort_order"
+      ],
+      "reads": [
+        "n|tbl|public.groups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "groups",
+        "groups_sort_order_idx"
+      ],
+      "writes": [
+        "s|idx|public.groups_sort_order_idx",
+        "n|idx|public.groups_sort_order_idx",
+        "e|idx|public.groups_sort_order_idx",
+        "n|rel|public.groups_sort_order_idx"
+      ],
+      "reads": [
+        "n|tbl|public.groups",
+        "n|sch|public",
+        "n|col|public.groups.sort_order"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "groups",
+        "name": "sort_order",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "groups",
+        "name": "groups_sort_order_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

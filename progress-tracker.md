@@ -7,6 +7,24 @@
 ---
 
 ## Recent Fixes
+- **Effortless & Brand-Grade /groups Directory Overhaul & Database-Persistent Drag Reordering (group-directory-table.tsx, group-service.ts, group-actions.ts, schema/groups.ts, page.tsx):**
+  - **Ergonomic Drag Interaction & Row Navigation:** Equipped each group row with a dedicated `GripVertical` drag handle on the far-left column. Dragging reorders group rows seamlessly using `@dnd-kit/sortable` with an opaque, solid elevated drag state (`bg-muted`, `border-primary`, `shadow-lg`). Clicking anywhere else on the row provides effortless one-click navigation to the group workspace (`/groups/[id]`) without triggering unintended drag events.
+  - **Positional Reordering (No Assistant Side-Effect):** Unlike individual group roster rearrangement on `/groups/[id]`, reordering groups on `/groups` is purely positional — moving a group to index 0 does NOT modify any assistant leader assignments.
+  - **Smart Filter & Search Guard:** Protected absolute database sort order by disabling drag-and-drop whenever a search query or status filter is active, surfacing an informative tooltip (`"সম্পূর্ণ তালিকা প্রদর্শনের সময় ক্রম সাজানো যাবে"`) on muted grip handles.
+  - **Visual Decluttering & Brand-Grade Styling:**
+    - Replaced the bulky separate summary text line with integrated dynamic badge counts directly inside filter tab pills (`সব (২)`, `সহকারী প্রয়োজন (১)`, `সদস্য নেই (১)`).
+    - Replaced noisy destructive alerts with refined status dot indicators (🟢 প্রস্তুত, 🟡 সহকারী প্রয়োজন, ⚪ সদস্য নেই).
+    - Standardized Bengali typography (`line-height >= 1.5`, `tabular-nums` for badges and serial numbers) and added trailing chevron navigation hints.
+  - **Database Persistence & Full Multi-Group Report Synchronization:** Added `sort_order` integer column with index to `groups` table in Drizzle ORM, generated and executed migration `20261103095042_nasty_zaladane`, and synchronized `listGroups`, `getAllGroupsReportData`, and `getCombinedReportData` queries to order by `asc(groups.sortOrder), asc(groups.createdAt)`.
+  - **Verification:** Verified with `tsc --noEmit` (0 errors), Vitest suite (`tests/features/groups/` and `tests/unit/schema.test.ts`, 43/43 tests passed), and `trail build` graph synchronization.
+
+- **Zero-Layout-Shift Inline Editing & Tab-to-Advance Keyboard Ergonomics (inline-editable-cell.tsx, group-report-preview-table.tsx):**
+  - Eliminated vertical row expansion and horizontal jitter by strictly enforcing `<Table className="table-fixed min-w-[1050px] w-full">` and harmonizing both view and edit states of `<InlineEditableCell>` to an identical `h-7` (28px), `w-full min-w-0`, `px-2`, and 1px border box geometry.
+  - Added spreadsheet-grade keyboard navigation: pressing `Tab` (or `Shift+Tab`) commits the current edit and auto-advances to the next (or previous) editable cell across the row/table via RAF coordination.
+  - Implemented quiet inline feedback: removed noisy toast notifications on individual cell saves, reserving `toast.error` for mutation or validation failures while rendering a subtle micro-spinner during transitions.
+  - Polished drag-and-drop feedback: styled the active dragged row with a 100% solid, fully opaque dimmed background (`bg-muted [&>td]:bg-muted`, `style.backgroundColor = "var(--muted)"`), avoiding transparency or lowered opacity to prevent underlying content bleed-through while keeping crisp `border-y-2 border-primary` accents and `shadow-md`.
+  - Verified with `pnpm tsc --noEmit` (0 errors), Vitest suite (`tests/features/reports/group-ui.test.ts` 3/3 passed), and `trail build` index synchronization.
+
 - **Transfer Member Dialog Effortless & Brand-Grade Overhaul (transfer-member-dialog.tsx, group-report-preview-table.tsx):**
   - Removed top-right `X` close button (`showCloseButton={false}`) from `<DialogContent>` for a clean spotlight command palette aesthetic.
   - Replaced the plain, restrictive `<Select>` dropdown with a real-time, multi-field search engine across Leader Name, Leader Badge (`tabular-nums`), Ansar ID, and Group details with zero item limits.

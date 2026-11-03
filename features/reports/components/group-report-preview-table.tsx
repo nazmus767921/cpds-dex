@@ -148,7 +148,7 @@ function SortableReportRow({
     transition,
     zIndex: isDragging ? 50 : undefined,
     position: isDragging ? "relative" : undefined,
-    backgroundColor: isDragging ? "var(--card)" : undefined,
+    backgroundColor: isDragging ? "var(--muted)" : undefined,
   };
 
   return (
@@ -157,7 +157,7 @@ function SortableReportRow({
       style={style}
       className={
         isDragging
-          ? "bg-card [&>td]:bg-card border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-none"
+          ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md"
           : isAssistant
           ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
           : "hover:bg-muted/40"
@@ -194,12 +194,12 @@ function SortableReportRow({
       )}
 
       {/* ক্র. নং (Non-editable, auto serial) */}
-      <TableCell className="text-center font-mono font-bold">
+      <TableCell className="w-16 text-center font-mono font-bold">
         {enToBnDigits(originalIndex + 1)}
       </TableCell>
 
       {/* ব্যাজ নং (Inline editable) */}
-      <TableCell className="text-center font-mono font-semibold">
+      <TableCell className="w-24 text-center font-mono font-semibold p-1">
         <InlineEditableCell
           personId={row.personId}
           field="badgeNoOriginal"
@@ -214,14 +214,14 @@ function SortableReportRow({
       </TableCell>
 
       {/* ধরন (Derived from designation/badge, non-editable) */}
-      <TableCell className="text-center">
+      <TableCell className="w-24 text-center">
         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-rose-800 bg-rose-500/10">
           {row.badgeTypeLabel}
         </span>
       </TableCell>
 
       {/* আইডি নং (Inline editable) */}
-      <TableCell className="text-center font-mono uppercase text-xs">
+      <TableCell className="w-32 text-center font-mono uppercase text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="ansarId"
@@ -235,7 +235,7 @@ function SortableReportRow({
       </TableCell>
 
       {/* কোড নং (Inline editable) */}
-      <TableCell className="text-center font-mono uppercase text-xs">
+      <TableCell className="w-28 text-center font-mono uppercase text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="codeNo"
@@ -249,23 +249,21 @@ function SortableReportRow({
       </TableCell>
 
       {/* নাম ও ভূমিকা (Inline editable name, assistant badge removed as requested) */}
-      <TableCell>
-        <div className="flex items-center gap-2">
-          <InlineEditableCell
-            personId={row.personId}
-            field="fullName"
-            value={row.name}
-            canEdit={canEdit}
-            className="font-medium text-foreground"
-            onSuccess={(newVal) =>
-              onCellUpdated(row.personId, "name", newVal ?? "")
-            }
-          />
-        </div>
+      <TableCell className="w-48 p-1">
+        <InlineEditableCell
+          personId={row.personId}
+          field="fullName"
+          value={row.name}
+          canEdit={canEdit}
+          className="font-medium text-foreground"
+          onSuccess={(newVal) =>
+            onCellUpdated(row.personId, "name", newVal ?? "")
+          }
+        />
       </TableCell>
 
       {/* মোবাইল নং (Inline editable) */}
-      <TableCell className="text-center font-mono text-xs">
+      <TableCell className="w-36 text-center font-mono text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="phone"
@@ -280,7 +278,7 @@ function SortableReportRow({
       </TableCell>
 
       {/* পিতা (Inline editable) */}
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className="w-36 text-sm text-muted-foreground p-1">
         <InlineEditableCell
           personId={row.personId}
           field="fatherName"
@@ -293,7 +291,7 @@ function SortableReportRow({
       </TableCell>
 
       {/* মাতা (Inline editable) */}
-      <TableCell className="text-sm text-muted-foreground">
+      <TableCell className="w-36 text-sm text-muted-foreground p-1">
         <InlineEditableCell
           personId={row.personId}
           field="motherName"
@@ -617,7 +615,7 @@ export function GroupReportPreviewTable({
             items={filteredRows.map(getRowId)}
             strategy={verticalListSortingStrategy}
           >
-            <Table>
+            <Table className="table-fixed min-w-[1050px] w-full">
               <TableHeader className="bg-muted/50">
                 <TableRow>
                   {canManage && (
@@ -630,10 +628,10 @@ export function GroupReportPreviewTable({
                   <TableHead className="w-24 text-center">ধরন</TableHead>
                   <TableHead className="w-32 text-center">আইডি নং</TableHead>
                   <TableHead className="w-28 text-center">কোড নং</TableHead>
-                  <TableHead className="min-w-[160px]">নাম ও ভূমিকা</TableHead>
+                  <TableHead className="w-48 text-left">নাম ও ভূমিকা</TableHead>
                   <TableHead className="w-36 text-center">মোবাইল নং</TableHead>
-                  <TableHead className="min-w-[140px]">পিতা</TableHead>
-                  <TableHead className="min-w-[140px]">মাতা</TableHead>
+                  <TableHead className="w-36 text-left">পিতা</TableHead>
+                  <TableHead className="w-36 text-left">মাতা</TableHead>
                   {canManage && (
                     <TableHead className="w-14 text-center">
                       <span className="sr-only">অ্যাকশন</span>

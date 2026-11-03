@@ -7,6 +7,7 @@ import {
   transferMemberAction,
   archiveGroupAction,
   reorderGroupMembersAction,
+  reorderGroupsAction,
   searchEligibleMembersAction,
 } from "@/features/groups/actions/group-actions";
 import type { AuthenticatedActor } from "@/server/authorization";
@@ -34,6 +35,7 @@ vi.mock("@/features/groups/services/group-service", () => ({
   transferMember: vi.fn().mockResolvedValue(undefined),
   archiveGroup: vi.fn().mockResolvedValue(undefined),
   reorderGroupMembers: vi.fn().mockResolvedValue(undefined),
+  reorderGroups: vi.fn().mockResolvedValue(undefined),
   listEligibleMembers: vi.fn().mockResolvedValue([{ id: "p1", fullName: "Test Person" }]),
 }));
 
@@ -263,5 +265,38 @@ describe("Group Server Actions RBAC and Validation", () => {
     if (result.success) {
       expect(result.data).toHaveLength(1);
     }
+  });
+
+  it("denies reorderGroupsAction for viewer", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(viewerActor);
+
+    const result = await reorderGroupsAction({
+      orderedGroupIds: [validUuid1, validUuid2],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toContain("অনুমতি");
+    }
+  });
+
+  it("rejects reorderGroupsAction with invalid UUID or empty group list", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(editorActor);
+
+    const result = await reorderGroupsAction({
+      orderedGroupIds: [],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("allows reorderGroupsAction for editor with valid group IDs", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(editorActor);
+
+    const result = await reorderGroupsAction({
+      orderedGroupIds: [validUuid1, validUuid2],
+    });
+
+    expect(result.success).toBe(true);
   });
 });

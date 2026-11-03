@@ -35,6 +35,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
   assertPermission(actor, "groups:view");
 
   const canCreate = hasPermission(actor.role, "groups:create");
+  const canManage = hasPermission(actor.role, "groups:assign");
 
   const [allGroups, eligibleLeaders] = await Promise.all([
     listGroups(),
@@ -61,7 +62,11 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
       </div>
 
       {/* Group Directory Table */}
-      <GroupDirectoryTable groups={allGroups} initialFilter={initialFilter} />
+      <GroupDirectoryTable
+        groups={allGroups}
+        initialFilter={initialFilter}
+        canManage={canManage}
+      />
     </div>
   );
 }

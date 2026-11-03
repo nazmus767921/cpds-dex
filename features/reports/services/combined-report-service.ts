@@ -5,7 +5,7 @@ import {
   groups,
   people,
 } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import {
   assertPermission,
   type AuthenticatedActor,
@@ -71,7 +71,8 @@ export async function getCombinedReportData(
       leaderPersonId: groups.leaderPersonId,
     })
     .from(groups)
-    .where(eq(groups.status, "active"));
+    .where(eq(groups.status, "active"))
+    .orderBy(asc(groups.sortOrder), asc(groups.createdAt));
 
   // 4. Fetch active group memberships
   const activeMemberships = await db

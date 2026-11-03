@@ -13,6 +13,7 @@ export const groups = pgTable(
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
     exportSlugOverride: text("export_slug_override"),
+    sortOrder: integer("sort_order").notNull().default(0),
     status: text("status").$type<RecordStatus>().notNull().default("active"),
     createdById: text("created_by_id").references(() => user.id, {
       onDelete: "set null",
@@ -30,6 +31,7 @@ export const groups = pgTable(
   (table) => [
     index("groups_leader_person_id_idx").on(table.leaderPersonId),
     index("groups_status_idx").on(table.status),
+    index("groups_sort_order_idx").on(table.sortOrder),
   ]
 );
 
