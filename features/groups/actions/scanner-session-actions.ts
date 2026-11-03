@@ -247,7 +247,7 @@ export async function processCompanionScan(
     };
   }
 
-  if (result.notFound) {
+  if (!result.success && "notFound" in result && result.notFound) {
     const updatedSession = recordScannerScanNotFound(token, cleanAnsarId);
     return {
       httpStatus: 200,
@@ -260,7 +260,7 @@ export async function processCompanionScan(
     };
   }
 
-  const errorMsg = result.error || "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।";
+  const errorMsg = (!result.success && "error" in result ? result.error : null) || "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।";
   recordScannerScanError(token, cleanAnsarId, errorMsg);
   return {
     httpStatus: 400,

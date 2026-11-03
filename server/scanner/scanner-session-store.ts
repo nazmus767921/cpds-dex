@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import { env } from "@/lib/env";
 import type { AuthenticatedActor } from "@/server/authorization";
-import type { UserRole } from "@/server/db/schema/auth";
+import type { Role } from "@/domain/authorization";
 
 export type ScannerSessionStatus =
   | "waiting_for_phone"
@@ -30,7 +30,7 @@ export interface ScannerSession {
   groupId: string;
   groupName: string;
   actorId: string;
-  actorRole: UserRole;
+  actorRole: Role;
   status: ScannerSessionStatus;
   pendingAnsarId: string | null;
   scannedCount: number;

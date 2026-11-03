@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/server/db";
 import { people, groups, groupMemberships } from "@/server/db/schema";
 import { getCurrentActor } from "@/server/auth";
-import { assertAuthenticatedActor, assertPermission } from "@/server/authorization";
+import { assertAuthenticatedActor, assertPermission, type AuthenticatedActor } from "@/server/authorization";
 import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { addMemberToGroup } from "@/features/groups/services/group-service";
 import { createPerson } from "@/features/people/services/people-service";
