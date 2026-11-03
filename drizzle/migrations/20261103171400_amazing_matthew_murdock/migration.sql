@@ -1,0 +1,1 @@
+ALTER TABLE "report_event_settings" ADD COLUMN "department_badge_prefix" text DEFAULT '১৬/' NOT NULL;

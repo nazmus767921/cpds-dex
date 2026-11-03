@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "234adce1-a174-4178-bce0-58d6b258d816",
+  "prevIds": [
+    "e9cdcd04-f31e-40bf-b512-602b53ef21e6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_event_settings",
+        "department_badge_prefix"
+      ],
+      "writes": [
+        "s|col|public.report_event_settings.department_badge_prefix",
+        "n|col|public.report_event_settings.department_badge_prefix",
+        "e|col|public.report_event_settings.department_badge_prefix"
+      ],
+      "reads": [
+        "n|tbl|public.report_event_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_event_settings",
+        "name": "department_badge_prefix",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'১৬/'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
