@@ -47,12 +47,10 @@ or making any architectural decision:
 2. `architecture.md` — system structure,
    boundaries, storage model, and invariants
 3. `ui-context.md` — theme, colors, typography,
-   and component conventions
+   anti-AI-slop rules, and component conventions
 4. `code-standards.md` — implementation rules
    and conventions
-5. `ai-workflow-rules.md` — development workflow,
-   scoping rules, and delivery approach
-6. `progress-tracker.md` — current phase,
+5. `progress-tracker.md` — current phase,
    completed work, open questions, and next steps
 
 Update `progress-tracker.md` after each
@@ -76,3 +74,43 @@ All UI interfaces, pages, layouts, dialogs, forms, controls, inputs, badges, dat
    - **`Button` rendering links:**
      - When rendering a link, use either `<Button render={<Link ... />} nativeButton={false} />` or `<Link className={buttonVariants({ ... })}>...</Link>`.
      - **NEVER** wrap a `<Button>` inside a `<Link>` (e.g. `<Link><Button ...>...</Button></Link>`), as `<Button>` renders a native `<button>` by default which causes Base UI console warnings and hydration issues.
+
+
+
+## Mandatory Brand Design, Visual Consistency & Zero AI Slop (via /better-interface & /design-taste-frontend)
+
+Every UI, page, component, dialog, and data display built or edited in this repository MUST strictly follow these brand design and anti-AI-slop invariants:
+
+### 1. Clear Brand Identity & Strict Consistency
+- **Institutional Dignity:** The application is an authoritative administrative system for personnel management and official reporting. Every screen must look like a focused, serious working tool — not a marketing brochure, SaaS landing page, or template playground.
+- **Governed Brand Palette:** Use the defined theme tokens (`--primary` Institutional Emerald, neutral background, solid card surfaces). Color is for **data and actions, not chrome** (keep colored pixels on working screens <= 5%). Never invent ad-hoc colors or use assistant default palettes (violet/indigo, cyan neon, yellow-cream/rust).
+- **Dual-Cue Invariant:** Never communicate role, designation, or status via color alone. Every badge or indicator must explicitly couple its digital color indicator with the official Bengali label (e.g. `উপ-প্রধান (সবুজ)`).
+- **Bengali-First Typography:** Enforce `line-height >= 1.55` globally. Never apply `uppercase` or wide `tracking` transformations to Bengali glyphs. Numbers in tables, counts, and lists must always use `tabular-nums`.
+
+### 2. Zero AI Slop Policy (Strictly Banned Patterns)
+The agent must **NEVER** introduce any of the following generative design clichés:
+- ❌ **NO Gradients:** No gradient text, gradient button fills, or multi-color background gradients. Surfaces are solid matte.
+- ❌ **NO Glassmorphism:** No translucent frosted glass panels or `backdrop-blur` floating containers. Panels are 100% opaque with 1px `border-border`.
+- ❌ **NO Icon-in-Circle KPI Cards:** No KPI tiles topped with an icon in a tinted pastel circle. KPIs are typography, bold numbers, and concrete trade labels.
+- ❌ **NO Fake Sparklines / Vanity Charts:** No uncalibrated decorative mini-charts or decorative arrows without measurable values.
+- ❌ **NO Eyebrows or Floating Pill Chips:** No "New ·", "Overview", or tiny badges floating above page headings.
+- ❌ **NO Hairline Decorative Grids / Crosshairs:** No faux-tech wireframe grids or decorative crop marks.
+- ❌ **NO Shadows on Resting Elements:** No heavy card drop-shadows or glows. Shadows are reserved exclusively for floating overlays (dialogs, menus, popovers).
+- ❌ **NO Tiny Uppercase Letter-Spaced Labels:** No `tracking-widest uppercase text-[10px]`. Use clear, readable sentence-case Bengali/Latin labels.
+- ❌ **NO Decorative Emoji:** No 👋, 🚀, or floating 3D shapes.
+- ❌ **NO Generic Filler Nouns:** Use concrete domain vocabulary (`সদস্য`, `ব্যাজ`, `অনুপস্থিত`), never generic template words ("Items", "Records").
+
+### 3. High-Density Working Screen Laws
+- **Tables:** Clean rules, 1px borders, zero zebra striping, right-aligned tabular numbers, left-aligned text, zero-layout-shift inline editing (`h-7` unified box geometry).
+- **Honest Data States:** Zeros render as `০`/`0` (never omitted), missing values render as an em-dash (`—`), and empty states preserve the container frame with an immediate action button.
+- **First Screen Density:** Operators must reach their primary task within one click of the first screen; no oversized greeting banners or empty voids.
+
+### 4. Better-Interface Verification Escalations (Immediate High-Severity Blockers)
+Any UI contribution containing any of the following is an immediate failure:
+- Any interactive control without an accessible name (`aria-label` or visible text).
+- Any keyboard-focusable control without a visible focus ring (min 3:1 contrast).
+- Any action reachable by mouse but unreachable by keyboard.
+- Any animation or transition ignoring `prefers-reduced-motion`.
+- Any element clipped or overlapping at 320px width or 200% zoom.
+- Any text failing WCAG AA contrast (`4.5:1` normal text, `3:1` large text / controls).
+- Any destructive action executed without a confirmation dialog explaining the consequences.

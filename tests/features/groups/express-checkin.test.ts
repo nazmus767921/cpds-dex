@@ -7,6 +7,7 @@ import {
   expressAddMemberAction,
   quickCreateAndAssignMemberAction,
   bulkAssignBadgesAction,
+  clearGroupBadgesAction,
 } from "@/features/groups/actions/express-checkin-actions";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -34,9 +35,12 @@ const mockSelectLimit = vi.fn();
 const mockWhere = vi.fn().mockReturnValue({ limit: mockSelectLimit });
 const mockFrom = vi.fn().mockReturnValue({ where: mockWhere });
 const mockSelect = vi.fn().mockReturnValue({ from: mockFrom });
+const mockReturning = vi.fn().mockResolvedValue([{ id: "audit-1" }]);
+const mockInsertValues = vi.fn().mockReturnValue({ returning: mockReturning });
+const mockInsert = vi.fn().mockReturnValue({ values: mockInsertValues });
 const mockUpdateSet = vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
 const mockUpdate = vi.fn().mockReturnValue({ set: mockUpdateSet });
-const mockTransaction = vi.fn().mockImplementation(async (cb) => cb({ update: mockUpdate }));
+const mockTransaction = vi.fn().mockImplementation(async (cb) => cb({ update: mockUpdate, insert: mockInsert }));
 
 vi.mock("@/server/db", () => ({
   db: {
@@ -186,6 +190,32 @@ describe("Express Check-In Server Actions", () => {
         { personId: "p1", badgeNo: "16/1" },
         { personId: "p2", badgeNo: "16/2" },
       ],
+    });
+
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.data.count).toBe(2);
+    }
+  });
+
+  it("clears group badges transactionally", async () => {
+    const { getCurrentActor } = await import("@/server/auth");
+    vi.mocked(getCurrentActor).mockResolvedValue(adminActor);
+
+    mockWhere
+      .mockResolvedValueOnce([{ id: "g1", leaderPersonId: "leader-1" }])
+      .mockResolvedValueOnce([
+        { personId: "p1", membershipRole: "member" },
+        { personId: "p2", membershipRole: "member" },
+      ])
+      .mockResolvedValueOnce([
+        { id: "p1", badgeNoOriginal: "16/1" },
+        { id: "p2", badgeNoOriginal: "16/2" },
+      ]);
+
+    const res = await clearGroupBadgesAction({
+      groupId: "g1",
+      includeLeader: false,
     });
 
     expect(res.success).toBe(true);

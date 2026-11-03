@@ -422,6 +422,128 @@ export async function createGroup(
   return newGroup;
 }
 
+/**
+ * Creates multiple groups in bulk from an array of eligible leader person IDs.
+ */
+export async function createBulkGroups(
+  input: {
+    leaderPersonIds: string[];
+  },
+  actor: AuthenticatedActor
+): Promise<{ createdCount: number; groupIds: string[] }> {
+  assertPermission(actor, "groups:create");
+
+  const uniqueLeaderIds = Array.from(new Set(input.leaderPersonIds));
+  if (uniqueLeaderIds.length === 0) {
+    throw new GroupDomainError("কমপক্ষে একজন লিডার নির্বাচন আবশ্যক।");
+  }
+
+  return await db.transaction(async (tx) => {
+    // 1. Validate candidates exist and are active
+    const candidates = await tx
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        designationCategory: designations.category,
+      })
+      .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
+      .where(and(inArray(people.id, uniqueLeaderIds), eq(people.status, "active")));
+
+    if (candidates.length !== uniqueLeaderIds.length) {
+      throw new GroupDomainError("এক বা একাধিক নির্বাচিত লিডার ব্যক্তি সক্রিয় তালিকায় পাওয়া যায়নি।");
+    }
+
+    for (const c of candidates) {
+      if (
+        c.designationCategory === "deputy_head" ||
+        c.designationCategory === "assistant_deputy_head"
+      ) {
+        throw new GroupDomainError(
+          `${c.fullName} উপ-প্রধান বা সহকারী উপ-প্রধান পদে রয়েছেন; তিনি গ্রুপ লিডার হতে পারেন না।`
+        );
+      }
+    }
+
+    // 2. Invariant: none of candidate is already leader of an active group
+    const existingLeaderGroups = await tx
+      .select({ leaderPersonId: groups.leaderPersonId })
+      .from(groups)
+      .where(
+        and(
+          inArray(groups.leaderPersonId, uniqueLeaderIds),
+          eq(groups.status, "active")
+        )
+      );
+
+    if (existingLeaderGroups.length > 0) {
+      throw new GroupDomainError("নির্বাচিত এক বা একাধিক ব্যক্তি ইতিমধ্যে কোনো সক্রিয় গ্রুপের লিডার হিসেবে দায়িত্বপ্রাপ্ত।");
+    }
+
+    // 3. Invariant: none of candidate is active member in any active group roster
+    const existingMemberships = await tx
+      .select({ personId: groupMemberships.personId })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          inArray(groupMemberships.personId, uniqueLeaderIds),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      );
+
+    if (existingMemberships.length > 0) {
+      throw new GroupDomainError("নির্বাচিত এক বা একাধিক ব্যক্তি ইতিমধ্যে কোনো সক্রিয় গ্রুপের রোস্টারে সদস্য হিসেবে রয়েছেন।");
+    }
+
+    const [maxOrderRow] = await tx
+      .select({ maxOrder: max(groups.sortOrder) })
+      .from(groups)
+      .where(eq(groups.status, "active"));
+    let nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+
+    const candidateMap = new Map(candidates.map((c) => [c.id, c]));
+    const createdGroupIds: string[] = [];
+
+    for (const leaderId of uniqueLeaderIds) {
+      const candidate = candidateMap.get(leaderId)!;
+      const [newGroup] = await tx
+        .insert(groups)
+        .values({
+          leaderPersonId: leaderId,
+          exportSlugOverride: null,
+          sortOrder: nextSortOrder++,
+          status: "active",
+          createdById: actor.id,
+          updatedById: actor.id,
+        })
+        .returning();
+
+      createdGroupIds.push(newGroup.id);
+
+      await recordAuditEvent(tx, {
+        actorUserId: actor.id,
+        action: "group.created",
+        entityType: "group",
+        entityId: newGroup.id,
+        afterState: {
+          id: newGroup.id,
+          leaderPersonId: newGroup.leaderPersonId,
+          leaderName: candidate.fullName,
+          status: newGroup.status,
+          bulkBatch: true,
+        },
+      });
+    }
+
+    return {
+      createdCount: createdGroupIds.length,
+      groupIds: createdGroupIds,
+    };
+  });
+}
+
 type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**

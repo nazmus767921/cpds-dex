@@ -9,6 +9,7 @@ import {
   checkDuplicateWarnings,
   findPeople,
   bulkArchivePeople,
+  bulkClearPeopleBadges,
 } from "@/features/people/services/people-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -413,6 +414,37 @@ describe("People Service", () => {
       ).rejects.toThrow(
         "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
       );
+    });
+
+    it("bulk clears badge numbers for selected people", async () => {
+      const p1 = await createPerson(
+        {
+          fullName: "ব্যাজ ক্লিয়ার ১",
+          ansarId: `ANSAR-CLR-1-${Date.now()}`,
+          badgeNoOriginal: "১৬/৫০",
+        },
+        adminActor
+      );
+
+      const p2 = await createPerson(
+        {
+          fullName: "ব্যাজ ক্লিয়ার ২",
+          ansarId: `ANSAR-CLR-2-${Date.now()}`,
+          badgeNoOriginal: "১৬/৫১",
+        },
+        adminActor
+      );
+
+      const res = await bulkClearPeopleBadges([p1.id, p2.id], adminActor);
+      expect(res.count).toBe(2);
+
+      const [updated1] = await db.select().from(people).where(eq(people.id, p1.id));
+      const [updated2] = await db.select().from(people).where(eq(people.id, p2.id));
+
+      expect(updated1.badgeNoOriginal).toBeNull();
+      expect(updated1.badgeSortKey).toBeNull();
+      expect(updated2.badgeNoOriginal).toBeNull();
+      expect(updated2.badgeSortKey).toBeNull();
     });
   });
 });

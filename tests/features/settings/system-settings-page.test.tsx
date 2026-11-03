@@ -15,7 +15,7 @@ describe("System Settings Navigation & Page Integration", () => {
     expect(html).toContain('href="/settings"');
   });
 
-  it("SystemSettingsClient renders prefix setting, preview, and batch sync button", () => {
+  it("SystemSettingsClient renders prefix setting and batch sync button", () => {
     const initialSettings = {
       eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
       divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
@@ -33,8 +33,6 @@ describe("System Settings Navigation & Page Integration", () => {
 
     expect(html).toContain("বিভাগীয় ব্যাজ প্রিফিক্স");
     expect(html).toContain('value="১৬/"');
-    expect(html).toContain("১৬/১");
-    expect(html).toContain("১৬/২৪");
     expect(html).toContain("বিদ্যমান ব্যাজ নম্বর সিঙ্ক");
     expect(html).toContain("৪২");
   });

@@ -5,6 +5,7 @@ import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import {
   createGroup,
+  createBulkGroups,
   updateGroupLeader,
   updateGroupExportSlug,
   addMemberToGroup,
@@ -22,6 +23,7 @@ import {
 } from "@/features/groups/services/group-service";
 import {
   createGroupSchema,
+  createBulkGroupsSchema,
   updateGroupLeaderSchema,
   updateGroupExportSlugSchema,
   addMemberToGroupSchema,
@@ -34,6 +36,7 @@ import {
   reorderGroupsSchema,
   searchEligibleMembersSchema,
   type CreateGroupInput,
+  type CreateBulkGroupsInput,
   type UpdateGroupLeaderInput,
   type UpdateGroupExportSlugInput,
   type AddMemberToGroupInput,
@@ -79,6 +82,35 @@ export async function createGroupAction(
     const group = await createGroup(parsed.data, actor);
     revalidatePath("/groups");
     return { success: true, data: { id: group.id } };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function createBulkGroupsAction(
+  rawInput: CreateBulkGroupsInput
+): Promise<ActionResult<{ count: number; groupIds: string[] }>> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:create");
+
+    const parsed = createBulkGroupsSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const result = await createBulkGroups(parsed.data, actor);
+    revalidatePath("/groups");
+    return {
+      success: true,
+      data: { count: result.createdCount, groupIds: result.groupIds },
+    };
   } catch (err) {
     return handleError(err);
   }

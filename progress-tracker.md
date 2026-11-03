@@ -7,6 +7,12 @@
 ---
 
 ## Recent Fixes
+- **Brand Design Integrity, Visual Consistency & Anti-AI-Slop Governance (ui-context.md, AGENTS.md, GEMINI.md, code-standards.md):**
+  - **Authoritative Brand Design Alignment:** Codified strict institutional brand guidelines across `ui-context.md`, `AGENTS.md`, and `GEMINI.md` using `/better-interface` and `/design-taste-frontend` skills.
+  - **Strict Anti-AI-Slop Policy:** Formally banned 11 generative design tells (gradient text/buttons/backgrounds, frosted glassmorphism, icon-in-pastel-circle KPI cards, uncalibrated mini-charts/sparklines, floating pill eyebrows, hairline decorative grids, resting drop-shadows/glows, assistant palettes, tiny uppercase tracked labels, and generic filler nouns).
+  - **High-Density Working Screen Laws:** Mandated <= 5% colored pixels on operational screens, flat 100% solid matte surfaces with 1px borders, zero zebra striping, right-aligned tabular numerals (`tabular-nums`), zero-layout-shift inline editing (`h-7`), and honest states (explicit `০` zeros and `—` dashes).
+  - **Better-Interface Escalation Invariants:** Elevated WCAG 2.2 AA accessibility triggers to non-negotiable HIGH-severity blockers: accessible names for all controls, visible 3:1 focus rings, 320px/200% zoom immunity, dual-cue semantics (never color alone), and explicit confirmation dialogs for destructive actions.
+
 - **Department Badge Prefix System & Unified Admin Settings (prefixed-badge-input.tsx, system-settings-client.tsx, batch-prefix-sync-service.ts, system-settings-actions.ts, person-sheet-form.tsx, reports.ts, next.config.ts, admin-sub-nav.tsx):**
   - **Universal Department Badge Prefix (`reportEventSettings.departmentBadgePrefix`):** Added a centralized organization setting (defaulting to `'১৬/'`) persisted in PostgreSQL, enabling departments and units to configure their badge prefix universally across the entire application.
   - **Transparent Composed Storage Model:** Preserved full composite badge numbers (`১৬/১`, `১৬/২৪`) in `people.badge_no_original`. Guarantees zero migration breakage or formatting drift for all PDF templates, Excel XLSX spreadsheets, snapshot services, audit logs, and sorting algorithms.
@@ -153,6 +159,13 @@
   - Universally disabled default close (X) button across all sheets by setting showCloseButton={false} in components/ui/sheet.tsx.
   - Streamlined PersonPanel header by removing the monogram avatar box, removing the description subtitle, and removing redundant header badges (which are already presented in the credentials list).
   - Reduced person title size to text-lg font-semibold for crisp, compact administrative readability.
+- **Create Group Flow De-Slop & Bulk Group Creation Overhaul (create-group-dialog.tsx, group-actions.ts, group-service.ts, group-schemas.ts):**
+  - Completed `/better-interface` and `/grill-me` cross-discipline overhaul of `<CreateGroupDialog>` to eliminate AI slop, reduce cognitive friction, and elevate institutional craftsmanship.
+  - Removed technical file-name export slug input (`exportSlugOverride`) entirely; export slugs are now auto-generated in the backend.
+  - Introduced two accessible tabs: "একক গ্রুপ" (Single Group) and "একাধিক গ্রুপ (বাল্ক)" (Bulk Groups).
+  - Single Group: Fast command-picker search with clear button (`X`), mobile input floor (`text-base sm:text-sm`), and a focused confirmation state showcasing the official `কমলা (গ্রুপ লিডার)` badge, tabular figures (`font-mono tabular-nums`), and a 1-click change action.
+  - Bulk Groups: Multi-select roster checklist with master toggle, candidate search filter, selected counter (`Nটি গ্রুপ তৈরি হবে`), and transactional batch group creation (`createBulkGroupsAction`).
+  - Added full test coverage for `createBulkGroupsAction` in `group-actions.test.ts`. Fully verified with zero regressions.
 - **Person Detail Panel & Form Sheet Feedback Polish (person-panel.tsx, person-sheet-form.tsx):**
   - Added one-tap copy buttons to all person detail attributes (Name, Designation, Badge Category, Father Name, Mother Name, Ansar ID, Code No, Badge No, Phone) except registration date.
   - Elevated PersonPanel SheetHeader layout with unified avatar, copyable name, and integrated badge strip without action/close collisions.

@@ -84,4 +84,12 @@ describe("Select component label resolution", () => {
 
     expect(html).toContain('<span data-slot="select-value" class="flex flex-1 text-left">লিডার: আব্দুর রহিম (১২৩৪৫)</span>');
   });
+
+  it("defaults alignItemWithTrigger to false and align to start on SelectPositioner", () => {
+    const portal = SelectContent({ children: null }) as React.ReactElement<{ children: React.ReactElement<{ alignItemWithTrigger: boolean; align: string; side: string }> }>;
+    const positioner = React.Children.only(portal.props.children);
+    expect(positioner.props.alignItemWithTrigger).toBe(false);
+    expect(positioner.props.align).toBe("start");
+    expect(positioner.props.side).toBe("bottom");
+  });
 });

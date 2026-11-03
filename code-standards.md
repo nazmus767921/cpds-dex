@@ -59,7 +59,7 @@ Assistant deputy positions should include a numeric order value rather than requ
 - Use `Suspense` only where it improves streaming or loading behavior; do not introduce it decoratively.
 - Base UI component conventions:
   - `DropdownMenuLabel` must always be enclosed within a `<DropdownMenuGroup>` wrapper (`MenuGroupContext` requirement).
-  - When passing non-button elements (such as Next.js `Link` or `<a>`) to `<Button render={...}>`, explicitly set `nativeButton={false}`.
+  - When passing non-button elements (such as Next.js `Link` or `<a>`) to `<Button render={...}>`, explicitly set `nativeButton={false}`. Never wrap `<Button>` inside `<Link>`.
 
 ## 5. Validation and error handling
 
@@ -178,18 +178,18 @@ Assistant deputy ordering is driven by the configured position index. The badge-
 - Do not log passwords, session tokens, or complete personal records.
 - Use secure cookies and HTTPS in production.
 
-## 14. UI and accessibility
+## 14. UI, Brand Design & Anti-AI-Slop Invariants
+
+Strictly enforce all guidelines in [ui-context.md](ui-context.md):
 
 - **Mandatory shadcn/ui first:** All UI components, interfaces, forms, dialogs, dropdowns, tables, and controls MUST use shadcn/ui (`components/ui/*`). Add official shadcn components via CLI (`pnpm dlx shadcn@latest add <component>`) whenever an uninstalled component is needed.
 - **Compose new components from shadcn primitives:** When a new custom component or composite workflow is needed, compose it directly using shadcn primitives (e.g., `Dialog`, `Sheet`, `Table`, `Input`, `Select`, `DropdownMenu`, `Card`, `Badge`, `Tooltip`, `Form`).
 - **Custom code only as an absolute last resort:** Never write custom raw UI elements from scratch unless it is genuinely impossible to construct or compose them using shadcn primitives. Custom code must strictly adhere to the design tokens, OKLCH variables, and WCAG 2.2 AA standards documented in `ui-context.md`.
-- Use semantic labels, accessible dialogs, keyboard focus states, and descriptive validation errors.
-- Keep data tables responsive and usable with keyboard navigation.
-- Avoid colour-only communication; show Bengali badge-type text and/or a clear label alongside colour cues.
-- Support Bengali content without clipping, incorrect font fallback, or forced uppercase transformations.
-- Prefer clear spacing, subtle borders, restrained elevation, and predictable component variants.
-- Keep destructive actions explicit and confirm irreversible operations.
-- Provide empty/loading/error states for every primary module.
+- **Zero AI Slop Policy:** Strictly ban generative UI clichés: no gradient backgrounds/buttons/text, no glassmorphism or `backdrop-blur`, no icon-in-circle KPI cards, no fake sparklines, no eyebrows or floating pill chips, no decorative crosshairs/hairline grids, and no resting card drop-shadows.
+- **Brand Consistency:** Maintain the institutional authority of CPDS using One Ground, One Ink, and Institutional Emerald (`--primary`) as the sole accent, with colored pixels <= 5% on operational working screens.
+- **Dual-Cue Semantics:** Avoid colour-only communication; show Bengali badge-type text and/or a clear label alongside colour cues.
+- **Bengali Typography Invariants:** Support Bengali content with `line-height >= 1.55`, tabular numbers (`tabular-nums`), and zero uppercase or letter-spacing (`tracking`) transformations.
+- **Cross-Discipline Review Standards:** Interactive elements must declare accessible names, 3:1 focus rings, keyboard accessibility, 320px/200% zoom resilience, and explicit confirmation modals for destructive operations.
 
 ## 15. Testing standards
 
@@ -213,6 +213,7 @@ Before considering a change complete:
 - [ ] Database writes use appropriate transactions and constraints.
 - [ ] Audit event is emitted for important changes.
 - [ ] UI includes loading, empty, error, and success states.
+- [ ] UI complies with Anti-AI-Slop and Brand Design Invariants in [ui-context.md](ui-context.md).
 - [ ] Tests cover expected behavior and edge cases.
 - [ ] `pnpm lint`, `pnpm typecheck`, and relevant tests pass.
 - [ ] Build succeeds.

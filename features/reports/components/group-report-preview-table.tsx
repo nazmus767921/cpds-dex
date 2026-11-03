@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useMemo } from "react";
 import { toast } from "sonner";
 import {
   MoreHorizontal,
@@ -10,7 +10,9 @@ import {
   Search,
   GripVertical,
   AlertCircle,
-  Sparkles,
+  IdCard,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import {
   DndContext,
@@ -43,6 +45,8 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   Tooltip,
   TooltipContent,
@@ -73,6 +77,7 @@ import {
 } from "@/features/groups/actions/group-actions";
 import { TransferMemberDialog } from "@/features/groups/components/transfer-member-dialog";
 import { SmartBadgeAssignDialog } from "@/features/groups/components/smart-badge-assign-dialog";
+import { clearGroupBadgesAction } from "@/features/groups/actions/express-checkin-actions";
 import type { GroupListItem } from "@/features/groups/services/group-service";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -401,7 +406,39 @@ export function GroupReportPreviewTable({
   } | null>(null);
 
   const [smartBadgeOpen, setSmartBadgeOpen] = useState(false);
+  const [clearGroupBadgesOpen, setClearGroupBadgesOpen] = useState(false);
+  const [includeLeaderInClear, setIncludeLeaderInClear] = useState(false);
+  const [isClearingGroupBadges, setIsClearingGroupBadges] = useState(false);
   const [showMissingBadgeOnly, setShowMissingBadgeOnly] = useState(false);
+
+  const currentlyAssignedCount = useMemo(() => {
+    return tableRows.filter((r) => r.badgeNo && r.badgeNo.trim()).length;
+  }, [tableRows]);
+
+  const handleClearGroupBadges = async () => {
+    if (!groupId) return;
+    setIsClearingGroupBadges(true);
+    try {
+      const res = await clearGroupBadgesAction({
+        groupId,
+        includeLeader: includeLeaderInClear,
+      });
+
+      if (res.success) {
+        toast.success(
+          `${enToBnDigits(res.data.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+        );
+        setClearGroupBadgesOpen(false);
+        onRowUpdated?.();
+      } else {
+        toast.error(res.error || "ব্যাজ নম্বর মুছতে সমস্যা হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "ব্যাজ নম্বর মুছতে সমস্যা হয়েছে।");
+    } finally {
+      setIsClearingGroupBadges(false);
+    }
+  };
 
   useEffect(() => {
     setTableRows(rows);
@@ -638,21 +675,57 @@ export function GroupReportPreviewTable({
           </span>
 
           {canManage && groupId && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setSmartBadgeOpen(true)}
-              className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>ব্যাজ বরাদ্দ</span>
-              {missingBadgeCount > 0 && (
-                <span className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                  {enToBnDigits(missingBadgeCount)} বাকি
-                </span>
-              )}
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSmartBadgeOpen(true)}
+                className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50"
+              >
+                <IdCard className="h-3.5 w-3.5" />
+                <span>ব্যাজ বরাদ্দ</span>
+                {missingBadgeCount > 0 && (
+                  <span className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                    {enToBnDigits(missingBadgeCount)} বাকি
+                  </span>
+                )}
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                      title="ব্যাজ সম্পর্কিত অ্যাকশন"
+                    >
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                      <span className="sr-only">ব্যাজ সম্পর্কিত অ্যাকশন মেনু</span>
+                    </Button>
+                  }
+                />
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      onClick={() => setSmartBadgeOpen(true)}
+                      className="text-xs gap-2"
+                    >
+                      <IdCard className="h-3.5 w-3.5 text-primary" />
+                      <span>ব্যাজ বরাদ্দ</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setClearGroupBadgesOpen(true)}
+                      className="text-xs gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>সকল ব্যাজ মুছুন</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           )}
         </div>
       </div>
@@ -787,6 +860,68 @@ export function GroupReportPreviewTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Clear Group Badges Confirmation Dialog */}
+      {groupId && canManage && (
+        <AlertDialog
+          open={clearGroupBadgesOpen}
+          onOpenChange={setClearGroupBadgesOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-base sm:text-lg">
+                গ্রুপের ব্যাজ নম্বর মুছবেন?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
+                <span>
+                  এই গ্রুপের সদস্যদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {enToBnDigits(currentlyAssignedCount)}
+                  </strong>{" "}
+                  জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+                </span>
+                <span className="pt-2 flex items-center gap-2">
+                  <Checkbox
+                    id="table-include-leader-badge"
+                    checked={includeLeaderInClear}
+                    onCheckedChange={(checked) =>
+                      setIncludeLeaderInClear(Boolean(checked))
+                    }
+                  />
+                  <Label
+                    htmlFor="table-include-leader-badge"
+                    className="text-xs font-normal text-foreground cursor-pointer select-none"
+                  >
+                    লিডার ও সহকারী লিডারের ব্যাজ নম্বরও মুছুন
+                  </Label>
+                </span>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isClearingGroupBadges}>
+                বাতিল
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleClearGroupBadges();
+                }}
+                disabled={isClearingGroupBadges}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+              >
+                {isClearingGroupBadges ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    মুছা হচ্ছে...
+                  </>
+                ) : (
+                  "হ্যাঁ, ব্যাজ মুছুন"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

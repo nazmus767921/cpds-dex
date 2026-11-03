@@ -9,6 +9,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,6 +42,7 @@ import {
   AlertCircle,
   Filter,
   Check,
+  Trash2,
 } from "lucide-react";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { bnToEnDigits } from "@/domain/people/badge-sorter";
@@ -41,6 +52,7 @@ import {
 } from "@/features/groups/services/express-checkin-service";
 import {
   bulkAssignBadgesAction,
+  clearGroupBadgesAction,
   getActiveOccupiedBadgesAction,
 } from "@/features/groups/actions/express-checkin-actions";
 import type { GroupReportRow } from "@/domain/reports/types";
@@ -85,6 +97,14 @@ export function SmartBadgeAssignDialog({
   const [occupiedBadges, setOccupiedBadges] = useState<Set<string>>(new Set());
   const [isLoadingOccupied, setIsLoadingOccupied] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [includeLeaderInClear, setIncludeLeaderInClear] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+
+  const currentlyAssignedCount = useMemo(() => {
+    return rows.filter((r) => r.badgeNo && r.badgeNo.trim()).length;
+  }, [rows]);
 
   const isBengaliPrefix = useMemo(() => /[০-৯]/.test(prefix), [prefix]);
 
@@ -284,8 +304,34 @@ export function SmartBadgeAssignDialog({
     });
   };
 
+  const handleClearBadges = async () => {
+    setIsClearing(true);
+    try {
+      const res = await clearGroupBadgesAction({
+        groupId,
+        includeLeader: includeLeaderInClear,
+      });
+
+      if (res.success) {
+        toast.success(
+          `${enToBnDigits(res.data.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+        );
+        setConfirmClearOpen(false);
+        onSuccess?.();
+        onOpenChange(false);
+      } else {
+        toast.error(res.error || "ব্যাজ নম্বর মুছতে সমস্যা হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "ব্যাজ নম্বর মুছতে সমস্যা হয়েছে।");
+    } finally {
+      setIsClearing(false);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl sm:max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Authoritative Minimalist Header */}
         <DialogHeader className="px-6 py-4 border-b bg-muted/20 shrink-0">
@@ -564,38 +610,110 @@ export function SmartBadgeAssignDialog({
         </div>
 
         {/* Dialog Actions Footer */}
-        <DialogFooter className="px-6 py-3 border-t bg-muted/20 gap-2 sm:gap-2.5 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-            className="h-9 text-xs sm:text-sm"
-          >
-            বাতিল
-          </Button>
-          <Button
-            type="button"
-            onClick={handleApply}
-            disabled={isPending || assignmentsToSave.length === 0}
-            className="h-9 text-xs sm:text-sm gap-1.5"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                সংরক্ষণ হচ্ছে...
-              </>
-            ) : (
-              <>
-                <Hash className="h-3.5 w-3.5" />
-                {assignmentsToSave.length > 0
-                  ? `${enToBnDigits(assignmentsToSave.length)} জনের ব্যাজ নিশ্চিত করুন`
-                  : "বরাদ্দ নিশ্চিত করুন"}
-              </>
+        <DialogFooter className="px-6 py-3 border-t bg-muted/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center">
+            {currentlyAssignedCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmClearOpen(true)}
+                disabled={isPending || isClearing}
+                className="h-9 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>সকল ব্যাজ মুছুন</span>
+              </Button>
             )}
-          </Button>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-2.5 justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={isPending || isClearing}
+              className="h-9 text-xs sm:text-sm"
+            >
+              বাতিল
+            </Button>
+            <Button
+              type="button"
+              onClick={handleApply}
+              disabled={isPending || isClearing || assignmentsToSave.length === 0}
+              className="h-9 text-xs sm:text-sm gap-1.5"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  সংরক্ষণ হচ্ছে...
+                </>
+              ) : (
+                <>
+                  <Hash className="h-3.5 w-3.5" />
+                  {assignmentsToSave.length > 0
+                    ? `${enToBnDigits(assignmentsToSave.length)} জনের ব্যাজ নিশ্চিত করুন`
+                    : "বরাদ্দ নিশ্চিত করুন"}
+                </>
+              )}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {/* Clear Group Badges Confirmation Dialog */}
+    <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-base sm:text-lg">
+            গ্রুপের ব্যাজ নম্বর মুছবেন?
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
+            <span>
+              এই গ্রুপের সদস্যদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
+              <strong className="font-semibold tabular-nums text-foreground">
+                {enToBnDigits(currentlyAssignedCount)}
+              </strong>{" "}
+              জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+            </span>
+            <span className="pt-2 flex items-center gap-2">
+              <Checkbox
+                id="smart-badge-include-leader"
+                checked={includeLeaderInClear}
+                onCheckedChange={(checked) => setIncludeLeaderInClear(Boolean(checked))}
+              />
+              <Label
+                htmlFor="smart-badge-include-leader"
+                className="text-xs font-normal text-foreground cursor-pointer select-none"
+              >
+                লিডার ও সহকারী লিডারের ব্যাজ নম্বরও মুছুন
+              </Label>
+            </span>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isClearing}>বাতিল</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault();
+              handleClearBadges();
+            }}
+            disabled={isClearing}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+          >
+            {isClearing ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                মুছা হচ্ছে...
+              </>
+            ) : (
+              "হ্যাঁ, ব্যাজ মুছুন"
+            )}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </>
   );
 }

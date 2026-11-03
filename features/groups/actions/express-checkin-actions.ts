@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, sql, or } from "drizzle-orm";
+import { eq, and, sql, or, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { people, groups, groupMemberships } from "@/server/db/schema";
@@ -10,6 +10,7 @@ import { assertAuthenticatedActor, assertPermission, type AuthenticatedActor } f
 import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { addMemberToGroup } from "@/features/groups/services/group-service";
 import { createPerson } from "@/features/people/services/people-service";
+import { recordAuditEvent } from "@/features/audit/services/audit-service";
 
 export type ExpressActionResult<T = unknown> =
   | { success: true; data: T }
@@ -246,6 +247,150 @@ export async function bulkAssignBadgesAction(
     return {
       success: false,
       error: err instanceof Error ? err.message : "ব্যাজ নম্বর সংরক্ষণ করতে সমস্যা হয়েছে।",
+    };
+  }
+}
+
+const clearGroupBadgesSchema = z.object({
+  groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
+  includeLeader: z.boolean().default(false),
+});
+
+/**
+ * Clears badge numbers for members of a group (and optionally leaders/assistants) and writes audit log.
+ */
+export async function clearGroupBadgesAction(
+  rawInput: z.infer<typeof clearGroupBadgesSchema>
+): Promise<ExpressActionResult<{ count: number }>> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "groups:assign");
+    assertPermission(verifiedActor, "people:update");
+
+    const parsed = clearGroupBadgesSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
+    }
+
+    const { groupId, includeLeader } = parsed.data;
+
+    // 1. Fetch group details to get leader ID if requested
+    const [group] = await db
+      .select({
+        id: groups.id,
+        leaderPersonId: groups.leaderPersonId,
+      })
+      .from(groups)
+      .where(eq(groups.id, groupId));
+
+    if (!group) {
+      return { success: false, error: "গ্রুপটি পাওয়া যায়নি।" };
+    }
+
+    // 2. Fetch target active memberships
+    const memberships = await db
+      .select({
+        personId: groupMemberships.personId,
+        membershipRole: groupMemberships.membershipRole,
+      })
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    const targetPersonIds: string[] = [];
+
+    for (const m of memberships) {
+      // If includeLeader is false, exclude assistant group leader as well as group leader
+      if (!includeLeader && m.membershipRole === "assistant_group_leader") {
+        continue;
+      }
+      targetPersonIds.push(m.personId);
+    }
+
+    if (includeLeader && group.leaderPersonId) {
+      targetPersonIds.push(group.leaderPersonId);
+    }
+
+    if (targetPersonIds.length === 0) {
+      return { success: true, data: { count: 0 } };
+    }
+
+    // 3. Find which ones currently have an assigned badge
+    const targetPeople = await db
+      .select({
+        id: people.id,
+        badgeNoOriginal: people.badgeNoOriginal,
+      })
+      .from(people)
+      .where(
+        and(
+          inArray(people.id, targetPersonIds),
+          isNotNull(people.badgeNoOriginal),
+          ne(people.badgeNoOriginal, "")
+        )
+      );
+
+    if (targetPeople.length === 0) {
+      return { success: true, data: { count: 0 } };
+    }
+
+    const validIds = targetPeople.map((p) => p.id);
+
+    // 4. Update in transaction & record audit
+    await db.transaction(async (tx) => {
+      await tx
+        .update(people)
+        .set({
+          badgeNoOriginal: null,
+          badgeSortKey: null,
+          updatedById: verifiedActor.id,
+          updatedAt: new Date(),
+        })
+        .where(inArray(people.id, validIds));
+
+      await recordAuditEvent(tx, {
+        actorUserId: verifiedActor.id,
+        action: "group.badges_cleared",
+        entityType: "group",
+        entityId: groupId,
+        beforeState: {
+          clearedCount: validIds.length,
+          personIds: validIds,
+          includeLeader,
+        },
+        afterState: { clearedCount: validIds.length },
+      });
+
+      for (const p of targetPeople) {
+        await recordAuditEvent(tx, {
+          actorUserId: verifiedActor.id,
+          action: "person.badge_cleared",
+          entityType: "person",
+          entityId: p.id,
+          beforeState: { badgeNoOriginal: p.badgeNoOriginal },
+          afterState: { badgeNoOriginal: null },
+        });
+      }
+    });
+
+    revalidatePath("/groups");
+    revalidatePath(`/groups/${groupId}`);
+    revalidatePath("/reports");
+    revalidatePath("/people");
+
+    return {
+      success: true,
+      data: { count: validIds.length },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "ব্যাজ নম্বর মুছতে সমস্যা হয়েছে।",
     };
   }
 }

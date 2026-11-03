@@ -9,6 +9,7 @@ import {
 import {
   archivePerson,
   bulkArchivePeople,
+  bulkClearPeopleBadges,
   checkDuplicateWarnings,
   createPerson,
   findPeople,
@@ -85,6 +86,19 @@ export async function bulkArchivePeopleAction(ids: string[]) {
 
   revalidatePath("/people");
   revalidatePath("/groups");
+  return { success: true, count: result.count };
+}
+
+export async function bulkClearPeopleBadgesAction(ids: string[]) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:update");
+
+  const result = await bulkClearPeopleBadges(ids, verifiedActor);
+
+  revalidatePath("/people");
+  revalidatePath("/groups");
+  revalidatePath("/reports");
   return { success: true, count: result.count };
 }
 

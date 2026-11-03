@@ -8,6 +8,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -779,6 +780,58 @@ export async function bulkArchivePeople(
         entityId: p.id,
         beforeState: p,
         afterState: { ...p, status: "archived" },
+      });
+    }
+
+    return { count: validIds.length };
+  });
+}
+
+export async function bulkClearPeopleBadges(
+  personIds: string[],
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "people:update");
+  if (!personIds || personIds.length === 0) {
+    return { count: 0 };
+  }
+
+  return await db.transaction(async (tx) => {
+    const targetPeople = await tx
+      .select()
+      .from(people)
+      .where(
+        and(
+          inArray(people.id, personIds),
+          isNotNull(people.badgeNoOriginal),
+          ne(people.badgeNoOriginal, "")
+        )
+      );
+
+    if (targetPeople.length === 0) {
+      return { count: 0 };
+    }
+
+    const validIds = targetPeople.map((p) => p.id);
+
+    await tx
+      .update(people)
+      .set({
+        badgeNoOriginal: null,
+        badgeSortKey: null,
+        updatedById: actor.id,
+        updatedAt: new Date(),
+      })
+      .where(inArray(people.id, validIds));
+
+    for (const p of targetPeople) {
+      await recordAuditEvent(tx, {
+        actorUserId: actor.id,
+        action: "person.badge_cleared",
+        entityType: "person",
+        entityId: p.id,
+        beforeState: { badgeNoOriginal: p.badgeNoOriginal },
+        afterState: { badgeNoOriginal: null },
       });
     }
 

@@ -12,6 +12,15 @@ export const createGroupSchema = z.object({
 
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 
+export const createBulkGroupsSchema = z.object({
+  leaderPersonIds: z
+    .array(z.string().uuid("অবৈধ লিডার আইডি।"))
+    .min(1, "কমপক্ষে একজন লিডার নির্বাচন আবশ্যক।")
+    .max(100, "একসাথে সর্বোচ্চ ১০০টি গ্রুপ তৈরি করা যাবে।"),
+});
+
+export type CreateBulkGroupsInput = z.infer<typeof createBulkGroupsSchema>;
+
 export const updateGroupLeaderSchema = z.object({
   groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
   leaderPersonId: z.string().uuid("একটি বৈধ লিডার নির্বাচন আবশ্যক।"),

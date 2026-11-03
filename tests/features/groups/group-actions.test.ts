@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as auth from "@/server/auth";
 import {
   createGroupAction,
+  createBulkGroupsAction,
   addMemberToGroupAction,
   addMembersToGroupAction,
   transferMemberAction,
@@ -22,6 +23,7 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/features/groups/services/group-service", () => ({
   createGroup: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
+  createBulkGroups: vi.fn().mockResolvedValue({ createdCount: 2, groupIds: ["mock-group-1", "mock-group-2"] }),
   updateGroupLeader: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   updateGroupExportSlug: vi.fn().mockResolvedValue({ id: "mock-group-1" }),
   addMemberToGroup: vi.fn().mockResolvedValue({ id: "mock-membership-1" }),
@@ -123,6 +125,43 @@ describe("Group Server Actions RBAC and Validation", () => {
     if (!result.success) {
       expect(result.error).toBeDefined();
     }
+  });
+
+  it("denies createBulkGroupsAction for viewer", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(viewerActor);
+
+    const result = await createBulkGroupsAction({
+      leaderPersonIds: [validUuid1, validUuid2],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error).toContain("অনুমতি");
+    }
+  });
+
+  it("allows createBulkGroupsAction for admin with valid leader ids", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(adminActor);
+
+    const result = await createBulkGroupsAction({
+      leaderPersonIds: [validUuid1, validUuid2],
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data?.count).toBe(2);
+      expect(result.data?.groupIds).toEqual(["mock-group-1", "mock-group-2"]);
+    }
+  });
+
+  it("rejects createBulkGroupsAction with empty leader ids array", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(adminActor);
+
+    const result = await createBulkGroupsAction({
+      leaderPersonIds: [],
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it("denies addMemberToGroupAction for viewer", async () => {
