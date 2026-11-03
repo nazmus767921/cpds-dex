@@ -4,6 +4,8 @@ import type { NextRequest } from "next/server";
 const PUBLIC_PATH_PREFIXES = [
   "/api/health",
   "/api/auth",
+  "/api/scanner",
+  "/scan",
   "/_next",
   "/favicon.ico",
   "/login",
