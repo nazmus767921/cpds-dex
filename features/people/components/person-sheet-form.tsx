@@ -27,6 +27,7 @@ import {
 } from "../actions/people-actions";
 import { toast } from "sonner";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 
 export interface DesignationOption {
@@ -43,6 +44,7 @@ interface PersonSheetFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  departmentPrefix?: string;
 }
 
 interface FormInnerProps {
@@ -51,6 +53,7 @@ interface FormInnerProps {
   activeGroups?: GroupOptionSummary[];
   onCancel: () => void;
   onSuccess: () => void;
+  departmentPrefix?: string;
 }
 
 function PersonFormInner({
@@ -59,6 +62,7 @@ function PersonFormInner({
   activeGroups = [],
   onCancel,
   onSuccess,
+  departmentPrefix = "১৬/",
 }: FormInnerProps) {
   const isEditing = Boolean(person);
 
@@ -253,12 +257,13 @@ function PersonFormInner({
           <Label htmlFor="badgeNo" className="text-sm font-medium">
             ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
           </Label>
-          <Input
+          <PrefixedBadgeInput
             id="badgeNo"
             value={badgeNoOriginal}
-            onChange={(e) => setBadgeNoOriginal(e.target.value)}
+            onChange={setBadgeNoOriginal}
+            prefix={departmentPrefix}
             onBlur={triggerWarningCheck}
-            placeholder="যেমন: ১৬/২ বা 16/2"
+            placeholder="১"
             disabled={loading}
           />
           {warnings.badgeNo && (
@@ -386,6 +391,7 @@ export function PersonSheetForm({
   open,
   onOpenChange,
   onSuccess,
+  departmentPrefix = "১৬/",
 }: PersonSheetFormProps) {
   const isEditing = Boolean(person);
 
@@ -413,6 +419,7 @@ export function PersonSheetForm({
             person={person}
             designations={designations}
             activeGroups={activeGroups}
+            departmentPrefix={departmentPrefix}
             onCancel={() => onOpenChange(false)}
             onSuccess={() => {
               onSuccess();

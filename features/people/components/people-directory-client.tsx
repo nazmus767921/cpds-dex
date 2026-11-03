@@ -13,6 +13,8 @@ import {
   SlidersHorizontal,
   Users,
   Archive,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,6 +65,7 @@ import {
   getPeopleAction,
   getPersonAction,
   bulkArchivePeopleAction,
+  bulkClearPeopleBadgesAction,
 } from "../actions/people-actions";
 import { addMembersToGroupAction } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -84,6 +87,7 @@ interface PeopleDirectoryClientProps {
   canEdit: boolean;
   canArchive: boolean;
   defaultOpenCreate?: boolean;
+  departmentPrefix?: string;
 }
 
 const FILTER_CHIPS: Array<{ key: PeopleFilterType; label: string }> = [
@@ -110,6 +114,7 @@ export function PeopleDirectoryClient({
   canEdit,
   canArchive,
   defaultOpenCreate = false,
+  departmentPrefix = "১৬/",
 }: PeopleDirectoryClientProps) {
   const router = useRouter();
   const [items, setItems] = useState<PersonItem[]>(initialItems);
@@ -145,6 +150,10 @@ export function PeopleDirectoryClient({
   // Bulk archive dialog
   const [bulkArchiveOpen, setBulkArchiveOpen] = useState(false);
   const [isBulkArchiving, setIsBulkArchiving] = useState(false);
+
+  // Bulk clear badges dialog
+  const [bulkClearBadgesOpen, setBulkClearBadgesOpen] = useState(false);
+  const [isBulkClearingBadges, setIsBulkClearingBadges] = useState(false);
 
   // Clear ?action=new if present
   useEffect(() => {
@@ -345,6 +354,28 @@ export function PeopleDirectoryClient({
       toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
     } finally {
       setIsBulkArchiving(false);
+    }
+  }
+
+  async function handleBulkClearBadgesConfirm() {
+    if (selectedIds.length === 0) return;
+    setIsBulkClearingBadges(true);
+    try {
+      const res = await bulkClearPeopleBadgesAction(selectedIds);
+      if (res.success) {
+        toast.success(
+          `${enToBnDigits(res.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+        );
+        setSelectedIds([]);
+        setBulkClearBadgesOpen(false);
+        handleSuccess();
+      } else {
+        toast.error("ব্যাজ নম্বর মুছতে ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    } finally {
+      setIsBulkClearingBadges(false);
     }
   }
 
@@ -560,6 +591,18 @@ export function PeopleDirectoryClient({
               </DropdownMenu>
             )}
 
+            {canEdit && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setBulkClearBadgesOpen(true)}
+                className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+              >
+                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                ব্যাজ মুছুন
+              </Button>
+            )}
+
             {canArchive && (
               <Button
                 variant="outline"
@@ -645,6 +688,7 @@ export function PeopleDirectoryClient({
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         onSuccess={handleSuccess}
+        departmentPrefix={departmentPrefix}
       />
 
       {/* Right-side Person Details & Group Assignment Panel */}
@@ -713,6 +757,40 @@ export function PeopleDirectoryClient({
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {isBulkArchiving ? "আর্কাইভ হচ্ছে..." : "আর্কাইভ করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Bulk Clear Badges Confirmation Dialog */}
+      <AlertDialog open={bulkClearBadgesOpen} onOpenChange={setBulkClearBadgesOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-base sm:text-lg">
+              নির্বাচিত সদস্যদের ব্যাজ নম্বর মুছবেন?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs sm:text-sm">
+              আপনি {enToBnDigits(selectedIds.length)} জন নির্বাচিত সদস্যের ব্যাজ নম্বর মুছে ফেলতে যাচ্ছেন। এর ফলে তাদের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkClearingBadges}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBulkClearBadgesConfirm();
+              }}
+              disabled={isBulkClearingBadges}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+            >
+              {isBulkClearingBadges ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  মুছা হচ্ছে...
+                </>
+              ) : (
+                "হ্যাঁ, ব্যাজ মুছুন"
+              )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -4,6 +4,7 @@ import { hasPermission } from "@/domain/authorization";
 import { findPeople } from "@/features/people/services/people-service";
 import { listDesignations } from "@/features/designations/services/designation-service";
 import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
+import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { PeopleDirectoryClient } from "@/features/people/components/people-directory-client";
 import type { PersonItem } from "@/features/people/components/person-panel";
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
@@ -70,7 +71,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   const canEdit = hasPermission(actor.role, "people:update");
   const canArchive = hasPermission(actor.role, "people:archive");
 
-  const [peopleResult, designationsList, activeGroupsList] = await Promise.all([
+  const [peopleResult, designationsList, activeGroupsList, eventSettings] = await Promise.all([
     findPeople({
       page,
       pageSize,
@@ -82,6 +83,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
     }),
     listDesignations(),
     getActiveGroupsSummary(),
+    getCurrentReportEvent(),
   ]);
 
   const designationOptions: DesignationOption[] = designationsList.map((d) => ({
@@ -108,6 +110,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
         canCreate={canCreate}
         canEdit={canEdit}
         canArchive={canArchive}
+        departmentPrefix={eventSettings.departmentBadgePrefix}
         defaultOpenCreate={canCreate && isNewAction}
       />
     </div>
