@@ -27,6 +27,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import {
   Table,
   TableBody,
@@ -134,7 +135,9 @@ function SortableReportRow({
   const isAssistant = row.membershipRole === "assistant_group_leader";
 
   const style: React.CSSProperties = {
-    transform: CSS.Translate.toString(transform),
+    transform: CSS.Translate.toString(
+      transform ? { ...transform, x: 0 } : null
+    ),
     transition,
     zIndex: isDragging ? 50 : undefined,
     position: isDragging ? "relative" : undefined,
@@ -620,6 +623,7 @@ export function GroupReportPreviewTable({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
+            modifiers={[restrictToVerticalAxis]}
             onDragEnd={handleDragEnd}
           >
             <SortableContext
