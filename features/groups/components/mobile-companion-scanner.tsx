@@ -47,7 +47,9 @@ export function MobileCompanionScanner({
   const [isCameraActive, setIsCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isTorchOn, setIsTorchOn] = useState(false);
-  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [facingMode, setFacingMode] = useState<"environment" | "user">(
+    "environment"
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [manualIdInput, setManualIdInput] = useState("");
   const [feedback, setFeedback] = useState<ScanFeedbackState | null>(null);
@@ -57,47 +59,56 @@ export function MobileCompanionScanner({
   const cooldownGuardRef = useRef(createScanCooldownGuard(2500));
   const isScanningLoopActive = useRef(false);
 
-  // 1. Synchronize session state via SSE stream with polling fallback
+  // Refs for fresh state inside the camera detection loop
+  const sessionRef = useRef<ScannerSession>(initialSession);
+  const isSubmittingRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    isSubmittingRef.current = isSubmitting;
+  }, [isSubmitting]);
+
+  // 1. Always-on Hybrid Sync: SSE + 1.5s DB State Polling so phone never misses desktop resume
   useEffect(() => {
     let eventSource: EventSource | null = null;
     let pollInterval: NodeJS.Timeout | null = null;
+    let isUnmounted = false;
 
-    const setupSSE = () => {
-      try {
-        const streamUrl = `/api/scanner/session/${encodeURIComponent(token)}/stream`;
-        eventSource = new EventSource(streamUrl);
+    const applyIncomingSession = (incoming: ScannerSession) => {
+      if (isUnmounted) return;
+      const prevStatus = sessionRef.current.status;
+      sessionRef.current = incoming;
+      setSession(incoming);
 
-        eventSource.addEventListener("state", (e) => {
-          try {
-            const data = JSON.parse(e.data) as ScannerSession;
-            setSession(data);
-          } catch {
-            // ignore parse error
-          }
+      // If desktop just resumed from paused_for_registration, clear stale pause banner
+      if (
+        prevStatus === "paused_for_registration" &&
+        incoming.status === "active"
+      ) {
+        cooldownGuardRef.current.reset();
+        setFeedback({
+          type: "success",
+          ansarId: incoming.lastEvent?.ansarId,
+          message:
+            incoming.lastEvent?.message ||
+            "পিসিতে নিবন্ধন সম্পন্ন হয়েছে। পরবর্তী কার্ড স্ক্যান করুন।",
         });
-
-        eventSource.onerror = () => {
-          if (eventSource) {
-            eventSource.close();
-            eventSource = null;
-          }
-          // Start fallback polling if not already started
-          if (!pollInterval) {
-            pollInterval = setInterval(fetchSessionState, 2000);
-          }
-        };
-      } catch {
-        pollInterval = setInterval(fetchSessionState, 2000);
       }
     };
 
     const fetchSessionState = async () => {
       try {
-        const res = await fetch(`/api/scanner/session/${encodeURIComponent(token)}/state`);
+        const res = await fetch(
+          `/api/scanner/session/${encodeURIComponent(token)}/state?t=${Date.now()}`,
+          { cache: "no-store" }
+        );
         if (res.ok) {
-          const data = (await res.json()) as { session: ScannerSession };
+          const data = (await res.json()) as { session?: ScannerSession };
           if (data.session) {
-            setSession(data.session);
+            applyIncomingSession(data.session);
           }
         }
       } catch {
@@ -105,9 +116,34 @@ export function MobileCompanionScanner({
       }
     };
 
-    setupSSE();
+    try {
+      const streamUrl = `/api/scanner/session/${encodeURIComponent(token)}/stream`;
+      eventSource = new EventSource(streamUrl);
+
+      eventSource.addEventListener("state", (e) => {
+        try {
+          const data = JSON.parse(e.data) as ScannerSession;
+          applyIncomingSession(data);
+        } catch {
+          // ignore parse error
+        }
+      });
+
+      eventSource.onerror = () => {
+        if (eventSource) {
+          eventSource.close();
+          eventSource = null;
+        }
+      };
+    } catch {
+      // SSE unavailable, polling handles it
+    }
+
+    // Always run 1.5s lightweight state poll to bridge multi-worker / buffered proxy environments
+    pollInterval = setInterval(fetchSessionState, 1500);
 
     return () => {
+      isUnmounted = true;
       if (eventSource) eventSource.close();
       if (pollInterval) clearInterval(pollInterval);
     };
@@ -119,16 +155,26 @@ export function MobileCompanionScanner({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "connect" }),
-    }).catch(() => {});
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          const data = (await res.json()) as { session?: ScannerSession };
+          if (data.session) {
+            sessionRef.current = data.session;
+            setSession(data.session);
+          }
+        }
+      })
+      .catch(() => {});
   }, [token]);
 
   // 2. Stop camera tracks helper
   const stopCameraTracks = useCallback(() => {
+    isScanningLoopActive.current = false;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    isScanningLoopActive.current = false;
     setIsCameraActive(false);
     setIsTorchOn(false);
   }, []);
@@ -139,18 +185,20 @@ export function MobileCompanionScanner({
       const cleanCode = normalizeScannedBarcode(rawCode);
       if (!cleanCode) return;
 
+      if (isSubmittingRef.current) return;
+
+      // Check if paused on desktop
+      if (sessionRef.current.status === "paused_for_registration") {
+        return;
+      }
+
       // Check cooldown
       if (!cooldownGuardRef.current.canScan(cleanCode)) {
         return;
       }
 
-      // Check if paused on desktop
-      if (session.status === "paused_for_registration") {
-        playScannerFeedback("not_found");
-        return;
-      }
-
       cooldownGuardRef.current.recordScan(cleanCode);
+      isSubmittingRef.current = true;
       setIsSubmitting(true);
 
       try {
@@ -163,7 +211,19 @@ export function MobileCompanionScanner({
           }
         );
 
-        const data = await res.json();
+        const data = (await res.json()) as {
+          status?: string;
+          ansarId?: string;
+          member?: { id: string; fullName: string; ansarId: string | null };
+          message?: string;
+          session?: ScannerSession;
+        };
+
+        // Immediately sync returned session state so phone UI updates without waiting for SSE
+        if (data.session) {
+          sessionRef.current = data.session;
+          setSession(data.session);
+        }
 
         if (res.status === 200 && data.status === "added") {
           playScannerFeedback("success");
@@ -175,6 +235,16 @@ export function MobileCompanionScanner({
           });
         } else if (res.status === 200 && data.status === "not_found") {
           playScannerFeedback("not_found");
+          // Ensure local state immediately enters paused_for_registration even if session was omitted
+          if (!data.session) {
+            const pausedFallback: ScannerSession = {
+              ...sessionRef.current,
+              status: "paused_for_registration",
+              pendingAnsarId: cleanCode,
+            };
+            sessionRef.current = pausedFallback;
+            setSession(pausedFallback);
+          }
           setFeedback({
             type: "not_found",
             ansarId: cleanCode,
@@ -203,21 +273,77 @@ export function MobileCompanionScanner({
           message: err instanceof Error ? err.message : "নেটওয়ার্ক ত্রুটি।",
         });
       } finally {
+        isSubmittingRef.current = false;
         setIsSubmitting(false);
       }
     },
-    [token, session.status]
+    [token]
   );
 
-  // 4. Start camera stream with BarcodeDetector ponyfill (ZXing WASM on iOS, hardware on Android)
-  const startCamera = async () => {
+  const handleProcessBarcodeRef = useRef(handleProcessBarcode);
+  useEffect(() => {
+    handleProcessBarcodeRef.current = handleProcessBarcode;
+  }, [handleProcessBarcode]);
+
+  // 4. Continuous Barcode Scanning Loop (sequential, throttled, fresh-ref safe)
+  const startBarcodeDetectionLoop = useCallback(async () => {
+    isScanningLoopActive.current = true;
+
+    try {
+      const { BarcodeDetector: BarcodeDetectorClass } = await import(
+        "barcode-detector/ponyfill"
+      );
+
+      const detector = new BarcodeDetectorClass({
+        formats: ["code_128", "code_39", "codabar", "ean_13", "qr_code"],
+      });
+
+      const runLoop = async () => {
+        while (isScanningLoopActive.current) {
+          const videoEl = videoRef.current;
+          if (
+            videoEl &&
+            videoEl.readyState >= 2 &&
+            !isSubmittingRef.current &&
+            sessionRef.current.status !== "paused_for_registration"
+          ) {
+            try {
+              const detectedBarcodes = await detector.detect(videoEl);
+              if (detectedBarcodes && detectedBarcodes.length > 0) {
+                const rawValue = detectedBarcodes[0]?.rawValue;
+                if (rawValue) {
+                  await handleProcessBarcodeRef.current(rawValue);
+                }
+              }
+            } catch {
+              // ignore single frame decode error
+            }
+          }
+          await new Promise((resolve) => setTimeout(resolve, 140));
+        }
+      };
+
+      void runLoop();
+    } catch (err: unknown) {
+      setCameraError(
+        err instanceof Error
+          ? `বারকোড ইঞ্জিন লোড করা যায়নি: ${err.message}`
+          : "বারকোড ইঞ্জিন লোড করা যায়নি।"
+      );
+    }
+  }, []);
+
+  // 5. Start camera stream with BarcodeDetector ponyfill
+  const startCamera = useCallback(async () => {
     unlockScannerAudio();
     setCameraError(null);
     stopCameraTracks();
 
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error("আপনার ব্রাউজারে ক্যামেরা অ্যাক্সেস সমর্থিত নয়।");
+        throw new Error(
+          "আপনার ব্রাউজারে ক্যামেরা অ্যাক্সেস সমর্থিত নয় (HTTPS সংযোগ আবশ্যক)।"
+        );
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -236,55 +362,14 @@ export function MobileCompanionScanner({
       }
 
       setIsCameraActive(true);
-      startBarcodeDetectionLoop();
+      void startBarcodeDetectionLoop();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "ক্যামেরা চালু করতে ব্যর্থ হয়েছে।";
+      const msg =
+        err instanceof Error ? err.message : "ক্যামেরা চালু করতে ব্যর্থ হয়েছে।";
       setCameraError(msg);
       setIsCameraActive(false);
     }
-  };
-
-  // 5. Continuous Barcode Scanning Loop
-  const startBarcodeDetectionLoop = async () => {
-    isScanningLoopActive.current = true;
-
-    try {
-      // Dynamically load barcode detector ponyfill
-      const { BarcodeDetector: BarcodeDetectorClass } = await import(
-        "barcode-detector/ponyfill"
-      );
-
-      const detector = new BarcodeDetectorClass({
-        formats: ["code_128", "code_39", "codabar", "ean_13", "qr_code"],
-      });
-
-      const scanFrame = async () => {
-        if (!isScanningLoopActive.current || !videoRef.current) return;
-
-        if (videoRef.current.readyState >= 2 && !isSubmitting) {
-          try {
-            const detectedBarcodes = await detector.detect(videoRef.current);
-            if (detectedBarcodes && detectedBarcodes.length > 0) {
-              const rawValue = detectedBarcodes[0].rawValue;
-              if (rawValue) {
-                handleProcessBarcode(rawValue);
-              }
-            }
-          } catch {
-            // detection frame error
-          }
-        }
-
-        if (isScanningLoopActive.current) {
-          requestAnimationFrame(scanFrame);
-        }
-      };
-
-      requestAnimationFrame(scanFrame);
-    } catch {
-      // Fallback or import failure
-    }
-  };
+  }, [facingMode, stopCameraTracks, startBarcodeDetectionLoop]);
 
   // Toggle Torch/Flashlight
   const toggleTorch = async () => {
@@ -309,7 +394,7 @@ export function MobileCompanionScanner({
 
   useEffect(() => {
     if (isCameraActive) {
-      startCamera();
+      void startCamera();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facingMode]);
@@ -324,14 +409,18 @@ export function MobileCompanionScanner({
   // Skip / Resume from phone
   const handleSkipOrResume = async () => {
     try {
-      const res = await fetch(`/api/scanner/session/${encodeURIComponent(token)}/state`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "resume", reason: "skipped" }),
-      });
+      const res = await fetch(
+        `/api/scanner/session/${encodeURIComponent(token)}/state`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "resume", reason: "skipped" }),
+        }
+      );
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as { session?: ScannerSession };
         if (data.session) {
+          sessionRef.current = data.session;
           setSession(data.session);
           setFeedback(null);
           cooldownGuardRef.current.reset();
@@ -547,7 +636,7 @@ export function MobileCompanionScanner({
           onSubmit={(e) => {
             e.preventDefault();
             if (manualIdInput.trim()) {
-              handleProcessBarcode(manualIdInput.trim());
+              void handleProcessBarcode(manualIdInput.trim());
               setManualIdInput("");
             }
           }}
@@ -559,11 +648,13 @@ export function MobileCompanionScanner({
             value={manualIdInput}
             onChange={(e) => setManualIdInput(e.target.value)}
             disabled={isSubmitting || isPausedOnDesktop}
-            className="h-9 text-xs font-mono bg-background"
+            className="h-9 text-base sm:text-xs font-mono bg-background"
           />
           <Button
             type="submit"
-            disabled={isSubmitting || !manualIdInput.trim() || isPausedOnDesktop}
+            disabled={
+              isSubmitting || !manualIdInput.trim() || isPausedOnDesktop
+            }
             className="h-9 px-3 text-xs shrink-0 font-medium"
           >
             {isSubmitting ? (

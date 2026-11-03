@@ -1,9 +1,14 @@
 import { notFound } from "next/navigation";
-import { getScannerSessionByToken } from "@/server/scanner/scanner-session-store";
+import {
+  normalizeTokenInput,
+  resolveScannerSessionByTokenAsync,
+} from "@/server/scanner/scanner-session-store";
 import { MobileCompanionScanner } from "@/features/groups/components/mobile-companion-scanner";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertCircle } from "lucide-react";
 import type { Metadata } from "next";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "মোবাইল বারকোড স্ক্যানার | CPDS",
@@ -15,12 +20,13 @@ export default async function ScanPage({
 }: {
   params: Promise<{ token: string }>;
 }) {
-  const { token } = await params;
-  if (!token) {
+  const { token: rawToken } = await params;
+  if (!rawToken) {
     notFound();
   }
 
-  const session = getScannerSessionByToken(token);
+  const token = normalizeTokenInput(rawToken);
+  const session = await resolveScannerSessionByTokenAsync(token);
 
   if (!session) {
     return (

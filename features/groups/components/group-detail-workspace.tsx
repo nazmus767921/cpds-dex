@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { GroupHeaderCard } from "./group-header-card";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { AddMemberDialog } from "./add-member-dialog";
@@ -44,7 +44,7 @@ export function GroupDetailWorkspace({
     setCurrentIssues(initialIssues);
   }, [initialRows, initialIssues]);
 
-  const handleRefreshRoster = async () => {
+  const handleRefreshRoster = useCallback(async () => {
     try {
       const res = await getGroupReportPreviewRowsAction(group.id);
       if (res.success && res.data) {
@@ -54,7 +54,7 @@ export function GroupDetailWorkspace({
     } catch {
       // ignore
     }
-  };
+  }, [group.id]);
 
   return (
     <div className="space-y-6">

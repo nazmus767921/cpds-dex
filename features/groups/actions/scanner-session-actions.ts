@@ -7,15 +7,14 @@ import { db } from "@/server/db";
 import { groups, people, user } from "@/server/db/schema";
 import { eq, and } from "drizzle-orm";
 import {
-  createScannerSession,
-  getScannerSessionByToken,
-  findActiveScannerSessionForGroup,
-  markScannerConnected,
-  recordScannerScanAdded,
-  recordScannerScanNotFound,
-  recordScannerScanError,
-  resumeScannerSession,
-  closeScannerSession,
+  createScannerSessionAsync,
+  resolveScannerSessionByTokenAsync,
+  findActiveScannerSessionForGroupAsync,
+  recordScannerScanAddedAsync,
+  recordScannerScanNotFoundAsync,
+  recordScannerScanErrorAsync,
+  resumeScannerSessionAsync,
+  closeScannerSessionAsync,
   type ScannerSession,
 } from "@/server/scanner/scanner-session-store";
 import { expressAddMemberForActor } from "./express-checkin-actions";
@@ -72,12 +71,15 @@ export async function createScannerPairingSessionAction(input: {
     const groupName = groupRecord.exportSlug || groupRecord.leaderName;
 
     // Reuse existing active session if one already exists for this group and operator
-    const existing = findActiveScannerSessionForGroup(input.groupId, verifiedActor.id);
+    const existing = await findActiveScannerSessionForGroupAsync(
+      input.groupId,
+      verifiedActor.id
+    );
     let session = existing?.session;
     let token = existing?.token;
 
     if (!session || !token) {
-      const created = createScannerSession({
+      const created = await createScannerSessionAsync({
         groupId: input.groupId,
         groupName,
         actor: verifiedActor,
@@ -93,7 +95,6 @@ export async function createScannerPairingSessionAction(input: {
 
     const pairUrl = `${origin.replace(/\/$/, "")}/scan/${encodeURIComponent(token)}`;
 
-    // Generate SVG QR code
     const qrSvgDataUrl = await QRCode.toDataURL(pairUrl, {
       type: "image/png",
       width: 320,
@@ -129,7 +130,7 @@ export async function getScannerPairingSessionAction(token: string): Promise<{
   session?: ScannerSession;
   error?: string;
 }> {
-  const session = getScannerSessionByToken(token);
+  const session = await resolveScannerSessionByTokenAsync(token);
   if (!session) {
     return { success: false, error: "অবৈধ বা মেয়াদোত্তীর্ণ স্ক্যানার সেশন।" };
   }
@@ -158,7 +159,10 @@ export async function getActiveGroupScannerSessionAction(input: {
     const actor = await getCurrentActor();
     if (!actor) return { success: false };
 
-    const existing = findActiveScannerSessionForGroup(input.groupId, actor.id);
+    const existing = await findActiveScannerSessionForGroupAsync(
+      input.groupId,
+      actor.id
+    );
     if (!existing) return { success: false };
 
     const origin =
@@ -199,7 +203,7 @@ export async function resumeScannerPairingSessionAction(input: {
   token: string;
   reason?: "registered" | "skipped" | "cancelled";
 }): Promise<{ success: boolean; session?: ScannerSession }> {
-  const session = resumeScannerSession(input.token, input.reason);
+  const session = await resumeScannerSessionAsync(input.token, input.reason);
   if (!session) {
     return { success: false };
   }
@@ -212,7 +216,7 @@ export async function resumeScannerPairingSessionAction(input: {
 export async function closeScannerPairingSessionAction(input: {
   token: string;
 }): Promise<{ success: boolean }> {
-  const session = closeScannerSession(input.token);
+  const session = await closeScannerSessionAsync(input.token);
   return { success: Boolean(session) };
 }
 
@@ -223,7 +227,7 @@ export async function processCompanionScan(
   token: string,
   rawAnsarId: string
 ): Promise<CompanionScanResult> {
-  const session = getScannerSessionByToken(token);
+  const session = await resolveScannerSessionByTokenAsync(token);
   if (!session) {
     return {
       httpStatus: 401,
@@ -297,7 +301,7 @@ export async function processCompanionScan(
   });
 
   if (result.success && result.data) {
-    const updatedSession = recordScannerScanAdded(token, {
+    const updatedSession = await recordScannerScanAddedAsync(token, {
       ansarId: result.data.ansarId || cleanAnsarId,
       memberName: result.data.fullName,
     });
@@ -315,7 +319,7 @@ export async function processCompanionScan(
   }
 
   if (!result.success && "notFound" in result && result.notFound) {
-    const updatedSession = recordScannerScanNotFound(token, cleanAnsarId);
+    const updatedSession = await recordScannerScanNotFoundAsync(token, cleanAnsarId);
     return {
       httpStatus: 200,
       body: {
@@ -327,14 +331,21 @@ export async function processCompanionScan(
     };
   }
 
-  const errorMsg = (!result.success && "error" in result ? result.error : null) || "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।";
-  recordScannerScanError(token, cleanAnsarId, errorMsg);
+  const errorMsg =
+    (!result.success && "error" in result ? result.error : null) ||
+    "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।";
+  const updatedSession = await recordScannerScanErrorAsync(
+    token,
+    cleanAnsarId,
+    errorMsg
+  );
   return {
     httpStatus: 400,
     body: {
       status: "error",
       ansarId: cleanAnsarId,
       message: errorMsg,
+      session: updatedSession ?? undefined,
     },
   };
 }

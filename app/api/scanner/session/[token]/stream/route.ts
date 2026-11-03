@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import {
-  getScannerSessionByToken,
+  resolveScannerSessionByTokenAsync,
   subscribeScannerSession,
 } from "@/server/scanner/scanner-session-store";
 
@@ -11,7 +11,7 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
-  const initialSession = getScannerSessionByToken(token);
+  const initialSession = await resolveScannerSessionByTokenAsync(token);
 
   if (!initialSession) {
     return new Response(JSON.stringify({ error: "সেশন পাওয়া যায়নি" }), {
@@ -46,14 +46,14 @@ export async function GET(
         }
       );
 
-      // 3. Heartbeat every 20 seconds to keep connection alive
+      // 3. Heartbeat every 15 seconds to keep connection alive
       heartbeatTimer = setInterval(() => {
         try {
           controller.enqueue(encoder.encode(": heartbeat\n\n"));
         } catch {
           // ignore
         }
-      }, 20000);
+      }, 15000);
     },
     cancel() {
       if (cleanupSubscription) {
@@ -70,6 +70,7 @@ export async function GET(
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
     },
   });
 }

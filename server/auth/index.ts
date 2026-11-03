@@ -21,6 +21,10 @@ export function evaluateSignInEligibility(
 }
 
 export const auth = betterAuth({
+  trustedOrigins: [
+    "https://my-app.trycloudflare.com",
+    "http://localhost:3000"
+  ],
   appName: "বিভাগীয় আনসার ডিভিশন রিপোর্টিং সিস্টেম",
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,

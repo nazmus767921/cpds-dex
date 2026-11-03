@@ -2,18 +2,18 @@
 
 **Current Status:** Phase 8 Completed  
 **Next Phase:** Phase 9 — Production Hardening, Deployment, and Acceptance Testing  
-**Last Updated:** 2026-11-02
+**Last Updated:** 2026-11-03
 
 ---
 
 ## Recent Fixes
-- **Wireless Mobile Companion 1D Barcode Scanner for Group Check-In (express-checkin-bar.tsx, pair-scanner-dialog.tsx, mobile-companion-scanner.tsx, scanner-session-store.ts, scanner-session-actions.ts, barcode-feedback.ts, app/scan/[token]/page.tsx):**
+- **Wireless Mobile Companion 1D Barcode Scanner for Group Check-In & Real-Time Cross-Worker Sync (express-checkin-bar.tsx, pair-scanner-dialog.tsx, mobile-companion-scanner.tsx, scanner-session-store.ts, scanner-session-actions.ts, barcode-feedback.ts, app/scan/[token]/page.tsx, app/api/scanner/session/[token]/*):**
   - **Zero-Login QR Pairing:** Operators on `/groups/[id]` can click "মোবাইল স্ক্যানার" in `ExpressCheckinBar` to generate an HMAC-SHA256 signed pairing session (2-hour TTL) with a crisp SVG QR code. Scanning the QR code with any mobile camera opens `/scan/[token]` directly into the session with zero credentials or password entry required on the phone.
-  - **Cross-Platform 1D Barcode Detection (Android + iOS):** Implemented `barcode-detector` with ZXing-C++ WebAssembly ponyfill for iOS Safari and native hardware acceleration on Android Chrome, optimized with a 1D laser reticle viewfinder targeting Ansar ID barcodes (`code_128`, `code_39`, `codabar`, `ean_13`, e.g. `ACFPD50352M`). Includes camera flip and torch/flashlight toggle.
-  - **Synthesized Web Audio API & POS Feedback:** Developed zero-dependency Web Audio API synthesized chimes (1200Hz→1600Hz success chime, 520Hz→400Hz alert double tone, 300Hz error buzz) that bypass iOS Safari vibration restrictions, complemented by `navigator.vibrate` on Android.
-  - **Duplicate Scan Guard & Cooldown:** Enforced a 2,500ms client-side duplicate scan guard preventing inadvertent multi-reads of the same ID card.
-  - **Synchronized Missing-Member Desktop Flow:** When an unknown ID card is scanned, the session transitions to `paused_for_registration`. The mobile camera reticle pauses with an amber notice card, while the desktop screen instantly pops open `<QuickCreateMemberDialog>` pre-filled with the scanned Ansar ID. As soon as the desktop operator completes or cancels registration, the mobile scanner automatically resumes.
-  - **Verification:** Verified with `pnpm typecheck` (0 errors), Vitest suite (`tests/features/groups/` and `tests/unit/`, 53/53 passed), and `trail build` index update (1,013 nodes, 2,872 edges).
+  - **PostgreSQL-Persisted Session Store (`cpds_scanner_sessions`) + Self-Healing Tokens:** Eliminated Next.js multi-worker / serverless / HMR memory isolation by persisting scanner sessions in PostgreSQL (`cpds_scanner_sessions` auto-ensured table via `pool.query`) and embedding `groupName` and `actorRole` in the signed HMAC token. Both phone scans (`POST /scan`) and desktop reads (`GET /state`, `GET /stream`, Server Actions) read and write the exact same shared PostgreSQL source of truth.
+  - **Always-On Hybrid SSE + 1.2s No-Store Polling:** Replaced error-only fallback polling with parallel SSE + unconditional 1.2s `cache: "no-store"` state polling on both desktop (`ExpressCheckinBar`) and mobile (`MobileCompanionScanner`). Resolved silent SSE proxy buffering so the desktop instantly revalidates and refreshes the member table on every successful scan (`scan_added` / `scannedCount` delta) without manual page reload.
+  - **Cross-Platform 1D Barcode Detection & Stale-Closure-Free Loop (Android + iOS):** Implemented `barcode-detector` with ZXing-C++ WebAssembly ponyfill for iOS Safari and native hardware acceleration on Android Chrome, using fresh refs (`sessionRef`, `isSubmittingRef`, `handleProcessBarcodeRef`) inside a sequential throttled (`140ms`) detection loop so the camera never gets stuck or double-fires overlapping frames.
+  - **Synchronized Missing-Member Desktop Auto-Open & Pre-Fill:** When an unknown Ansar ID (e.g. `ACFPD50352M`) is scanned, the mobile scanner immediately pauses (`paused_for_registration`), while the desktop automatically closes the QR modal and opens `<QuickCreateMemberDialog>` with `ansarId` pre-populated with the scanned ID (`useEffect` synced on `[open, initialAnsarId]`). Saving or cancelling on desktop (or skipping on mobile) automatically unlocks and resumes the mobile scanner.
+  - **Verification:** Verified with `pnpm typecheck` (0 errors), Vitest suite (`tests/features/groups/` and `tests/unit/`), and `trail build` index update.
 
 - **Smart Badge Allocation Flow & UX Decluttering Overhaul (smart-badge-assign-dialog.tsx, group-report-preview-table.tsx, dialog.tsx, smart-badge-dialog.test.tsx):**
   - **Universal Dialog Cross Close Button Retirement:** Disabled the top-right cross close button globally by default (`showCloseButton = false` in `<DialogContent>`), delivering a clean, modern spotlight dialog aesthetic across the entire app.

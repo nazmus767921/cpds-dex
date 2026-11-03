@@ -46,7 +46,14 @@ export function ExpressCheckinBar({
   } | null>(null);
   const [liveSession, setLiveSession] = useState<ScannerSession | null>(null);
 
-  // Auto-connect to existing active session for this group on mount or from localStorage
+  const onMemberAddedRef = useRef(onMemberAdded);
+  useEffect(() => {
+    onMemberAddedRef.current = onMemberAdded;
+  }, [onMemberAdded]);
+
+  const justRegisteredRef = useRef(false);
+
+  // Auto-connect to existing active session for this group on mount
   useEffect(() => {
     let isMounted = true;
     const restoreSession = async () => {
@@ -61,7 +68,7 @@ export function ExpressCheckinBar({
         // ignore
       }
     };
-    restoreSession();
+    void restoreSession();
     return () => {
       isMounted = false;
     };
@@ -117,42 +124,85 @@ export function ExpressCheckinBar({
     [sessionData?.token]
   );
 
-  // SSE subscription to scanner session updates on the desktop
+  // Hybrid SSE + Polling subscription to scanner session updates on the desktop
   const lastProcessedEventIdRef = useRef<string | null>(null);
+  const lastScannedCountRef = useRef<number>(0);
+  const lastPausedAnsarIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!sessionData?.token) return;
 
     let eventSource: EventSource | null = null;
-    let pollInterval: NodeJS.Timeout | null = null;
-
     const token = sessionData.token;
+    lastScannedCountRef.current = sessionData.session?.scannedCount ?? 0;
 
     const handleSessionUpdate = (data: ScannerSession) => {
       setLiveSession(data);
 
-      const event = data.lastEvent;
-      if (!event) return;
-
-      // Ensure each event is processed exactly once
-      if (lastProcessedEventIdRef.current === event.id) {
-        return;
+      if (data.status !== "paused_for_registration") {
+        lastPausedAnsarIdRef.current = null;
       }
-      lastProcessedEventIdRef.current = event.id;
 
-      if (event.type === "scan_added") {
-        toast.success(event.message);
+      const event = data.lastEvent;
+      let handledRefresh = false;
+
+      if (event && lastProcessedEventIdRef.current !== event.id) {
+        lastProcessedEventIdRef.current = event.id;
+
+        if (event.type === "scan_added") {
+          handledRefresh = true;
+          lastScannedCountRef.current = data.scannedCount;
+          toast.success(event.message);
+          onMemberAddedRef.current?.();
+          router.refresh();
+        } else if (event.type === "scan_not_found") {
+          const missingId = event.ansarId || data.pendingAnsarId || "";
+          if (missingId && lastPausedAnsarIdRef.current !== missingId) {
+            lastPausedAnsarIdRef.current = missingId;
+            toast.warning(`নতুন আইডি স্ক্যান হয়েছে: ${missingId}`);
+            setSearchedNotFoundId(missingId);
+            setPairDialogOpen(false);
+            setQuickCreateOpen(true);
+          }
+        }
+      }
+
+      // State-driven fallback: if scannedCount increased between polls, always refresh desktop table
+      if (!handledRefresh && data.scannedCount > lastScannedCountRef.current) {
+        lastScannedCountRef.current = data.scannedCount;
+        onMemberAddedRef.current?.();
         router.refresh();
-        onMemberAdded?.();
-      } else if (
-        (event.type === "scan_not_found" || data.status === "paused_for_registration") &&
-        (event.ansarId || data.pendingAnsarId)
+      }
+
+      // State-driven fallback: if session is paused for registration with a pendingAnsarId, ensure dialog opens with that ID
+      if (
+        data.status === "paused_for_registration" &&
+        data.pendingAnsarId &&
+        lastPausedAnsarIdRef.current !== data.pendingAnsarId
       ) {
-        const missingId = event.ansarId || data.pendingAnsarId || "";
+        const missingId = data.pendingAnsarId;
+        lastPausedAnsarIdRef.current = missingId;
         toast.warning(`নতুন আইডি স্ক্যান হয়েছে: ${missingId}`);
         setSearchedNotFoundId(missingId);
-        setQuickCreateOpen(true);
         setPairDialogOpen(false);
+        setQuickCreateOpen(true);
+      }
+    };
+
+    const fetchState = async () => {
+      try {
+        const res = await fetch(
+          `/api/scanner/session/${encodeURIComponent(token)}/state?t=${Date.now()}`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as { session: ScannerSession };
+          if (json.session) {
+            handleSessionUpdate(json.session);
+          }
+        }
+      } catch {
+        // network
       }
     };
 
@@ -175,36 +225,21 @@ export function ExpressCheckinBar({
             eventSource.close();
             eventSource = null;
           }
-          if (!pollInterval) {
-            pollInterval = setInterval(fetchState, 1500);
-          }
         };
       } catch {
-        pollInterval = setInterval(fetchState, 1500);
+        // fallback handled by pollInterval
       }
     };
 
-    const fetchState = async () => {
-      try {
-        const res = await fetch(`/api/scanner/session/${encodeURIComponent(token)}/state`);
-        if (res.ok) {
-          const json = (await res.json()) as { session: ScannerSession };
-          if (json.session) {
-            handleSessionUpdate(json.session);
-          }
-        }
-      } catch {
-        // network
-      }
-    };
-
+    void fetchState();
     setupSSE();
+    const pollInterval = setInterval(fetchState, 1200);
 
     return () => {
       if (eventSource) eventSource.close();
-      if (pollInterval) clearInterval(pollInterval);
+      clearInterval(pollInterval);
     };
-  }, [sessionData?.token, router, onMemberAdded]);
+  }, [sessionData?.token, sessionData?.session?.scannedCount, router]);
 
   if (!canManage) {
     return null;
@@ -226,7 +261,8 @@ export function ExpressCheckinBar({
           `${res.data.fullName} (${res.data.ansarId || cleanId}) গ্রুপে যুক্ত হয়েছেন`
         );
         setAnsarId("");
-        onMemberAdded?.();
+        onMemberAddedRef.current?.();
+        router.refresh();
         inputRef.current?.focus();
       } else {
         if (res.notFound) {
@@ -360,20 +396,23 @@ export function ExpressCheckinBar({
           if (!open) {
             setAnsarId("");
             inputRef.current?.focus();
-            // If phone was paused for registration, resume it when modal closes
-            if (liveSession?.status === "paused_for_registration") {
-              handleResumeScanner("cancelled");
+            // If phone was paused for registration and user dismissed without saving, resume it
+            if (!justRegisteredRef.current && liveSession?.status === "paused_for_registration") {
+              void handleResumeScanner("cancelled");
             }
+            justRegisteredRef.current = false;
           }
         }}
         initialAnsarId={searchedNotFoundId}
         onSuccess={() => {
-          onMemberAdded?.();
+          justRegisteredRef.current = true;
+          onMemberAddedRef.current?.();
+          router.refresh();
           setAnsarId("");
           inputRef.current?.focus();
           // Resume phone scanner on success
           if (liveSession?.status === "paused_for_registration") {
-            handleResumeScanner("registered");
+            void handleResumeScanner("registered");
           }
         }}
       />

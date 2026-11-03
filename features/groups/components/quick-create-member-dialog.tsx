@@ -41,12 +41,15 @@ export function QuickCreateMemberDialog({
 
   const [isPending, startTransition] = useTransition();
 
-  // Keep ansarId in sync when initialAnsarId changes
+  // Keep ansarId in sync whenever dialog opens or initialAnsarId changes
   useEffect(() => {
-    if (initialAnsarId) {
+    if (open) {
+      setAnsarId(initialAnsarId || "");
+      setErrorMsg(null);
+    } else if (initialAnsarId) {
       setAnsarId(initialAnsarId);
     }
-  }, [initialAnsarId]);
+  }, [open, initialAnsarId]);
 
   const handleOpenChange = (newOpen: boolean) => {
     if (newOpen) {

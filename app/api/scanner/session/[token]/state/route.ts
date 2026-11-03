@@ -1,18 +1,20 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
-  getScannerSessionByToken,
-  markScannerConnected,
-  resumeScannerSession,
-  closeScannerSession,
+  resolveScannerSessionByTokenAsync,
+  markScannerConnectedAsync,
+  resumeScannerSessionAsync,
+  closeScannerSessionAsync,
 } from "@/server/scanner/scanner-session-store";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
-  const session = getScannerSessionByToken(token);
+  const session = await resolveScannerSessionByTokenAsync(token);
 
   if (!session) {
     return NextResponse.json(
@@ -21,7 +23,14 @@ export async function GET(
     );
   }
 
-  return NextResponse.json({ session });
+  return NextResponse.json(
+    { session },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      },
+    }
+  );
 }
 
 export async function POST(
@@ -29,7 +38,7 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
-  const session = getScannerSessionByToken(token);
+  const session = await resolveScannerSessionByTokenAsync(token);
 
   if (!session) {
     return NextResponse.json(
@@ -46,11 +55,12 @@ export async function POST(
 
     let updatedSession = session;
     if (body.action === "connect") {
-      updatedSession = markScannerConnected(token) ?? session;
+      updatedSession = (await markScannerConnectedAsync(token)) ?? session;
     } else if (body.action === "resume") {
-      updatedSession = resumeScannerSession(token, body.reason) ?? session;
+      updatedSession =
+        (await resumeScannerSessionAsync(token, body.reason)) ?? session;
     } else if (body.action === "close") {
-      updatedSession = closeScannerSession(token) ?? session;
+      updatedSession = (await closeScannerSessionAsync(token)) ?? session;
     }
 
     return NextResponse.json({ session: updatedSession });
