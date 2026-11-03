@@ -46,23 +46,18 @@ const bulkAssignBadgesSchema = z.object({
 });
 
 /**
- * Rapidly adds an existing Ansar member to a group by their Ansar ID.
+ * Direct worker function to add an active member by Ansar ID on behalf of an authenticated actor.
+ * Used by expressAddMemberAction and the wireless companion barcode scanner.
  */
-export async function expressAddMemberAction(
-  rawInput: z.infer<typeof expressAddMemberSchema>
-): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string | null }>> {
+export async function expressAddMemberForActor(input: {
+  groupId: string;
+  ansarId: string;
+  actor: AuthenticatedActor;
+}): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string | null }>> {
   try {
-    const actor = await getCurrentActor();
-    const verifiedActor = assertAuthenticatedActor(actor);
-    assertPermission(verifiedActor, "groups:assign");
+    assertPermission(input.actor, "groups:assign");
 
-    const parsed = expressAddMemberSchema.safeParse(rawInput);
-    if (!parsed.success) {
-      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
-    }
-
-    const { groupId, ansarId } = parsed.data;
-    const cleanId = ansarId.trim();
+    const cleanId = input.ansarId.trim();
     const enCleanId = bnToEnDigits(cleanId);
 
     // 1. Search for person by Ansar ID (case-insensitive and digit-normalized)
@@ -96,10 +91,10 @@ export async function expressAddMemberAction(
     }
 
     // 2. Add member to group using standard service (enforces deputy invariants, leader checks, active memberships)
-    await addMemberToGroup(groupId, person.id, "regular_member", verifiedActor);
+    await addMemberToGroup(input.groupId, person.id, "regular_member", input.actor);
 
     revalidatePath("/groups");
-    revalidatePath(`/groups/${groupId}`);
+    revalidatePath(`/groups/${input.groupId}`);
     revalidatePath("/reports");
 
     return {
@@ -110,6 +105,34 @@ export async function expressAddMemberAction(
         ansarId: person.ansarId,
       },
     };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।",
+    };
+  }
+}
+
+/**
+ * Rapidly adds an existing Ansar member to a group by their Ansar ID.
+ */
+export async function expressAddMemberAction(
+  rawInput: z.infer<typeof expressAddMemberSchema>
+): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string | null }>> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+
+    const parsed = expressAddMemberSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।" };
+    }
+
+    return await expressAddMemberForActor({
+      groupId: parsed.data.groupId,
+      ansarId: parsed.data.ansarId,
+      actor: verifiedActor,
+    });
   } catch (err: unknown) {
     return {
       success: false,
