@@ -48,6 +48,9 @@ export interface PeopleTableProps {
   onBadgeUpdated?: (personId: string, newBadge: string | null) => void;
 }
 
+const ROW_HEIGHT = 56;
+const HEADER_HEIGHT = 48;
+
 export function PeopleTable({
   items,
   page,
@@ -74,8 +77,9 @@ export function PeopleTable({
   const rowVirtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 48,
-    overscan: 10,
+    estimateSize: () => ROW_HEIGHT,
+    scrollMargin: HEADER_HEIGHT,
+    overscan: 12,
     getItemKey,
     initialRect: { width: 1000, height: 800 },
   });
@@ -109,10 +113,16 @@ export function PeopleTable({
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
-  const paddingTop = virtualRows.length > 0 ? virtualRows[0]?.start || 0 : 0;
+  const paddingTop =
+    virtualRows.length > 0
+      ? Math.max(0, (virtualRows[0]?.start ?? 0) - HEADER_HEIGHT)
+      : 0;
   const paddingBottom =
     virtualRows.length > 0
-      ? totalSize - (virtualRows[virtualRows.length - 1]?.end || 0)
+      ? Math.max(
+          0,
+          totalSize - ((virtualRows[virtualRows.length - 1]?.end ?? 0) - HEADER_HEIGHT)
+        )
       : 0;
 
   return (
@@ -122,7 +132,7 @@ export function PeopleTable({
     >
       <Table className="table-fixed min-w-[1000px] w-full border-collapse">
         <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
+          <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
             {onToggleSelect && (
               <TableHead className="w-10 p-0 text-center">
                 <div className="flex items-center justify-center">
@@ -175,13 +185,13 @@ export function PeopleTable({
                 key={person.id}
                 data-index={virtualRow.index}
                 onClick={() => onView(person)}
-                className={`cursor-pointer transition-colors hover:bg-muted/50 h-12 ${
+                className={`cursor-pointer transition-colors hover:bg-muted/50 h-[56px] max-h-[56px] box-border ${
                   isArchived ? "opacity-60 bg-muted/20" : ""
                 } ${isSelected ? "bg-primary/5" : ""}`}
               >
                 {onToggleSelect && (
                   <TableCell
-                    className="w-10 p-0 text-center"
+                    className="w-10 p-0 text-center h-[56px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-center">
@@ -194,29 +204,29 @@ export function PeopleTable({
                   </TableCell>
                 )}
 
-                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground">
+                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-2 h-[56px]">
                   {enToBnDigits(serialNo)}
                 </TableCell>
 
-                <TableCell className="w-48 font-medium text-foreground">
-                  <div className="flex flex-col">
-                    <span>{person.fullName}</span>
+                <TableCell className="w-48 font-medium text-foreground py-2 h-[56px]">
+                  <div className="flex flex-col truncate leading-tight">
+                    <span className="truncate text-sm font-medium">{person.fullName}</span>
                     {person.ansarId && (
-                      <span className="font-mono text-[11px] text-muted-foreground uppercase">
+                      <span className="font-mono text-[11px] text-muted-foreground uppercase leading-none mt-0.5">
                         {person.ansarId}
                       </span>
                     )}
                   </div>
                 </TableCell>
 
-                <TableCell className="w-36">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-medium">
+                <TableCell className="w-36 py-2 h-[56px]">
+                  <div className="flex items-center gap-1.5 flex-nowrap truncate">
+                    <span className="text-sm font-medium truncate">
                       {person.designationNameBn ?? "আনসার"}
                     </span>
                     <Badge
                       variant="outline"
-                      className={`text-xs px-1.5 py-0 ${getBadgeColorClass(
+                      className={`text-[10px] px-1.5 py-0 shrink-0 ${getBadgeColorClass(
                         person.badgeTypeLabel ?? "লাল"
                       )}`}
                     >
@@ -226,7 +236,7 @@ export function PeopleTable({
                 </TableCell>
 
                 <TableCell
-                  className="w-28 text-center font-mono font-semibold p-1"
+                  className="w-28 text-center font-mono font-semibold p-1 h-[56px]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <InlineEditableCell
@@ -241,26 +251,26 @@ export function PeopleTable({
                   />
                 </TableCell>
 
-                <TableCell className="w-48" onClick={(e) => e.stopPropagation()}>
+                <TableCell className="w-48 py-2 h-[56px] truncate" onClick={(e) => e.stopPropagation()}>
                   {person.activeGroup ? (
                     person.activeGroup.isLeader ? (
                       <span className="text-muted-foreground font-mono">—</span>
                     ) : (
                       <Link
                         href={`/groups/${person.activeGroup.groupId}`}
-                        className="inline-flex items-center gap-1.5 hover:underline text-xs text-foreground group"
+                        className="inline-flex items-center gap-1.5 hover:underline text-xs text-foreground group max-w-full truncate"
                       >
                         <Users className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
-                        <span className="font-medium group-hover:text-primary">
+                        <span className="font-medium group-hover:text-primary truncate">
                           {person.activeGroup.leaderName}
                         </span>
                         {person.activeGroup.leaderBadge && (
-                          <span className="font-mono text-xs text-muted-foreground">
+                          <span className="font-mono text-xs text-muted-foreground shrink-0">
                             ({person.activeGroup.leaderBadge})
                           </span>
                         )}
                         {person.activeGroup.role === "assistant_group_leader" && (
-                          <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4">
+                          <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 shrink-0">
                             সহকারী
                           </Badge>
                         )}
@@ -275,12 +285,12 @@ export function PeopleTable({
                   )}
                 </TableCell>
 
-                <TableCell className="w-36 text-center font-mono text-sm text-foreground">
+                <TableCell className="w-36 text-center font-mono text-sm text-foreground py-2 h-[56px]">
                   {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
                 </TableCell>
 
                 {showStatusColumn && (
-                  <TableCell className="w-24 text-center">
+                  <TableCell className="w-24 text-center py-2 h-[56px]">
                     <Badge
                       variant={isArchived ? "secondary" : "default"}
                       className={
@@ -295,7 +305,7 @@ export function PeopleTable({
                 )}
 
                 <TableCell
-                  className="w-16 text-center"
+                  className="w-16 text-center py-1 h-[56px]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <DropdownMenu>

@@ -76,6 +76,9 @@ const FILTER_CHIPS = [
   { key: "empty", label: "সদস্য নেই" },
 ] as const;
 
+const ROW_HEIGHT = 60;
+const HEADER_HEIGHT = 48;
+
 interface SortableGroupRowProps {
   group: GroupListItem;
   index: number;
@@ -128,14 +131,14 @@ function SortableGroupRow({
           onNavigate(group.id);
         }
       }}
-      className={`group transition-colors cursor-pointer select-none h-[60px] ${
+      className={`group transition-colors cursor-pointer select-none h-[60px] max-h-[60px] box-border ${
         isDragging
           ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary shadow-lg font-medium opacity-95"
           : "hover:bg-muted/50"
       }`}
     >
       {/* 1. Drag Grip + Serial No. */}
-      <TableCell className="w-14 text-center px-2 py-3">
+      <TableCell className="w-14 text-center px-2 py-2 h-[60px]">
         <div className="flex items-center justify-center gap-1.5">
           {canManage && (
             <>
@@ -176,21 +179,21 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 2. Group Leader Info */}
-      <TableCell className="py-3">
-        <div className="flex flex-col gap-0.5">
+      <TableCell className="py-2 h-[60px]">
+        <div className="flex flex-col gap-0.5 leading-tight">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
+            <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
               {group.leader.fullName}
             </span>
             {group.leader.badgeNoOriginal ? (
               <Badge
                 variant="outline"
-                className="font-mono text-[11px] px-1.5 py-0 border-primary/30 text-primary bg-primary/5"
+                className="font-mono text-[11px] px-1.5 py-0 border-primary/30 text-primary bg-primary/5 shrink-0"
               >
                 {group.leader.badgeNoOriginal}
               </Badge>
             ) : (
-              <span className="text-[10px] text-muted-foreground italic">
+              <span className="text-[10px] text-muted-foreground italic shrink-0">
                 (ব্যাজ নেই)
               </span>
             )}
@@ -210,17 +213,17 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 3. Assistant Leader Info */}
-      <TableCell className="py-3">
+      <TableCell className="py-2 h-[60px]">
         {hasAssistant && group.assistantLeader ? (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-0.5 leading-tight">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-sm font-medium text-foreground truncate">
                 {group.assistantLeader.fullName}
               </span>
               {group.assistantLeader.badgeNoOriginal && (
                 <Badge
                   variant="outline"
-                  className="font-mono text-[11px] px-1.5 py-0 text-muted-foreground"
+                  className="font-mono text-[11px] px-1.5 py-0 text-muted-foreground shrink-0"
                 >
                   {group.assistantLeader.badgeNoOriginal}
                 </Badge>
@@ -240,8 +243,8 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 4. Members Count & Missing Badges Metric */}
-      <TableCell className="text-center py-3">
-        <div className="flex flex-col items-center gap-1">
+      <TableCell className="text-center py-2 h-[60px]">
+        <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <Badge
             variant={group.memberCount === 0 ? "secondary" : "outline"}
             className="font-mono text-xs tabular-nums px-2 py-0.5"
@@ -250,14 +253,14 @@ function SortableGroupRow({
           </Badge>
           {group.missingBadgeCount > 0 && (
             <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 whitespace-nowrap">
-              {enToBnDigits(group.missingBadgeCount)} জনের ব্যাজ বাকি
+              {enToBnDigits(group.missingBadgeCount)} বাকি
             </span>
           )}
         </div>
       </TableCell>
 
       {/* 5. Navigation Affordance Chevron */}
-      <TableCell className="w-10 text-right pr-4 py-3">
+      <TableCell className="w-10 text-right pr-4 py-2 h-[60px]">
         <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-all inline-block" />
       </TableCell>
     </TableRow>
@@ -364,7 +367,7 @@ export function GroupDirectoryTable({
     return filteredGroups.slice(start, start + pageSize);
   }, [filteredGroups, page, pageSize]);
 
-  // TanStack Virtualizer setup
+  // TanStack Virtualizer setup with strict fixed row height and table header scrollMargin
   const parentRef = useRef<HTMLDivElement>(null);
 
   const getItemKey = useCallback(
@@ -375,18 +378,25 @@ export function GroupDirectoryTable({
   const rowVirtualizer = useVirtualizer({
     count: paginatedGroups.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 60,
-    overscan: 10,
+    estimateSize: () => ROW_HEIGHT,
+    scrollMargin: HEADER_HEIGHT,
+    overscan: 12,
     getItemKey,
     initialRect: { width: 1000, height: 800 },
   });
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
-  const paddingTop = virtualRows.length > 0 ? virtualRows[0]?.start || 0 : 0;
+  const paddingTop =
+    virtualRows.length > 0
+      ? Math.max(0, (virtualRows[0]?.start ?? 0) - HEADER_HEIGHT)
+      : 0;
   const paddingBottom =
     virtualRows.length > 0
-      ? totalSize - (virtualRows[virtualRows.length - 1]?.end || 0)
+      ? Math.max(
+          0,
+          totalSize - ((virtualRows[virtualRows.length - 1]?.end ?? 0) - HEADER_HEIGHT)
+        )
       : 0;
 
   // dnd-kit sensors
@@ -518,7 +528,7 @@ export function GroupDirectoryTable({
               >
                 <Table className="table-fixed min-w-[768px] w-full border-collapse">
                   <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                    <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
                       <TableHead className="w-14 text-center text-xs font-bold">
                         ক্র.
                       </TableHead>
