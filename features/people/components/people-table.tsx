@@ -125,16 +125,19 @@ export function PeopleTable({
         )
       : 0;
 
+  const stickyHeaderCellClass =
+    "sticky top-0 z-20 bg-card shadow-[0_1px_0_0_hsl(var(--border))] select-none";
+
   return (
     <div
       ref={parentRef}
       className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
     >
-      <Table className="table-fixed min-w-[1000px] w-full border-collapse">
-        <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
+      <Table noContainer className="table-fixed min-w-[1000px] w-full border-collapse">
+        <TableHeader className="sticky top-0 z-20 bg-card">
           <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
             {onToggleSelect && (
-              <TableHead className="w-10 p-0 text-center">
+              <TableHead className={`w-10 p-0 text-center ${stickyHeaderCellClass}`}>
                 <div className="flex items-center justify-center">
                   <Checkbox
                     checked={allSelected}
@@ -144,16 +147,30 @@ export function PeopleTable({
                 </div>
               </TableHead>
             )}
-            <TableHead className="w-14 text-center font-semibold">ক্র. নং</TableHead>
-            <TableHead className="w-48 text-left font-semibold">নাম</TableHead>
-            <TableHead className="w-36 text-left font-semibold">পদবি</TableHead>
-            <TableHead className="w-28 text-center font-semibold">ব্যাজ নং</TableHead>
-            <TableHead className="w-48 text-left font-semibold">গ্রুপ</TableHead>
-            <TableHead className="w-36 text-center font-semibold">মোবাইল নং</TableHead>
+            <TableHead className={`w-14 text-center font-semibold ${stickyHeaderCellClass}`}>
+              ক্র. নং
+            </TableHead>
+            <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
+              নাম
+            </TableHead>
+            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
+              পদবি
+            </TableHead>
+            <TableHead className={`w-28 text-center font-semibold ${stickyHeaderCellClass}`}>
+              ব্যাজ নং
+            </TableHead>
+            <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
+              গ্রুপ
+            </TableHead>
+            <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
+              মোবাইল নং
+            </TableHead>
             {showStatusColumn && (
-              <TableHead className="w-24 text-center font-semibold">অবস্থা</TableHead>
+              <TableHead className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}>
+                অবস্থা
+              </TableHead>
             )}
-            <TableHead className="w-16 text-center font-semibold">
+            <TableHead className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}>
               <span className="sr-only">আরও অপশন</span>
             </TableHead>
           </TableRow>

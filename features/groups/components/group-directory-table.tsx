@@ -446,6 +446,9 @@ export function GroupDirectoryTable({
     router.push(`/groups/${groupId}`);
   };
 
+  const stickyHeaderCellClass =
+    "sticky top-0 z-20 bg-card shadow-[0_1px_0_0_hsl(var(--border))] select-none";
+
   return (
     <TooltipProvider delay={200}>
       <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4 relative">
@@ -526,22 +529,22 @@ export function GroupDirectoryTable({
                 modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
                 onDragEnd={handleDragEnd}
               >
-                <Table className="table-fixed min-w-[768px] w-full border-collapse">
-                  <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
+                <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
+                  <TableHeader className="sticky top-0 z-20 bg-card">
                     <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
-                      <TableHead className="w-14 text-center text-xs font-bold">
+                      <TableHead className={`w-14 text-center text-xs font-bold ${stickyHeaderCellClass}`}>
                         ক্র.
                       </TableHead>
-                      <TableHead className="text-xs font-bold">
+                      <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
                         গ্রুপ লিডার
                       </TableHead>
-                      <TableHead className="text-xs font-bold">
+                      <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
                         সহকারী লিডার
                       </TableHead>
-                      <TableHead className="text-center text-xs font-bold">
+                      <TableHead className={`text-center text-xs font-bold ${stickyHeaderCellClass}`}>
                         সদস্য সংখ্যা
                       </TableHead>
-                      <TableHead className="w-10 pr-4 text-right">
+                      <TableHead className={`w-10 pr-4 text-right ${stickyHeaderCellClass}`}>
                         <span className="sr-only">বিস্তারিত</span>
                       </TableHead>
                     </TableRow>
