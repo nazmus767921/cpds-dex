@@ -16,6 +16,10 @@ import {
   Calendar,
   Building2,
   MapPin,
+  Search,
+  Check,
+  ChevronsUpDown,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +32,18 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   Sheet,
   SheetContent,
@@ -51,6 +60,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { bnToEnDigits } from "@/domain/people/badge-sorter";
+import { cn } from "@/lib/utils";
 import {
   formatIsoToBnDate,
   formatReportEventForExport,
@@ -103,6 +114,7 @@ export function ReportCentreView({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
+  const [groupComboboxOpen, setGroupComboboxOpen] = useState(false);
 
   const eventMetadata = formatReportEventForExport(currentEvent);
 
@@ -421,28 +433,120 @@ export function ReportCentreView({
             </CardHeader>
 
             <CardContent className="p-4 pt-2">
-              <Select
-                value={selectedGroupId}
-                onValueChange={(val) => setSelectedGroupId(val || "")}
-              >
-                <SelectTrigger className="w-full h-9 text-xs">
-                  <SelectValue placeholder="গ্রুপ বাছুন..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {allGroups.map((g) => {
-                      const leaderLabel = g.leader
-                        ? `${g.leader.name} (ব্যাজ: ${enToBnDigits(g.leader.badgeNo ?? "-")})`
-                        : g.exportSlug || g.groupName;
-                      return (
-                        <SelectItem key={g.groupId} value={g.groupId} className="text-xs">
-                          {leaderLabel} · {enToBnDigits(g.totalMembers)} জন
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <Popover open={groupComboboxOpen} onOpenChange={setGroupComboboxOpen}>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={groupComboboxOpen}
+                      aria-label="গ্রুপ নির্বাচন করুন"
+                      className="w-full justify-between h-9 px-3 text-xs font-normal text-left bg-background hover:bg-muted/40 focus-visible:ring-1 border-border rounded-md shadow-xs"
+                    >
+                      {selectedGroup ? (
+                        <span className="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                          <Users className="size-3.5 text-muted-foreground shrink-0" />
+                          <span className="font-medium text-foreground truncate">
+                            {selectedGroup.leader?.name || selectedGroup.exportSlug || selectedGroup.groupName}
+                          </span>
+                          {selectedGroup.leader?.badgeNo && (
+                            <Badge
+                              variant="outline"
+                              className="font-mono tabular-nums text-[10px] px-1.5 py-0 h-4 bg-muted/50 text-muted-foreground shrink-0 border-border font-normal"
+                            >
+                              ব্যাজ {enToBnDigits(selectedGroup.leader.badgeNo)}
+                            </Badge>
+                          )}
+                          <span className="text-[11px] text-muted-foreground shrink-0 ml-auto mr-1 font-mono tabular-nums">
+                            {enToBnDigits(selectedGroup.totalMembers)} জন
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground flex items-center gap-1.5 truncate">
+                          <Search className="size-3.5 text-muted-foreground/70 shrink-0" />
+                          <span>গ্রুপ বাছুন (লিডার বা ব্যাজ)...</span>
+                        </span>
+                      )}
+                      <ChevronsUpDown className="size-3.5 shrink-0 opacity-50 ml-1" />
+                    </Button>
+                  }
+                />
+                <PopoverContent
+                  className="w-[--anchor-width] min-w-[300px] sm:min-w-[340px] p-0 border border-border bg-popover text-popover-foreground shadow-md rounded-md"
+                  align="start"
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  <Command
+                    filter={(value, search) => {
+                      const term = search.toLowerCase().trim();
+                      if (!term) return 1;
+                      const termEn = bnToEnDigits(term);
+                      const termBn = enToBnDigits(term);
+                      const val = value.toLowerCase();
+                      if (val.includes(term) || val.includes(termEn) || val.includes(termBn)) {
+                        return 1;
+                      }
+                      return 0;
+                    }}
+                  >
+                    <CommandInput
+                      placeholder="লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+                      className="h-9 text-xs"
+                    />
+                    <CommandList className="max-h-60 overflow-y-auto">
+                      <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                        কোনো গ্রুপ পাওয়া যায়নি
+                      </CommandEmpty>
+                      <CommandGroup>
+                        {allGroups.map((g) => {
+                          const isSelected = g.groupId === selectedGroupId;
+                          const badgeBn = g.leader?.badgeNo ? enToBnDigits(g.leader.badgeNo) : "";
+                          const badgeEn = g.leader?.badgeNo ? bnToEnDigits(g.leader.badgeNo) : "";
+                          const leaderName = g.leader?.name || g.exportSlug || g.groupName;
+                          const searchToken = `${leaderName} ${badgeBn} ${badgeEn} ${g.groupName} ${g.exportSlug}`.toLowerCase();
+
+                          return (
+                            <CommandItem
+                              key={g.groupId}
+                              value={searchToken}
+                              onSelect={() => {
+                                setSelectedGroupId(g.groupId);
+                                setGroupComboboxOpen(false);
+                              }}
+                              className="flex items-center justify-between py-2 px-2.5 cursor-pointer text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+                                <Check
+                                  className={cn(
+                                    "size-3.5 shrink-0 text-primary",
+                                    isSelected ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <span className="font-medium text-foreground truncate">
+                                  {leaderName}
+                                </span>
+                                {g.leader?.badgeNo && (
+                                  <Badge
+                                    variant="outline"
+                                    className="font-mono tabular-nums text-[10px] px-1 py-0 h-4 bg-muted/40 text-muted-foreground shrink-0 border-border font-normal"
+                                  >
+                                    ব্যাজ {badgeBn}
+                                  </Badge>
+                                )}
+                              </div>
+                              <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
+                                {enToBnDigits(g.totalMembers)} জন
+                              </span>
+                            </CommandItem>
+                          );
+                        })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </CardContent>
 
             <CardFooter className="p-4 pt-0 flex gap-2">
