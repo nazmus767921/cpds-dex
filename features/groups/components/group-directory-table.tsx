@@ -33,6 +33,7 @@ import {
   restrictToVerticalAxis,
   restrictToWindowEdges,
 } from "@dnd-kit/modifiers";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -276,6 +277,7 @@ export function GroupDirectoryTable({
   const [, startTransition] = useTransition();
 
   const [tableGroups, setTableGroups] = useState<GroupListItem[]>(groups);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterChip, setFilterChip] = useState<string>(
     FILTER_CHIPS.some((c) => c.key === initialFilter) ? initialFilter : "all"
@@ -446,8 +448,12 @@ export function GroupDirectoryTable({
     router.push(`/groups/${groupId}`);
   };
 
-  const stickyHeaderCellClass =
-    "sticky top-0 z-20 bg-card shadow-[0_1px_0_0_hsl(var(--border))] select-none";
+  const stickyHeaderCellClass = cn(
+    "sticky top-0 z-20 bg-card select-none transition-shadow duration-150 ease-out",
+    isScrolled
+      ? "shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]"
+      : "shadow-[0_1px_0_0_hsl(var(--border))]"
+  );
 
   return (
     <TooltipProvider delay={200}>
@@ -522,7 +528,16 @@ export function GroupDirectoryTable({
         {/* Directory Table Card with Virtual Scrolling */}
         <Card className="border shadow-xs overflow-hidden flex-1 min-h-0 flex flex-col bg-card">
           <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
-            <div ref={parentRef} className="flex-1 min-h-0 overflow-auto relative">
+            <div
+              ref={parentRef}
+              onScroll={(e) => {
+                const scrolled = e.currentTarget.scrollTop > 2;
+                if (scrolled !== isScrolled) {
+                  setIsScrolled(scrolled);
+                }
+              }}
+              className="flex-1 min-h-0 overflow-auto relative"
+            >
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}

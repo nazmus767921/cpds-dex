@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useCallback } from "react";
+import { useRef, useCallback, useState } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -68,6 +69,7 @@ export function PeopleTable({
   onBadgeUpdated,
 }: PeopleTableProps) {
   const parentRef = useRef<HTMLDivElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const getItemKey = useCallback(
     (index: number) => items[index]?.id ?? index,
@@ -125,12 +127,22 @@ export function PeopleTable({
         )
       : 0;
 
-  const stickyHeaderCellClass =
-    "sticky top-0 z-20 bg-card shadow-[0_1px_0_0_hsl(var(--border))] select-none";
+  const stickyHeaderCellClass = cn(
+    "sticky top-0 z-20 bg-card select-none transition-shadow duration-150 ease-out",
+    isScrolled
+      ? "shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]"
+      : "shadow-[0_1px_0_0_hsl(var(--border))]"
+  );
 
   return (
     <div
       ref={parentRef}
+      onScroll={(e) => {
+        const scrolled = e.currentTarget.scrollTop > 2;
+        if (scrolled !== isScrolled) {
+          setIsScrolled(scrolled);
+        }
+      }}
       className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
     >
       <Table noContainer className="table-fixed min-w-[1000px] w-full border-collapse">
