@@ -27,10 +27,11 @@ async function seedMasterData() {
 
   const client = await pool.connect();
 
-  console.log("🌱 Starting master data seeding from scripts/seed-data.csv...");
-
   try {
-    const csvPath = path.resolve(process.cwd(), "scripts", "seed-data.csv");
+    const v2Path = path.resolve(process.cwd(), "scripts", "seed-data-v2.csv");
+    const v1Path = path.resolve(process.cwd(), "scripts", "seed-data.csv");
+    const csvPath = fs.existsSync(v2Path) ? v2Path : v1Path;
+    console.log(`🌱 Starting master data seeding from ${path.relative(process.cwd(), csvPath)}...`);
     if (!fs.existsSync(csvPath)) {
       throw new Error(`Seed file not found at ${csvPath}`);
     }
@@ -222,26 +223,75 @@ async function seedMasterData() {
     console.log("🏢 Creating groups for Group Leaders...");
     const leaders = insertedPeople.filter((p) => p.designationId === groupLeaderId);
     let createdGroupsCount = 0;
+    const createdGroups: { id: string; leaderPersonId: string }[] = [];
 
     for (const leader of leaders) {
-      await client.query(
+      const gRes = await client.query(
         `
         INSERT INTO "groups" (
           leader_person_id,
           export_slug_override,
+          sort_order,
           status,
           created_by_id,
           updated_by_id
-        ) VALUES ($1, NULL, 'active', $2, $2);
+        ) VALUES ($1, NULL, $2, 'active', $3, $3)
+        RETURNING id, leader_person_id;
       `,
-        [leader.id, adminUserId]
+        [leader.id, createdGroupsCount, adminUserId]
       );
+      createdGroups.push({ id: gRes.rows[0].id, leaderPersonId: leader.id });
       createdGroupsCount++;
     }
 
     console.log(`✅ Created ${createdGroupsCount} active groups.`);
 
-    // 5. Record audit log
+    // 5. Enroll all regular members into groups (every leader has members, no member without group)
+    console.log("👥 Enrolling personnel into groups...");
+    const regularMembers = insertedPeople.filter((p) => p.designationId === null);
+    let seededMembershipsCount = 0;
+    let seededAssistantsCount = 0;
+
+    if (createdGroups.length > 0 && regularMembers.length > 0) {
+      const totalGroups = createdGroups.length;
+      const baseMembersPerGroup = Math.floor(regularMembers.length / totalGroups);
+      const extraMembers = regularMembers.length % totalGroups;
+
+      let memberIdx = 0;
+      for (let gIdx = 0; gIdx < totalGroups; gIdx++) {
+        const group = createdGroups[gIdx];
+        const countForThisGroup = baseMembersPerGroup + (gIdx < extraMembers ? 1 : 0);
+
+        for (let order = 0; order < countForThisGroup; order++) {
+          const member = regularMembers[memberIdx++];
+          if (!member) break;
+
+          const role = order === 0 ? "assistant_group_leader" : "regular_member";
+          if (role === "assistant_group_leader") seededAssistantsCount++;
+
+          await client.query(
+            `
+            INSERT INTO "group_memberships" (
+              group_id,
+              person_id,
+              membership_role,
+              sort_order,
+              status,
+              created_by_id
+            ) VALUES ($1, $2, $3, $4, 'active', $5);
+          `,
+            [group.id, member.id, role, order, adminUserId]
+          );
+          seededMembershipsCount++;
+        }
+      }
+    }
+
+    console.log(
+      `✅ Enrolled ${seededMembershipsCount} personnel into groups (${seededAssistantsCount} assistant group leaders, ${seededMembershipsCount - seededAssistantsCount} regular members).`
+    );
+
+    // 6. Record audit log
     await client.query(
       `
       INSERT INTO "audit_logs" (
@@ -257,6 +307,7 @@ async function seedMasterData() {
         JSON.stringify({
           seededPeopleCount: insertedPeople.length,
           seededGroupsCount: createdGroupsCount,
+          seededMembershipsCount,
           timestamp: new Date().toISOString(),
         }),
       ]
@@ -275,7 +326,10 @@ async function seedMasterData() {
         (SELECT count(*) FROM "people" WHERE designation_id = $3)::int AS asst_deputy_2,
         (SELECT count(*) FROM "people" WHERE designation_id = $4)::int AS group_leaders,
         (SELECT count(*) FROM "people" WHERE designation_id IS NULL)::int AS regular_members,
-        (SELECT count(*) FROM "groups")::int AS total_groups
+        (SELECT count(*) FROM "groups")::int AS total_groups,
+        (SELECT count(*) FROM "group_memberships" WHERE membership_role = 'assistant_group_leader')::int AS assistant_leaders,
+        (SELECT count(*) FROM "group_memberships" WHERE membership_role = 'regular_member')::int AS group_members,
+        (SELECT count(*) FROM "group_memberships")::int AS total_memberships
     `, [deputyHeadId, asstDeputy1Id, asstDeputy2Id, groupLeaderId]);
 
     console.table(summaryRes.rows[0]);

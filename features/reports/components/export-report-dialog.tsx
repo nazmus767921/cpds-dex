@@ -41,10 +41,12 @@ export function ExportReportDialog({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
+    reportTitle: initialMetadata?.reportTitle || defaultReportMetadata.reportTitle,
     eventName: initialMetadata?.eventName || defaultReportMetadata.eventName,
     divisionName: initialMetadata?.divisionName || defaultReportMetadata.divisionName,
     locationName: initialMetadata?.locationName || defaultReportMetadata.locationName,
     reportDate: initialMetadata?.reportDate || defaultReportMetadata.reportDate,
+    departmentBadgePrefix: initialMetadata?.departmentBadgePrefix || defaultReportMetadata.departmentBadgePrefix || "১৬/",
     notes: "",
   });
 
@@ -129,6 +131,22 @@ export function ExportReportDialog({
         )}
 
         <div className="grid gap-3.5 py-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="reportTitle" className="text-xs font-semibold">
+              মূল শিরোনাম
+            </Label>
+            <Input
+              id="reportTitle"
+              value={formData.reportTitle}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, reportTitle: e.target.value }))
+              }
+              placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              className="text-sm"
+              disabled={isBusy}
+            />
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
               অনুষ্ঠানের নাম

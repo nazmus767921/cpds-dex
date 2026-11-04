@@ -57,6 +57,9 @@ export function SystemSettingsClient({
   const [departmentBadgePrefix, setDepartmentBadgePrefix] = useState(
     initialSettings.departmentBadgePrefix || "১৬/"
   );
+  const [reportTitle, setReportTitle] = useState(
+    initialSettings.reportTitle || "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+  );
   const [eventName, setEventName] = useState(initialSettings.eventName);
   const [divisionName, setDivisionName] = useState(
     initialSettings.divisionName
@@ -79,9 +82,15 @@ export function SystemSettingsClient({
       toast.error("বিভাগীয় ব্যাজ প্রিফিক্স খালি রাখা যাবে না");
       return;
     }
+    const cleanTitle = reportTitle.trim();
+    if (!cleanTitle) {
+      toast.error("মূল শিরোনাম খালি রাখা যাবে না");
+      return;
+    }
 
     startSaveTransition(async () => {
       const res = await updateSystemSettingsAction({
+        reportTitle: cleanTitle,
         eventName: eventName.trim(),
         divisionName: divisionName.trim(),
         locationName: locationName.trim(),
@@ -259,6 +268,20 @@ export function SystemSettingsClient({
 
           <CardContent className="space-y-4 pt-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <div className="space-y-1.5 md:col-span-2">
+                <Label htmlFor="reportTitle" className="text-xs sm:text-sm font-medium">
+                  মূল শিরোনাম <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="reportTitle"
+                  value={reportTitle}
+                  onChange={(e) => setReportTitle(e.target.value)}
+                  placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+                  className="h-9 text-base sm:text-sm"
+                  required
+                />
+              </div>
+
               <div className="space-y-1.5">
                 <Label htmlFor="eventName" className="text-xs sm:text-sm font-medium">
                   অনুষ্ঠানের নাম <span className="text-destructive">*</span>

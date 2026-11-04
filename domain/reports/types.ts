@@ -84,6 +84,7 @@ export interface CombinedReportReadiness {
 
 export interface CombinedReportPayload {
   metadata: {
+    reportTitle?: string;
     eventName: string;
     divisionName: string;
     locationName: string;
@@ -95,6 +96,7 @@ export interface CombinedReportPayload {
 }
 
 export interface ReportMetadata {
+  reportTitle?: string;
   eventName: string;
   divisionName: string;
   locationName: string;

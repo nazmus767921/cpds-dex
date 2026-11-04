@@ -1,6 +1,7 @@
 import type { CombinedReportPayload } from "@/domain/reports/types";
 import { getBornomalaFontFaces } from "./font-assets";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { formatIsoToBnDate, DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 function escapeHtml(str: string | null | undefined): string {
   if (!str) return "";
@@ -23,14 +24,20 @@ function chunkArray<T>(array: T[], size: number): T[][] {
 export function generateCombinedReportHtml(payload: CombinedReportPayload): string {
   const { fontFaceCss } = getBornomalaFontFaces();
   const rows = payload.rows || [];
-  const pages = chunkArray(rows, 16);
+  const pages = chunkArray(rows, 18);
 
   // If empty, generate at least one empty page frame
   if (pages.length === 0) {
     pages.push([]);
   }
 
-  const { eventName, divisionName, reportDate } = payload.metadata;
+  const {
+    reportTitle = DEFAULT_REPORT_TITLE,
+    eventName,
+    divisionName,
+    reportDate,
+  } = payload.metadata;
+  const formattedReportDate = formatIsoToBnDate(reportDate);
 
   const pageHtmls = pages.map((pageRows, pageIndex) => {
     const isLastPage = pageIndex === pages.length - 1;
@@ -65,7 +72,7 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
           <span class="invocation-center">ইয়া রাহমানু!!</span>
           <span class="invocation-right">ইয়া রাহীম!!!</span>
         </div>
-        <h1 class="report-title">বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা</h1>
+        <h1 class="report-title">${escapeHtml(reportTitle || DEFAULT_REPORT_TITLE)}</h1>
         <div class="metadata-row">
           <div class="metadata-item meta-event">
             <span class="meta-label">অনুষ্ঠানের নামঃ</span>
@@ -77,7 +84,7 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
           </div>
           <div class="metadata-item meta-date">
             <span class="meta-label">তারিখঃ</span>
-            <span class="meta-value">${escapeHtml(reportDate)}</span>
+            <span class="meta-value">${escapeHtml(formattedReportDate)}</span>
           </div>
         </div>
       </header>
@@ -126,13 +133,17 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
 
     @page {
       size: A4 portrait;
-      margin: 12mm 12mm 12mm 12mm;
+      margin: 8mm 8mm 8mm 8mm;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
+      height: 100%;
     }
 
     body {
@@ -146,19 +157,33 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
 
     .report-page {
       width: 100%;
-      height: 100%;
-      page-break-after: always;
+      height: 279mm;
+      max-height: 279mm;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .report-page + .report-page {
+      page-break-before: always;
+      break-before: page;
     }
 
     .report-page.last-page {
       page-break-after: avoid;
+      break-after: avoid;
     }
 
     .report-header {
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      padding-top: 4px;
     }
 
     .invocations {
@@ -167,7 +192,9 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
       align-items: center;
       font-size: 11pt;
       font-weight: 700;
-      margin-bottom: 4px;
+      line-height: 1.6;
+      padding-top: 2px;
+      margin-bottom: 12px;
     }
 
     .invocation-left { text-align: left; }
@@ -178,32 +205,49 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
       text-align: center;
       font-size: 15pt;
       font-weight: 700;
-      margin: 6px 0 8px 0;
+      margin: 2px 0 6px 0;
       letter-spacing: 0.3px;
     }
 
     .metadata-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      font-size: 10.5pt;
-      border-bottom: 1.5px solid #000;
-      padding-bottom: 4px;
+      align-items: baseline;
+      font-size: 10pt;
+      width: 100%;
+      white-space: nowrap;
+      margin-top: 2px;
+      margin-bottom: 8px;
+    }
+
+    .metadata-item {
+      display: inline-flex;
+      align-items: baseline;
+      white-space: nowrap;
+      gap: 4px;
     }
 
     .meta-event {
-      flex: 1.4;
+      flex: 2.2;
       text-align: left;
+      justify-content: flex-start;
     }
 
     .meta-division {
       flex: 1.1;
       text-align: center;
+      justify-content: center;
     }
 
     .meta-date {
-      flex: 0.8;
+      flex: 0.7;
       text-align: right;
+      justify-content: flex-end;
+    }
+
+    .meta-label,
+    .meta-value {
+      white-space: nowrap;
     }
 
     .meta-label {
@@ -227,6 +271,7 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
       padding: 3px 2px;
       vertical-align: middle;
       font-size: 9.5pt;
+      line-height: 1.2;
       overflow: hidden;
       word-wrap: break-word;
     }
@@ -238,13 +283,13 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
     }
 
     /* Column Widths matching source reference */
-    .col-serial { width: 5.5%; }
-    .col-badge, .col-type { width: 10.5%; }
-    .col-id, .col-code { width: 16%; }
-    .col-name, .col-phone { width: 22%; }
-    .col-mother, .col-father { width: 21%; }
-    .col-sign, .col-date { width: 14%; }
-    .col-remarks { width: 11%; }
+    .col-serial { width: 4%; }
+    .col-badge, .col-type { width: 9%; }
+    .col-id, .col-code { width: 17%; }
+    .col-name, .col-phone { width: 23%; }
+    .col-mother, .col-father { width: 23%; }
+    .col-sign, .col-date { width: 15%; }
+    .col-remarks { width: 9%; }
 
     .center-text {
       text-align: center;
@@ -259,23 +304,22 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
     }
 
     .report-footer {
-      margin-top: 18px;
+      margin-top: auto;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding-bottom: 6px;
+      align-items: flex-end;
+      padding-bottom: 1.5mm;
     }
 
     .signature-box {
       text-align: center;
-      min-width: 200px;
-      padding-top: 24px;
-      border-top: 1px dotted #555;
+      width: 240px;
+      padding-top: 4px;
     }
 
     .signature-designation {
       font-weight: 700;
-      font-size: 11pt;
+      font-size: 10.5pt;
     }
   </style>
 </head>

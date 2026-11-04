@@ -20,8 +20,10 @@ import type {
   RawGroupReportData,
   ReportMetadata,
 } from "@/domain/reports/types";
+import { DEFAULT_REPORT_TITLE } from "@/features/reports/schemas/report-export-schema";
 
 const defaultMetadata: ReportMetadata = {
+  reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "চন্দ্রপাড়া, সদরপুর, ফরিদপুর",

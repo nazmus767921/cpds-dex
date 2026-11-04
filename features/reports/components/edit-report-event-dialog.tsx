@@ -43,10 +43,13 @@ export function EditReportEventDialog({
   onSaved,
 }: EditReportEventDialogProps) {
   const [formData, setFormData] = useState<ReportEventSettingsInput>({
+    reportTitle:
+      event.reportTitle || "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা",
     eventName: event.eventName,
     divisionName: event.divisionName,
     locationName: event.locationName,
     reportDate: event.reportDate,
+    departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
     notes: event.notes ?? "",
   });
 
@@ -76,6 +79,10 @@ export function EditReportEventDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.reportTitle?.trim()) {
+      toast.error("মূল শিরোনাম আবশ্যক");
+      return;
+    }
     if (!formData.eventName.trim()) {
       toast.error("অনুষ্ঠানের নাম আবশ্যক");
       return;
@@ -122,6 +129,21 @@ export function EditReportEventDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="reportTitle" className="text-xs font-semibold">
+              মূল শিরোনাম <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="reportTitle"
+              value={formData.reportTitle}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, reportTitle: e.target.value }))
+              }
+              placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              required
+            />
+          </div>
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
               অনুষ্ঠানের নাম <span className="text-destructive">*</span>

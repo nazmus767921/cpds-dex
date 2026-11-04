@@ -21,8 +21,10 @@ import type {
   CombinedReportPayload,
   CombinedReportSourcePerson,
 } from "@/domain/reports/types";
+import { DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 export interface CombinedReportQueryOptions {
+  reportTitle?: string;
   eventName?: string;
   divisionName?: string;
   locationName?: string;
@@ -149,6 +151,7 @@ export async function getCombinedReportData(
 
   return {
     metadata: {
+      reportTitle: options?.reportTitle ?? DEFAULT_REPORT_TITLE,
       eventName: options?.eventName ?? "সাধারণ সমাবেশ ও সম্মিলিত দায়িত্ব বণ্টন",
       divisionName: options?.divisionName ?? "ঢাকা বিভাগীয় সদর দপ্তর",
       locationName: options?.locationName ?? "সম্মেলন কক্ষ / প্যারেড গ্রাউন্ড",

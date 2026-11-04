@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
       ...payload,
       metadata: {
         ...payload.metadata,
+        reportTitle: metadataInput.reportTitle,
         eventName: metadataInput.eventName,
         divisionName: metadataInput.divisionName,
         locationName: metadataInput.locationName,

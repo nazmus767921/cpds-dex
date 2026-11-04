@@ -35,12 +35,14 @@ import type {
   AllGroupsReportPayload,
 } from "@/domain/reports/types";
 import type { ListReportRunsQuery } from "../schemas/snapshot-schemas";
+import { DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 export interface RecordReportRunOptions {
   actor: AuthenticatedActor;
   reportType: ReportType;
   groupId?: string | null;
   metadata: {
+    reportTitle?: string;
     eventName: string;
     divisionName: string;
     locationName: string;
@@ -61,6 +63,7 @@ export interface ReportRunListItem {
   reportType: ReportType;
   groupId: string | null;
   groupExportSlug: string | null;
+  reportTitle?: string | null;
   eventName: string;
   divisionName: string;
   locationName: string;
@@ -123,6 +126,7 @@ export async function recordReportRunAndSnapshot(
       .values({
         reportType: options.reportType,
         groupId: validGroupId,
+        reportTitle: options.metadata.reportTitle || DEFAULT_REPORT_TITLE,
         eventName: options.metadata.eventName,
         divisionName: options.metadata.divisionName,
         locationName: options.metadata.locationName,
@@ -203,6 +207,7 @@ export async function getReportRunById(
       id: reportRuns.id,
       reportType: reportRuns.reportType,
       groupId: reportRuns.groupId,
+      reportTitle: reportRuns.reportTitle,
       eventName: reportRuns.eventName,
       divisionName: reportRuns.divisionName,
       locationName: reportRuns.locationName,
@@ -310,6 +315,7 @@ export async function listReportRuns(
       reportType: reportRuns.reportType,
       groupId: reportRuns.groupId,
       groupExportSlug: groups.exportSlugOverride,
+      reportTitle: reportRuns.reportTitle,
       eventName: reportRuns.eventName,
       divisionName: reportRuns.divisionName,
       locationName: reportRuns.locationName,

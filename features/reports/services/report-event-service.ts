@@ -36,6 +36,7 @@ export async function getCurrentReportEvent(
 
   if (!existing) {
     return {
+      reportTitle: defaultReportMetadata.reportTitle,
       eventName: defaultReportMetadata.eventName,
       divisionName: defaultReportMetadata.divisionName,
       locationName: defaultReportMetadata.locationName,
@@ -48,6 +49,7 @@ export async function getCurrentReportEvent(
   }
 
   return {
+    reportTitle: existing.reportTitle ?? defaultReportMetadata.reportTitle,
     eventName: existing.eventName,
     divisionName: existing.divisionName,
     locationName: existing.locationName,
@@ -75,16 +77,18 @@ export async function updateCurrentReportEvent(
 
   const beforeState = existing
     ? {
+        reportTitle: existing.reportTitle ?? defaultReportMetadata.reportTitle,
         eventName: existing.eventName,
         divisionName: existing.divisionName,
         locationName: existing.locationName,
         reportDate: existing.reportDate,
-    departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
+        departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
         notes: existing.notes,
       }
     : null;
 
   const afterState = {
+    reportTitle: validated.reportTitle,
     eventName: validated.eventName,
     divisionName: validated.divisionName,
     locationName: validated.locationName,
@@ -99,11 +103,12 @@ export async function updateCurrentReportEvent(
     .insert(reportEventSettings)
     .values({
       id: "current",
+      reportTitle: validated.reportTitle,
       eventName: validated.eventName,
       divisionName: validated.divisionName,
       locationName: validated.locationName,
       reportDate: validated.reportDate,
-    departmentBadgePrefix: validated.departmentBadgePrefix,
+      departmentBadgePrefix: validated.departmentBadgePrefix,
       notes: validated.notes ?? null,
       updatedById: actor.id,
       updatedAt: now,
@@ -111,11 +116,12 @@ export async function updateCurrentReportEvent(
     .onConflictDoUpdate({
       target: reportEventSettings.id,
       set: {
+        reportTitle: validated.reportTitle,
         eventName: validated.eventName,
         divisionName: validated.divisionName,
         locationName: validated.locationName,
         reportDate: validated.reportDate,
-    departmentBadgePrefix: validated.departmentBadgePrefix,
+        departmentBadgePrefix: validated.departmentBadgePrefix,
         notes: validated.notes ?? null,
         updatedById: actor.id,
         updatedAt: now,

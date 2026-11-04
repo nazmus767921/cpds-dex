@@ -2,11 +2,65 @@
 
 **Current Status:** Phase 8 Completed  
 **Next Phase:** Phase 9 — Production Hardening, Deployment, and Acceptance Testing  
-**Last Updated:** 2026-11-03
+**Last Updated:** 2026-11-04
 
 ---
 
 ## Recent Fixes
+- **Configurable Main Report Heading (`reportTitle` / `মূল শিরোনাম`):**
+  - **Dynamic Title Architecture:** Made the main document heading `"বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"` fully configurable across the database (`report_event_settings.report_title`, `report_runs.report_title`), Zod schemas (`reportExportSchema`, `reportEventSettingsSchema`), services (`report-event-service.ts`, `combined-report-service.ts`, `group-report-service.ts`, `snapshot-service.ts`), and generators.
+  - **Exposed in UI Workflows:** Added an explicit form input labeled **"মূল শিরোনাম"** with placeholder `যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা` in System Settings (`/settings`), Edit Event Dialog (`EditReportEventDialog`), and Export Dialogs (`ExportReportDialog`, `GroupExportDialog`).
+  - **PDF & Excel Synchronization:** Dynamic `reportTitle` is now rendered in both PDF templates (`combined-html-template.ts`, `group-html-template.ts`) and Excel `.xlsx` spreadsheets (`excel-generator.ts`, `group-excel-generator.ts`), falling back gracefully to the official default if left blank.
+  - **Database Migration:** Generated and applied migration `20261104160243_parallel_jack_flag` adding `report_title` columns with defaults to PostgreSQL.
+  - **Verification:** All 19 test files (53 tests) across `tests/features/reports/` and `tests/features/settings/` passed green, and the trail code graph was refreshed.
+
+- **Unified 8mm All-Around Page Margin & Column Width Redistribution (`pdf-generator.ts`, `combined-html-template.ts`, `group-html-template.ts`):**
+  - **8mm All-Around Page Margins:** Updated Playwright page margin configuration and CSS `@page` declarations across all PDF templates to `8mm` on all four edges (`margin: 8mm 8mm 8mm 8mm`).
+  - **Horizontal Space Redistribution:** Allocated the extra horizontal printable width (+8mm gain) to `আইডি নং` (increased to `17%`) and `স্বাক্ষর` (increased to `15%`), while preserving Name (`23%`) and Father/Mother (`23%`) at ~45mm physical width, with compact serial (`4%`), badge (`9%`), and remarks (`9%`).
+  - **Invocations & Metadata Row Spacing:** Increased bottom spacing beneath the sacred invocations header (`margin-bottom: 12px`) and metadata row (`margin-bottom: 8px`), creating clean visual breathing room above the table.
+  - **Verification:** Updated automated test assertions in `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (38 tests passing), and refreshed the trail index graph.
+
+- **PDF Page Margins Adjusted to 8mm Top & Bottom (`pdf-generator.ts`, `combined-html-template.ts`, `group-html-template.ts`):**
+  - **Calibrated Page Margins:** Updated Playwright margin settings and CSS `@page` declarations to `margin: 8mm 12mm 8mm 12mm`, reducing top and bottom margins from `12mm` to `8mm`.
+  - **Expanded Printable Height:** Adjusted `.report-page` container height to `279mm` (expanding from `271mm`), unlocking an additional 8mm of vertical space for table content while keeping the footer pinned cleanly at the bottom margin.
+  - **Verification:** Updated automated test assertions in `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (38 tests passing), and refreshed the trail index graph.
+
+- **Restored Standard Table Row Height & Padding (`combined-html-template.ts`, `group-html-template.ts`):**
+  - **Restored Table Cell Padding:** Restored cell padding back to `3px 2px` (matching the user's preferred row height and spacing).
+  - **Preserved Extended Column Widths:** Maintained the expanded 24% width for Name and Father/Mother columns alongside streamlined header vertical margins, ensuring that long text like `মৃতঃ মোঃ আঃ হোসাইন সিকদার` fits on a single line without wrapping or compressing the comfortable row geometry.
+  - **Verification:** Updated automated test suites in `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (38 tests passing), and refreshed the trail index graph.
+
+- **PDF Report Long-Name Row Expansion Resilience & Vertical Budget Protection (`combined-html-template.ts`, `group-html-template.ts`):**
+  - **Expanded Name & Father Columns to 24%:** Reallocated table column widths (`col-name: 24%`, `col-mother/col-father: 24%`, `col-serial: 4.5%`, `col-badge: 9.5%`, `col-id: 15%`, `col-sign: 13%`, `col-remarks: 10%`). Expanding father/mother columns from 21% to 24% accommodates extended patronymics (e.g. `মৃতঃ মোঃ আঃ হোসাইন সিকদার`) on a single line without wrapping.
+  - **Compact Cell Padding & Headroom:** Set table cell padding to `1.5px 2px` with `line-height: 1.2`, while strictly preserving `18px` signature cell height for pen signing. Tightened header margins to recover ~4mm of vertical buffer.
+  - **Guaranteed Footer Visibility:** Even when multiple names across an 18-row page wrap onto 2 lines, the total table height remains well below the 271mm page limit, preventing `উপ-প্রধান/সহকারী উপ-প্রধান` from being pushed beyond the page boundaries.
+  - **Verification:** Updated automated test suites in `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (38 tests passing), and refreshed the trail index graph.
+
+- **Invocations Header Ascender Headroom & Line-Height Alignment (`combined-html-template.ts`, `group-html-template.ts`):**
+  - **Diacritic Clipping Prevention:** Resolved top-edge clipping on high-reaching Bengali glyphs/matras (`ী` deergho-ee kar, `ঁ` chandrabindu, `র্` reph) in the sacred invocations header (`ইয়া আল্লাহ্! ইয়া রাহমানু!! ইয়া রাহীম!!!`).
+  - **Headroom Calibration:** Added `padding-top: 4px` to `.report-header`, `padding-top: 2px` to `.invocations`, and raised `line-height` from `1.2` to `1.6` (strictly conforming to the Bengali typography rules). This ensures high-ascending glyph marks never touch or clip against the top page container boundaries.
+  - **Verification:** Updated automated test assertions in `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (38 tests passing), and refreshed the trail index graph.
+
+- **PDF Report Page Bleed Elimination, 18-Row Page Capacity & Clean Signature Footer (`combined-html-template.ts`, `group-html-template.ts`):**
+  - **Eliminated Cross-Page Header Bleed:** Added `overflow: hidden`, `break-after: page; page-break-after: always;`, and `break-before: page; page-break-before: always;` on `.report-page + .report-page`. This completely prevents subpixel bleed from subsequent page invocations (`ইয়া আল্লাহ্! ...`) appearing at the bottom of preceding pages.
+  - **Expanded Page Capacity to 18 Rows:** Increased table row chunking from 16 to 18 rows per page in both Combined and Group templates (`chunkArray(rows, 18)`). Standardized `.blank-cell` height to `18px`, allowing groups with 33–36 members to fit cleanly into 2 pages rather than creating a sparsely populated 3rd page for trailing rows (৩৩, ৩৪).
+  - **Removed Dashed Signature Line:** Removed the `border-top: 1px dashed #000` rule above the `উপ-প্রধান/সহকারী উপ-প্রধান` signature box in both templates, leaving the clean official designation title docked in the footer.
+  - **Verification:** Verified with 38 unit and integration tests (`pnpm test tests/features/reports/`), all passing green, and refreshed the trail index graph.
+
+- **PDF Report Layout & Header/Footer Precision Enhancements (`combined-html-template.ts`, `group-html-template.ts`):**
+  - **Single-Line Unbroken Metadata Row:** Updated header metadata row styling across both Combined and Group report PDF templates to ensure `অনুষ্ঠানের নাম`, `বিভাগ`, and `তারিখ` display strictly on a single line without wrapping (`white-space: nowrap`, `align-items: baseline`). Allocated proportional width to `meta-event` (`flex: 2.2`), streamlined `meta-division` (`flex: 1.1`), and compact `meta-date` (`flex: 0.7`).
+  - **Divider Line Removal:** Removed the divider line (`border-bottom: 1.5px solid #000`) below the metadata header section, resulting in a cleaner, uncluttered document header.
+  - **Page-Bottom Footer Signature Anchoring:** Resolved the issue where the `উপ-প্রধান/সহকারী উপ-প্রধান` signature box rendered directly beneath partial tables. Pinned `.report-page` to `height: 271mm; max-height: 271mm; display: flex; flex-direction: column; justify-content: space-between;` and `.report-footer` to `margin-top: auto; padding-bottom: 2mm;`, ensuring the signature line and title sit anchored at the bottom edge of every page respecting the 12mm page margin.
+  - **Standardized Bengali Date Formatting:** Enforced `formatIsoToBnDate` conversion inside both report generators so that any date input (including ISO `2026-11-04`) renders in standard Bengali digits and format (e.g., `০৪/১১/২০২৬`).
+  - **Sacred Invocations Spacing:** Increased vertical spacing beneath the invocations row (`ইয়া আল্লাহ্!  ইয়া রাহমানু!!  ইয়া রাহীম!!!`) from `4px` to `12px` with calibrated title margins (`4px 0 10px 0`), providing institutional dignity and breathing room.
+  - **Verification:** Added comprehensive automated Vitest test cases across `tests/features/reports/combined-html-template.test.ts` and `tests/features/reports/group-html-template.test.ts`, verified all 15 report test suites (37 tests passing), and refreshed the trail index graph.
+
+- **Seed Data V2 Dataset & Comprehensive Group Enrollment Seeding (`scripts/seed-data-v2.csv`, `scripts/seed-master-data.ts`):**
+  - **Comprehensive Badge Numbering:** Created `scripts/seed-data-v2.csv` featuring complete badge assignments: Deputy Head (`১৬`), Assistant Deputy Heads (`১৬-১`, `১৬-২`), all 36 Group Leaders (`১৬/১` through `১৬/৩৬`), and all 509 regular members (`১৬/৩৭` through `১৬/৫৪৫`) in authentic Bengali numerals (`tabular-nums`).
+  - **Zero Ungrouped Members Invariant:** Enhanced `scripts/seed-master-data.ts` to automatically populate `group_memberships` upon database seeding (`pnpm run db:seed`), dividing all 509 members evenly across the 36 active groups (31 groups of 14 members, 5 groups of 15 members).
+  - **Assistant Group Leader Designation:** Designated the first roster member of each group as `assistant_group_leader` (36 assistant leaders total) with remaining members as `regular_member`.
+  - **Backward-Compatible Seeding:** Updated `seedMasterData` to automatically detect and prioritize `scripts/seed-data-v2.csv` while maintaining fallback compatibility with `scripts/seed-data.csv`.
+
 - **TanStack Virtual Table Adoption, Sticky Headers & Dynamic Scroll Elevation (/people, /groups, people-table.tsx, group-directory-table.tsx, table.tsx, people-schemas.ts):**
   - **Fixed Sticky Table Headers:** Resolved sticky positioning traps in shadcn `<Table>` by adding `noContainer` prop to bypass the nested `overflow-x-auto` wrapper, docking `<TableHead>` directly with `sticky top-0 z-20 bg-card`.
   - **Dynamic Scrolled Header Shadow:** Implemented institutional elevation (`shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]`) that smoothly fades in over 150ms when `scrollTop > 2px`, keeping resting surfaces flat and pristine.

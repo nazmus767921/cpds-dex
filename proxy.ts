@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const PUBLIC_PATH_PREFIXES = [
+  "/health",
   "/api/health",
   "/api/auth",
   "/api/scanner",

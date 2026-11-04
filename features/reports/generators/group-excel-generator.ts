@@ -5,6 +5,7 @@ import type {
   ReportMetadata,
 } from "@/domain/reports/types";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FF000000" } },
@@ -20,6 +21,7 @@ const centerAlignment: Partial<ExcelJS.Alignment> = {
 };
 
 const defaultMetadata: ReportMetadata = {
+  reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "চন্দ্রপাড়া, সদরপুর, ফরিদপুর",
@@ -76,7 +78,7 @@ function populateGroupWorksheet(
   const row2 = sheet.getRow(2);
   row2.height = 28;
   sheet.mergeCells("A2:G2");
-  row2.getCell(1).value = "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা";
+  row2.getCell(1).value = meta.reportTitle || DEFAULT_REPORT_TITLE;
   row2.getCell(1).font = { name: "Bornomala", size: 14, bold: true };
   row2.getCell(1).alignment = centerAlignment;
 

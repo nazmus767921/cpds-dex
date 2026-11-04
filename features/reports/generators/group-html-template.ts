@@ -5,6 +5,7 @@ import type {
 } from "@/domain/reports/types";
 import { getBornomalaFontFaces } from "./font-assets";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { formatIsoToBnDate, DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 function escapeHtml(str: string | null | undefined): string {
   if (!str) return "";
@@ -25,6 +26,7 @@ function chunkArray<T>(array: T[], size: number): T[][] {
 }
 
 const defaultMetadata: ReportMetadata = {
+  reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "চন্দ্রপাড়া, সদরপুর, ফরিদপুর",
@@ -39,7 +41,7 @@ function buildGroupPagesHtml(
   metadata?: ReportMetadata
 ): string[] {
   const rows = payload.rows || [];
-  const pages = chunkArray(rows, 16);
+  const pages = chunkArray(rows, 18);
 
   // If empty, generate at least one empty page frame
   if (pages.length === 0) {
@@ -47,6 +49,7 @@ function buildGroupPagesHtml(
   }
 
   const meta = metadata || payload.metadata || defaultMetadata;
+  const formattedReportDate = formatIsoToBnDate(meta.reportDate);
 
   return pages.map((pageRows) => {
     const tableRowsHtml = pageRows
@@ -79,7 +82,7 @@ function buildGroupPagesHtml(
           <span class="invocation-center">ইয়া রাহমানু!!</span>
           <span class="invocation-right">ইয়া রাহীম!!!</span>
         </div>
-        <h1 class="report-title">বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা</h1>
+        <h1 class="report-title">${escapeHtml(meta.reportTitle || DEFAULT_REPORT_TITLE)}</h1>
         <div class="metadata-row">
           <div class="metadata-item meta-event">
             <span class="meta-label">অনুষ্ঠানের নামঃ</span>
@@ -91,7 +94,7 @@ function buildGroupPagesHtml(
           </div>
           <div class="metadata-item meta-date">
             <span class="meta-label">তারিখঃ</span>
-            <span class="meta-value">${escapeHtml(meta.reportDate)}</span>
+            <span class="meta-value">${escapeHtml(formattedReportDate)}</span>
           </div>
         </div>
       </header>
@@ -152,13 +155,17 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
 
     @page {
       size: A4 portrait;
-      margin: 12mm 12mm 12mm 12mm;
+      margin: 8mm 8mm 8mm 8mm;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+    }
+
+    html, body {
+      height: 100%;
     }
 
     body {
@@ -172,19 +179,33 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
 
     .report-page {
       width: 100%;
-      height: 100%;
-      page-break-after: always;
+      height: 279mm;
+      max-height: 279mm;
+      box-sizing: border-box;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .report-page + .report-page {
+      page-break-before: always;
+      break-before: page;
     }
 
     .report-page.last-page {
       page-break-after: avoid;
+      break-after: avoid;
     }
 
     .report-header {
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+      padding-top: 4px;
     }
 
     .invocations {
@@ -193,7 +214,9 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
       align-items: center;
       font-size: 11pt;
       font-weight: 700;
-      margin-bottom: 4px;
+      line-height: 1.6;
+      padding-top: 2px;
+      margin-bottom: 12px;
     }
 
     .invocation-left { text-align: left; }
@@ -204,28 +227,32 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
       text-align: center;
       font-size: 15pt;
       font-weight: 700;
-      margin: 6px 0 8px 0;
+      margin: 2px 0 6px 0;
       letter-spacing: 0.3px;
     }
 
     .metadata-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      font-size: 10.5pt;
-      border-bottom: 1.5px solid #000;
-      padding-bottom: 4px;
+      align-items: baseline;
+      font-size: 10pt;
+      width: 100%;
+      white-space: nowrap;
+      margin-top: 2px;
+      margin-bottom: 8px;
     }
 
     .metadata-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      display: inline-flex;
+      align-items: baseline;
+      white-space: nowrap;
+      gap: 4px;
     }
 
     .meta-event {
-      flex: 1.4;
+      flex: 2.2;
       text-align: left;
+      justify-content: flex-start;
     }
 
     .meta-division {
@@ -235,9 +262,14 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
     }
 
     .meta-date {
-      flex: 0.8;
+      flex: 0.7;
       text-align: right;
       justify-content: flex-end;
+    }
+
+    .meta-label,
+    .meta-value {
+      white-space: nowrap;
     }
 
     .meta-label {
@@ -264,6 +296,7 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
       border: 1px solid #000;
       padding: 3px 2px;
       font-size: 9.5pt;
+      line-height: 1.2;
       vertical-align: middle;
       overflow: hidden;
       word-break: break-word;
@@ -284,13 +317,13 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
     }
 
     /* Fixed Column Widths matching reference */
-    .col-serial, .serial-cell { width: 5.5%; }
+    .col-serial, .serial-cell { width: 4%; }
     .col-badge, .badge-cell, .col-type, .badge-type-cell { width: 9%; }
-    .col-id, .id-cell, .col-code, .code-cell { width: 17.5%; }
-    .col-name, .name-cell, .col-phone, .phone-cell { width: 22.5%; }
-    .col-mother, .mother-cell, .col-father, .father-cell { width: 21%; }
-    .col-sign, .signature-cell, .col-date, .date-cell { width: 13.5%; }
-    .col-remarks, .remarks-cell { width: 11%; }
+    .col-id, .id-cell, .col-code, .code-cell { width: 17%; }
+    .col-name, .name-cell, .col-phone, .phone-cell { width: 23%; }
+    .col-mother, .mother-cell, .col-father, .father-cell { width: 23%; }
+    .col-sign, .signature-cell, .col-date, .date-cell { width: 15%; }
+    .col-remarks, .remarks-cell { width: 9%; }
 
     .serial-cell {
       font-size: 10.5pt;
@@ -305,21 +338,20 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
     }
 
     .blank-cell {
-      height: 24px;
+      height: 18px;
     }
 
     .report-footer {
       margin-top: auto;
-      padding-top: 14px;
       display: flex;
       justify-content: center;
       align-items: flex-end;
+      padding-bottom: 1.5mm;
     }
 
     .signature-box {
       text-align: center;
       width: 240px;
-      border-top: 1px dashed #000;
       padding-top: 4px;
     }
 

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6c252229-3691-4618-9f38-5d43652326f5",
+  "prevIds": [
+    "234adce1-a174-4178-bce0-58d6b258d816"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_event_settings",
+        "report_title"
+      ],
+      "writes": [
+        "s|col|public.report_event_settings.report_title",
+        "n|col|public.report_event_settings.report_title",
+        "e|col|public.report_event_settings.report_title"
+      ],
+      "reads": [
+        "n|tbl|public.report_event_settings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_runs",
+        "report_title"
+      ],
+      "writes": [
+        "s|col|public.report_runs.report_title",
+        "n|col|public.report_runs.report_title",
+        "e|col|public.report_runs.report_title"
+      ],
+      "reads": [
+        "n|tbl|public.report_runs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_event_settings",
+        "name": "report_title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_runs",
+        "name": "report_title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -139,4 +139,53 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
       })
     );
   });
+
+  it("validates, defaults, and persists configurable reportTitle", async () => {
+    const cols = getTableColumns(reportEventSettings);
+    expect(cols.reportTitle).toBeDefined();
+
+    const parsed = reportEventSettingsSchema.parse({
+      eventName: "অনুষ্ঠান",
+      divisionName: "মাঠ",
+      locationName: "পাক দরবার",
+      reportDate: "2026-11-01",
+    });
+    expect(parsed.reportTitle).toBe("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা");
+    expect(defaultReportMetadata.reportTitle).toBe("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা");
+
+    const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
+    const values = vi.fn().mockReturnValue({ onConflictDoUpdate });
+    mockDb.select.mockReturnValue({
+      from: () => ({
+        where: () => ({
+          limit: () => Promise.resolve([]),
+        }),
+      }),
+    });
+    mockDb.insert.mockReturnValue({ values });
+
+    const adminActor: AuthenticatedActor = {
+      id: "admin-1",
+      name: "Admin",
+      email: "admin@cpds.local",
+      role: "admin",
+      isActive: true,
+    };
+
+    const updated = await updateCurrentReportEvent(adminActor, {
+      reportTitle: "বিশেষ নিরাপত্তা স্কোয়াড তালিকা",
+      eventName: "ওরস ২০২৬",
+      divisionName: "খানায়ে তাবারক",
+      locationName: "দরবার",
+      reportDate: "2026-11-01",
+      departmentBadgePrefix: "১৬/",
+    });
+
+    expect(updated.reportTitle).toBe("বিশেষ নিরাপত্তা স্কোয়াড তালিকা");
+    expect(values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reportTitle: "বিশেষ নিরাপত্তা স্কোয়াড তালিকা",
+      })
+    );
+  });
 });

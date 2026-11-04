@@ -105,4 +105,23 @@ describe("ExcelJS Combined Report Worksheet Generator", () => {
     expect(person1RowUpper.getCell(6).value).toBeNull();
     expect(person1RowUpper.getCell(7).value).toBeNull();
   });
+
+  it("renders custom reportTitle into Row 2 of Excel", async () => {
+    const customPayload: CombinedReportPayload = {
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportTitle: "বিশেষ ব্যাজ বিতরণ সংক্রান্ত তালিকা",
+      },
+    };
+
+    const excelBuffer = await generateCombinedReportExcel(customPayload);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(
+      excelBuffer as unknown as Parameters<typeof workbook.xlsx.load>[0]
+    );
+    const sheet = workbook.getWorksheet("Combined");
+    const row2 = sheet!.getRow(2);
+    expect(row2.getCell(1).value).toBe("বিশেষ ব্যাজ বিতরণ সংক্রান্ত তালিকা");
+  });
 });

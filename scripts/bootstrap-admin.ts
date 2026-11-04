@@ -28,7 +28,7 @@ async function main() {
     .trim()
     .toLowerCase();
   const password = env.INITIAL_ADMIN_PASSWORD ?? "ChangeMe#2026!";
-  const name = env.INITIAL_ADMIN_NAME ?? "প্রধান প্রশাসক (System Admin)";
+  const name = env.INITIAL_ADMIN_NAME ?? "System Admin";
 
   const pool = new Pool({
     connectionString: env.DATABASE_URL_POOLED ?? env.DATABASE_URL,

@@ -1,0 +1,2 @@
+ALTER TABLE "report_event_settings" ADD COLUMN "report_title" text DEFAULT 'বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা' NOT NULL;--> statement-breakpoint
+ALTER TABLE "report_runs" ADD COLUMN "report_title" text;

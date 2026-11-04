@@ -47,7 +47,7 @@ describe("Combined Report HTML Template Generator", () => {
     rows: Array.from({ length: 48 }, (_, i) => createSampleRow(i + 1)),
   };
 
-  it("chunks 48 records into exactly 3 pages of 16 records each", () => {
+  it("chunks 48 records into exactly 3 pages with 18 records max per page", () => {
     const html = generateCombinedReportHtml(samplePayload);
 
     // Should include Bornomala font-face
@@ -83,6 +83,18 @@ describe("Combined Report HTML Template Generator", () => {
     expect(html).toContain('class="blank-cell remarks-cell"');
   });
 
+  it("fits 34 rows into 2 pages with 18 rows per page capacity", () => {
+    const payload34: CombinedReportPayload = {
+      ...samplePayload,
+      rows: Array.from({ length: 34 }, (_, i) => createSampleRow(i + 1)),
+    };
+
+    const html = generateCombinedReportHtml(payload34);
+    const pageMatches = html.match(/class=["'][^"']*report-page[^"']*["']/g);
+    expect(pageMatches?.length).toBe(2);
+    expect(html).toContain(">৩৪<");
+  });
+
   it("handles empty or partial page count properly", () => {
     const singlePagePayload: CombinedReportPayload = {
       ...samplePayload,
@@ -94,5 +106,66 @@ describe("Combined Report HTML Template Generator", () => {
     expect(pageMatches?.length).toBe(1);
     expect(html).toContain(">১<");
     expect(html).toContain(">৫<");
+  });
+
+  it("renders custom reportTitle when provided in metadata", () => {
+    const customPayload: CombinedReportPayload = {
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportTitle: "বিশেষ আনসার দলের ব্যাজ তালিকা ২০২৬",
+      },
+      rows: [createSampleRow(1)],
+    };
+
+    const html = generateCombinedReportHtml(customPayload);
+    expect(html).toContain("বিশেষ আনসার দলের ব্যাজ তালিকা ২০২৬");
+  });
+
+  it("applies the updated PDF layout rules (single-line metadata, no divider, bottom footer, Bengali date, invocations spacing, no dashed line, clean page break)", () => {
+    const payloadWithIsoDate: CombinedReportPayload = {
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportDate: "2026-11-04",
+      },
+    };
+
+    const html = generateCombinedReportHtml(payloadWithIsoDate);
+
+    // Rule 1 & 2: Single-line nowrap and no divider line under metadata
+    expect(html).toContain("white-space: nowrap;");
+    expect(html).toContain("flex: 2.2;");
+    expect(html).toContain("flex: 1.1;");
+    expect(html).toContain("flex: 0.7;");
+    expect(html).not.toContain("border-bottom: 1.5px solid #000;");
+
+    // Rule 3: Footer positioned at the page bottom respecting margins and dashed line removed
+    expect(html).toContain("margin: 8mm 8mm 8mm 8mm;");
+    expect(html).toContain("height: 279mm;");
+    expect(html).toContain("margin-top: auto;");
+    expect(html).toContain("padding-bottom: 1.5mm;");
+    expect(html).not.toContain("border-top: 1px dashed #000;");
+
+    // Clean page break without bleed
+    expect(html).toContain("overflow: hidden;");
+    expect(html).toContain("break-before: page;");
+    expect(html).toContain("break-after: page;");
+
+    // Balanced column widths and padding to avoid row expansion overflow
+    expect(html).toContain(".col-id, .col-code { width: 17%; }");
+    expect(html).toContain(".col-name, .col-phone { width: 23%; }");
+    expect(html).toContain(".col-mother, .col-father { width: 23%; }");
+    expect(html).toContain(".col-sign, .col-date { width: 15%; }");
+    expect(html).toContain("padding: 3px 2px;");
+
+    // Rule 4: Date converted to Bengali digits
+    expect(html).toContain("০৪/১১/২০২৬");
+    expect(html).not.toContain("2026-11-04");
+
+    // Rule 5: Balanced space below invocations and top headroom to prevent diacritic clipping
+    expect(html).toContain("margin-bottom: 12px;");
+    expect(html).toContain("line-height: 1.6;");
+    expect(html).toContain("padding-top: 4px;");
   });
 });

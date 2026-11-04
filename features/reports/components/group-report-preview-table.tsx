@@ -91,6 +91,7 @@ interface GroupReportPreviewTableProps {
   canManage?: boolean;
   allGroups?: GroupListItem[];
   departmentBadgePrefix?: string;
+  onRowUpdated?: () => void;
 }
 
 function getRowId(row: GroupReportRow): string {
@@ -392,6 +393,7 @@ export function GroupReportPreviewTable({
   canManage = false,
   allGroups = [],
   departmentBadgePrefix,
+  onRowUpdated,
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [tableRows, setTableRows] = useState<GroupReportRow[]>(rows);

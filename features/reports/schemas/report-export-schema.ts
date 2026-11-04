@@ -22,7 +22,10 @@ export function formatIsoToBnDate(dateStr: string): string {
   return enToBnDigits(dateStr);
 }
 
+export const DEFAULT_REPORT_TITLE = "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা";
+
 export const reportExportSchema = z.object({
+  reportTitle: z.string().trim().min(1, "মূল শিরোনাম আবশ্যক").default(DEFAULT_REPORT_TITLE),
   eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   locationName: z.string().trim().default("পাক দরবার শরীফ"),
@@ -31,9 +34,10 @@ export const reportExportSchema = z.object({
   notes: z.string().trim().optional(),
 });
 
-export type ReportExportInput = z.infer<typeof reportExportSchema>;
+export type ReportExportInput = z.input<typeof reportExportSchema>;
 
 export const reportEventSettingsSchema = z.object({
+  reportTitle: z.string().trim().min(1, "মূল শিরোনাম আবশ্যক").default(DEFAULT_REPORT_TITLE),
   eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   locationName: z.string().trim().min(1, "স্থানের নাম আবশ্যক").default("পাক দরবার শরীফ"),
@@ -42,9 +46,10 @@ export const reportEventSettingsSchema = z.object({
   notes: z.string().trim().optional().nullable(),
 });
 
-export type ReportEventSettingsInput = z.infer<typeof reportEventSettingsSchema>;
+export type ReportEventSettingsInput = z.input<typeof reportEventSettingsSchema>;
 
 export const defaultReportMetadata: ReportExportInput = {
+  reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "পাক দরবার শরীফ",
@@ -53,6 +58,7 @@ export const defaultReportMetadata: ReportExportInput = {
 };
 
 export interface CurrentReportEvent {
+  reportTitle?: string;
   eventName: string;
   divisionName: string;
   locationName: string;
@@ -65,6 +71,7 @@ export interface CurrentReportEvent {
 
 export function formatReportEventForExport(event: CurrentReportEvent) {
   return {
+    reportTitle: event.reportTitle ?? DEFAULT_REPORT_TITLE,
     eventName: event.eventName,
     divisionName: event.divisionName,
     locationName: event.locationName,

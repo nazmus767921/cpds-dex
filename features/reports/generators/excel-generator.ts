@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import type { CombinedReportPayload } from "@/domain/reports/types";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { DEFAULT_REPORT_TITLE } from "../schemas/report-export-schema";
 
 const thinBorder: Partial<ExcelJS.Borders> = {
   top: { style: "thin", color: { argb: "FF000000" } },
@@ -53,7 +54,12 @@ export async function generateCombinedReportExcel(
     { key: "remarks", width: 14 }, // Col G: মন্তব্য
   ];
 
-  const { eventName, divisionName, reportDate } = payload.metadata;
+  const {
+    reportTitle = DEFAULT_REPORT_TITLE,
+    eventName,
+    divisionName,
+    reportDate,
+  } = payload.metadata;
 
   // Row 1: Invocations
   const row1 = sheet.getRow(1);
@@ -68,7 +74,7 @@ export async function generateCombinedReportExcel(
   const row2 = sheet.getRow(2);
   row2.height = 28;
   sheet.mergeCells("A2:G2");
-  row2.getCell(1).value = "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা";
+  row2.getCell(1).value = reportTitle || DEFAULT_REPORT_TITLE;
   row2.getCell(1).font = { name: "Bornomala", size: 14, bold: true };
   row2.getCell(1).alignment = centerAlignment;
 

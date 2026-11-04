@@ -22,14 +22,17 @@ describe("Report Event Settings Service & Date Helpers", () => {
   describe("formatReportEventForExport", () => {
     it("transforms CurrentReportEvent to export metadata with Bengali date", () => {
       const event = {
+        reportTitle: "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা",
         eventName: "পরীক্ষামূলক অনুষ্ঠান",
         divisionName: "ঢাকা",
         locationName: "মাঠ",
         reportDate: "2026-11-01",
+        departmentBadgePrefix: "১৬/",
         notes: "বিশেষ মন্তব্য",
       };
 
       const formatted = formatReportEventForExport(event);
+      expect(formatted.reportTitle).toBe("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা");
       expect(formatted.eventName).toBe("পরীক্ষামূলক অনুষ্ঠান");
       expect(formatted.divisionName).toBe("ঢাকা");
       expect(formatted.locationName).toBe("মাঠ");

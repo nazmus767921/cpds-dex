@@ -21,6 +21,7 @@ export const reportRuns = pgTable(
     groupId: uuid("group_id").references(() => groups.id, {
       onDelete: "set null",
     }),
+    reportTitle: text("report_title"),
     eventName: text("event_name").notNull(),
     divisionName: text("division_name").notNull(),
     locationName: text("location_name").notNull(),
@@ -69,6 +70,9 @@ export const reportSnapshots = pgTable(
 
 export const reportEventSettings = pgTable("report_event_settings", {
   id: text("id").primaryKey().default("current"),
+  reportTitle: text("report_title")
+    .notNull()
+    .default("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"),
   eventName: text("event_name").notNull(),
   divisionName: text("division_name").notNull(),
   locationName: text("location_name").notNull(),
