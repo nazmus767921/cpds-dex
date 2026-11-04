@@ -2,11 +2,25 @@
 
 **Current Status:** Phase 8 Completed  
 **Next Phase:** Phase 9 — Production Hardening, Deployment, and Acceptance Testing  
-**Last Updated:** 2026-11-04
+**Last Updated:** 2026-11-05
 
 ---
 
 ## Recent Fixes
+- **Application Error, Loading, Not-Found States & UI Feedback Hardening:**
+  - **Added Missing Core Primitive (`components/ui/skeleton.tsx`):** Added standard shadcn/ui Skeleton component using `animate-pulse rounded-md bg-muted`.
+  - **Root & Global Error Boundaries (`app/global-error.tsx`, `app/not-found.tsx`):** Built institutional root 404 handler and catastrophic fallback boundary with reload and dashboard navigation buttons in Bengali.
+  - **Dashboard Layout Boundaries (`app/(dashboard)/error.tsx`, `app/(dashboard)/not-found.tsx`, `app/(dashboard)/loading.tsx`):** Created layout-level boundaries preserving the sidebar and header frame so operators never lose navigation context or session state when errors or 404s occur.
+  - **Route-Specific Loading Skeletons (`app/(dashboard)/*/loading.tsx`):** Designed customized, zero-layout-shift loading skeletons for `/dashboard`, `/people`, `/groups`, `/groups/[id]`, `/reports`, `/reports/error.tsx`, and `/audit-logs`.
+  - **Standardized Table Empty States (`group-report-preview-table.tsx`, `combined-report-preview-table.tsx`):** Replaced unstyled plain table cell text (`কোনো তথ্য পাওয়া যায়নি।`) with rich `<EmptyState>` components offering actionable recovery actions.
+  - **Harden Client Feedback & Error Handlers:**
+    - `people-directory-client.tsx`: Added toast error notification on search/fetch failure, and applied `opacity-60 pointer-events-none` transition during table in-flight requests.
+    - `add-member-dialog.tsx`: Added spinner indicator during live member search and toast notifications on search failures.
+    - `import-wizard.tsx`: Wrapped batch preview row retrieval in a `try / catch` block with user toast feedback.
+    - `group-detail-workspace.tsx`: Added toast feedback on roster refresh failures.
+    - `command-palette.tsx`: Added polite error feedback inside the command list when global search encounters an exception.
+  - **Verification:** All 74 test suites (323 tests) passing green, TypeScript compilation verified, and Trail graph synchronized.
+
 - **Configurable Main Report Heading (`reportTitle` / `মূল শিরোনাম`):**
   - **Dynamic Title Architecture:** Made the main document heading `"বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"` fully configurable across the database (`report_event_settings.report_title`, `report_runs.report_title`), Zod schemas (`reportExportSchema`, `reportEventSettingsSchema`), services (`report-event-service.ts`, `combined-report-service.ts`, `group-report-service.ts`, `snapshot-service.ts`), and generators.
   - **Exposed in UI Workflows:** Added an explicit form input labeled **"মূল শিরোনাম"** with placeholder `যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা` in System Settings (`/settings`), Edit Event Dialog (`EditReportEventDialog`), and Export Dialogs (`ExportReportDialog`, `GroupExportDialog`).

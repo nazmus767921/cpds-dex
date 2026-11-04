@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { GroupHeaderCard } from "./group-header-card";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { AddMemberDialog } from "./add-member-dialog";
@@ -54,7 +55,7 @@ export function GroupDetailWorkspace({
         setCurrentIssues(res.data.issues);
       }
     } catch {
-      // ignore
+      toast.error("রোস্টার তথ্য রিফ্রেশ করা যায়নি");
     }
   }, [group.id]);
 

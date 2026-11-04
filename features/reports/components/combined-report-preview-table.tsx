@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Layers } from "lucide-react";
+import { Search, Layers, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ExportReportDialog } from "./export-report-dialog";
 import {
   Table,
@@ -176,9 +177,30 @@ export function CombinedReportPreviewTable({
                 <TableRow>
                   <TableCell
                     colSpan={10}
-                    className="h-32 text-center text-muted-foreground"
+                    className="p-4 text-center"
                   >
-                    কোনো তথ্য পাওয়া যায়নি।
+                    <EmptyState
+                      icon={searchQuery.trim() ? Search : Users}
+                      title={
+                        searchQuery.trim()
+                          ? "কোনো সদস্য মেলেনি"
+                          : "সম্মিলিত তালিকায় কোনো সদস্য অন্তর্ভুক্ত নেই"
+                      }
+                      description={
+                        searchQuery.trim()
+                          ? `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
+                          : "গ্রুপ তৈরি করে সদস্য অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
+                      }
+                      action={
+                        searchQuery.trim()
+                          ? {
+                              label: "অনুসন্ধান রিসেট করুন",
+                              onClick: () => setSearchQuery(""),
+                            }
+                          : undefined
+                      }
+                      className="border-0 shadow-none py-8"
+                    />
                   </TableCell>
                 </TableRow>
               ) : (

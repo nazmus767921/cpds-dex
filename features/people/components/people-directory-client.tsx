@@ -252,6 +252,7 @@ export function PeopleDirectoryClient({
         setTotalPages(res.totalPages);
       } catch (err) {
         console.error("Failed to load people:", err);
+        toast.error("সদস্য তালিকা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
       }
     });
   }
@@ -541,7 +542,7 @@ export function PeopleDirectoryClient({
       </div>
 
       {/* Directory Table and Floating Bulk Action Container */}
-      <div className="flex-1 min-h-0 flex flex-col relative">
+      <div className={`flex-1 min-h-0 flex flex-col relative transition-opacity duration-150 ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
         <PeopleTable
           items={items}
           page={page}

@@ -12,6 +12,7 @@ import {
   History,
   ArrowRight,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -43,6 +44,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     []
   );
   const [groupResults, setGroupResults] = useState<GlobalSearchGroupResult[]>([]);
+  const [searchError, setSearchError] = useState(false);
   const [isSearching, startTransition] = useTransition();
 
   // Handle global shortcut (Ctrl+K or ⌘K)
@@ -68,6 +70,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   // Perform search
   useEffect(() => {
     let active = true;
+    setSearchError(false);
     if (!debouncedQuery) {
       return;
     }
@@ -81,6 +84,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         }
       } catch (err) {
         console.error("Global search failed:", err);
+        if (active) {
+          setSearchError(true);
+        }
       }
     });
 
@@ -135,7 +141,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           )}
 
           {!isSearching && hasSearchQuery && !hasResults && (
-            <CommandEmpty>কোনো ফলাফল পাওয়া যায়নি।</CommandEmpty>
+            <CommandEmpty>
+              {searchError
+                ? "অনুসন্ধানে ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+                : "কোনো ফলাফল পাওয়া যায়নি।"}
+            </CommandEmpty>
           )}
 
           {/* People Section */}

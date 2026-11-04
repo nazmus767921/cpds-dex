@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { Check, Loader2 } from "lucide-react";
 import { ImportUploadStep } from "./import-upload-step";
 import { ImportMappingStep } from "./import-mapping-step";
@@ -99,8 +100,14 @@ export function ImportWizard() {
 
     const activeBatchId = explicitBatchId || batchId;
     if (activeBatchId) {
-      const rowsRes = await getBatchRowsAction(activeBatchId);
-      if (rowsRes.success && rowsRes.rows) {
+      let rowsRes: Awaited<ReturnType<typeof getBatchRowsAction>> | null = null;
+      try {
+        rowsRes = await getBatchRowsAction(activeBatchId);
+      } catch (err) {
+        console.error("Failed to load batch rows:", err);
+        toast.error("প্রিভিউ তথ্য লোড করার সময় ত্রুটি হয়েছে");
+      }
+      if (rowsRes && rowsRes.success && rowsRes.rows) {
         setPreviewRows(
           (rowsRes.rows as Array<{
             id: string;

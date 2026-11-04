@@ -13,7 +13,9 @@ import {
   IdCard,
   Trash2,
   Loader2,
+  Users,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   DndContext,
   closestCenter,
@@ -779,9 +781,30 @@ export function GroupReportPreviewTable({
                   <TableRow>
                     <TableCell
                       colSpan={totalColumns}
-                      className="h-24 text-center text-muted-foreground"
+                      className="p-4 text-center"
                     >
-                      কোনো রেকর্ড পাওয়া যায়নি।
+                      <EmptyState
+                        icon={searchQuery.trim() ? Search : Users}
+                        title={
+                          searchQuery.trim()
+                            ? "কোনো সদস্য পাওয়া যায়নি"
+                            : "গ্রুপে এখনো কোনো সদস্য অন্তর্ভুক্ত হয়নি"
+                        }
+                        description={
+                          searchQuery.trim()
+                            ? `"${searchQuery}" এর সাথে মিলে এমন কোনো সদস্যের তথ্য মেলেনি।`
+                            : "এক্সপ্রেস চেক-ইন বারে আনসার আইডি স্ক্যান বা টাইপ করে অথবা সদস্য যোগ করার মাধ্যমে তালিকায় সদস্য আনুন।"
+                        }
+                        action={
+                          searchQuery.trim()
+                            ? {
+                                label: "অনুসন্ধান রিসেট করুন",
+                                onClick: () => setSearchQuery(""),
+                              }
+                            : undefined
+                        }
+                        className="border-0 shadow-none py-8"
+                      />
                     </TableCell>
                   </TableRow>
                 ) : (

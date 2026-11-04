@@ -78,6 +78,7 @@ export function AddMemberDialog({
         }
       } catch (err) {
         console.error("Search failed:", err);
+        toast.error("সদস্য অনুসন্ধান ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
       } finally {
         setIsSearching(false);
       }
@@ -218,7 +219,12 @@ export function AddMemberDialog({
           <div className="border rounded-md overflow-hidden bg-background">
             <Command shouldFilter={false}>
               <CommandList className="max-h-64 overflow-y-auto p-1">
-                {candidates.length === 0 ? (
+                {isSearching ? (
+                  <div className="flex items-center justify-center p-4 text-xs text-muted-foreground gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                    <span>অনুসন্ধান করা হচ্ছে...</span>
+                  </div>
+                ) : candidates.length === 0 ? (
                   <CommandEmpty className="p-4 text-center text-xs text-muted-foreground">
                     {query.trim()
                       ? "কোনো সদস্য পাওয়া যায়নি।"
