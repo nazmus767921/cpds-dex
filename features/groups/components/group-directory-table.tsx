@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Search,
   Layers,
   Plus,
   GripVertical,
+  ChevronLeft,
   ChevronRight,
   X,
 } from "lucide-react";
@@ -45,6 +46,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -56,7 +64,7 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { reorderGroupsAction } from "../actions/group-actions";
 import type { GroupListItem } from "../services/group-service";
 
-interface GroupDirectoryTableProps {
+export interface GroupDirectoryTableProps {
   groups: GroupListItem[];
   initialFilter?: string;
   canManage?: boolean;
@@ -120,7 +128,7 @@ function SortableGroupRow({
           onNavigate(group.id);
         }
       }}
-      className={`group transition-colors cursor-pointer select-none ${
+      className={`group transition-colors cursor-pointer select-none h-[60px] ${
         isDragging
           ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary shadow-lg font-medium opacity-95"
           : "hover:bg-muted/50"
@@ -148,93 +156,95 @@ function SortableGroupRow({
                     render={
                       <span
                         className="inline-flex items-center justify-center p-1 rounded text-muted-foreground/30 cursor-not-allowed"
-                        onClick={(e) => e.stopPropagation()}
+                        aria-label="ফিল্টার বা সার্চ সক্রিয় থাকলে পুনর্বিন্যাস বন্ধ থাকে"
                       >
                         <GripVertical className="h-4 w-4" />
                       </span>
                     }
                   />
                   <TooltipContent side="right">
-                    সম্পূর্ণ তালিকা প্রদর্শনের সময় ক্রম সাজানো যাবে
+                    ফিল্টার বা সার্চ সক্রিয় থাকলে পুনর্বিন্যাস নিষ্ক্রিয় থাকে
                   </TooltipContent>
                 </Tooltip>
               )}
             </>
           )}
-          <span className="font-mono tabular-nums text-xs font-semibold text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground tabular-nums">
             {enToBnDigits(index + 1)}
           </span>
         </div>
       </TableCell>
 
-      {/* 2. Group Leader & Identity */}
+      {/* 2. Group Leader Info */}
       <TableCell className="py-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-foreground text-sm">
-            {group.leader.fullName}
-          </span>
-          {group.leader.badgeNoOriginal && (
-            <Badge
-              variant="outline"
-              className="font-mono tabular-nums text-xs bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30 px-2 py-0.2"
-            >
-              {group.leader.badgeNoOriginal}
-            </Badge>
-          )}
-        </div>
-        {(group.leader.ansarId || group.leader.phone) && (
-          <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-            {group.leader.ansarId && (
-              <span>আইডি: {group.leader.ansarId}</span>
-            )}
-            {group.leader.ansarId && group.leader.phone && <span>•</span>}
-            {group.leader.phone && <span>{group.leader.phone}</span>}
-          </div>
-        )}
-      </TableCell>
-
-      {/* 3. Assistant Group Leader */}
-      <TableCell className="py-3">
-        {hasAssistant ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium text-foreground text-sm">
-              {group.assistantLeader?.fullName}
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors">
+              {group.leader.fullName}
             </span>
-            {group.assistantLeader?.badgeNoOriginal && (
+            {group.leader.badgeNoOriginal ? (
               <Badge
                 variant="outline"
-                className="font-mono tabular-nums text-xs bg-muted text-foreground/80 border-border px-2 py-0.2"
+                className="font-mono text-[11px] px-1.5 py-0 border-primary/30 text-primary bg-primary/5"
               >
-                {group.assistantLeader.badgeNoOriginal}
+                {group.leader.badgeNoOriginal}
               </Badge>
+            ) : (
+              <span className="text-[10px] text-muted-foreground italic">
+                (ব্যাজ নেই)
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+            {group.leader.phone && (
+              <span>{group.leader.phone}</span>
+            )}
+            {group.leader.phone && group.leader.ansarId && (
+              <span>•</span>
+            )}
+            {group.leader.ansarId && (
+              <span className="uppercase text-[11px]">{group.leader.ansarId}</span>
+            )}
+          </div>
+        </div>
+      </TableCell>
+
+      {/* 3. Assistant Leader Info */}
+      <TableCell className="py-3">
+        {hasAssistant && group.assistantLeader ? (
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-foreground">
+                {group.assistantLeader.fullName}
+              </span>
+              {group.assistantLeader.badgeNoOriginal && (
+                <Badge
+                  variant="outline"
+                  className="font-mono text-[11px] px-1.5 py-0 text-muted-foreground"
+                >
+                  {group.assistantLeader.badgeNoOriginal}
+                </Badge>
+              )}
+            </div>
+            {group.assistantLeader.phone && (
+              <span className="font-mono text-xs text-muted-foreground">
+                {group.assistantLeader.phone}
+              </span>
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
-              নির্ধারণ করা নেই
-            </span>
-            <Link
-              href={`/groups/${group.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-xs text-primary underline hover:text-primary/80 font-medium"
-            >
-              নির্ধারণ করুন
-            </Link>
-          </div>
+          <span className="inline-flex items-center text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+            নিযুক্ত নেই
+          </span>
         )}
       </TableCell>
 
-      {/* 4. Roster Member Count */}
+      {/* 4. Members Count & Missing Badges Metric */}
       <TableCell className="text-center py-3">
         <div className="flex flex-col items-center gap-1">
           <Badge
-            variant={group.memberCount === 0 ? "outline" : "secondary"}
-            className={`font-mono tabular-nums text-xs px-2.5 py-0.5 ${
-              group.memberCount === 0
-                ? "border-amber-500/40 text-amber-700 dark:text-amber-400 bg-amber-500/5"
-                : "text-foreground font-semibold"
-            }`}
+            variant={group.memberCount === 0 ? "secondary" : "outline"}
+            className="font-mono text-xs tabular-nums px-2 py-0.5"
           >
             {enToBnDigits(group.memberCount)} জন
           </Badge>
@@ -268,6 +278,10 @@ export function GroupDirectoryTable({
     FILTER_CHIPS.some((c) => c.key === initialFilter) ? initialFilter : "all"
   );
 
+  // Client-side pagination state
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+
   // Synchronize local state with props when data changes
   useEffect(() => {
     setTableGroups(groups);
@@ -283,6 +297,17 @@ export function GroupDirectoryTable({
     router.replace(query ? `/groups?${query}` : "/groups", { scroll: false });
   }, [filterChip, router]);
 
+  // Reset page to 1 whenever filters change
+  const handleFilterChange = (chipKey: string) => {
+    setFilterChip(chipKey);
+    setPage(1);
+  };
+
+  const handleSearchChange = (term: string) => {
+    setSearchTerm(term);
+    setPage(1);
+  };
+
   // Metric counts derived from local tableGroups
   const allCount = tableGroups.length;
   const needingAssistantCount = tableGroups.filter(
@@ -294,37 +319,75 @@ export function GroupDirectoryTable({
   const isFilterActive = filterChip !== "all" || Boolean(searchTerm.trim());
   const isReorderActive = canManage && !isFilterActive && tableGroups.length > 1;
 
-  const filteredGroups = tableGroups.filter((g) => {
-    // 1. Filter chip condition
-    if (filterChip === "needs-assistant" && g.assistantLeader) {
-      return false;
-    }
-    if (filterChip === "empty" && g.memberCount > 0) {
-      return false;
-    }
+  const filteredGroups = useMemo(() => {
+    return tableGroups.filter((g) => {
+      // 1. Filter chip condition
+      if (filterChip === "needs-assistant" && g.assistantLeader) {
+        return false;
+      }
+      if (filterChip === "empty" && g.memberCount > 0) {
+        return false;
+      }
 
-    // 2. Search term condition
-    if (!searchTerm.trim()) return true;
-    const term = searchTerm.toLowerCase();
+      // 2. Search term condition
+      if (!searchTerm.trim()) return true;
+      const term = searchTerm.toLowerCase();
 
-    const leaderMatch =
-      g.leader.fullName.toLowerCase().includes(term) ||
-      (g.leader.ansarId && g.leader.ansarId.toLowerCase().includes(term)) ||
-      (g.leader.badgeNoOriginal &&
-        g.leader.badgeNoOriginal.toLowerCase().includes(term)) ||
-      (g.leader.phone && g.leader.phone.includes(term));
+      const leaderMatch =
+        g.leader.fullName.toLowerCase().includes(term) ||
+        (g.leader.ansarId && g.leader.ansarId.toLowerCase().includes(term)) ||
+        (g.leader.badgeNoOriginal &&
+          g.leader.badgeNoOriginal.toLowerCase().includes(term)) ||
+        (g.leader.phone && g.leader.phone.includes(term));
 
-    const assistantMatch = Boolean(
-      g.assistantLeader &&
-        (g.assistantLeader.fullName.toLowerCase().includes(term) ||
-          (g.assistantLeader.badgeNoOriginal &&
-            g.assistantLeader.badgeNoOriginal.toLowerCase().includes(term)))
-    );
+      const assistantMatch = Boolean(
+        g.assistantLeader &&
+          (g.assistantLeader.fullName.toLowerCase().includes(term) ||
+            (g.assistantLeader.badgeNoOriginal &&
+              g.assistantLeader.badgeNoOriginal.toLowerCase().includes(term)))
+      );
 
-    const slugMatch = g.computedExportSlug.toLowerCase().includes(term);
+      const slugMatch = g.computedExportSlug.toLowerCase().includes(term);
 
-    return leaderMatch || assistantMatch || slugMatch;
+      return leaderMatch || assistantMatch || slugMatch;
+    });
+  }, [tableGroups, filterChip, searchTerm]);
+
+  // Derived pagination variables
+  const total = filteredGroups.length;
+  const effectivePageSize = pageSize >= 5000 ? Math.max(1, total) : pageSize;
+  const totalPages = Math.ceil(total / effectivePageSize) || 1;
+
+  const paginatedGroups = useMemo(() => {
+    if (pageSize >= 5000) return filteredGroups;
+    const start = (page - 1) * pageSize;
+    return filteredGroups.slice(start, start + pageSize);
+  }, [filteredGroups, page, pageSize]);
+
+  // TanStack Virtualizer setup
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  const getItemKey = useCallback(
+    (idx: number) => paginatedGroups[idx]?.id ?? idx,
+    [paginatedGroups]
+  );
+
+  const rowVirtualizer = useVirtualizer({
+    count: paginatedGroups.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 60,
+    overscan: 10,
+    getItemKey,
+    initialRect: { width: 1000, height: 800 },
   });
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0]?.start || 0 : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? totalSize - (virtualRows[virtualRows.length - 1]?.end || 0)
+      : 0;
 
   // dnd-kit sensors
   const sensors = useSensors(
@@ -343,12 +406,16 @@ export function GroupDirectoryTable({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = tableGroups.findIndex((g) => g.id === active.id);
-    const newIndex = tableGroups.findIndex((g) => g.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
+    const oldIndexInPage = paginatedGroups.findIndex((g) => g.id === active.id);
+    const newIndexInPage = paginatedGroups.findIndex((g) => g.id === over.id);
+    if (oldIndexInPage === -1 || newIndexInPage === -1) return;
+
+    const oldIndexGlobal = tableGroups.findIndex((g) => g.id === active.id);
+    const newIndexGlobal = tableGroups.findIndex((g) => g.id === over.id);
+    if (oldIndexGlobal === -1 || newIndexGlobal === -1) return;
 
     const previousOrder = tableGroups;
-    const newOrder = arrayMove(tableGroups, oldIndex, newIndex);
+    const newOrder = arrayMove(tableGroups, oldIndexGlobal, newIndexGlobal);
     setTableGroups(newOrder);
 
     startTransition(async () => {
@@ -371,22 +438,22 @@ export function GroupDirectoryTable({
 
   return (
     <TooltipProvider delay={200}>
-      <div className="space-y-4">
+      <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4 relative">
         {/* Streamlined Toolbar: Search & Unified Metric Filter Tabs */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* Search Input with Clear Button */}
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-9 pr-8 h-9 text-xs sm:text-sm"
             />
             {searchTerm && (
               <button
                 type="button"
-                onClick={() => setSearchTerm("")}
+                onClick={() => handleSearchChange("")}
                 className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5"
                 aria-label="সার্চ ফিল্টার মুছে ফেলুন"
               >
@@ -412,7 +479,7 @@ export function GroupDirectoryTable({
                   key={chip.key}
                   variant={isSelected ? "default" : "outline"}
                   size="sm"
-                  onClick={() => setFilterChip(chip.key)}
+                  onClick={() => handleFilterChange(chip.key)}
                   className={`h-8 text-xs whitespace-nowrap rounded-full px-3.5 gap-1.5 transition-all ${
                     isSelected
                       ? "shadow-xs font-semibold"
@@ -439,92 +506,196 @@ export function GroupDirectoryTable({
           </div>
         </div>
 
-        {/* Directory Table */}
-        <Card className="border shadow-xs overflow-hidden">
-          <CardContent className="p-0 overflow-x-auto">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
-              onDragEnd={handleDragEnd}
-            >
-              <Table>
-                <TableHeader className="bg-muted/30">
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-14 text-center text-xs font-bold">
-                      ক্র.
-                    </TableHead>
-                    <TableHead className="text-xs font-bold">
-                      গ্রুপ লিডার
-                    </TableHead>
-                    <TableHead className="text-xs font-bold">
-                      সহকারী লিডার
-                    </TableHead>
-                    <TableHead className="text-center text-xs font-bold">
-                      সদস্য সংখ্যা
-                    </TableHead>
-                    <TableHead className="w-10 pr-4 text-right">
-                      <span className="sr-only">বিস্তারিত</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredGroups.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="p-4 text-center text-muted-foreground"
-                      >
-                        <EmptyState
-                          icon={Layers}
-                          title="কোনো গ্রুপ পাওয়া যায়নি"
-                          description={
-                            filterChip === "all" && !searchTerm
-                              ? "এখনো কোনো গ্রুপ তৈরি করা হয়নি। প্রথম গ্রুপ তৈরি করুন।"
-                              : "নির্বাচিত অনুসন্ধানে কোনো গ্রুপ পাওয়া যায়নি।"
-                          }
-                          action={{
-                            label: "নতুন গ্রুপ তৈরি করুন",
-                            href: "/groups?action=new",
-                            icon: Plus,
-                          }}
-                          secondaryAction={
-                            isFilterActive
-                              ? {
-                                  label: "ফিল্টার মুছে ফেলুন",
-                                  onClick: () => {
-                                    setFilterChip("all");
-                                    setSearchTerm("");
-                                  },
-                                }
-                              : undefined
-                          }
-                          className="border-0 shadow-none py-8"
-                        />
-                      </TableCell>
+        {/* Directory Table Card with Virtual Scrolling */}
+        <Card className="border shadow-xs overflow-hidden flex-1 min-h-0 flex flex-col bg-card">
+          <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
+            <div ref={parentRef} className="flex-1 min-h-0 overflow-auto relative">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
+                onDragEnd={handleDragEnd}
+              >
+                <Table className="table-fixed min-w-[768px] w-full border-collapse">
+                  <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
+                    <TableRow className="bg-muted/40 hover:bg-muted/40">
+                      <TableHead className="w-14 text-center text-xs font-bold">
+                        ক্র.
+                      </TableHead>
+                      <TableHead className="text-xs font-bold">
+                        গ্রুপ লিডার
+                      </TableHead>
+                      <TableHead className="text-xs font-bold">
+                        সহকারী লিডার
+                      </TableHead>
+                      <TableHead className="text-center text-xs font-bold">
+                        সদস্য সংখ্যা
+                      </TableHead>
+                      <TableHead className="w-10 pr-4 text-right">
+                        <span className="sr-only">বিস্তারিত</span>
+                      </TableHead>
                     </TableRow>
-                  ) : (
-                    <SortableContext
-                      items={filteredGroups.map((g) => g.id)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {filteredGroups.map((group, index) => (
-                        <SortableGroupRow
-                          key={group.id}
-                          group={group}
-                          index={index}
-                          canManage={canManage}
-                          isReorderActive={isReorderActive}
-                          onNavigate={handleNavigate}
-                        />
-                      ))}
-                    </SortableContext>
-                  )}
-                </TableBody>
-              </Table>
-            </DndContext>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredGroups.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={5}
+                          className="p-4 text-center text-muted-foreground"
+                        >
+                          <EmptyState
+                            icon={Layers}
+                            title="কোনো গ্রুপ পাওয়া যায়নি"
+                            description={
+                              filterChip === "all" && !searchTerm
+                                ? "এখনো কোনো গ্রুপ তৈরি করা হয়নি। প্রথম গ্রুপ তৈরি করুন।"
+                                : "নির্বাচিত অনুসন্ধানে কোনো গ্রুপ পাওয়া যায়নি।"
+                            }
+                            action={{
+                              label: "নতুন গ্রুপ তৈরি করুন",
+                              href: "/groups?action=new",
+                              icon: Plus,
+                            }}
+                            secondaryAction={
+                              isFilterActive
+                                ? {
+                                    label: "ফিল্টার মুছে ফেলুন",
+                                    onClick: () => {
+                                      setFilterChip("all");
+                                      setSearchTerm("");
+                                      setPage(1);
+                                    },
+                                  }
+                                : undefined
+                            }
+                            className="border-0 shadow-none py-8"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      <SortableContext
+                        items={paginatedGroups.map((g) => g.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        {paddingTop > 0 && (
+                          <tr aria-hidden="true">
+                            <td
+                              colSpan={5}
+                              style={{
+                                height: `${paddingTop}px`,
+                                padding: 0,
+                                border: 0,
+                              }}
+                            />
+                          </tr>
+                        )}
+                        {virtualRows.map((virtualRow) => {
+                          const group = paginatedGroups[virtualRow.index];
+                          if (!group) return null;
+                          const globalIndex =
+                            (page - 1) * effectivePageSize + virtualRow.index;
+                          return (
+                            <SortableGroupRow
+                              key={group.id}
+                              group={group}
+                              index={globalIndex}
+                              canManage={canManage}
+                              isReorderActive={isReorderActive}
+                              onNavigate={handleNavigate}
+                            />
+                          );
+                        })}
+                        {paddingBottom > 0 && (
+                          <tr aria-hidden="true">
+                            <td
+                              colSpan={5}
+                              style={{
+                                height: `${paddingBottom}px`,
+                                padding: 0,
+                                border: 0,
+                              }}
+                            />
+                          </tr>
+                        )}
+                      </SortableContext>
+                    )}
+                  </TableBody>
+                </Table>
+              </DndContext>
+            </div>
           </CardContent>
         </Card>
+
+        {/* Pinned Pagination Bar & Page Size Control */}
+        {total > 0 && (
+          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-3 mt-auto bg-card/40 rounded-b-md px-3 py-2.5">
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="text-sm text-muted-foreground">
+                পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
+                <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
+                <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> টি গ্রুপ)
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">প্রতি পেজে:</span>
+                <div className="w-28">
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(val) => {
+                      if (!val) return;
+                      const newSize = Number(val);
+                      setPageSize(newSize);
+                      setPage(1);
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full">
+                      <SelectValue placeholder={pageSize >= 5000 ? "সবগুলো" : String(pageSize)} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="25">২৫</SelectItem>
+                      <SelectItem value="50">৫০</SelectItem>
+                      <SelectItem value="100">১০০</SelectItem>
+                      <SelectItem value="5000">সবগুলো</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {isReorderActive && (
+                <Badge
+                  variant="outline"
+                  className="text-xs text-muted-foreground gap-1 border-primary/30 bg-primary/5 py-1"
+                >
+                  <GripVertical className="h-3 w-3 text-primary" />
+                  পুনর্বিন্যাস সক্রিয় ({pageSize >= 5000 ? "সকল গ্রুপ" : "চলতি পৃষ্ঠা"})
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage((prev) => Math.max(1, prev - 1));
+                }}
+                disabled={page <= 1}
+              >
+                <ChevronLeft className="h-4 w-4 mr-1" /> পূর্ববর্তী
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage((prev) => Math.min(totalPages, prev + 1));
+                }}
+                disabled={page >= totalPages}
+              >
+                পরবর্তী <ChevronRight className="h-4 w-4 ml-1" />
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </TooltipProvider>
   );

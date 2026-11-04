@@ -45,7 +45,7 @@ export interface PersonActiveGroup {
 export async function findPeople(rawParams: PeopleQueryParams) {
   const params = peopleQuerySchema.parse(rawParams);
   const page = Math.max(1, params.page ?? 1);
-  const pageSize = Math.min(200, Math.max(1, params.pageSize ?? 10));
+  const pageSize = Math.min(5000, Math.max(1, params.pageSize ?? 10));
   const offset = (page - 1) * pageSize;
 
   const conditions = [];

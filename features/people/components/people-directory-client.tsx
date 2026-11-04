@@ -392,9 +392,9 @@ export function PeopleDirectoryClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4 relative">
       {/* Header with Title, Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="shrink-0 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
@@ -430,7 +430,7 @@ export function PeopleDirectoryClient({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="space-y-3">
+      <div className="shrink-0 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* Search box */}
           <div className="relative flex-1 sm:max-w-xs">
@@ -540,101 +540,103 @@ export function PeopleDirectoryClient({
         </div>
       </div>
 
-      {/* Directory Table */}
-      <PeopleTable
-        items={items}
-        page={page}
-        pageSize={pageSize}
-        filter={filterChip}
-        selectedIds={selectedIds}
-        onToggleSelect={handleToggleSelect}
-        onToggleSelectAll={handleToggleSelectAll}
-        canEdit={canEdit}
-        canArchive={canArchive}
-        onView={handleViewClick}
-        onEdit={handleEditClick}
-        onArchive={handleArchiveClick}
-        departmentPrefix={departmentPrefix}
-        onBadgeUpdated={handleBadgeUpdated}
-      />
+      {/* Directory Table and Floating Bulk Action Container */}
+      <div className="flex-1 min-h-0 flex flex-col relative">
+        <PeopleTable
+          items={items}
+          page={page}
+          pageSize={pageSize}
+          filter={filterChip}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
+          onToggleSelectAll={handleToggleSelectAll}
+          canEdit={canEdit}
+          canArchive={canArchive}
+          onView={handleViewClick}
+          onEdit={handleEditClick}
+          onArchive={handleArchiveClick}
+          departmentPrefix={departmentPrefix}
+          onBadgeUpdated={handleBadgeUpdated}
+        />
 
-      {/* Sticky Bulk Action Bar */}
-      {selectedIds.length > 0 && (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85">
-          <div className="flex items-center gap-2">
-            <Badge variant="default" className="text-xs tabular-nums">
-              {enToBnDigits(selectedIds.length)} জন নির্বাচিত
-            </Badge>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedIds([])}
-              className="text-xs text-muted-foreground h-7"
-            >
-              নির্বাচন বাতিল
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {canEdit && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button size="sm" className="h-8 text-xs gap-1.5">
-                      <Users className="h-3.5 w-3.5" />
-                      গ্রুপে দিন
-                    </Button>
-                  }
-                />
-                <DropdownMenuContent align="end" className="w-60 max-h-64 overflow-y-auto">
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">
-                      গ্রুপ নির্বাচন করুন
-                    </DropdownMenuLabel>
-                    {activeGroups.map((g) => (
-                      <DropdownMenuItem
-                        key={g.id}
-                        onClick={() => handleBulkAssign(g.id, g.leaderName)}
-                        className="text-xs"
-                      >
-                        লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            {canEdit && (
+        {/* Floating Bulk Action Bar (Docked just above the pinned pagination bar) */}
+        {selectedIds.length > 0 && (
+          <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 animate-in fade-in slide-in-from-bottom-2 duration-150">
+            <div className="flex items-center gap-2">
+              <Badge variant="default" className="text-xs tabular-nums">
+                {enToBnDigits(selectedIds.length)} জন নির্বাচিত
+              </Badge>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                onClick={() => setBulkClearBadgesOpen(true)}
-                className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+                onClick={() => setSelectedIds([])}
+                className="text-xs text-muted-foreground h-7"
               >
-                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                ব্যাজ মুছুন
+                নির্বাচন বাতিল
               </Button>
-            )}
+            </div>
 
-            {canArchive && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setBulkArchiveOpen(true)}
-                className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
-              >
-                <Archive className="h-3.5 w-3.5 mr-1.5" />
-                আর্কাইভ
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {canEdit && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button size="sm" className="h-8 text-xs gap-1.5">
+                        <Users className="h-3.5 w-3.5" />
+                        গ্রুপে দিন
+                      </Button>
+                    }
+                  />
+                  <DropdownMenuContent align="end" className="w-60 max-h-64 overflow-y-auto">
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel className="text-xs text-muted-foreground">
+                        গ্রুপ নির্বাচন করুন
+                      </DropdownMenuLabel>
+                      {activeGroups.map((g) => (
+                        <DropdownMenuItem
+                          key={g.id}
+                          onClick={() => handleBulkAssign(g.id, g.leaderName)}
+                          className="text-xs"
+                        >
+                          লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkClearBadgesOpen(true)}
+                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                  ব্যাজ মুছুন
+                </Button>
+              )}
+
+              {canArchive && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkArchiveOpen(true)}
+                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+                >
+                  <Archive className="h-3.5 w-3.5 mr-1.5" />
+                  আর্কাইভ
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Pagination Bar & Page Size Control */}
+      {/* Pinned Pagination Bar & Page Size Control */}
       {total > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-4">
+        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-3 mt-auto bg-card/40 rounded-b-md px-3 py-2.5">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="text-sm text-muted-foreground">
               পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
@@ -644,7 +646,7 @@ export function PeopleDirectoryClient({
 
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground whitespace-nowrap">প্রতি পেজে:</span>
-              <div className="w-24">
+              <div className="w-28">
                 <Select
                   value={String(pageSize)}
                   onValueChange={(val) => {
@@ -656,13 +658,14 @@ export function PeopleDirectoryClient({
                   disabled={isPending}
                 >
                   <SelectTrigger className="h-8 w-full">
-                    <SelectValue placeholder={String(pageSize)} />
+                    <SelectValue placeholder={pageSize >= 5000 ? "সবগুলো" : String(pageSize)} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="25">২৫</SelectItem>
                     <SelectItem value="50">৫০</SelectItem>
                     <SelectItem value="100">১০০</SelectItem>
                     <SelectItem value="200">২০০</SelectItem>
+                    <SelectItem value="5000">সবগুলো</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

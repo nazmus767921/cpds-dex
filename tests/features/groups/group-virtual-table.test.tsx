@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { GroupDirectoryTable } from "@/features/groups/components/group-directory-table";
+import type { GroupListItem } from "@/features/groups/services/group-service";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+  }),
+}));
+
+vi.mock("@/features/groups/actions/group-actions", () => ({
+  reorderGroupsAction: vi.fn().mockResolvedValue({ success: true }),
+}));
+
+describe("GroupDirectoryTable - TanStack Virtual & Pagination", () => {
+  const generateGroups = (count: number): GroupListItem[] =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `group-${i + 1}`,
+      name: `গ্রুপ ${i + 1}`,
+      sortOrder: i + 1,
+      exportSlugOverride: null,
+      computedExportSlug: `g${i + 1}`,
+      leader: {
+        id: `leader-${i + 1}`,
+        fullName: `লিডার ${i + 1}`,
+        badgeNoOriginal: `১৬/${i + 1}`,
+        phone: "01700000000",
+        ansarId: "ANSAR-001",
+      },
+      assistantLeader: {
+        id: `asst-${i + 1}`,
+        fullName: `সহকারী ${i + 1}`,
+        badgeNoOriginal: `১৬/${i + 100}`,
+        phone: "01800000000",
+        ansarId: "ANSAR-002",
+      },
+      memberCount: 15,
+      missingBadgeCount: 0,
+      readinessIssues: [],
+    }));
+
+  it("renders virtualized group table with pinned pagination controls", () => {
+    const groups = generateGroups(75);
+    const html = renderToString(
+      <GroupDirectoryTable groups={groups} canManage={true} />
+    );
+
+    // Sticky header
+    expect(html).toContain("sticky top-0");
+    // Leader rendered
+    expect(html).toContain("লিডার 1");
+    // Pinned pagination section rendered
+    expect(html).toContain("প্রতি পেজে:");
+    expect(html).toContain("পূর্ববর্তী");
+    expect(html).toContain("পরবর্তী");
+  });
+
+  it("displays empty state when filtered groups count is zero", () => {
+    const html = renderToString(
+      <GroupDirectoryTable groups={[]} canManage={true} />
+    );
+
+    expect(html).toContain("কোনো গ্রুপ পাওয়া যায়নি");
+  });
+});

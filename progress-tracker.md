@@ -7,6 +7,14 @@
 ---
 
 ## Recent Fixes
+- **TanStack Virtual Table Adoption & Viewport-Locked Pinned Pagination (/people, /groups, people-table.tsx, group-directory-table.tsx, people-directory-client.tsx, app-shell.tsx):**
+  - **High-Performance Row Virtualization (@tanstack/react-virtual):** Integrated TanStack Virtual into both the `/people` directory table and the `/groups` directory table with deterministic row heights (48px for `/people`, 60px for `/groups`), `overscan: 10` for seamless 60fps scrolling, and SSR dimension initialization (`initialRect: { width: 1000, height: 800 }`).
+  - **Viewport-Locked Layout (Desktop/Tablet >= 768px):** Styled main viewport container with `flex-1 min-h-0 flex flex-col` so that the window has no outer scrollbars; headers and filter bars remain docked at the top, the table body scrolls internally with pinned sticky table headers, and the pagination controls sit pinned at the bottom of the viewport. On mobile (< 768px), falls back naturally to document scrolling.
+  - **Client-Side Groups Pagination + Drag Reordering:** Added client-side pagination on `/groups` (২৫, ৫০, ১০০, এবং সবগুলো) while seamlessly preserving `@dnd-kit` drag-and-drop reordering within the active page or across all groups when "সবগুলো" is selected, with a live reorder indicator badge.
+  - **Floating Bulk Action Bar:** Positioned the multi-select bulk action bar on `/people` floating gracefully right above the pinned footer without causing table layout shifts.
+  - **Expanded Page Size Options:** Added support for viewing "সবগুলো (All)" records in both views, allowing operators to browse their entire directory seamlessly in a single virtualized view.
+  - **Verification:** Verified with Vitest test suites (`tests/features/people/people-virtual-table.test.tsx`, `tests/features/groups/group-virtual-table.test.tsx`), TypeScript typechecking, and synchronized the context graph via `trail build`.
+
 - **Brand Design Integrity, Visual Consistency & Anti-AI-Slop Governance (ui-context.md, AGENTS.md, GEMINI.md, code-standards.md):**
   - **Authoritative Brand Design Alignment:** Codified strict institutional brand guidelines across `ui-context.md`, `AGENTS.md`, and `GEMINI.md` using `/better-interface` and `/design-taste-frontend` skills.
   - **Strict Anti-AI-Slop Policy:** Formally banned 11 generative design tells (gradient text/buttons/backgrounds, frosted glassmorphism, icon-in-pastel-circle KPI cards, uncalibrated mini-charts/sparklines, floating pill eyebrows, hairline decorative grids, resting drop-shadows/glows, assistant palettes, tiny uppercase tracked labels, and generic filler nouns).

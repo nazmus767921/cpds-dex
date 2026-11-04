@@ -89,7 +89,7 @@ export const peopleQuerySchema = z.object({
   status: z.enum(["active", "archived", "all"]).default("active"),
   filter: peopleFilterEnum.optional(),
   page: z.coerce.number().int().positive().default(1),
-  pageSize: z.coerce.number().int().positive().max(200).default(50),
+  pageSize: z.coerce.number().int().positive().max(5000).default(50),
   sortBy: z.enum(["hierarchy", "badge", "name", "created_at"]).default("hierarchy"),
   sortOrder: z.enum(["asc", "desc"]).default("asc"),
 });

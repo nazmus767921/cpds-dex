@@ -43,9 +43,9 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             গ্রুপ

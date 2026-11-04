@@ -59,7 +59,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
     typeof resolvedSearchParams.pageSize === "string"
       ? parseInt(resolvedSearchParams.pageSize, 10)
       : 50;
-  const validPageSizes = [25, 50, 100, 200];
+  const validPageSizes = [25, 50, 100, 200, 5000];
   const pageSize = validPageSizes.includes(rawPageSize) ? rawPageSize : 50;
 
   const rawDesignation =
@@ -94,7 +94,7 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full">
       <PeopleDirectoryClient
         initialItems={peopleResult.items as PersonItem[]}
         initialTotal={peopleResult.total}

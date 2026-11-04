@@ -1,6 +1,8 @@
 "use client";
 
+import { useRef, useCallback } from "react";
 import Link from "next/link";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Table,
   TableBody,
@@ -29,7 +31,7 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
 
-interface PeopleTableProps {
+export interface PeopleTableProps {
   items: PersonItem[];
   page: number;
   pageSize: number;
@@ -62,6 +64,22 @@ export function PeopleTable({
   departmentPrefix,
   onBadgeUpdated,
 }: PeopleTableProps) {
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  const getItemKey = useCallback(
+    (index: number) => items[index]?.id ?? index,
+    [items]
+  );
+
+  const rowVirtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 48,
+    overscan: 10,
+    getItemKey,
+    initialRect: { width: 1000, height: 800 },
+  });
+
   if (items.length === 0) {
     return (
       <EmptyState
@@ -87,11 +105,23 @@ export function PeopleTable({
 
   const showStatusColumn = filter === "archived" || filter === "all";
   const allSelected = items.length > 0 && items.every((i) => selectedIds.includes(i.id));
+  const totalColumns = (onToggleSelect ? 1 : 0) + 6 + (showStatusColumn ? 1 : 0) + 1;
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0]?.start || 0 : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? totalSize - (virtualRows[virtualRows.length - 1]?.end || 0)
+      : 0;
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
-      <Table className="table-fixed min-w-[1000px] w-full">
-        <TableHeader>
+    <div
+      ref={parentRef}
+      className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
+    >
+      <Table className="table-fixed min-w-[1000px] w-full border-collapse">
+        <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_hsl(var(--border))]">
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             {onToggleSelect && (
               <TableHead className="w-10 p-0 text-center">
@@ -119,8 +149,21 @@ export function PeopleTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map((person, index) => {
-            const serialNo = (page - 1) * pageSize + index + 1;
+          {paddingTop > 0 && (
+            <tr aria-hidden="true">
+              <td
+                colSpan={totalColumns}
+                style={{ height: `${paddingTop}px`, padding: 0, border: 0 }}
+              />
+            </tr>
+          )}
+          {virtualRows.map((virtualRow) => {
+            const person = items[virtualRow.index];
+            if (!person) return null;
+            const serialNo =
+              (page - 1) * (pageSize >= 5000 ? items.length : pageSize) +
+              virtualRow.index +
+              1;
             const isArchived = person.status === "archived";
             const isSelected = selectedIds.includes(person.id);
             const isTopRole =
@@ -130,8 +173,9 @@ export function PeopleTable({
             return (
               <TableRow
                 key={person.id}
+                data-index={virtualRow.index}
                 onClick={() => onView(person)}
-                className={`cursor-pointer transition-colors hover:bg-muted/50 ${
+                className={`cursor-pointer transition-colors hover:bg-muted/50 h-12 ${
                   isArchived ? "opacity-60 bg-muted/20" : ""
                 } ${isSelected ? "bg-primary/5" : ""}`}
               >
@@ -305,6 +349,14 @@ export function PeopleTable({
               </TableRow>
             );
           })}
+          {paddingBottom > 0 && (
+            <tr aria-hidden="true">
+              <td
+                colSpan={totalColumns}
+                style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }}
+              />
+            </tr>
+          )}
         </TableBody>
       </Table>
     </div>
