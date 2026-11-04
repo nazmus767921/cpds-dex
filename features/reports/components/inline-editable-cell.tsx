@@ -2,13 +2,18 @@
 
 import { useState, useRef, useEffect, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil } from "lucide-react";
+import { Loader2, Pencil, SlidersHorizontal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   updatePersonInlineFieldAction,
   type InlineEditableField,
 } from "@/features/people/actions/inline-update-action";
+import {
+  decomposeBadge,
+  composeBadge,
+  normalizeBadgeInputText,
+} from "@/components/shared/prefixed-badge-input";
 
 interface InlineEditableCellProps {
   personId: string;
@@ -19,6 +24,7 @@ interface InlineEditableCellProps {
   inputClassName?: string;
   placeholder?: string;
   align?: "left" | "center" | "right";
+  badgePrefix?: string;
   onSuccess?: (newValue: string | null) => void;
   renderValue?: (value: string | null) => React.ReactNode;
 }
@@ -32,21 +38,45 @@ export function InlineEditableCell({
   inputClassName,
   placeholder = "—",
   align = "left",
+  badgePrefix,
   onSuccess,
   renderValue,
 }: InlineEditableCellProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [currentVal, setCurrentVal] = useState<string>(value ?? "");
+
+  const isBadgeField = field === "badgeNoOriginal" && Boolean(badgePrefix);
+
+  const [suffix, setSuffix] = useState<string>(() => {
+    if (isBadgeField && badgePrefix) {
+      return decomposeBadge(value, badgePrefix).suffix;
+    }
+    return "";
+  });
+
+  const [isCustomMode, setIsCustomMode] = useState<boolean>(() => {
+    if (isBadgeField && badgePrefix) {
+      return decomposeBadge(value, badgePrefix).isCustom;
+    }
+    return false;
+  });
+
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const isSavingRef = useRef(false);
 
   // Sync internal state when prop changes from outside
   useEffect(() => {
     if (!isEditing) {
       setCurrentVal(value ?? "");
+      if (isBadgeField && badgePrefix) {
+        const decomposed = decomposeBadge(value, badgePrefix);
+        setSuffix(decomposed.suffix);
+        setIsCustomMode(decomposed.isCustom);
+      }
     }
-  }, [value, isEditing]);
+  }, [value, isEditing, isBadgeField, badgePrefix]);
 
   // Auto-focus and select text when entering edit mode
   useEffect(() => {
@@ -58,9 +88,16 @@ export function InlineEditableCell({
 
   const handleSave = () => {
     if (isSavingRef.current) return;
-    const trimmed = currentVal.trim();
-    const prevTrimmed = (value ?? "").trim();
 
+    let trimmed = currentVal.trim();
+    if (isBadgeField && badgePrefix) {
+      if (!isCustomMode) {
+        const cleanSuffix = suffix.trim();
+        trimmed = cleanSuffix ? composeBadge(cleanSuffix, badgePrefix, false) : "";
+      }
+    }
+
+    const prevTrimmed = (value ?? "").trim();
     setIsEditing(false);
 
     // If no change, just exit
@@ -80,10 +117,20 @@ export function InlineEditableCell({
         if (res.success) {
           const savedVal = res.updatedValue ?? null;
           setCurrentVal(savedVal ?? "");
+          if (isBadgeField && badgePrefix) {
+            const decomposed = decomposeBadge(savedVal, badgePrefix);
+            setSuffix(decomposed.suffix);
+            setIsCustomMode(decomposed.isCustom);
+          }
           onSuccess?.(savedVal);
         } else {
           toast.error(res.error || "সংরক্ষণ করতে ব্যর্থ হয়েছে");
           setCurrentVal(value ?? "");
+          if (isBadgeField && badgePrefix) {
+            const decomposed = decomposeBadge(value, badgePrefix);
+            setSuffix(decomposed.suffix);
+            setIsCustomMode(decomposed.isCustom);
+          }
         }
       } finally {
         isSavingRef.current = false;
@@ -98,16 +145,21 @@ export function InlineEditableCell({
     } else if (e.key === "Escape") {
       e.preventDefault();
       setCurrentVal(value ?? "");
+      if (isBadgeField && badgePrefix) {
+        const decomposed = decomposeBadge(value, badgePrefix);
+        setSuffix(decomposed.suffix);
+        setIsCustomMode(decomposed.isCustom);
+      }
       setIsEditing(false);
     } else if (e.key === "Tab") {
       e.preventDefault();
       handleSave();
 
       const direction = e.shiftKey ? -1 : 1;
-      const currentWrapper = inputRef.current?.closest(
+      const currentWrapper = (containerRef.current || inputRef.current)?.closest(
         "[data-inline-cell-wrapper]"
       );
-      const table = inputRef.current?.closest("table");
+      const table = (containerRef.current || inputRef.current)?.closest("table");
       if (table && currentWrapper) {
         const allWrappers = Array.from(
           table.querySelectorAll<HTMLElement>("[data-inline-cell-wrapper]")
@@ -128,6 +180,40 @@ export function InlineEditableCell({
     }
   };
 
+  const toggleCustomMode = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!badgePrefix) return;
+
+    const nextCustom = !isCustomMode;
+    setIsCustomMode(nextCustom);
+
+    if (nextCustom) {
+      const full = composeBadge(suffix, badgePrefix, false);
+      setCurrentVal(full);
+    } else {
+      const decomposed = decomposeBadge(currentVal, badgePrefix);
+      setSuffix(decomposed.suffix);
+      setCurrentVal(composeBadge(decomposed.suffix, badgePrefix, false));
+    }
+
+    setTimeout(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }, 0);
+  };
+
+  const handleSuffixChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    if (!badgePrefix || isCustomMode) {
+      setCurrentVal(raw);
+    } else {
+      const normalized = normalizeBadgeInputText(raw, badgePrefix);
+      setSuffix(normalized);
+      setCurrentVal(composeBadge(normalized, badgePrefix, false));
+    }
+  };
+
   if (!canEdit) {
     return (
       <span className={cn("inline-flex items-center h-7 text-xs", className)}>
@@ -137,6 +223,78 @@ export function InlineEditableCell({
   }
 
   if (isEditing) {
+    if (isBadgeField && badgePrefix) {
+      return (
+        <div
+          ref={containerRef}
+          data-inline-cell-wrapper="true"
+          onBlur={(e) => {
+            if (containerRef.current?.contains(e.relatedTarget as Node)) {
+              return;
+            }
+            handleSave();
+          }}
+          className="relative flex items-center h-7 w-full min-w-0 rounded border border-primary bg-background shadow-2xs ring-1 ring-primary/40 focus-within:ring-primary overflow-hidden"
+        >
+          {!isCustomMode ? (
+            <span className="bg-muted/70 font-mono text-xs font-semibold text-muted-foreground select-none px-1.5 border-r border-border h-full flex items-center shrink-0">
+              {badgePrefix}
+            </span>
+          ) : (
+            <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium text-[10px] px-1 border-r border-border h-full flex items-center shrink-0">
+              কাস্টম
+            </span>
+          )}
+
+          <input
+            ref={inputRef}
+            type="text"
+            value={isCustomMode ? currentVal : suffix}
+            disabled={isPending}
+            maxLength={isCustomMode ? 20 : 3}
+            onChange={handleSuffixChange}
+            onKeyDown={handleKeyDown}
+            placeholder={isCustomMode ? `${badgePrefix}১` : "১"}
+            className={cn(
+              "h-full w-full min-w-0 bg-transparent text-xs font-mono font-semibold px-1 text-center focus:outline-none tabular-nums text-foreground",
+              inputClassName
+            )}
+          />
+
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={toggleCustomMode}
+            disabled={isPending}
+            title={
+              isCustomMode
+                ? "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
+                : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
+            }
+            aria-label={
+              isCustomMode
+                ? "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
+                : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
+            }
+            className={cn(
+              "h-full px-1 flex items-center justify-center transition-colors shrink-0",
+              isCustomMode
+                ? "text-amber-600 dark:text-amber-400 hover:text-amber-700"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <SlidersHorizontal className="size-3" />
+          </button>
+
+          {isPending && (
+            <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none">
+              <Loader2 className="size-3 animate-spin text-primary" />
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div
         data-inline-cell-wrapper="true"

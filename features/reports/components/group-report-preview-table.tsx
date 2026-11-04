@@ -90,6 +90,7 @@ interface GroupReportPreviewTableProps {
   canEdit?: boolean;
   canManage?: boolean;
   allGroups?: GroupListItem[];
+  departmentBadgePrefix?: string;
 }
 
 function getRowId(row: GroupReportRow): string {
@@ -103,6 +104,7 @@ interface SortableReportRowProps {
   canManage: boolean;
   isSearching: boolean;
   isPending: boolean;
+  departmentBadgePrefix?: string;
   onCellUpdated: (
     personId: string,
     field: keyof GroupReportRow,
@@ -129,6 +131,7 @@ function SortableReportRow({
   canManage,
   isSearching,
   isPending,
+  departmentBadgePrefix,
   onCellUpdated,
   onPromoteToTop,
   onTransfer,
@@ -207,7 +210,7 @@ function SortableReportRow({
       </TableCell>
 
       {/* ব্যাজ নং (Inline editable) */}
-      <TableCell className="w-24 text-center font-mono font-semibold p-1">
+      <TableCell className="w-28 text-center font-mono font-semibold p-1">
         <InlineEditableCell
           personId={row.personId}
           field="badgeNoOriginal"
@@ -215,6 +218,7 @@ function SortableReportRow({
           canEdit={canEdit}
           align="center"
           placeholder="নেই"
+          badgePrefix={departmentBadgePrefix}
           onSuccess={(newVal) =>
             onCellUpdated(row.personId, "badgeNo", newVal)
           }
@@ -387,6 +391,7 @@ export function GroupReportPreviewTable({
   canEdit = false,
   canManage = false,
   allGroups = [],
+  departmentBadgePrefix,
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [tableRows, setTableRows] = useState<GroupReportRow[]>(rows);
@@ -752,7 +757,7 @@ export function GroupReportPreviewTable({
                     </TableHead>
                   )}
                   <TableHead className="w-16 text-center">ক্র. নং</TableHead>
-                  <TableHead className="w-24 text-center">ব্যাজ নং</TableHead>
+                  <TableHead className="w-28 text-center">ব্যাজ নং</TableHead>
                   <TableHead className="w-24 text-center">ধরন</TableHead>
                   <TableHead className="w-32 text-center">আইডি নং</TableHead>
                   <TableHead className="w-28 text-center">কোড নং</TableHead>
@@ -792,6 +797,7 @@ export function GroupReportPreviewTable({
                         }
                         canEdit={canEdit}
                         canManage={canManage}
+                        departmentBadgePrefix={departmentBadgePrefix}
                         isSearching={isSearching}
                         isPending={isPending}
                         onCellUpdated={handleCellUpdated}
@@ -828,6 +834,7 @@ export function GroupReportPreviewTable({
           rows={tableRows}
           open={smartBadgeOpen}
           onOpenChange={setSmartBadgeOpen}
+          defaultPrefix={departmentBadgePrefix}
         />
       )}
 

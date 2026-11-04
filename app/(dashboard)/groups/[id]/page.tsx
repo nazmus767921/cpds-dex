@@ -11,6 +11,7 @@ import {
 import { GroupDetailWorkspace } from "@/features/groups/components/group-detail-workspace";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { buildGroupReportPayload } from "@/domain/reports/group-engine";
+import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -48,10 +49,11 @@ export default async function GroupDetailPage({
   const canManage = hasPermission(actor.role, "groups:assign");
   const canUpdate = hasPermission(actor.role, "groups:update");
 
-  const [eligibleMembers, eligibleLeaders, allGroups] = await Promise.all([
+  const [eligibleMembers, eligibleLeaders, allGroups, reportEvent] = await Promise.all([
     canManage ? listEligibleMembers(id, undefined, 10) : Promise.resolve([]),
     canUpdate ? listEligibleLeaders() : Promise.resolve([]),
     listGroups(),
+    getCurrentReportEvent(),
   ]);
 
   // Compute report payload, issues, and preview rows using the pure domain report engine
@@ -96,6 +98,7 @@ export default async function GroupDetailPage({
         canUpdate={canUpdate}
         readinessIssues={reportPayload.issues}
         previewRows={reportPayload.rows}
+        departmentBadgePrefix={reportEvent.departmentBadgePrefix}
       />
     </div>
   );

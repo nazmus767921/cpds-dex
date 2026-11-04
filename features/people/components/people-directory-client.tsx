@@ -276,6 +276,18 @@ export function PeopleDirectoryClient({
     setArchiveOpen(true);
   }
 
+  function handleBadgeUpdated(personId: string, newBadge: string | null) {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === personId ? { ...item, badgeNoOriginal: newBadge } : item
+      )
+    );
+    if (selectedPerson && selectedPerson.id === personId) {
+      setSelectedPerson((prev) => (prev ? { ...prev, badgeNoOriginal: newBadge } : null));
+    }
+    router.refresh();
+  }
+
   function handleSuccess() {
     loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
     if (selectedPerson) {
@@ -542,6 +554,8 @@ export function PeopleDirectoryClient({
         onView={handleViewClick}
         onEdit={handleEditClick}
         onArchive={handleArchiveClick}
+        departmentPrefix={departmentPrefix}
+        onBadgeUpdated={handleBadgeUpdated}
       />
 
       {/* Sticky Bulk Action Bar */}

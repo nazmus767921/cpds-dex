@@ -128,4 +128,19 @@ describe("Group Report UI Components (Phase 7)", () => {
     // Warning banner displayed
     expect(html).toContain("গ্রুপের সহকারী গ্রুপ লিডার নির্ধারিত নেই।");
   });
+
+  it("renders GroupReportPreviewTable with departmentBadgePrefix prop", () => {
+    const html = renderToString(
+      React.createElement(GroupReportPreviewTable, {
+        rows: samplePayload.rows,
+        canEdit: true,
+        canManage: true,
+        groupId: "group-1",
+        departmentBadgePrefix: "১৭/",
+      })
+    );
+
+    expect(html).toContain("ব্যাজ নং");
+    expect(html).toContain("১৬/৫০");
+  });
 });

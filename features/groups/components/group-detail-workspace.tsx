@@ -22,6 +22,7 @@ interface GroupDetailWorkspaceProps {
   canUpdate: boolean;
   readinessIssues: GroupReadinessIssue[];
   previewRows: GroupReportRow[];
+  departmentBadgePrefix?: string;
 }
 
 export function GroupDetailWorkspace({
@@ -33,6 +34,7 @@ export function GroupDetailWorkspace({
   canUpdate,
   readinessIssues: initialIssues,
   previewRows: initialRows,
+  departmentBadgePrefix,
 }: GroupDetailWorkspaceProps) {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [currentRows, setCurrentRows] = useState<GroupReportRow[]>(initialRows);
@@ -83,6 +85,7 @@ export function GroupDetailWorkspace({
           canEdit={canManage || canUpdate}
           canManage={canManage}
           allGroups={allGroups}
+          departmentBadgePrefix={departmentBadgePrefix}
         />
       </div>
 

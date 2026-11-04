@@ -27,6 +27,7 @@ import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-panel";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
 
 interface PeopleTableProps {
   items: PersonItem[];
@@ -41,6 +42,8 @@ interface PeopleTableProps {
   onView: (person: PersonItem) => void;
   onEdit: (person: PersonItem) => void;
   onArchive: (person: PersonItem) => void;
+  departmentPrefix?: string;
+  onBadgeUpdated?: (personId: string, newBadge: string | null) => void;
 }
 
 export function PeopleTable({
@@ -56,6 +59,8 @@ export function PeopleTable({
   onView,
   onEdit,
   onArchive,
+  departmentPrefix,
+  onBadgeUpdated,
 }: PeopleTableProps) {
   if (items.length === 0) {
     return (
@@ -85,26 +90,28 @@ export function PeopleTable({
 
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
-      <Table>
+      <Table className="table-fixed min-w-[1000px] w-full">
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
             {onToggleSelect && (
-              <TableHead className="w-10 text-center">
-                <Checkbox
-                  checked={allSelected}
-                  onCheckedChange={onToggleSelectAll}
-                  aria-label="সকল সদস্য নির্বাচন করুন"
-                />
+              <TableHead className="w-10 p-0 text-center">
+                <div className="flex items-center justify-center">
+                  <Checkbox
+                    checked={allSelected}
+                    onCheckedChange={onToggleSelectAll}
+                    aria-label="সকল সদস্য নির্বাচন করুন"
+                  />
+                </div>
               </TableHead>
             )}
             <TableHead className="w-14 text-center font-semibold">ক্র. নং</TableHead>
-            <TableHead className="min-w-44 font-semibold">নাম</TableHead>
-            <TableHead className="min-w-36 font-semibold">পদবি</TableHead>
-            <TableHead className="min-w-24 font-semibold">ব্যাজ নং</TableHead>
-            <TableHead className="min-w-48 font-semibold">গ্রুপ</TableHead>
-            <TableHead className="min-w-32 font-semibold">মোবাইল নং</TableHead>
+            <TableHead className="w-48 text-left font-semibold">নাম</TableHead>
+            <TableHead className="w-36 text-left font-semibold">পদবি</TableHead>
+            <TableHead className="w-28 text-center font-semibold">ব্যাজ নং</TableHead>
+            <TableHead className="w-48 text-left font-semibold">গ্রুপ</TableHead>
+            <TableHead className="w-36 text-center font-semibold">মোবাইল নং</TableHead>
             {showStatusColumn && (
-              <TableHead className="min-w-24 text-center font-semibold">অবস্থা</TableHead>
+              <TableHead className="w-24 text-center font-semibold">অবস্থা</TableHead>
             )}
             <TableHead className="w-16 text-center font-semibold">
               <span className="sr-only">আরও অপশন</span>
@@ -130,22 +137,24 @@ export function PeopleTable({
               >
                 {onToggleSelect && (
                   <TableCell
-                    className="text-center"
+                    className="w-10 p-0 text-center"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={() => onToggleSelect(person.id)}
-                      aria-label={`${person.fullName} নির্বাচন করুন`}
-                    />
+                    <div className="flex items-center justify-center">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => onToggleSelect(person.id)}
+                        aria-label={`${person.fullName} নির্বাচন করুন`}
+                      />
+                    </div>
                   </TableCell>
                 )}
 
-                <TableCell className="text-center font-mono tabular-nums text-muted-foreground">
+                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground">
                   {enToBnDigits(serialNo)}
                 </TableCell>
 
-                <TableCell className="font-medium text-foreground">
+                <TableCell className="w-48 font-medium text-foreground">
                   <div className="flex flex-col">
                     <span>{person.fullName}</span>
                     {person.ansarId && (
@@ -156,7 +165,7 @@ export function PeopleTable({
                   </div>
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="w-36">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-sm font-medium">
                       {person.designationNameBn ?? "আনসার"}
@@ -172,11 +181,23 @@ export function PeopleTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="font-mono font-semibold text-foreground">
-                  {person.badgeNoOriginal || "—"}
+                <TableCell
+                  className="w-28 text-center font-mono font-semibold p-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <InlineEditableCell
+                    personId={person.id}
+                    field="badgeNoOriginal"
+                    value={person.badgeNoOriginal}
+                    canEdit={canEdit && !isArchived}
+                    align="center"
+                    placeholder="—"
+                    badgePrefix={departmentPrefix}
+                    onSuccess={(newVal) => onBadgeUpdated?.(person.id, newVal)}
+                  />
                 </TableCell>
 
-                <TableCell onClick={(e) => e.stopPropagation()}>
+                <TableCell className="w-48" onClick={(e) => e.stopPropagation()}>
                   {person.activeGroup ? (
                     person.activeGroup.isLeader ? (
                       <span className="text-muted-foreground font-mono">—</span>
@@ -210,12 +231,12 @@ export function PeopleTable({
                   )}
                 </TableCell>
 
-                <TableCell className="font-mono text-sm text-foreground">
+                <TableCell className="w-36 text-center font-mono text-sm text-foreground">
                   {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
                 </TableCell>
 
                 {showStatusColumn && (
-                  <TableCell className="text-center">
+                  <TableCell className="w-24 text-center">
                     <Badge
                       variant={isArchived ? "secondary" : "default"}
                       className={
@@ -230,7 +251,7 @@ export function PeopleTable({
                 )}
 
                 <TableCell
-                  className="text-center"
+                  className="w-16 text-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <DropdownMenu>

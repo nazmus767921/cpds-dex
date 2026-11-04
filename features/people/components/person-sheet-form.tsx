@@ -2,17 +2,23 @@
 
 import { useState } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  ChevronsUpDown,
+  Users,
+} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,6 +27,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
   createPersonAction,
   getDuplicateWarningsAction,
   updatePersonAction,
@@ -28,6 +47,8 @@ import {
 import { toast } from "sonner";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
+import { getBadgeColorClass } from "@/lib/badge-colors";
+import { cn } from "@/lib/utils";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 
 export interface DesignationOption {
@@ -37,7 +58,7 @@ export interface DesignationOption {
   badgeTypeLabel: string;
 }
 
-interface PersonSheetFormProps {
+export interface PersonSheetFormProps {
   person: PersonItem | null;
   designations: DesignationOption[];
   activeGroups?: GroupOptionSummary[];
@@ -56,6 +77,129 @@ interface FormInnerProps {
   departmentPrefix?: string;
 }
 
+/**
+ * Improved searchable group selector with live filtering and badge indicators.
+ */
+function GroupComboboxSelector({
+  value,
+  onChange,
+  groups,
+  disabled,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  groups: GroupOptionSummary[];
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedGroup = groups.find((g) => g.id === value);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            aria-label="গ্রুপ নির্বাচন করুন"
+            disabled={disabled}
+            className="w-full justify-between h-9 px-3 text-xs sm:text-sm font-normal text-left bg-background hover:bg-muted/30 focus-visible:ring-1"
+          >
+            {value !== "none" && selectedGroup ? (
+              <span className="flex items-center gap-2 truncate">
+                <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="font-medium text-foreground truncate">
+                  লিডার: {selectedGroup.leaderName}
+                </span>
+                {selectedGroup.leaderBadge && (
+                  <Badge
+                    variant="outline"
+                    className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-4.5 bg-muted/40 shrink-0 font-medium"
+                  >
+                    ব্যাজ {selectedGroup.leaderBadge}
+                  </Badge>
+                )}
+              </span>
+            ) : (
+              <span className="text-muted-foreground flex items-center gap-2">
+                <Users className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                <span>কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</span>
+              </span>
+            )}
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        }
+      />
+      <PopoverContent
+        className="w-[--anchor-width] min-w-[280px] p-0 shadow-lg border border-border"
+        align="start"
+      >
+        <Command>
+          <CommandInput
+            placeholder="লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+            className="h-9 text-xs sm:text-sm"
+          />
+          <CommandList className="max-h-56">
+            <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+              কোনো গ্রুপ পাওয়া যায়নি
+            </CommandEmpty>
+            <CommandGroup>
+              <CommandItem
+                value="none কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)"
+                onSelect={() => {
+                  onChange("none");
+                  setOpen(false);
+                }}
+                className="flex items-center justify-between py-2 px-3 cursor-pointer text-xs sm:text-sm"
+              >
+                <span className="text-muted-foreground">
+                  কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)
+                </span>
+                {value === "none" && (
+                  <Check className="h-4 w-4 text-primary shrink-0" />
+                )}
+              </CommandItem>
+              {groups.map((g) => {
+                const isSelected = g.id === value;
+                return (
+                  <CommandItem
+                    key={g.id}
+                    value={`${g.leaderName} ${g.leaderBadge ?? ""} ${g.id}`}
+                    onSelect={() => {
+                      onChange(g.id);
+                      setOpen(false);
+                    }}
+                    className="flex items-center justify-between py-2 px-3 cursor-pointer text-xs sm:text-sm"
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <span className="font-medium text-foreground truncate">
+                        {g.leaderName}
+                      </span>
+                      {g.leaderBadge && (
+                        <Badge
+                          variant="outline"
+                          className="font-mono tabular-nums text-[10px] px-1.5 py-0 h-4 bg-muted/30 shrink-0 font-medium"
+                        >
+                          ব্যাজ {g.leaderBadge}
+                        </Badge>
+                      )}
+                    </div>
+                    {isSelected && (
+                      <Check className="h-4 w-4 text-primary shrink-0" />
+                    )}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function PersonFormInner({
   person,
   designations,
@@ -66,13 +210,16 @@ function PersonFormInner({
 }: FormInnerProps) {
   const isEditing = Boolean(person);
 
+  // Identity block state
   const [fullName, setFullName] = useState(person?.fullName ?? "");
   const [ansarId, setAnsarId] = useState(person?.ansarId ?? "");
   const [codeNo, setCodeNo] = useState(person?.codeNo ?? "");
   const [phone, setPhone] = useState(person?.phone ?? "");
-  const [badgeNoOriginal, setBadgeNoOriginal] = useState(person?.badgeNoOriginal ?? "");
-  const [fatherName, setFatherName] = useState(person?.fatherName ?? "");
   const [motherName, setMotherName] = useState(person?.motherName ?? "");
+  const [fatherName, setFatherName] = useState(person?.fatherName ?? "");
+
+  // Administrative / Deployment block state
+  const [badgeNoOriginal, setBadgeNoOriginal] = useState(person?.badgeNoOriginal ?? "");
   const [designationId, setDesignationId] = useState<string>(person?.designationId ?? "none");
   const [groupId, setGroupId] = useState<string>("none");
 
@@ -177,213 +324,310 @@ function PersonFormInner({
       onSubmit={handleSubmit}
       className="flex flex-col flex-1 min-h-0 overflow-hidden"
     >
-      <div className="flex-1 overflow-y-auto px-6 py-2 space-y-4">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {serverError && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{serverError}</AlertDescription>
+          <Alert variant="destructive" className="py-2.5">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-xs sm:text-sm font-medium">
+              {serverError}
+            </AlertDescription>
           </Alert>
         )}
 
-        {/* Full Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="fullName" className="text-sm font-medium">
-            নাম <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="fullName"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="যেমন: মোঃ রফিকুল ইসলাম"
-            required
-            disabled={loading}
-          />
-        </div>
-
-        {/* Designation */}
-        <div className="space-y-1.5">
-          <Label htmlFor="designation" className="text-sm font-medium">
-            পদবি (ঐচ্ছিক)
-          </Label>
-          <Select
-            value={designationId}
-            onValueChange={handleDesignationChange}
-            disabled={loading}
-          >
-            <SelectTrigger id="designation" className="w-full">
-              <SelectValue placeholder="পদবি নির্বাচন করুন" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">আনসার (পদবি নেই)</SelectItem>
-              {designations.map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {d.nameBn} ({d.badgeTypeLabel})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Optional Group Assignment on Creation */}
-        {!isEditing && !isTopRole && activeGroups && activeGroups.length > 0 && (
+        {/* --- SECTION 1: PERSONAL IDENTITY & PRIORITY ATTRIBUTES --- */}
+        <div className="space-y-3.5">
+          {/* Priority 1: Full Name (Spans full width for prominence) */}
           <div className="space-y-1.5">
-            <Label htmlFor="groupId" className="text-sm font-medium">
-              গ্রুপ নির্ধারণ (ঐচ্ছিক)
+            <Label htmlFor="fullName" className="text-xs sm:text-sm font-semibold">
+              নাম <span className="text-destructive">*</span>
             </Label>
-            <Select
-              value={groupId}
-              onValueChange={(val) => setGroupId(val ?? "none")}
+            <Input
+              id="fullName"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+              required
+              autoFocus
               disabled={loading}
-            >
-              <SelectTrigger id="groupId" className="w-full">
-                <SelectValue placeholder="গ্রুপ নির্বাচন করুন (ঐচ্ছিক)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</SelectItem>
-                {activeGroups.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>
-                    লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              সদস্যকে তৈরি করার সাথে সাথেই একটি গ্রুপে অন্তর্ভুক্ত করতে পারেন।
-            </p>
+              className="h-9 text-xs sm:text-sm"
+              autoComplete="name"
+            />
           </div>
-        )}
 
-        {/* Badge Number */}
-        <div className="space-y-1.5">
-          <Label htmlFor="badgeNo" className="text-sm font-medium">
-            ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
-          </Label>
-          <PrefixedBadgeInput
-            id="badgeNo"
-            value={badgeNoOriginal}
-            onChange={setBadgeNoOriginal}
-            prefix={departmentPrefix}
-            onBlur={triggerWarningCheck}
-            placeholder="১"
-            disabled={loading}
-          />
-          {warnings.badgeNo && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
-            </p>
+          {/* Priority 2 & 3: Ansar ID & Code No (Paired 2-column grid) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="ansarId" className="text-xs sm:text-sm font-semibold">
+                আনসার আইডি <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="ansarId"
+                value={ansarId}
+                onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
+                placeholder="যেমন: ARFD12345"
+                className="h-9 uppercase tabular-nums font-mono text-xs sm:text-sm"
+                required
+                disabled={loading}
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="codeNo" className="text-xs sm:text-sm font-semibold">
+                কোড নং
+              </Label>
+              <Input
+                id="codeNo"
+                value={codeNo}
+                onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
+                onBlur={triggerWarningCheck}
+                placeholder="যেমন: 0987"
+                className="h-9 uppercase tabular-nums font-mono text-xs sm:text-sm"
+                disabled={loading}
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              {warnings.codeNo && (
+                <p
+                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
+                  aria-live="polite"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Priority 4: Mobile Number (Paired row) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="phone" className="text-xs sm:text-sm font-semibold">
+                মোবাইল নম্বর
+              </Label>
+              <Input
+                id="phone"
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
+                onBlur={triggerWarningCheck}
+                placeholder="যেমন: 01794-799 114"
+                className="h-9 tabular-nums text-xs sm:text-sm"
+                disabled={loading}
+                autoComplete="tel"
+              />
+              {warnings.phone && (
+                <p
+                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
+                  aria-live="polite"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Priority 5 & 6: Mother Name (First) & Father Name (Second) (2-column grid) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1.5">
+              <Label htmlFor="motherName" className="text-xs sm:text-sm font-semibold">
+                মাতার নাম
+              </Label>
+              <Input
+                id="motherName"
+                value={motherName}
+                onChange={(e) => setMotherName(e.target.value)}
+                placeholder="মাতার নাম লিখুন"
+                disabled={loading}
+                className="h-9 text-xs sm:text-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="fatherName" className="text-xs sm:text-sm font-semibold">
+                পিতার নাম
+              </Label>
+              <Input
+                id="fatherName"
+                value={fatherName}
+                onChange={(e) => setFatherName(e.target.value)}
+                placeholder="পিতার নাম লিখুন"
+                disabled={loading}
+                className="h-9 text-xs sm:text-sm"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* --- SECTION 2: ADMINISTRATIVE PLACEMENT & GROUP ASSIGNMENT --- */}
+        <div className="pt-3 border-t border-border space-y-3.5">
+          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+            দাপ্তরিক পদায়ন ও গ্রুপ বণ্টন
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {/* Designation */}
+            <div className="space-y-1.5">
+              <Label htmlFor="designation" className="text-xs sm:text-sm font-semibold">
+                পদবি (ঐচ্ছিক)
+              </Label>
+              <Select
+                value={designationId}
+                onValueChange={handleDesignationChange}
+                disabled={loading}
+              >
+                <SelectTrigger id="designation" className="w-full h-9 text-xs sm:text-sm">
+                  <SelectValue placeholder="পদবি নির্বাচন করুন">
+                    {(val: string) => {
+                      if (!val || val === "none") {
+                        return (
+                          <span className="flex items-center gap-2">
+                            <span>আনসার (পদবি নেই)</span>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                                getBadgeColorClass("লাল")
+                              )}
+                            >
+                              লাল
+                            </Badge>
+                          </span>
+                        );
+                      }
+                      const found = designations.find((d) => d.id === val);
+                      if (!found) return "পদবি নির্বাচন করুন";
+                      return (
+                        <span className="flex items-center gap-2">
+                          <span>{found.nameBn}</span>
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                              getBadgeColorClass(found.badgeTypeLabel)
+                            )}
+                          >
+                            {found.badgeTypeLabel}
+                          </Badge>
+                        </span>
+                      );
+                    }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="border border-border shadow-lg">
+                  <SelectItem value="none">
+                    <div className="flex items-center justify-between w-full gap-3">
+                      <span>আনসার (পদবি নেই)</span>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                          getBadgeColorClass("লাল")
+                        )}
+                      >
+                        লাল
+                      </Badge>
+                    </div>
+                  </SelectItem>
+                  {designations.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      <div className="flex items-center justify-between w-full gap-3">
+                        <span>{d.nameBn}</span>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                            getBadgeColorClass(d.badgeTypeLabel)
+                          )}
+                        >
+                          {d.badgeTypeLabel}
+                        </Badge>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Badge Number */}
+            <div className="space-y-1.5">
+              <Label htmlFor="badgeNo" className="text-xs sm:text-sm font-semibold">
+                ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
+              </Label>
+              <PrefixedBadgeInput
+                id="badgeNo"
+                value={badgeNoOriginal}
+                onChange={setBadgeNoOriginal}
+                prefix={departmentPrefix}
+                onBlur={triggerWarningCheck}
+                placeholder="১"
+                disabled={loading}
+              />
+              {warnings.badgeNo && (
+                <p
+                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
+                  aria-live="polite"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Group Assignment (Searchable Combobox) */}
+          {!isEditing && !isTopRole && activeGroups && activeGroups.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="groupId" className="text-xs sm:text-sm font-semibold">
+                গ্রুপ নির্ধারণ (ঐচ্ছিক)
+              </Label>
+              <GroupComboboxSelector
+                value={groupId}
+                onChange={setGroupId}
+                groups={activeGroups}
+                disabled={loading}
+              />
+              <p className="text-[11px] text-muted-foreground leading-normal">
+                সদস্যকে তৈরি করার সাথে সাথেই একটি সক্রিয় গ্রুপে যুক্ত করতে পারেন।
+              </p>
+            </div>
           )}
-        </div>
-
-        {/* Ansar ID */}
-        <div className="space-y-1.5">
-          <Label htmlFor="ansarId" className="text-sm font-medium">
-            আনসার আইডি / আইডি নং <span className="text-destructive">*</span>
-          </Label>
-          <Input
-            id="ansarId"
-            value={ansarId}
-            onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
-            placeholder="যেমন: 0012345"
-            className="uppercase tabular-nums"
-            required
-            disabled={loading}
-          />
-        </div>
-
-        {/* Code No / Card No */}
-        <div className="space-y-1.5">
-          <Label htmlFor="codeNo" className="text-sm font-medium">
-            কার্ড নং / কোড নং
-          </Label>
-          <Input
-            id="codeNo"
-            value={codeNo}
-            onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
-            onBlur={triggerWarningCheck}
-            placeholder="যেমন: 0987"
-            className="uppercase tabular-nums"
-            disabled={loading}
-          />
-          {warnings.codeNo && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
-            </p>
-          )}
-        </div>
-
-        {/* Phone */}
-        <div className="space-y-1.5">
-          <Label htmlFor="phone" className="text-sm font-medium">
-            মোবাইল নম্বর
-          </Label>
-          <Input
-            id="phone"
-            value={phone}
-            onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
-            onBlur={triggerWarningCheck}
-            placeholder="যেমন: 01794-799 114"
-            className="tabular-nums"
-            disabled={loading}
-          />
-          {warnings.phone && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
-            </p>
-          )}
-        </div>
-
-        {/* Father Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="fatherName" className="text-sm font-medium">
-            পিতার নাম
-          </Label>
-          <Input
-            id="fatherName"
-            value={fatherName}
-            onChange={(e) => setFatherName(e.target.value)}
-            placeholder="পিতার নাম"
-            disabled={loading}
-          />
-        </div>
-
-        {/* Mother Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="motherName" className="text-sm font-medium">
-            মাতার নাম
-          </Label>
-          <Input
-            id="motherName"
-            value={motherName}
-            onChange={(e) => setMotherName(e.target.value)}
-            placeholder="মাতার নাম"
-            disabled={loading}
-          />
         </div>
       </div>
 
-      {/* Fixed Sticky Footer with Equally Spanned Action Buttons */}
-      <div className="shrink-0 p-6 pt-3 bg-muted/25">
-        <div className="grid grid-cols-2 gap-3 w-full">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onCancel}
-            disabled={loading}
-            className="w-full"
-          >
-            বাতিল
-          </Button>
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "আপডেট করুন" : "যোগ করুন"}
-          </Button>
-        </div>
+      {/* --- STICKY FOOTER: EXPLICIT ACTIONS --- */}
+      <div className="shrink-0 px-6 py-3 border-t border-border bg-muted/20 flex items-center justify-end gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={loading}
+          className="min-w-24 text-xs sm:text-sm"
+        >
+          বাতিল
+        </Button>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90"
+        >
+          {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "তথ্য আপডেট করুন" : "যোগ করুন"}
+        </Button>
       </div>
     </form>
   );
 }
 
+/**
+ * Centered Registration & Edit Dialog Modal.
+ *
+ * Invariant: Clicking outside will NOT close the modal. Only explicit "বাতিল"
+ * (Cancel) button action or programmatic completion closes it, safeguarding
+ * the operator against uncommitted data loss.
+ */
 export function PersonSheetForm({
   person,
   designations,
@@ -396,22 +640,29 @@ export function PersonSheetForm({
   const isEditing = Boolean(person);
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen, eventDetails) => {
+        // Prevent accidental closing on backdrop / outside clicks
+        if (!nextOpen && (eventDetails as any)?.reason === "outsidePress") {
+          return;
+        }
+        onOpenChange(nextOpen);
+      }}
+      disablePointerDismissal={true}
+    >
+      <DialogContent
         showCloseButton={false}
-        className="w-full sm:max-w-lg p-0 flex flex-col h-full overflow-hidden"
+        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-xl"
       >
-        <div className="px-6 pt-6 pb-2 shrink-0">
-          <SheetHeader className="p-0 text-left">
-            <SheetTitle className="text-xl font-bold text-foreground normal-case tracking-normal font-heading">
-              {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
-            </SheetTitle>
-            <SheetDescription className="text-xs text-muted-foreground mt-1">
-              সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
-            </SheetDescription>
-          </SheetHeader>
-        </div>
+        <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
+          <DialogTitle className="text-lg font-bold text-foreground font-heading">
+            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+            সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
+          </DialogDescription>
+        </DialogHeader>
 
         {open && (
           <PersonFormInner
@@ -427,7 +678,10 @@ export function PersonSheetForm({
             }}
           />
         )}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
+
+// Alias export for progressive naming clarity
+export const PersonModalForm = PersonSheetForm;

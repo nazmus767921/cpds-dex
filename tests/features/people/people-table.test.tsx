@@ -1,0 +1,105 @@
+import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { PeopleTable } from "@/features/people/components/people-table";
+import type { PersonItem } from "@/features/people/components/person-panel";
+
+vi.mock("@/features/people/actions/inline-update-action", () => ({
+  updatePersonInlineFieldAction: vi.fn(),
+}));
+
+describe("PeopleTable - Inline Cell Badge Edit", () => {
+  const samplePerson: PersonItem = {
+    id: "person-1",
+    fullName: "মোঃ রফিকুল ইসলাম",
+    ansarId: "ANSAR-001",
+    codeNo: "CODE-001",
+    phone: "01711111111",
+    badgeNoOriginal: "১৬/২৫",
+    status: "active",
+    designationId: "des-1",
+    designationNameBn: "আনসার",
+    designationCategory: "regular_member",
+    badgeTypeLabel: "লাল",
+    fatherName: "আব্দুল করিম",
+    motherName: "রাহেলা বেগম",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  it("renders badge column with inline editable cell when canEdit is true", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[samplePerson]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("ব্যাজ নং");
+    expect(html).toContain("১৬/২৫");
+    expect(html).toContain("data-inline-editable");
+  });
+
+  it("renders read-only badge cell when canEdit is false", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[samplePerson]}
+        page={1}
+        pageSize={50}
+        canEdit={false}
+        canArchive={false}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("১৬/২৫");
+    expect(html).not.toContain("data-inline-editable");
+  });
+
+  it("renders placeholder when person has no badge", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[{ ...samplePerson, badgeNoOriginal: null }]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("—");
+  });
+
+  it("disables inline editing for archived persons", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[{ ...samplePerson, status: "archived" }]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("১৬/২৫");
+    expect(html).not.toContain("data-inline-editable");
+  });
+});
