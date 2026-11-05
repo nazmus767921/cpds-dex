@@ -1,0 +1,28 @@
+appId: bd.gov.ansar.cpds
+productName: CPDS Ansar Division
+afterPack: ./scripts/desktop/after-pack.mjs
+directories:
+  output: dist-desktop
+files:
+  - electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+extraResources:
+  - from: .next/standalone
+    to: standalone
+    filter:
+      - "**/*"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: CPDS Ansar Division
+  deleteAppDataOnUninstall: false

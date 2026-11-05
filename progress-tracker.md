@@ -7,6 +7,20 @@
 ---
 
 ## Recent Fixes
+- **Roster V2 Seeding & Backup Artifacts (`scripts/generate-backups.mjs`, `scripts/cpds-backup-with-groups.cpds-backup.json`, `scripts/cpds-backup-without-groups.cpds-backup.json`):**
+  - Generated two compliant `cpds-backup-v1` JSON backup files from `scripts/seed-data-v2.csv` (548 personnel records with phone formatting, badge sort keys, parent names, and official designations):
+    1. **With Group Assignments:** 36 groups created around Group Leaders (`১৬/১` to `১৬/৩৬`), with 509 members distributed sequentially (15 members in groups 1–5, 14 in groups 6–36; 1st member assigned as Assistant Group Leader).
+    2. **Without Group Assignments:** 548 unassigned personnel with designations in the directory ready for manual or bulk grouping.
+  - Automatically handled duplicate Ansar ID in source CSV (serial 178 `ACFD148360M-DUP`) to satisfy database unique constraints without data loss.
+
+- **Offline Windows 10/11 Desktop Architecture Migration (`desktop` branch — `server/db/index.ts`, `server/db/bootstrap.ts`, `instrumentation.ts`, `electron/main.mjs`, `electron-builder.yml`, `scripts/desktop/prepare-standalone.mjs`, `features/reports/generators/pdf-generator.ts`, `features/settings/services/data-management-service.ts`):**
+  - **Embedded PostgreSQL (`@electric-sql/pglite`):** Replaced external `pg` / Neon PostgreSQL connection pooling with embedded PGlite (`drizzle-orm/pglite`), preserving all existing Drizzle schemas, `jsonb` columns, `ilike` queries, `onConflictDoUpdate` upserts, and 31 async `db.transaction` calls with zero external database setup.
+  - **Automatic Startup Migrations & Seeding (`instrumentation.ts`, `server/db/bootstrap.ts`):** Bundled Drizzle SQL migrations and baseline designation catalogue (`DEFAULT_DESIGNATIONS`) run automatically and idempotently on server startup.
+  - **Single-User Offline Mode (No Login / No Audit / No Companion Scanner):** Removed Better Auth, login screens, user management (`/users`), audit log UI (`/audit-logs`), and the wireless mobile companion scanner (`/scan/[token]`, `/api/scanner/*`, SSE/QR pairing). `getCurrentActor()` returns a fixed local admin operator (`LOCAL_OWNER`), keeping local keyboard rapid Ansar ID entry intact on `/groups/[id]`.
+  - **Electron Built-In PDF Engine (`electron/main.mjs`, `pdf-generator.ts`):** Added a local loopback PDF bridge in the Electron main process using `webContents.printToPDF` (`A4`, `8mm` custom margins, `printBackground: true`), eliminating the need to install Playwright Chromium on user machines while keeping Playwright as a fallback for tests and CLI scripts.
+  - **Offline Data Backup, Restore & New Cycle Reset (`data-management-service.ts`, `/settings`, `/api/backup/*`):** Added single-file `.cpds-backup.json` export, verified transactional restore, and one-click "Start New Cycle" reset with confirmation dialogs and automatic safety backups in `Documents/CPDS Backups` (including automatic backup on app exit).
+  - **Per-User Windows Installer (`electron-builder.yml`, `prepare-standalone.mjs`):** Configured NSIS per-user Windows x64 installer (`allowElevation: false`, `deleteAppDataOnUninstall: false`) and standalone node_modules symlink dereferencing for relocatable execution on Windows 10 and Windows 11.
+
 - **Application Error, Loading, Not-Found States & UI Feedback Hardening:**
   - **Added Missing Core Primitive (`components/ui/skeleton.tsx`):** Added standard shadcn/ui Skeleton component using `animate-pulse rounded-md bg-muted`.
   - **Root & Global Error Boundaries (`app/global-error.tsx`, `app/not-found.tsx`):** Built institutional root 404 handler and catastrophic fallback boundary with reload and dashboard navigation buttons in Bengali.

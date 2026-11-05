@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserCog, ShieldCheck, History, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
+import { ShieldCheck, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminTab {
   titleBn: string;
   href: string;
-  icon: typeof UserCog;
+  icon: typeof ShieldCheck;
 }
 
 const adminTabs: AdminTab[] = [
   {
-    titleBn: "ব্যবহারকারী",
-    href: "/users",
-    icon: UserCog,
+    titleBn: "সিস্টেম সেটিংস",
+    href: "/settings",
+    icon: SlidersHorizontal,
   },
   {
     titleBn: "পদবি ক্যাটালগ",
@@ -23,19 +23,9 @@ const adminTabs: AdminTab[] = [
     icon: ShieldCheck,
   },
   {
-    titleBn: "অডিট লগ",
-    href: "/audit-logs",
-    icon: History,
-  },
-  {
     titleBn: "আমদানির ইতিহাস",
     href: "/imports",
     icon: FileSpreadsheet,
-  },
-  {
-    titleBn: "সিস্টেম সেটিংস",
-    href: "/settings",
-    icon: SlidersHorizontal,
   },
 ];
 
@@ -47,8 +37,7 @@ export function AdminSubNav() {
       <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-px">
         {adminTabs.map((tab) => {
           const isActive =
-            pathname === tab.href ||
-            (tab.href !== "/users" && pathname.startsWith(tab.href));
+            pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
 
           return (

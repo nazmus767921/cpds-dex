@@ -175,11 +175,6 @@ export function ReportCentreView({
                     {formatIsoToBnDate(currentEvent.reportDate)}
                   </span>
                 </span>
-                {currentEvent.notes && (
-                  <span className="text-muted-foreground italic">
-                    (মন্তব্য: {currentEvent.notes})
-                  </span>
-                )}
               </div>
             </div>
 
@@ -706,8 +701,12 @@ export function ReportCentreView({
 
       {/* Combined Report Preview Sheet */}
       <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent side="bottom" className="h-[90vh] sm:max-w-none w-full p-6 overflow-y-auto">
-          <SheetHeader className="mb-4">
+        <SheetContent
+          side="bottom"
+          showCloseButton
+          className="data-[side=bottom]:inset-0 data-[side=bottom]:top-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-screen data-[side=bottom]:max-h-none data-[side=bottom]:border-0 data-[side=bottom]:rounded-none inset-0 h-screen max-h-screen w-screen sm:max-w-none border-0 rounded-none p-4 sm:p-6 flex flex-col overflow-hidden"
+        >
+          <SheetHeader className="mb-4 shrink-0">
             <SheetTitle className="text-lg sm:text-xl font-bold">
               সম্মিলিত রিপোর্ট প্রিভিউ
             </SheetTitle>
@@ -715,11 +714,13 @@ export function ReportCentreView({
               অনুষ্ঠান: {currentEvent.eventName} · মোট {enToBnDigits(combinedPayload.rows.length)} জন সদস্য
             </SheetDescription>
           </SheetHeader>
-          <CombinedReportPreviewTable
-            rows={combinedPayload.rows}
-            metadata={eventMetadata}
-            hideExportDialog
-          />
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-1.5">
+            <CombinedReportPreviewTable
+              rows={combinedPayload.rows}
+              metadata={eventMetadata}
+              hideExportDialog
+            />
+          </div>
         </SheetContent>
       </Sheet>
     </div>

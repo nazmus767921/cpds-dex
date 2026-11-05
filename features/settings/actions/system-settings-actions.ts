@@ -16,10 +16,25 @@ import {
   getPrefixMemberCount,
   batchSyncDepartmentBadgePrefix,
 } from "../services/batch-prefix-sync-service";
+import {
+  restoreFromBackupJson,
+  startNewCycle,
+} from "../services/data-management-service";
 
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
   | { success: false; error: string };
+
+function revalidateAllPaths() {
+  revalidatePath("/settings");
+  revalidatePath("/reports");
+  revalidatePath("/reports/history");
+  revalidatePath("/people");
+  revalidatePath("/groups");
+  revalidatePath("/imports");
+  revalidatePath("/designations");
+  revalidatePath("/dashboard");
+}
 
 export async function getSystemSettingsAction(): Promise<
   ActionResult<CurrentReportEvent>
@@ -51,12 +66,7 @@ export async function updateSystemSettingsAction(
     assertPermission(verified, "settings:manage");
 
     const updated = await updateCurrentReportEvent(verified, input);
-
-    revalidatePath("/settings");
-    revalidatePath("/reports");
-    revalidatePath("/people");
-    revalidatePath("/groups");
-    revalidatePath("/dashboard");
+    revalidateAllPaths();
 
     return { success: true, data: updated };
   } catch (error) {
@@ -105,10 +115,7 @@ export async function batchSyncPrefixAction(
       newPrefix,
     });
 
-    revalidatePath("/settings");
-    revalidatePath("/people");
-    revalidatePath("/groups");
-    revalidatePath("/reports");
+    revalidateAllPaths();
 
     return { success: true, data: result };
   } catch (error) {
@@ -118,6 +125,57 @@ export async function batchSyncPrefixAction(
         error instanceof Error
           ? error.message
           : "ব্যাজ নম্বর ব্যাচ রূপান্তর ব্যর্থ হয়েছে",
+    };
+  }
+}
+
+export async function restoreDatabaseBackupAction(
+  rawJson: string
+): Promise<
+  ActionResult<{
+    restoredPeople: number;
+    restoredGroups: number;
+    restoredReports: number;
+    safetyBackupPath: string | null;
+  }>
+> {
+  try {
+    const actor = await getCurrentActor();
+    const verified = assertAuthenticatedActor(actor);
+    assertPermission(verified, "settings:manage");
+
+    const result = await restoreFromBackupJson(rawJson);
+    revalidateAllPaths();
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "ব্যাকআপ পুনরুদ্ধার করতে ব্যর্থ হয়েছে",
+    };
+  }
+}
+
+export async function startNewCycleAction(): Promise<
+  ActionResult<{ safetyBackupPath: string | null }>
+> {
+  try {
+    const actor = await getCurrentActor();
+    const verified = assertAuthenticatedActor(actor);
+    assertPermission(verified, "settings:manage");
+
+    const result = await startNewCycle();
+    revalidateAllPaths();
+    return { success: true, data: result };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "নতুন সাইকেল শুরু করতে ব্যর্থ হয়েছে",
     };
   }
 }

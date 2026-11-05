@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { db } from "@/server/db";
-import { designations, user } from "@/server/db/schema";
+import { designations, people, user } from "@/server/db/schema";
 import {
   listDesignations,
   createNextAssistantDeputyPosition,
+  deleteAssistantDeputyPosition,
 } from "@/features/designations/services/designation-service";
 import { eq } from "drizzle-orm";
 import type { AuthenticatedActor } from "@/server/authorization";
@@ -77,5 +78,53 @@ describe("Designation Service", () => {
     expect(created.reportPriority).toBe(2);
     expect(created.badgeTypeLabel).toBe("হলুদ");
     expect(created.category).toBe("assistant_deputy_head");
+  });
+
+  it("deletes an additional assistant deputy position (position 3)", async () => {
+    const created = await createNextAssistantDeputyPosition(adminActor);
+    const deleted = await deleteAssistantDeputyPosition(created.id, adminActor);
+    expect(deleted.id).toBe(created.id);
+
+    const check = await db
+      .select()
+      .from(designations)
+      .where(eq(designations.id, created.id));
+    expect(check.length).toBe(0);
+  });
+
+  it("prevents deleting primary assistant deputy positions (position 1 or 2)", async () => {
+    const [primary] = await db
+      .select()
+      .from(designations)
+      .where(eq(designations.code, "assistant_deputy_head_1"));
+    expect(primary).toBeDefined();
+
+    await expect(
+      deleteAssistantDeputyPosition(primary.id, adminActor)
+    ).rejects.toThrow("প্রাথমিক সহকারী উপ-প্রধান পদবি (১ ও ২) মুছে ফেলা যাবে না।");
+  });
+
+  it("prevents deleting additional assistant deputy position if assigned to a person", async () => {
+    const created = await createNextAssistantDeputyPosition(adminActor);
+
+    // Create a person assigned to this designation
+    const [person] = await db
+      .insert(people)
+      .values({
+        id: crypto.randomUUID(),
+        fullName: "টেস্ট সহকারী উপ-প্রধান",
+        designationId: created.id,
+        status: "active",
+      })
+      .returning();
+
+    try {
+      await expect(
+        deleteAssistantDeputyPosition(created.id, adminActor)
+      ).rejects.toThrow("এই পদবিতে বর্তমানে কর্মী (টেস্ট সহকারী উপ-প্রধান) নিযুক্ত আছেন।");
+    } finally {
+      await db.delete(people).where(eq(people.id, person.id));
+      await db.delete(designations).where(eq(designations.id, created.id));
+    }
   });
 });

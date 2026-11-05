@@ -5,6 +5,7 @@ import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor, assertPermission } from "@/server/authorization";
 import {
   createNextAssistantDeputyPosition,
+  deleteAssistantDeputyPosition,
   listDesignations,
 } from "../services/designation-service";
 
@@ -17,6 +18,17 @@ export async function createNextAssistantDeputyPositionAction() {
   revalidatePath("/designations");
   revalidatePath("/people");
   return { success: true, designation: created };
+}
+
+export async function deleteAssistantDeputyPositionAction(id: string) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "settings:manage");
+
+  const deleted = await deleteAssistantDeputyPosition(id, verifiedActor);
+  revalidatePath("/designations");
+  revalidatePath("/people");
+  return { success: true, designation: deleted };
 }
 
 export async function getDesignationsAction() {

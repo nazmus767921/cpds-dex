@@ -6,6 +6,10 @@ import { SystemSettingsClient } from "@/features/settings/components/system-sett
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
 }));
 
 describe("System Settings Navigation & Page Integration", () => {
@@ -15,7 +19,7 @@ describe("System Settings Navigation & Page Integration", () => {
     expect(html).toContain('href="/settings"');
   });
 
-  it("SystemSettingsClient renders prefix setting and batch sync button", () => {
+  it("SystemSettingsClient renders prefix setting, batch sync button, and offline data controls", () => {
     const initialSettings = {
       eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
       divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
@@ -35,5 +39,7 @@ describe("System Settings Navigation & Page Integration", () => {
     expect(html).toContain('value="১৬/"');
     expect(html).toContain("বিদ্যমান ব্যাজ নম্বর সিঙ্ক");
     expect(html).toContain("৪২");
+    expect(html).toContain("ব্যাকআপ ফাইল সংরক্ষণ করুন");
+    expect(html).toContain("নতুন সাইকেল শুরু (তথ্য মুছুন)");
   });
 });

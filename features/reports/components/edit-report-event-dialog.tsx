@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Popover,
   PopoverContent,
@@ -226,22 +225,7 @@ export function EditReportEventDialog({
             </Popover>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="notes" className="text-xs font-semibold">
-              মন্তব্য (ঐচ্ছিক)
-            </Label>
-            <Textarea
-              id="notes"
-              value={formData.notes ?? ""}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, notes: e.target.value }))
-              }
-              placeholder="রিপোর্ট সংক্রান্ত অতিরিক্ত নোট..."
-              rows={2}
-            />
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0 mt-2">
+          <DialogFooter className="gap-2 sm:gap-2 mt-2">
             <Button
               type="button"
               variant="outline"

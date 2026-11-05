@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Search, Layers, Users } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Search, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -16,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import type {
   BadgeTypeColor,
   CombinedReportRow,
@@ -32,6 +35,10 @@ interface CombinedReportPreviewTableProps {
   };
   hideExportDialog?: boolean;
 }
+
+const ROW_HEIGHT = 56;
+const HEADER_HEIGHT = 48;
+const TOTAL_COLUMNS = 10;
 
 function getBadgeColorClasses(color: BadgeTypeColor): string {
   switch (color) {
@@ -65,8 +72,26 @@ export function CombinedReportPreviewTable({
   metadata,
   hideExportDialog,
 }: CombinedReportPreviewTableProps) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTier, setSelectedTier] = useState<string>("all");
+
+  const tierCounts = useMemo(() => {
+    const counts = {
+      all: rows.length,
+      deputy_head: 0,
+      assistant_deputy_head: 0,
+      group_leader: 0,
+      group_member: 0,
+    };
+    for (const row of rows) {
+      if (row.tier in counts) {
+        counts[row.tier] += 1;
+      }
+    }
+    return counts;
+  }, [rows]);
 
   const filteredRows = useMemo(() => {
     return rows.filter((row) => {
@@ -97,10 +122,47 @@ export function CombinedReportPreviewTable({
     });
   }, [rows, selectedTier, searchQuery]);
 
+  const getItemKey = useCallback(
+    (index: number) => filteredRows[index]?.personId ?? index,
+    [filteredRows]
+  );
+
+  const rowVirtualizer = useVirtualizer({
+    count: filteredRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    scrollMargin: HEADER_HEIGHT,
+    overscan: 12,
+    getItemKey,
+    initialRect: { width: 1100, height: 800 },
+  });
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const paddingTop =
+    virtualRows.length > 0
+      ? Math.max(0, (virtualRows[0]?.start ?? 0) - HEADER_HEIGHT)
+      : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? Math.max(
+          0,
+          totalSize -
+            ((virtualRows[virtualRows.length - 1]?.end ?? 0) - HEADER_HEIGHT)
+        )
+      : 0;
+
+  const stickyHeaderCellClass = cn(
+    "sticky top-0 z-20 bg-card select-none transition-shadow duration-150 ease-out",
+    isScrolled
+      ? "shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]"
+      : "shadow-[0_1px_0_0_hsl(var(--border))]"
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col gap-4">
       {/* Table Controls: Search & Tier Tabs */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
@@ -111,27 +173,30 @@ export function CombinedReportPreviewTable({
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto overflow-x-auto">
           <Tabs
             value={selectedTier}
             onValueChange={setSelectedTier}
             className="w-full sm:w-auto"
           >
-            <TabsList className="grid grid-cols-5 w-full sm:w-auto">
-              <TabsTrigger value="all" className="text-xs">
-                সকল স্তর ({rows.length})
+            <TabsList className="inline-flex w-max min-w-full sm:w-auto">
+              <TabsTrigger value="all" className="text-xs tabular-nums">
+                সকল স্তর ({enToBnDigits(tierCounts.all)})
               </TabsTrigger>
-              <TabsTrigger value="deputy_head" className="text-xs">
-                উপ-প্রধান
+              <TabsTrigger value="deputy_head" className="text-xs tabular-nums">
+                উপ-প্রধান ({enToBnDigits(tierCounts.deputy_head)})
               </TabsTrigger>
-              <TabsTrigger value="assistant_deputy_head" className="text-xs">
-                সহকারী উপ-প্রধান
+              <TabsTrigger
+                value="assistant_deputy_head"
+                className="text-xs tabular-nums"
+              >
+                সহকারী উপ-প্রধান ({enToBnDigits(tierCounts.assistant_deputy_head)})
               </TabsTrigger>
-              <TabsTrigger value="group_leader" className="text-xs">
-                গ্রুপ লিডার
+              <TabsTrigger value="group_leader" className="text-xs tabular-nums">
+                গ্রুপ লিডার ({enToBnDigits(tierCounts.group_leader)})
               </TabsTrigger>
-              <TabsTrigger value="group_member" className="text-xs">
-                সদস্য
+              <TabsTrigger value="group_member" className="text-xs tabular-nums">
+                সদস্য ({enToBnDigits(tierCounts.group_member)})
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -142,80 +207,137 @@ export function CombinedReportPreviewTable({
         </div>
       </div>
 
-      {/* Roster Data Table Container */}
-      <div className="rounded-md border border-border bg-card overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-16 text-center" scope="col">
+      {/* Virtualized Roster Data Table Container */}
+      {filteredRows.length === 0 ? (
+        <div className="flex-1 min-h-0 flex items-center justify-center rounded-md border border-border bg-card p-4">
+          <EmptyState
+            icon={searchQuery.trim() ? Search : Users}
+            title={
+              searchQuery.trim()
+                ? "কোনো সদস্য মেলেনি"
+                : "সম্মিলিত তালিকায় কোনো সদস্য অন্তর্ভুক্ত নেই"
+            }
+            description={
+              searchQuery.trim()
+                ? `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
+                : "গ্রুপ তৈরি করে সদস্য অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
+            }
+            action={
+              searchQuery.trim()
+                ? {
+                    label: "অনুসন্ধান রিসেট করুন",
+                    onClick: () => setSearchQuery(""),
+                  }
+                : undefined
+            }
+            className="border-0 shadow-none py-8"
+          />
+        </div>
+      ) : (
+        <div
+          ref={parentRef}
+          onScroll={(e) => {
+            const scrolled = e.currentTarget.scrollTop > 2;
+            if (scrolled !== isScrolled) {
+              setIsScrolled(scrolled);
+            }
+          }}
+          className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
+        >
+          <Table
+            noContainer
+            className="table-fixed min-w-[1100px] w-full border-collapse"
+          >
+            <TableHeader className="sticky top-0 z-20 bg-card">
+              <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
+                <TableHead
+                  className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   ক্র. নং
                 </TableHead>
-                <TableHead className="w-24 text-center" scope="col">
+                <TableHead
+                  className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   ব্যাজ নং
                 </TableHead>
-                <TableHead className="w-24 text-center" scope="col">
+                <TableHead
+                  className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   ধরন
                 </TableHead>
-                <TableHead scope="col">নাম</TableHead>
-                <TableHead scope="col">পদবি / সাংগঠনিক ভূমিকা</TableHead>
-                <TableHead className="text-center" scope="col">
+                <TableHead
+                  className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
+                  নাম
+                </TableHead>
+                <TableHead
+                  className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
+                  পদবি / সাংগঠনিক ভূমিকা
+                </TableHead>
+                <TableHead
+                  className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   আইডি নং
                 </TableHead>
-                <TableHead className="text-center" scope="col">
+                <TableHead
+                  className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   কার্ড / কোড নং
                 </TableHead>
-                <TableHead className="text-center" scope="col">
+                <TableHead
+                  className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
                   মোবাইল নং
                 </TableHead>
-                <TableHead scope="col">পিতা</TableHead>
-                <TableHead scope="col">মাতা</TableHead>
+                <TableHead
+                  className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
+                  পিতা
+                </TableHead>
+                <TableHead
+                  className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
+                  scope="col"
+                >
+                  মাতা
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredRows.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={10}
-                    className="p-4 text-center"
-                  >
-                    <EmptyState
-                      icon={searchQuery.trim() ? Search : Users}
-                      title={
-                        searchQuery.trim()
-                          ? "কোনো সদস্য মেলেনি"
-                          : "সম্মিলিত তালিকায় কোনো সদস্য অন্তর্ভুক্ত নেই"
-                      }
-                      description={
-                        searchQuery.trim()
-                          ? `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
-                          : "গ্রুপ তৈরি করে সদস্য অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
-                      }
-                      action={
-                        searchQuery.trim()
-                          ? {
-                              label: "অনুসন্ধান রিসেট করুন",
-                              onClick: () => setSearchQuery(""),
-                            }
-                          : undefined
-                      }
-                      className="border-0 shadow-none py-8"
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredRows.map((row) => (
+              {paddingTop > 0 && (
+                <tr aria-hidden="true">
+                  <td
+                    colSpan={TOTAL_COLUMNS}
+                    style={{ height: `${paddingTop}px`, padding: 0, border: 0 }}
+                  />
+                </tr>
+              )}
+              {virtualRows.map((virtualRow) => {
+                const row = filteredRows[virtualRow.index];
+                if (!row) return null;
+
+                return (
                   <TableRow
                     key={row.personId}
-                    className="hover:bg-muted/30 transition-colors"
+                    data-index={virtualRow.index}
+                    className="transition-colors hover:bg-muted/50 h-[56px] max-h-[56px] box-border"
                   >
-                    <TableCell className="text-center font-mono tabular-nums font-semibold">
+                    <TableCell className="w-16 text-center font-mono tabular-nums font-semibold text-muted-foreground py-2 h-[56px]">
                       {row.serialNoBn}
                     </TableCell>
-                    <TableCell className="text-center font-mono tabular-nums font-semibold text-primary">
+                    <TableCell className="w-24 text-center font-mono tabular-nums font-semibold text-primary py-2 h-[56px] truncate">
                       {row.badgeNoOriginal || "—"}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="w-24 text-center py-2 h-[56px]">
                       <Badge
                         variant="outline"
                         className={`font-semibold text-xs ${getBadgeColorClasses(
@@ -225,53 +347,48 @@ export function CombinedReportPreviewTable({
                         {row.badgeTypeLabel}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-medium text-foreground">
+                    <TableCell className="w-48 font-medium text-foreground py-2 h-[56px] truncate">
                       {row.name}
                     </TableCell>
-                    <TableCell>
-                      <span className="text-xs text-muted-foreground">
+                    <TableCell className="w-44 py-2 h-[56px] truncate">
+                      <span className="text-xs text-muted-foreground truncate">
                         {row.designationNameBn || getTierLabelBn(row.tier)}
                       </span>
                     </TableCell>
-                    <TableCell className="text-center font-mono uppercase tabular-nums text-xs">
+                    <TableCell className="w-32 text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate">
                       {row.ansarId || "—"}
                     </TableCell>
-                    <TableCell className="text-center font-mono uppercase tabular-nums text-xs">
+                    <TableCell className="w-32 text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate">
                       {row.codeNo || "—"}
                     </TableCell>
-                    <TableCell className="text-center font-mono tabular-nums text-xs">
+                    <TableCell className="w-36 text-center font-mono tabular-nums text-xs py-2 h-[56px] truncate">
                       {row.phone ? formatBangladeshiPhone(row.phone) : "—"}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="w-40 text-xs text-muted-foreground py-2 h-[56px] truncate">
                       {row.fatherName || "—"}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="w-40 text-xs text-muted-foreground py-2 h-[56px] truncate">
                       {row.motherName || "—"}
                     </TableCell>
                   </TableRow>
-                ))
+                );
+              })}
+              {paddingBottom > 0 && (
+                <tr aria-hidden="true">
+                  <td
+                    colSpan={TOTAL_COLUMNS}
+                    style={{
+                      height: `${paddingBottom}px`,
+                      padding: 0,
+                      border: 0,
+                    }}
+                  />
+                </tr>
               )}
             </TableBody>
           </Table>
         </div>
-
-        {/* Footer Summary */}
-        <div className="flex items-center justify-between border-t border-border px-4 py-3 bg-muted/20 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>
-              প্রদর্শিত হচ্ছে:{" "}
-              <strong className="text-foreground font-mono tabular-nums">
-                {filteredRows.length}
-              </strong>{" "}
-              / {rows.length} জন
-            </span>
-          </div>
-          <div>
-            <span>ধারাবাহিক ক্রমিক নম্বর: ১ থেকে {rows.length} পর্যন্ত</span>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

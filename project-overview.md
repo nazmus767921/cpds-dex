@@ -4,7 +4,7 @@
 
 ## 1. Product summary
 
-Build a production-grade, full-stack web application for managing individual people records, organizing people into groups, controlling access through role-based permissions, and generating standardized Bengali administrative reports in PDF and Excel formats.
+Build a production-grade, 100% offline Windows 10/11 desktop application (Next.js standalone + Electron + embedded PGlite) for managing individual people records, organizing people into groups, and generating standardized Bengali administrative reports in PDF and Excel formats with zero cloud or database hosting cost.
 
 The application has one centralized people database and two distinct report outputs:
 

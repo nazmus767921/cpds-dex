@@ -42,7 +42,7 @@ export function MissingBadgeExportConfirmDialog({
             খালি ব্যাজ রেখেই কি প্রতিবেদন (PDF/Excel) তৈরি বা প্রিন্ট করতে চান?
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="gap-2 sm:gap-0 pt-2">
+        <AlertDialogFooter className="gap-2 sm:gap-2 pt-2">
           <AlertDialogCancel className="h-9 text-xs sm:text-sm">
             ফিরে যান ও ব্যাজ পূরণ করুন
           </AlertDialogCancel>

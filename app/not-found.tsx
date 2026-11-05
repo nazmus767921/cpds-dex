@@ -1,7 +1,7 @@
-import Link from "next/link"
-import { FileQuestion, ArrowLeft, LayoutDashboard } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
-import { buttonVariants } from "@/components/ui/button"
+import Link from "next/link";
+import { FileQuestion, LayoutDashboard } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function RootNotFound() {
   return (
@@ -20,28 +20,25 @@ export default function RootNotFound() {
               কাঙ্ক্ষিত ঠিকানাটি বিদ্যমান নেই
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              আপনি যে ওয়েব ঠিকানা বা নথিতে প্রবেশের চেষ্টা করছেন তা মুছে ফেলা হয়েছে, স্থানান্তরিত হয়েছে অথবা ভুল টাইপ করা হয়েছে।
+              আপনি যে পৃষ্ঠায় প্রবেশের চেষ্টা করছেন তা মুছে ফেলা হয়েছে বা স্থানান্তরিত হয়েছে।
             </p>
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+          <div className="pt-2 flex items-center justify-center">
             <Link
               href="/dashboard"
-              className={buttonVariants({ variant: "default", size: "sm", className: "w-full sm:w-auto gap-1.5" })}
+              className={buttonVariants({
+                variant: "default",
+                size: "sm",
+                className: "w-full sm:w-auto gap-1.5",
+              })}
             >
               <LayoutDashboard className="size-3.5" aria-hidden="true" />
-              <span>ড্যাশবোর্ডে যান</span>
-            </Link>
-            <Link
-              href="/login"
-              className={buttonVariants({ variant: "outline", size: "sm", className: "w-full sm:w-auto gap-1.5" })}
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
-              <span>লগইন স্ক্রিন</span>
+              <span>হোমে ফিরে যান</span>
             </Link>
           </div>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

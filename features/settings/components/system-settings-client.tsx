@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   SlidersHorizontal,
   Building2,
-  Calendar,
-  MapPin,
-  FileText,
   RefreshCw,
   AlertTriangle,
+  Database,
+  Download,
+  Upload,
+  Trash2,
 } from "lucide-react";
 import {
   Card,
@@ -30,11 +32,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   updateSystemSettingsAction,
   batchSyncPrefixAction,
   getPrefixCountAction,
+  restoreDatabaseBackupAction,
+  startNewCycleAction,
 } from "../actions/system-settings-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import type { CurrentReportEvent } from "@/features/reports/schemas/report-export-schema";
@@ -48,7 +52,8 @@ export function SystemSettingsClient({
   initialSettings,
   memberCountWithPrefix: initialCount,
 }: SystemSettingsClientProps) {
-  const [settings, setSettings] = useState(initialSettings);
+  const router = useRouter();
+  const [, setSettings] = useState(initialSettings);
   const [savedPrefix, setSavedPrefix] = useState(
     initialSettings.departmentBadgePrefix || "১৬/"
   );
@@ -58,7 +63,8 @@ export function SystemSettingsClient({
     initialSettings.departmentBadgePrefix || "১৬/"
   );
   const [reportTitle, setReportTitle] = useState(
-    initialSettings.reportTitle || "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+    initialSettings.reportTitle ||
+      "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
   );
   const [eventName, setEventName] = useState(initialSettings.eventName);
   const [divisionName, setDivisionName] = useState(
@@ -73,6 +79,16 @@ export function SystemSettingsClient({
   const [isSaving, startSaveTransition] = useTransition();
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [isSyncing, startSyncTransition] = useTransition();
+
+  // Data management state
+  const restoreInputRef = useRef<HTMLInputElement>(null);
+  const [pendingBackupFile, setPendingBackupFile] = useState<{
+    name: string;
+    content: string;
+  } | null>(null);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [isDataPending, startDataTransition] = useTransition();
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,7 +120,6 @@ export function SystemSettingsClient({
         setSavedPrefix(res.data.departmentBadgePrefix);
         toast.success("সিস্টেম সেটিংস সফলভাবে সংরক্ষিত হয়েছে");
 
-        // Refresh prefix count
         const countRes = await getPrefixCountAction(
           res.data.departmentBadgePrefix
         );
@@ -142,6 +157,56 @@ export function SystemSettingsClient({
     });
   };
 
+  const handleSelectBackupFile = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      const content = await file.text();
+      setPendingBackupFile({ name: file.name, content });
+      setRestoreDialogOpen(true);
+    } catch {
+      toast.error("ব্যাকআপ ফাইলটি পড়া যায়নি");
+    }
+  };
+
+  const handleConfirmRestore = () => {
+    if (!pendingBackupFile) return;
+
+    startDataTransition(async () => {
+      const res = await restoreDatabaseBackupAction(pendingBackupFile.content);
+      if (res.success) {
+        toast.success(
+          `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন সদস্য ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
+        );
+        setRestoreDialogOpen(false);
+        setPendingBackupFile(null);
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
+    });
+  };
+
+  const handleConfirmNewCycle = () => {
+    startDataTransition(async () => {
+      const res = await startNewCycleAction();
+      if (res.success) {
+        toast.success(
+          "নতুন সাইকেল প্রস্তুত। আগের তথ্যের একটি ব্যাকআপ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে।"
+        );
+        setResetDialogOpen(false);
+        setMemberCount(0);
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
+    });
+  };
+
   const prefixChanged =
     departmentBadgePrefix.trim() !== savedPrefix.trim() &&
     departmentBadgePrefix.trim().length > 0;
@@ -150,16 +215,14 @@ export function SystemSettingsClient({
     <div className="space-y-6 max-w-4xl pb-12 font-sans">
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading">
-          সিস্টেম সেটিংস ও বিভাগীয় কনফিগারেশন
+          সিস্টেম সেটিংস ও ডেটা ব্যবস্থাপনা
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          প্রতিষ্ঠান বা বিভাগের সাধারণ তথ্য, ব্যাজ নম্বর প্রিফিক্স এবং
-          প্রতিবেদনের প্রাথমিক মানসমূহ নিয়ন্ত্রণ করুন।
+          প্রতিষ্ঠান বা বিভাগের সাধারণ তথ্য, ব্যাজ নম্বর প্রিফিক্স এবং অফলাইন ডেটা ব্যাকআপ নিয়ন্ত্রণ করুন।
         </p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Department Badge Prefix Card */}
         <Card className="shadow-none">
           <CardHeader className="border-b border-border/60 pb-4">
             <div className="flex items-center gap-2">
@@ -191,12 +254,10 @@ export function SystemSettingsClient({
                 required
               />
               <p className="text-[11px] sm:text-xs text-muted-foreground">
-                সাধারণত বিভাগের নম্বর ও স্ল্যাশ (যেমন: ১৬/ বা 16/) ব্যবহৃত
-                হয়।
+                সাধারণত বিভাগের নম্বর ও স্ল্যাশ (যেমন: ১৬/ বা 16/) ব্যবহৃত হয়।
               </p>
             </div>
 
-            {/* Batch Migration Helper */}
             <div
               className={`rounded-md border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
                 prefixChanged
@@ -214,7 +275,7 @@ export function SystemSettingsClient({
                     }`}
                   />
                   <span className="text-xs sm:text-sm font-semibold text-foreground">
-                    বিদ্যমান ব্যাজ নম্বর সিঙ্ক (Batch Sync)
+                    বিদ্যমান ব্যাজ নম্বর সিঙ্ক
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -251,7 +312,6 @@ export function SystemSettingsClient({
           </CardContent>
         </Card>
 
-        {/* General Event Metadata Card */}
         <Card className="shadow-none">
           <CardHeader className="border-b border-border/60 pb-4">
             <div className="flex items-center gap-2">
@@ -336,19 +396,6 @@ export function SystemSettingsClient({
                 />
               </div>
             </div>
-
-            <div className="space-y-1.5 pt-1">
-              <Label htmlFor="notes" className="text-xs sm:text-sm font-medium">
-                অতিরিক্ত মন্তব্য বা নির্দেশনা (ঐচ্ছিক)
-              </Label>
-              <Input
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="প্রতিবেদনের পাদটীকায় প্রদর্শনের জন্য"
-                className="h-9 text-base sm:text-sm"
-              />
-            </div>
           </CardContent>
 
           <CardFooter className="border-t border-border/60 bg-muted/15 px-6 py-3.5 flex items-center justify-between">
@@ -372,6 +419,74 @@ export function SystemSettingsClient({
           </CardFooter>
         </Card>
       </form>
+
+      {/* Offline Data Backup / Restore / New Cycle Card */}
+      <Card className="shadow-none">
+        <CardHeader className="border-b border-border/60 pb-4">
+          <div className="flex items-center gap-2">
+            <Database className="size-4 text-muted-foreground shrink-0" />
+            <CardTitle className="text-base font-semibold text-foreground">
+              ডেটা ব্যাকআপ ও নতুন সাইকেল ব্যবস্থাপনা
+            </CardTitle>
+          </div>
+          <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            সব তথ্য একটি ফাইলে সংরক্ষণ (ব্যাকআপ) করুন, আগের ব্যাকআপ থেকে তথ্য ফিরিয়ে আনুন অথবা পরবর্তী পর্বের জন্য নতুন সাইকেল শুরু করুন।
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="pt-6 space-y-4">
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleSelectBackupFile}
+            className="hidden"
+            tabIndex={-1}
+            aria-label="ব্যাকআপ ফাইল নির্বাচন করুন"
+          />
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              render={<a href="/api/backup/export" download />}
+              nativeButton={false}
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+            >
+              <Download className="size-3.5" />
+              <span>ব্যাকআপ ফাইল সংরক্ষণ করুন</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => restoreInputRef.current?.click()}
+              disabled={isDataPending}
+              className="gap-1.5 text-xs"
+            >
+              <Upload className="size-3.5" />
+              <span>ব্যাকআপ থেকে পুনরুদ্ধার করুন</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setResetDialogOpen(true)}
+              disabled={isDataPending}
+              className="gap-1.5 text-xs sm:ml-auto"
+            >
+              <Trash2 className="size-3.5" />
+              <span>নতুন সাইকেল শুরু (তথ্য মুছুন)</span>
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            ব্যাকআপ পুনরুদ্ধার বা নতুন সাইকেল শুরু করার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় কপি আপনার কম্পিউটারের <code className="font-mono text-[11px]">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হয়।
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Confirmation Dialog for Batch Sync */}
       <Dialog open={syncDialogOpen} onOpenChange={setSyncDialogOpen}>
@@ -409,13 +524,12 @@ export function SystemSettingsClient({
 
             <Alert variant="destructive" className="py-2.5">
               <AlertDescription className="text-xs leading-relaxed">
-                এটি নিশ্চিত করার পর সমস্ত সক্রিয় রেকর্ডের ব্যাজ পরিবর্তন হবে এবং
-                একটি অডিট লগ সংরক্ষিত হবে।
+                এটি নিশ্চিত করার পর সমস্ত সক্রিয় রেকর্ডের ব্যাজ নম্বর পরিবর্তিত হবে।
               </AlertDescription>
             </Alert>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               type="button"
               variant="outline"
@@ -434,6 +548,96 @@ export function SystemSettingsClient({
             >
               {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
               <span>হ্যাঁ, রূপান্তর করুন</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmation Dialog for Restore Backup */}
+      <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
+              <AlertTriangle className="size-5 text-amber-500" />
+              <span>ব্যাকআপ পুনরুদ্ধার নিশ্চিতকরণ</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed pt-1">
+              নির্বাচিত ব্যাকআপ ফাইল (<span className="font-mono">{pendingBackupFile?.name}</span>) থেকে তথ্য লোড করলে বর্তমান তথ্য প্রতিস্থাপিত হবে।
+            </DialogDescription>
+          </DialogHeader>
+
+          <Alert variant="destructive" className="py-2.5">
+            <AlertDescription className="text-xs leading-relaxed">
+              বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ আগে <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+            </AlertDescription>
+          </Alert>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setRestoreDialogOpen(false);
+                setPendingBackupFile(null);
+              }}
+              disabled={isDataPending}
+            >
+              বাতিল
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleConfirmRestore}
+              disabled={isDataPending}
+              className="gap-1.5"
+            >
+              {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
+              <span>হ্যাঁ, পুনরুদ্ধার করুন</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirmation Dialog for Start New Cycle */}
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
+              <AlertTriangle className="size-5 text-destructive" />
+              <span>নতুন সাইকেল শুরু নিশ্চিতকরণ</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed pt-1">
+              এই কাজটি বর্তমান সব সদস্য, গ্রুপ, আমদানির ইতিহাস এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
+            </DialogDescription>
+          </DialogHeader>
+
+          <Alert variant="destructive" className="py-2.5">
+            <AlertDescription className="text-xs leading-relaxed">
+              মুছে ফেলার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+            </AlertDescription>
+          </Alert>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setResetDialogOpen(false)}
+              disabled={isDataPending}
+            >
+              বাতিল
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={handleConfirmNewCycle}
+              disabled={isDataPending}
+              className="gap-1.5"
+            >
+              {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
+              <span>হ্যাঁ, সব তথ্য মুছে নতুন সাইকেল শুরু করুন</span>
             </Button>
           </DialogFooter>
         </DialogContent>

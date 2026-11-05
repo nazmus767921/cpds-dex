@@ -1,0 +1,417 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  app,
+  BrowserWindow,
+  Menu,
+  dialog,
+  shell,
+  utilityProcess,
+} from "electron";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+let mainWindow = null;
+let nextProcess = null;
+let nextBaseUrl = null;
+let pdfServer = null;
+let isQuitting = false;
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+}
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.listen(0, "127.0.0.1", () => {
+      const address = srv.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      srv.close((err) => (err ? reject(err) : resolve(port)));
+    });
+    srv.on("error", reject);
+  });
+}
+
+function getStandaloneDir() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, "standalone");
+  }
+  return path.resolve(__dirname, "..", ".next", "standalone");
+}
+
+function buildLoadingDataUrl() {
+  const html = `<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<title>সিপিডিএস — আনসার ডিভিশন</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fafafa;
+    color: #171717;
+    font-family: "Segoe UI", "Nirmala UI", sans-serif;
+  }
+  .box {
+    border: 1px solid #e5e5e5;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 28px 36px;
+    text-align: center;
+    max-width: 360px;
+  }
+  .badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 6px;
+    background: #047857;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 16px;
+    margin: 0 0 6px 0;
+    line-height: 1.55;
+  }
+  p {
+    font-size: 13px;
+    color: #525252;
+    margin: 0;
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="badge">সিপি</div>
+    <h1>সিপিডিএস আনসার ডিভিশন</h1>
+    <p>অফলাইন ডাটাবেজ ও সিস্টেম প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
+  </div>
+</body>
+</html>`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+async function renderHtmlWithElectron(html) {
+  const tempFile = path.join(
+    app.getPath("temp"),
+    `cpds-report-${randomUUID()}.html`
+  );
+  await fs.promises.writeFile(tempFile, html, "utf-8");
+
+  const pdfWin = new BrowserWindow({
+    show: false,
+    width: 794,
+    height: 1123,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  try {
+    await pdfWin.loadFile(tempFile);
+    // 8mm = 0.315 inches
+    const pdfBuffer = await pdfWin.webContents.printToPDF({
+      pageSize: "A4",
+      printBackground: true,
+      margins: {
+        marginType: "custom",
+        top: 0.315,
+        bottom: 0.315,
+        left: 0.315,
+        right: 0.315,
+      },
+    });
+    return Buffer.from(pdfBuffer);
+  } finally {
+    if (!pdfWin.isDestroyed()) {
+      pdfWin.destroy();
+    }
+    await fs.promises.unlink(tempFile).catch(() => {});
+  }
+}
+
+function startPdfBridge(ipcToken) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      if (
+        req.method !== "POST" ||
+        req.url !== "/render-pdf" ||
+        req.headers["x-cpds-token"] !== ipcToken
+      ) {
+        res.writeHead(403, { "Content-Type": "text/plain" });
+        res.end("Forbidden");
+        return;
+      }
+
+      const chunks = [];
+      req.on("data", (chunk) => chunks.push(chunk));
+      req.on("end", async () => {
+        try {
+          const html = Buffer.concat(chunks).toString("utf-8");
+          const pdf = await renderHtmlWithElectron(html);
+          res.writeHead(200, {
+            "Content-Type": "application/pdf",
+            "Content-Length": String(pdf.length),
+          });
+          res.end(pdf);
+        } catch (err) {
+          res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+          res.end(err instanceof Error ? err.message : String(err));
+        }
+      });
+    });
+
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      const port = typeof addr === "object" && addr ? addr.port : 0;
+      pdfServer = server;
+      resolve(port);
+    });
+    server.on("error", reject);
+  });
+}
+
+async function waitForServer(url, timeoutMs = 45000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${url}/api/health`, {
+        signal: AbortSignal.timeout(2000),
+      });
+      if (res.ok) return;
+    } catch {
+      // still booting
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error("স্থানীয় সার্ভার নির্ধারিত সময়ের মধ্যে চালু হয়নি।");
+}
+
+function setupApplicationMenu(backupsDir) {
+  const navigate = (routePath) => {
+    if (mainWindow && nextBaseUrl) {
+      void mainWindow.loadURL(`${nextBaseUrl}${routePath}`);
+    }
+  };
+
+  const template = [
+    {
+      label: "ফাইল",
+      submenu: [
+        {
+          label: "হোম (ড্যাশবোর্ড)",
+          accelerator: "CmdOrCtrl+1",
+          click: () => navigate("/dashboard"),
+        },
+        {
+          label: "সদস্য তালিকা",
+          accelerator: "CmdOrCtrl+2",
+          click: () => navigate("/people"),
+        },
+        {
+          label: "গ্রুপ তালিকা",
+          accelerator: "CmdOrCtrl+3",
+          click: () => navigate("/groups"),
+        },
+        {
+          label: "রিপোর্ট সেন্টার",
+          accelerator: "CmdOrCtrl+4",
+          click: () => navigate("/reports"),
+        },
+        { type: "separator" },
+        {
+          label: "ফাইল থেকে সদস্য আমদানি",
+          accelerator: "CmdOrCtrl+I",
+          click: () => navigate("/imports/new"),
+        },
+        { type: "separator" },
+        {
+          label: "প্রস্থান",
+          role: "quit",
+        },
+      ],
+    },
+    {
+      label: "ডেটা ও ব্যাকআপ",
+      submenu: [
+        {
+          label: "ব্যাকআপ ফাইল সংরক্ষণ করুন...",
+          accelerator: "CmdOrCtrl+S",
+          click: () => {
+            if (mainWindow && nextBaseUrl) {
+              mainWindow.webContents.downloadURL(
+                `${nextBaseUrl}/api/backup/export`
+              );
+            }
+          },
+        },
+        {
+          label: "স্বয়ংক্রিয় ব্যাকআপ ফোল্ডার খুলুন",
+          click: async () => {
+            await fs.promises.mkdir(backupsDir, { recursive: true });
+            await shell.openPath(backupsDir);
+          },
+        },
+        { type: "separator" },
+        {
+          label: "ব্যাকআপ পুনরুদ্ধার ও নতুন সাইকেল...",
+          click: () => navigate("/settings"),
+        },
+      ],
+    },
+    {
+      label: "প্রদর্শন",
+      submenu: [
+        { label: "পৃষ্ঠা রিফ্রেশ", role: "reload" },
+        { type: "separator" },
+        { label: "প্রকৃত আকার", role: "resetZoom" },
+        { label: "বড় করুন (Zoom In)", role: "zoomIn" },
+        { label: "ছোট করুন (Zoom Out)", role: "zoomOut" },
+        { type: "separator" },
+        { label: "পূর্ণ স্ক্রিন", role: "togglefullscreen" },
+      ],
+    },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+async function createMainWindow() {
+  const userDataDir = app.getPath("userData");
+  const dataDir = path.join(userDataDir, "pgdata");
+  const reportsDir = path.join(userDataDir, "reports");
+  const backupsDir = path.join(app.getPath("documents"), "CPDS Backups");
+
+  await fs.promises.mkdir(dataDir, { recursive: true });
+  await fs.promises.mkdir(reportsDir, { recursive: true });
+  await fs.promises.mkdir(backupsDir, { recursive: true });
+
+  setupApplicationMenu(backupsDir);
+
+  mainWindow = new BrowserWindow({
+    width: 1366,
+    height: 860,
+    minWidth: 960,
+    minHeight: 640,
+    title: "সিপিডিএস — আনসার ডিভিশন রেকর্ড ও রিপোর্টিং",
+    backgroundColor: "#fafafa",
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  await mainWindow.loadURL(buildLoadingDataUrl());
+
+  const ipcToken = randomBytes(24).toString("hex");
+  const [pdfPort, nextPort] = await Promise.all([
+    startPdfBridge(ipcToken),
+    getFreePort(),
+  ]);
+
+  const standaloneDir = getStandaloneDir();
+  const serverEntry = path.join(standaloneDir, "server.js");
+
+  if (!fs.existsSync(serverEntry)) {
+    dialog.showErrorBox(
+      "সিপিডিএস চালু করা যায়নি",
+      `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
+    );
+    app.quit();
+    return;
+  }
+
+  nextBaseUrl = `http://127.0.0.1:${nextPort}`;
+
+  nextProcess = utilityProcess.fork(serverEntry, [], {
+    cwd: standaloneDir,
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      HOSTNAME: "127.0.0.1",
+      PORT: String(nextPort),
+      CPDS_DATA_DIR: dataDir,
+      REPORT_STORAGE_DIR: reportsDir,
+      CPDS_BACKUPS_DIR: backupsDir,
+      CPDS_MIGRATIONS_DIR: path.join(standaloneDir, "drizzle", "migrations"),
+      CPDS_PDF_BRIDGE_URL: `http://127.0.0.1:${pdfPort}/render-pdf`,
+      CPDS_IPC_TOKEN: ipcToken,
+    },
+    stdio: "pipe",
+  });
+
+  let stderrLog = "";
+  nextProcess.stderr?.on("data", (chunk) => {
+    stderrLog += chunk.toString();
+  });
+
+  try {
+    await waitForServer(nextBaseUrl, 45000);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      await mainWindow.loadURL(`${nextBaseUrl}/dashboard`);
+    }
+  } catch (err) {
+    dialog.showErrorBox(
+      "সিপিডিএস চালু হতে ব্যর্থ হয়েছে",
+      `${err instanceof Error ? err.message : String(err)}\n\n${stderrLog.slice(-600)}`
+    );
+    app.quit();
+  }
+}
+
+app.whenReady().then(createMainWindow);
+
+app.on("window-all-closed", () => {
+  app.quit();
+});
+
+app.on("before-quit", (event) => {
+  if (isQuitting) return;
+  isQuitting = true;
+
+  if (nextBaseUrl) {
+    event.preventDefault();
+    fetch(`${nextBaseUrl}/api/backup/auto`, {
+      method: "POST",
+      signal: AbortSignal.timeout(4000),
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (nextProcess) {
+          nextProcess.kill();
+          nextProcess = null;
+        }
+        if (pdfServer) {
+          pdfServer.close();
+          pdfServer = null;
+        }
+        app.quit();
+      });
+  }
+});

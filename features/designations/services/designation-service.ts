@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import { designations } from "@/server/db/schema";
+import { designations, people } from "@/server/db/schema";
 import { asc, eq } from "drizzle-orm";
 import type { AuthenticatedActor } from "@/server/authorization";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
@@ -75,5 +75,59 @@ export async function createNextAssistantDeputyPosition(
     });
 
     return created;
+  });
+}
+
+export async function deleteAssistantDeputyPosition(
+  id: string,
+  actor: AuthenticatedActor
+) {
+  return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select()
+      .from(designations)
+      .where(eq(designations.id, id));
+
+    if (!target) {
+      throw new Error("পদবি পাওয়া যায়নি।");
+    }
+
+    if (target.category !== "assistant_deputy_head") {
+      throw new Error("শুধুমাত্র সহকারী উপ-প্রধান পদবি মুছে ফেলা যাবে।");
+    }
+
+    if ((target.positionOrder ?? 0) <= 2) {
+      throw new Error("প্রাথমিক সহকারী উপ-প্রধান পদবি (১ ও ২) মুছে ফেলা যাবে না।");
+    }
+
+    // Check if any person is assigned to this designation
+    const [assignedPerson] = await tx
+      .select({ id: people.id, fullName: people.fullName })
+      .from(people)
+      .where(eq(people.designationId, id))
+      .limit(1);
+
+    if (assignedPerson) {
+      throw new Error(
+        `এই পদবিতে বর্তমানে কর্মী (${assignedPerson.fullName}) নিযুক্ত আছেন। প্রথমে কর্মীর পদবি পরিবর্তন করুন।`
+      );
+    }
+
+    await tx.delete(designations).where(eq(designations.id, id));
+
+    await recordAuditEvent(tx, {
+      action: "designation.deleted",
+      entityType: "designation",
+      entityId: id,
+      actorUserId: actor.id,
+      beforeState: {
+        code: target.code,
+        nameBn: target.nameBn,
+        positionOrder: target.positionOrder,
+        category: target.category,
+      },
+    });
+
+    return target;
   });
 }

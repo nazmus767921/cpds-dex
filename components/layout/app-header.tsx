@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, useMemo } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import {
   Moon,
   Sun,
-  LogOut,
   Menu,
   PanelLeft,
   Plus,
@@ -14,15 +13,11 @@ import {
   UsersRound,
   FileSpreadsheet,
   ChevronDown,
-  Shield,
-  Layers,
   AlertTriangle,
   Search,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,8 +40,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { signOut } from "@/lib/auth-client";
-import { ROLE_LABELS_BN, type Role, hasPermission } from "@/domain/authorization";
+import { type Role, hasPermission } from "@/domain/authorization";
 import { useBreadcrumb } from "./breadcrumb-context";
 import { CommandPalette } from "./command-palette";
 
@@ -85,9 +79,8 @@ const ROUTE_LABELS: Record<string, string> = {
   imports: "আমদানির ইতিহাস",
   new: "নতুন",
   admin: "প্রশাসন",
-  users: "ব্যবহারকারী",
+  settings: "সিস্টেম সেটিংস",
   designations: "পদবি ক্যাটালগ",
-  "audit-logs": "অডিট লগ",
 };
 
 export function AppHeader({
@@ -97,14 +90,12 @@ export function AppHeader({
   collapsed = false,
   onToggleCollapse,
 }: AppHeaderProps) {
-  const router = useRouter();
   const pathname = usePathname();
   const { titles } = useBreadcrumb();
   const { theme, setTheme } = useTheme();
   const [dbStatus, setDbStatus] = useState<
     "checking" | "connected" | "disconnected"
   >("checking");
-  const [signingOut, setSigningOut] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const mounted = useSyncExternalStore(
     subscribe,
@@ -137,18 +128,6 @@ export function AppHeader({
     };
   }, []);
 
-  async function handleSignOut() {
-    setSigningOut(true);
-    try {
-      await signOut();
-      router.push("/login");
-      router.refresh();
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
-  // Generate dynamic breadcrumb segments from pathname
   const breadcrumbs = useMemo(() => {
     const segments = pathname.split("/").filter(Boolean);
     const crumbs: { href: string; label: string; isLast: boolean }[] = [];
@@ -174,19 +153,9 @@ export function AppHeader({
       hasPermission(actor.role, "groups:create") ||
       hasPermission(actor.role, "imports:manage"));
 
-  const userInitials = (() => {
-    if (!actor?.name) return "ইউ";
-    const parts = actor.name.trim().split(" ");
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return actor.name.slice(0, 2).toUpperCase();
-  })();
-
   return (
     <>
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none">
-        {/* Left Section: Mobile Toggle, Desktop Collapse, Dynamic Breadcrumb */}
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
           {onToggleMobileNav && (
             <Button
@@ -217,14 +186,13 @@ export function AppHeader({
                 }
               />
               <TooltipContent side="bottom" className="text-xs">
-                সাইডবার {collapsed ? "প্রসারিত" : "সংকোচন"} করুন (⌘B)
+                সাইডবার {collapsed ? "প্রসারিত" : "সংকোচন"} করুন (Ctrl+B)
               </TooltipContent>
             </Tooltip>
           )}
 
           <div className="hidden md:block h-4 w-px bg-border/80" aria-hidden="true" />
 
-          {/* Dynamic Breadcrumbs */}
           <Breadcrumb className="truncate">
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -261,9 +229,7 @@ export function AppHeader({
           </Breadcrumb>
         </div>
 
-        {/* Right Section: Search Trigger, Quick Action Button, Theme Toggle, User Dropdown */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Header Search Trigger */}
           <Button
             variant="outline"
             size="sm"
@@ -274,11 +240,10 @@ export function AppHeader({
             <Search className="mr-2 size-3.5 shrink-0" />
             <span className="truncate">খুঁজুন...</span>
             <kbd className="pointer-events-none absolute right-1.5 top-1.5 hidden h-5 select-none items-center gap-0.5 rounded border border-border/60 bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:inline-flex">
-              <span className="text-[10px]">⌘</span>K
+              Ctrl+K
             </kbd>
           </Button>
 
-          {/* Mobile Search Icon Button */}
           <Button
             variant="ghost"
             size="icon-xs"
@@ -289,12 +254,11 @@ export function AppHeader({
             <Search className="size-4" />
           </Button>
 
-          {/* Global Action-Oriented Quick Action Dropdown */}
           {canCreateContent && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button size="xs" className="gap-1.5 font-medium shadow-2xs">
+                  <Button size="xs" className="gap-1.5 font-medium">
                     <Plus className="size-3.5" />
                     <span className="hidden sm:inline">নতুন</span>
                     <ChevronDown className="size-3 opacity-70" />
@@ -342,7 +306,6 @@ export function AppHeader({
             </DropdownMenu>
           )}
 
-          {/* Theme Switcher Button */}
           {mounted && (
             <Tooltip>
               <TooltipTrigger
@@ -367,90 +330,6 @@ export function AppHeader({
               </TooltipContent>
             </Tooltip>
           )}
-
-          {/* User Profile Avatar Dropdown Menu */}
-          {actor && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2 px-1.5 py-1 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="ব্যবহারকারী অ্যাকাউন্ট মেনু"
-                  >
-                    <Avatar size="sm" className="size-7 border border-border">
-                      <AvatarFallback className="text-[11px] font-semibold bg-primary/10 text-primary">
-                        {userInitials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col text-left hidden sm:block">
-                      <span className="text-xs font-semibold leading-tight text-foreground truncate max-w-[110px]">
-                        {actor.name}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground leading-none">
-                        {ROLE_LABELS_BN[actor.role]}
-                      </span>
-                    </div>
-                    <ChevronDown className="size-3 text-muted-foreground hidden sm:block" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-56">
-                <div className="p-2">
-                  <div className="flex items-center gap-2">
-                    <Avatar size="default" className="size-9 border border-border">
-                      <AvatarFallback className="text-xs font-semibold bg-primary/10 text-primary">
-                        {userInitials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-semibold text-foreground truncate">
-                        {actor.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground truncate">
-                        {actor.email}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-2 flex items-center gap-1.5">
-                    <Badge variant="secondary" className="text-[10px] font-normal">
-                      <Shield className="size-3 mr-1 text-primary" />
-                      {ROLE_LABELS_BN[actor.role]}
-                    </Badge>
-                  </div>
-                </div>
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuGroup>
-                  {actor.role === "admin" && (
-                    <DropdownMenuItem
-                      render={
-                        <Link href="/audit-logs" className="flex items-center gap-2 cursor-pointer">
-                          <Layers className="size-4 text-muted-foreground" />
-                          <span>সিস্টেম অডিট লগ</span>
-                        </Link>
-                      }
-                    />
-                  )}
-                </DropdownMenuGroup>
-
-                <DropdownMenuSeparator />
-
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={handleSignOut}
-                  disabled={signingOut}
-                  data-testid="sign-out-button"
-                  className="cursor-pointer"
-                >
-                  <LogOut className="size-4 mr-2" />
-                  <span>{signingOut ? "লগআউট হচ্ছে..." : "লগআউট করুন"}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
         </div>
       </header>
 
@@ -459,14 +338,13 @@ export function AppHeader({
         onOpenChange={setCommandPaletteOpen}
       />
 
-      {/* Global DB Failure Banner (Shown only when database connection fails) */}
       {dbStatus === "disconnected" && (
         <div
           role="alert"
-          className="bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 shadow-xs"
+          className="bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2"
         >
           <AlertTriangle className="size-4 shrink-0" />
-          <span>ডাটাবেজ সংযোগ বিচ্ছিন্ন হয়েছে। সার্ভারের সাথে পুনরায় সংযোগ স্থাপন করা যাচ্ছে না।</span>
+          <span>ডাটাবেজ সংযোগ বিচ্ছিন্ন হয়েছে।</span>
         </div>
       )}
     </>

@@ -26,12 +26,12 @@ vi.mock("@/features/groups/actions/express-checkin-actions", () => ({
 }));
 
 describe("Express Check-In UI Components", () => {
-  it("renders ExpressCheckinBar with search input and mobile scanner button when canManage is true", () => {
+  it("renders ExpressCheckinBar with rapid Ansar ID input and quick-create button when canManage is true", () => {
     const html = renderToString(<ExpressCheckinBar groupId="g1" canManage={true} />);
-    expect(html).toContain("আনসার আইডি লিখুন বা স্ক্যান করে Enter চাপুন...");
+    expect(html).toContain("আনসার আইডি লিখে Enter চাপুন...");
     expect(html).toContain("গ্রুপে যুক্ত করুন");
-    expect(html).toContain("মোবাইল স্ক্যানার");
     expect(html).toContain("নতুন সদস্য");
+    expect(html).not.toContain("মোবাইল স্ক্যানার");
   });
 
   it("does not render ExpressCheckinBar when canManage is false", () => {

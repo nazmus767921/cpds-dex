@@ -20,23 +20,23 @@ Pin mutually compatible stable versions at project setup. Do not blindly install
 | Component system | shadcn/ui (`@base-ui/react`) |
 | Styling | Tailwind CSS v4 |
 | Icons | Lucide React |
-| Database | Neon PostgreSQL (PostgreSQL 17/18 compatible; Docker Compose local fallback) |
+| Database | Embedded PGlite (`@electric-sql/pglite` — PostgreSQL 17 compiled to WASM, stored locally in `CPDS_DATA_DIR/pgdata`) |
 | ORM and migrations | Drizzle ORM `1.0.0-rc.5` + Drizzle Kit `1.0.0-rc.5` |
-| PostgreSQL driver | `pg` / node-postgres (`DATABASE_URL_POOLED` for runtime pool, `DATABASE_URL` direct for DDL migrations) |
-| Authentication | Better Auth `1.7.14` (`drizzleAdapter`, email/password with `disableSignUp: true`) |
+| PostgreSQL driver | `@electric-sql/pglite` (`drizzle-orm/pglite` in-process embedded engine; zero external database server) |
+| Authentication | Single-user local owner (`LOCAL_OWNER` in `server/auth/index.ts`; no login required) |
 | Authorization | Application-owned RBAC permission policy (`domain/authorization`) and server-side guards (`server/authorization`) |
 | Validation | Zod `4.6.7` |
 | Forms | React Hook Form |
 | Data tables | TanStack Table |
 | CSV parsing | `csv-parse` or another actively maintained parser with streaming support |
 | Excel output | ExcelJS |
-| PDF output | Playwright + Chromium using HTML/CSS report templates |
+| PDF output | Electron `BrowserWindow.webContents.printToPDF` bridge (`CPDS_PDF_BRIDGE_URL`) with Playwright fallback for tests/CLI |
 | Unit tests | Vitest |
 | End-to-end tests | Playwright Test |
 | Package manager | pnpm |
-| Deployment | Dockerized Node.js application on a Linux host/VPS |
+| Deployment | Offline Windows 10/11 Desktop Application (`output: "standalone"` Next.js + Electron + `electron-builder` NSIS/portable) |
 | Reverse proxy | Caddy or Nginx |
-| File storage | Private filesystem volume initially or private S3-compatible object storage |
+| File storage | Local `%APPDATA%/CPDS` directory (`pgdata/`, `files/`, `backups/`) |
 
 ### Why this stack
 

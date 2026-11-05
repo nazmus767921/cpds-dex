@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Plus, Award } from "lucide-react";
+import { Plus, Award, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,8 +14,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { getBadgeColorClass } from "@/lib/badge-colors";
-import { createNextAssistantDeputyPositionAction } from "../actions/designation-actions";
+import {
+  createNextAssistantDeputyPositionAction,
+  deleteAssistantDeputyPositionAction,
+} from "../actions/designation-actions";
 import { EmptyState } from "@/components/ui/empty-state";
 
 export interface DesignationItem {
@@ -42,6 +55,7 @@ export function DesignationsCatalogueClient({
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DesignationItem | null>(null);
 
   function handleAddAssistantDeputy() {
     setMessage(null);
@@ -58,6 +72,24 @@ export function DesignationsCatalogueClient({
         }
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : String(err));
+      }
+    });
+  }
+
+  function handleDeleteAssistantDeputy(target: DesignationItem) {
+    setMessage(null);
+    setError(null);
+    startTransition(async () => {
+      try {
+        const res = await deleteAssistantDeputyPositionAction(target.id);
+        if (res.success) {
+          setDesignations((prev) => prev.filter((d) => d.id !== target.id));
+          setMessage(`সফলভাবে "${target.nameBn}" পদবি মুছে ফেলা হয়েছে।`);
+          setDeleteTarget(null);
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : String(err));
+        setDeleteTarget(null);
       }
     });
   }
@@ -125,12 +157,13 @@ export function DesignationsCatalogueClient({
                   <TableHead className="min-w-48 font-semibold">পদবির নাম (বাংলা)</TableHead>
                   <TableHead className="min-w-36 font-semibold">সিস্টেম কোড</TableHead>
                   <TableHead className="w-32 text-center font-semibold">ব্যাজের ধরন</TableHead>
+                  <TableHead className="w-24 text-center font-semibold">অ্যাকশন</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {designations.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="p-4 text-center">
+                    <TableCell colSpan={6} className="p-4 text-center">
                       <EmptyState
                         title="কোনো পদবি ক্যাটালগ পাওয়া যায়নি"
                         description="সিস্টেমে এখনো কোনো পদবি নথিভুক্ত করা হয়নি।"
@@ -140,34 +173,79 @@ export function DesignationsCatalogueClient({
                   </TableRow>
                 ) : (
                   designations.map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell className="text-center font-mono font-medium">
-                      {d.reportPriority}
-                    </TableCell>
-                    <TableCell className="text-center font-mono">
-                      {d.positionOrder !== null ? d.positionOrder : "—"}
-                    </TableCell>
-                    <TableCell className="font-semibold text-foreground">
-                      {d.nameBn}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {d.code}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge
-                        variant="outline"
-                        className={`text-xs px-2.5 py-0.5 font-medium ${getBadgeColorClass(d.badgeTypeLabel)}`}
-                      >
-                        {d.badgeTypeLabel}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                )))}
+                    <TableRow key={d.id}>
+                      <TableCell className="text-center font-mono font-medium">
+                        {d.reportPriority}
+                      </TableCell>
+                      <TableCell className="text-center font-mono">
+                        {d.positionOrder !== null ? d.positionOrder : "—"}
+                      </TableCell>
+                      <TableCell className="font-semibold text-foreground">
+                        {d.nameBn}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {d.code}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Badge
+                          variant="outline"
+                          className={`text-xs px-2.5 py-0.5 font-medium ${getBadgeColorClass(d.badgeTypeLabel)}`}
+                        >
+                          {d.badgeTypeLabel}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {canManageSettings &&
+                        d.category === "assistant_deputy_head" &&
+                        (d.positionOrder ?? 0) > 2 ? (
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setDeleteTarget(d)}
+                            disabled={isPending}
+                            aria-label={`"${d.nameBn}" পদবি মুছে ফেলুন`}
+                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        ) : (
+                          <span className="text-muted-foreground/40">—</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
               </TableBody>
             </Table>
           </div>
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Alert Dialog */}
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>পদবি মুছে ফেলার নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogDescription>
+              আপনি কি নিশ্চিত যে অতিরিক্ত পদবি <strong>&ldquo;{deleteTarget?.nameBn}&rdquo;</strong> মুছে ফেলতে চান?
+              এই পদবিটি তালিকা থেকে স্থায়ীভাবে অপসারিত হবে।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isPending}
+              onClick={() => deleteTarget && handleDeleteAssistantDeputy(deleteTarget)}
+            >
+              {isPending ? "মুছে ফেলা হচ্ছে..." : "মুছে ফেলুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

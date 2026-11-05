@@ -1,36 +1,58 @@
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import { env } from "@/lib/env";
+import fs from "node:fs";
+import path from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
 import * as schema from "./schema";
 
-const { Pool } = pg;
-
+/**
+ * Embedded PostgreSQL (PGlite) for the offline desktop build.
+ *
+ * Exactly one PGlite instance may own a filesystem data directory at a time,
+ * so the client is cached on `globalThis`. During automated tests (`VITEST` or
+ * `NODE_ENV === "test"`) without an explicit `CPDS_DATA_DIR`, each worker loads
+ * the pre-migrated template snapshot into memory to avoid cross-worker locking.
+ */
 declare global {
-  var __dbPool: pg.Pool | undefined;
+  var __cpdsPglite: PGlite | undefined;
 }
 
-const connectionString = env.DATABASE_URL_POOLED ?? env.DATABASE_URL;
-
-const pool =
-  globalThis.__dbPool ??
-  new Pool({
-    connectionString,
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
-  });
-
-if (env.NODE_ENV !== "production") {
-  globalThis.__dbPool = pool;
+export function getDataDir(): string {
+  if (process.env.CPDS_DATA_DIR) {
+    return path.resolve(process.env.CPDS_DATA_DIR);
+  }
+  if (
+    process.env.NODE_ENV === "test" ||
+    process.env.VITEST ||
+    process.env.NEXT_PHASE === "phase-production-build"
+  ) {
+    return "memory://";
+  }
+  return path.resolve(process.cwd(), "storage", "pgdata");
 }
 
-export const db = drizzle({ client: pool });
+function createClient(): PGlite {
+  const dataDir = getDataDir();
+  if (dataDir === "memory://") {
+    const tarPath = process.env.CPDS_VITEST_PGDATA_TAR;
+    if (tarPath && fs.existsSync(tarPath)) {
+      const buf = fs.readFileSync(tarPath);
+      return new PGlite({ loadDataDir: new Blob([buf]) });
+    }
+    return new PGlite();
+  }
+  fs.mkdirSync(dataDir, { recursive: true });
+  return new PGlite(dataDir);
+}
+
+const client = globalThis.__cpdsPglite ?? createClient();
+globalThis.__cpdsPglite = client;
+
+export const db = drizzle({ client });
 export type DbClient = typeof db;
-export { pool, schema };
+export { client as pglite, schema };
 
 /**
- * Checks connectivity to the PostgreSQL database.
- * Returns true and latency in ms if successful, returns false with error if failed.
+ * Checks that the embedded database answers queries.
  */
 export async function checkDatabaseHealth(): Promise<{
   connected: boolean;
@@ -39,22 +61,10 @@ export async function checkDatabaseHealth(): Promise<{
 }> {
   const start = Date.now();
   try {
-    const client = await pool.connect();
-    try {
-      await client.query("SELECT 1");
-      return {
-        connected: true,
-        latencyMs: Date.now() - start,
-      };
-    } finally {
-      client.release();
-    }
+    await client.query("SELECT 1");
+    return { connected: true, latencyMs: Date.now() - start };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    return {
-      connected: false,
-      latencyMs: Date.now() - start,
-      error: message,
-    };
+    return { connected: false, latencyMs: Date.now() - start, error: message };
   }
 }

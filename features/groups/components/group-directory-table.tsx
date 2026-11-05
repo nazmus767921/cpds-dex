@@ -688,16 +688,6 @@ export function GroupDirectoryTable({
                   </Select>
                 </div>
               </div>
-
-              {isReorderActive && (
-                <Badge
-                  variant="outline"
-                  className="text-xs text-muted-foreground gap-1 border-primary/30 bg-primary/5 py-1"
-                >
-                  <GripVertical className="h-3 w-3 text-primary" />
-                  পুনর্বিন্যাস সক্রিয় ({pageSize >= 5000 ? "সকল গ্রুপ" : "চলতি পৃষ্ঠা"})
-                </Badge>
-              )}
             </div>
 
             <div className="flex items-center gap-2">

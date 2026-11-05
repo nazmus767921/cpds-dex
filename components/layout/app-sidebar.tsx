@@ -14,7 +14,6 @@ import {
 import { cn } from "@/lib/utils";
 import {
   hasPermission,
-  ROLE_LABELS_BN,
   type Permission,
   type Role,
 } from "@/domain/authorization";
@@ -66,10 +65,10 @@ const mainNavItems: NavItem[] = [
 
 const adminNavItems: NavItem[] = [
   {
-    titleBn: "প্রশাসন",
-    href: "/admin",
+    titleBn: "সেটিংস ও প্রশাসন",
+    href: "/settings",
     icon: ShieldCheck,
-    requiredPermission: "users:manage",
+    requiredPermission: "settings:manage",
   },
 ];
 
@@ -91,7 +90,6 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
 
-  // Close mobile drawer on route change
   useEffect(() => {
     if (mobileOpen && onCloseMobile) {
       onCloseMobile();
@@ -116,12 +114,11 @@ export function AppSidebar({
     if (itemHref === "/dashboard") {
       return pathname === "/dashboard";
     }
-    if (itemHref === "/admin") {
+    if (itemHref === "/settings") {
       return (
         pathname.startsWith("/admin") ||
-        pathname.startsWith("/users") ||
+        pathname.startsWith("/settings") ||
         pathname.startsWith("/designations") ||
-        pathname.startsWith("/audit-logs") ||
         pathname.startsWith("/imports")
       );
     }
@@ -152,7 +149,6 @@ export function AppSidebar({
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              {/* Active left indicator bar */}
               {isActive && (
                 <span
                   aria-hidden="true"
@@ -199,7 +195,6 @@ export function AppSidebar({
 
   const desktopContent = (
     <div className="flex h-full flex-col justify-between">
-      {/* Brand Header */}
       <div>
         <div
           className={cn(
@@ -215,7 +210,7 @@ export function AppSidebar({
             )}
             title="সিপিডিএস আনসার ডিভিশন"
           >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold tracking-tight text-xs shadow-xs">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold tracking-tight text-xs">
               সিপি
             </div>
             {!collapsed && (
@@ -236,12 +231,9 @@ export function AppSidebar({
           </Link>
         </div>
 
-        {/* Navigation links */}
         <div className={cn("overflow-y-auto py-3", collapsed ? "px-2" : "px-3")}>
           <div className="space-y-4">
-            <div>
-              {renderNavLinks(visibleMainItems, false)}
-            </div>
+            <div>{renderNavLinks(visibleMainItems, false)}</div>
 
             {visibleAdminItems.length > 0 && (
               <div className="pt-2 border-t border-sidebar-border">
@@ -252,13 +244,10 @@ export function AppSidebar({
         </div>
       </div>
 
-      {/* Sidebar Footer */}
       {!collapsed && (
         <div className="p-3 border-t border-sidebar-border/50">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="truncate">
-              {actorRole ? ROLE_LABELS_BN[actorRole] : "সিপিডিএস"}
-            </span>
+            <span className="truncate">অফলাইন ডেস্কটপ সংস্করণ</span>
           </div>
         </div>
       )}
@@ -270,7 +259,7 @@ export function AppSidebar({
       <div>
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-xs shadow-xs">
+            <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-xs">
               সিপি
             </div>
             <div className="flex flex-col">
@@ -296,9 +285,7 @@ export function AppSidebar({
 
         <div className="overflow-y-auto px-3 py-4">
           <div className="space-y-4">
-            <div>
-              {renderNavLinks(visibleMainItems, true)}
-            </div>
+            <div>{renderNavLinks(visibleMainItems, true)}</div>
 
             {visibleAdminItems.length > 0 && (
               <div className="pt-2 border-t border-sidebar-border">
@@ -310,18 +297,13 @@ export function AppSidebar({
       </div>
 
       <div className="border-t border-sidebar-border p-4 text-xs text-muted-foreground">
-        <div>
-          {actorRole
-            ? `ভূমিকা: ${ROLE_LABELS_BN[actorRole]}`
-            : "সিপিডিএস সিস্টেম"}
-        </div>
+        <div>অফলাইন ডেস্কটপ সংস্করণ</div>
       </div>
     </div>
   );
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside
         className={cn(
           "hidden md:flex h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0 transition-all duration-200 ease-in-out",
@@ -332,7 +314,6 @@ export function AppSidebar({
         {desktopContent}
       </aside>
 
-      {/* Mobile Drawer using shadcn Sheet Primitive */}
       <Sheet
         open={mobileOpen}
         onOpenChange={(open) => {

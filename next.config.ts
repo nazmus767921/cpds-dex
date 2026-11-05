@@ -2,11 +2,18 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  serverExternalPackages: ["@electric-sql/pglite"],
+  outputFileTracingIncludes: {
+    "/*": [
+      "./drizzle/migrations/**/*",
+      "./node_modules/@electric-sql/pglite/dist/**/*",
+    ],
+  },
   async redirects() {
     return [
       {
         source: "/admin",
-        destination: "/users",
+        destination: "/settings",
         permanent: false,
       },
       {
