@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
@@ -75,6 +75,34 @@ export function PeopleTable({
 }: PeopleTableProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [snappedHeight, setSnappedHeight] = useState<number | null>(null);
+
+  // Snap the scroll viewport to whole rows so the bottom border lands on a
+  // row boundary instead of slicing the next row.
+  useEffect(() => {
+    const scroller = parentRef.current;
+    const container = scroller?.parentElement;
+    if (!scroller || !container) return;
+
+    const update = () => {
+      const available = container.clientHeight;
+      const chrome = scroller.offsetHeight - scroller.clientHeight;
+      const usable = available - chrome;
+      const rowCount = Math.floor((usable - HEADER_HEIGHT) / ROW_HEIGHT);
+      setSnappedHeight(
+        rowCount >= 1
+          ? chrome + HEADER_HEIGHT + rowCount * ROW_HEIGHT
+          : null
+      );
+    };
+
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
 
   const getItemKey = useCallback(
     (index: number) => items[index]?.id ?? index,
@@ -146,6 +174,7 @@ export function PeopleTable({
           setIsScrolled(scrolled);
         }
       }}
+      style={{ maxHeight: snappedHeight ?? undefined }}
       className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
     >
       <Table noContainer className="table-fixed min-w-[1000px] w-full border-collapse">
