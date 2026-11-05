@@ -128,7 +128,7 @@ export function EditLeaderDialog({
             <DialogTitle>গ্রুপ লিডার পরিবর্তন</DialogTitle>
             <DialogDescription>
               বর্তমান লিডার: <strong>{currentLeaderName}</strong>। নতুন লিডার
-              নির্বাচন করলে পূর্বের লিডার পদবীন সদস্য তালিকায় ফেরত যাবে।
+              নির্বাচন করলে পূর্বের লিডার পদবীন আনসার তালিকায় ফেরত যাবে।
             </DialogDescription>
           </DialogHeader>
 

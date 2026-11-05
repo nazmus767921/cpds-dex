@@ -57,7 +57,7 @@ export function ExpressCheckinBar({
         inputRef.current?.focus();
       } else {
         if (res.notFound) {
-          toast.warning("আইডিটি পাওয়া যায়নি। নতুন সদস্য নিবন্ধন করুন।");
+          toast.warning("আইডিটি পাওয়া যায়নি। নতুন আনসার নিবন্ধন করুন।");
           setSearchedNotFoundId(cleanId);
           setQuickCreateOpen(true);
         } else {
@@ -125,10 +125,10 @@ export function ExpressCheckinBar({
               }}
               disabled={isPending}
               className="h-9 px-2.5 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground"
-              title="নতুন সদস্য তৈরি ও গ্রুপে যুক্ত করুন"
+              title="নতুন আনসার তৈরি ও গ্রুপে যুক্ত করুন"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">নতুন সদস্য</span>
+              <span className="hidden sm:inline">নতুন আনসার</span>
             </Button>
           </div>
         </form>

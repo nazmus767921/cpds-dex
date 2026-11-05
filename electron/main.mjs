@@ -52,12 +52,30 @@ function getStandaloneDir() {
   return path.resolve(__dirname, "..", ".next", "standalone");
 }
 
+function getLogoDataUrl() {
+  try {
+    const iconPath = path.join(__dirname, "icon.png");
+    if (fs.existsSync(iconPath)) {
+      const b64 = fs.readFileSync(iconPath).toString("base64");
+      return `data:image/png;base64,${b64}`;
+    }
+  } catch {
+    // fallback if icon missing
+  }
+  return null;
+}
+
 function buildLoadingDataUrl() {
+  const logoUrl = getLogoDataUrl();
+  const badgeHtml = logoUrl
+    ? `<img src="${logoUrl}" alt="CPDS DEX" class="badge-img" />`
+    : `<div class="badge">CPDS</div>`;
+
   const html = `<!doctype html>
 <html lang="bn">
 <head>
 <meta charset="utf-8" />
-<title>সিপিডিএস — আনসার ডিভিশন</title>
+<title>CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ</title>
 <style>
   body {
     margin: 0;
@@ -78,21 +96,37 @@ function buildLoadingDataUrl() {
     max-width: 360px;
   }
   .badge {
-    width: 40px;
-    height: 40px;
-    border-radius: 6px;
-    background: #047857;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    background: #0d7a94;
     color: #ffffff;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 13px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     margin-bottom: 12px;
   }
+  .badge-img {
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    border: 1px solid #e5e5e5;
+    object-fit: cover;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
   h1 {
     font-size: 16px;
-    margin: 0 0 6px 0;
+    margin: 0 0 4px 0;
+    line-height: 1.55;
+  }
+  .sub {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0d7a94;
+    margin: 0 0 8px 0;
     line-height: 1.55;
   }
   p {
@@ -105,8 +139,9 @@ function buildLoadingDataUrl() {
 </head>
 <body>
   <div class="box">
-    <div class="badge">সিপি</div>
-    <h1>সিপিডিএস আনসার ডিভিশন</h1>
+    ${badgeHtml}
+    <h1>CPDS DEX</h1>
+    <div class="sub">চন্দ্রপাড়া পাক দরবার শরীফ</div>
     <p>অফলাইন ডাটাবেজ ও সিস্টেম প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
   </div>
 </body>
@@ -157,46 +192,48 @@ async function renderHtmlWithElectron(html) {
 
 function startPdfBridge(ipcToken) {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      if (
-        req.method !== "POST" ||
-        req.url !== "/render-pdf" ||
-        req.headers["x-cpds-token"] !== ipcToken
-      ) {
-        res.writeHead(403, { "Content-Type": "text/plain" });
+    pdfServer = http.createServer(async (req, res) => {
+      if (req.method !== "POST" || req.url !== "/render-pdf") {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      if (req.headers["x-cpds-token"] !== ipcToken) {
+        res.writeHead(403);
         res.end("Forbidden");
         return;
       }
 
       const chunks = [];
-      req.on("data", (chunk) => chunks.push(chunk));
-      req.on("end", async () => {
-        try {
-          const html = Buffer.concat(chunks).toString("utf-8");
-          const pdf = await renderHtmlWithElectron(html);
-          res.writeHead(200, {
-            "Content-Type": "application/pdf",
-            "Content-Length": String(pdf.length),
-          });
-          res.end(pdf);
-        } catch (err) {
-          res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-          res.end(err instanceof Error ? err.message : String(err));
-        }
-      });
+      for await (const chunk of req) {
+        chunks.push(chunk);
+      }
+
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf-8"));
+        const pdf = await renderHtmlWithElectron(String(body.html ?? ""));
+        res.writeHead(200, {
+          "Content-Type": "application/pdf",
+          "Content-Length": String(pdf.length),
+        });
+        res.end(pdf);
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(err instanceof Error ? err.message : "PDF generation failed");
+      }
     });
 
-    server.listen(0, "127.0.0.1", () => {
-      const addr = server.address();
+    pdfServer.listen(0, "127.0.0.1", () => {
+      const addr = pdfServer.address();
       const port = typeof addr === "object" && addr ? addr.port : 0;
-      pdfServer = server;
       resolve(port);
     });
-    server.on("error", reject);
+    pdfServer.on("error", reject);
   });
 }
 
-async function waitForServer(url, timeoutMs = 45000) {
+async function waitForServer(url, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -229,7 +266,7 @@ function setupApplicationMenu(backupsDir) {
           click: () => navigate("/dashboard"),
         },
         {
-          label: "সদস্য তালিকা",
+          label: "আনসার তালিকা",
           accelerator: "CmdOrCtrl+2",
           click: () => navigate("/people"),
         },
@@ -245,7 +282,7 @@ function setupApplicationMenu(backupsDir) {
         },
         { type: "separator" },
         {
-          label: "ফাইল থেকে সদস্য আমদানি",
+          label: "ফাইল থেকে আনসার আমদানি",
           accelerator: "CmdOrCtrl+I",
           click: () => navigate("/imports/new"),
         },
@@ -313,12 +350,15 @@ async function createMainWindow() {
 
   setupApplicationMenu(backupsDir);
 
+  const windowIconPath = path.join(__dirname, "icon.ico");
+
   mainWindow = new BrowserWindow({
     width: 1366,
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    title: "সিপিডিএস — আনসার ডিভিশন রেকর্ড ও রিপোর্টিং",
+    title: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",
+    icon: fs.existsSync(windowIconPath) ? windowIconPath : undefined,
     backgroundColor: "#fafafa",
     webPreferences: {
       sandbox: true,
@@ -340,7 +380,7 @@ async function createMainWindow() {
 
   if (!fs.existsSync(serverEntry)) {
     dialog.showErrorBox(
-      "সিপিডিএস চালু করা যায়নি",
+      "CPDS DEX চালু করা যায়নি",
       `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
     );
     app.quit();
@@ -378,7 +418,7 @@ async function createMainWindow() {
     }
   } catch (err) {
     dialog.showErrorBox(
-      "সিপিডিএস চালু হতে ব্যর্থ হয়েছে",
+      "CPDS DEX চালু হতে ব্যর্থ হয়েছে",
       `${err instanceof Error ? err.message : String(err)}\n\n${stderrLog.slice(-600)}`
     );
     app.quit();

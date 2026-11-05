@@ -44,7 +44,7 @@ const mainNavItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    titleBn: "সদস্য",
+    titleBn: "আনসার",
     href: "/people",
     icon: Users,
     requiredPermission: "people:view",
@@ -208,23 +208,23 @@ export function AppSidebar({
               "flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring rounded-md",
               collapsed && "justify-center"
             )}
-            title="সিপিডিএস আনসার ডিভিশন"
+            title="CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ"
           >
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold tracking-tight text-xs">
-              সিপি
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-64.png"
+              alt="CPDS DEX লোগো"
+              className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
+            />
             {!collapsed && (
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1.5 leading-none">
-                  <span className="font-semibold text-xs tracking-tight text-foreground truncate">
-                    আনসার ডিভিশন
-                  </span>
-                  <span className="text-[10px] font-mono text-muted-foreground">
-                    CPDS
+                  <span className="font-bold text-sm tracking-tight text-foreground truncate">
+                    CPDS DEX
                   </span>
                 </div>
-                <span className="text-[11px] text-muted-foreground mt-1 truncate">
-                  রেকর্ড ও রিপোর্টিং
+                <span className="text-[11px] text-muted-foreground mt-1 truncate leading-[1.55]">
+                  চন্দ্রপাড়া পাক দরবার শরীফ
                 </span>
               </div>
             )}
@@ -259,15 +259,18 @@ export function AppSidebar({
       <div>
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-xs">
-              সিপি
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-64.png"
+              alt="CPDS DEX লোগো"
+              className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
+            />
             <div className="flex flex-col">
-              <span className="font-semibold text-sm tracking-tight text-foreground">
-                আনসার ডিভিশন
+              <span className="font-bold text-sm tracking-tight text-foreground">
+                CPDS DEX
               </span>
-              <span className="text-[11px] text-muted-foreground">
-                রেকর্ড ও রিপোর্টিং
+              <span className="text-[11px] text-muted-foreground leading-[1.55]">
+                চন্দ্রপাড়া পাক দরবার শরীফ
               </span>
             </div>
           </div>

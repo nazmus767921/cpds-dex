@@ -33,7 +33,7 @@ export default function ReportsError({
               প্রতিবেদন প্রস্তুত করা যায়নি
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              সদস্য বা গ্রুপের তথ্য সংকলন অথবা প্রতিবেদন জেনারেট করার সময় সাময়িক ত্রুটি দেখা দিয়েছে।
+              আনসার বা গ্রুপের তথ্য সংকলন অথবা প্রতিবেদন জেনারেট করার সময় সাময়িক ত্রুটি দেখা দিয়েছে।
             </p>
           </div>
 

@@ -42,7 +42,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
               {enToBnDigits(totalIncludedRows)} <span className="text-sm font-normal text-muted-foreground">জন</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              মোট সক্রিয় সদস্য: <span className="font-mono tabular-nums">{enToBnDigits(totalActivePersonnel)}</span>
+              মোট সক্রিয় আনসার: <span className="font-mono tabular-nums">{enToBnDigits(totalActivePersonnel)}</span>
             </p>
           </CardContent>
         </Card>
@@ -69,7 +69,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
                 <span className="font-mono tabular-nums font-semibold">{enToBnDigits(tierCounts.groupLeader)}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span>গ্রুপ সদস্য (লাল):</span>
+                <span>আনসার (লাল):</span>
                 <span className="font-mono tabular-nums font-semibold">{enToBnDigits(tierCounts.groupMember)}</span>
               </div>
             </div>

@@ -294,7 +294,7 @@ export function SmartBadgeAssignDialog({
 
       if (res.success) {
         toast.success(
-          `${enToBnDigits(res.data.count)} জন সদস্যের ব্যাজ নম্বর সফলভাবে সংরক্ষণ করা হয়েছে`
+          `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর সফলভাবে সংরক্ষণ করা হয়েছে`
         );
         onSuccess?.();
         onOpenChange(false);
@@ -314,7 +314,7 @@ export function SmartBadgeAssignDialog({
 
       if (res.success) {
         toast.success(
-          `${enToBnDigits(res.data.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+          `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
         );
         setConfirmClearOpen(false);
         onSuccess?.();
@@ -341,7 +341,7 @@ export function SmartBadgeAssignDialog({
                 স্মার্ট ব্যাজ নম্বর বরাদ্দ
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                গ্রুপের সদস্যদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।
+                গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।
               </DialogDescription>
             </div>
             {isLoadingOccupied && (
@@ -488,7 +488,7 @@ export function SmartBadgeAssignDialog({
               onCheckedChange={(checked) => setOnlyUnassigned(Boolean(checked))}
             />
             <Label htmlFor="only-unassigned" className="text-xs font-medium cursor-pointer select-none">
-              শুধুমাত্র ব্যাজবিহীন সদস্যদের নতুন ব্যাজ দিন
+              শুধুমাত্র ব্যাজবিহীন আনসারদের নতুন ব্যাজ দিন
             </Label>
           </div>
 
@@ -519,7 +519,7 @@ export function SmartBadgeAssignDialog({
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span>সকল সদস্য</span>
+                  <span>সকল আনসার</span>
                   <span className={`rounded px-1.5 py-0.2 text-[10px] tabular-nums font-mono ${
                     previewFilter === "all" ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
                   }`}>
@@ -551,7 +551,7 @@ export function SmartBadgeAssignDialog({
                 <TableHeader className="bg-muted/50 sticky top-0 z-10">
                   <TableRow className="h-8">
                     <TableHead className="w-12 text-center font-semibold">ক্রমিক</TableHead>
-                    <TableHead className="font-semibold">সদস্যের নাম</TableHead>
+                    <TableHead className="font-semibold">আনসারের নাম</TableHead>
                     <TableHead className="text-center font-semibold w-24">পূর্বের ব্যাজ</TableHead>
                     <TableHead className="text-center font-semibold w-28">নতুন বরাদ্দ</TableHead>
                     <TableHead className="text-right font-semibold w-24">স্ট্যাটাস</TableHead>
@@ -671,7 +671,7 @@ export function SmartBadgeAssignDialog({
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
             <span>
-              এই গ্রুপের সদস্যদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
+              এই গ্রুপের আনসারদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
               <strong className="font-semibold tabular-nums text-foreground">
                 {enToBnDigits(currentlyAssignedCount)}
               </strong>{" "}

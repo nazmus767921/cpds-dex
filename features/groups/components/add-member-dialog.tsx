@@ -78,7 +78,7 @@ export function AddMemberDialog({
         }
       } catch (err) {
         console.error("Search failed:", err);
-        toast.error("সদস্য অনুসন্ধান ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        toast.error("আনসার অনুসন্ধান ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
       } finally {
         setIsSearching(false);
       }
@@ -119,7 +119,7 @@ export function AddMemberDialog({
         const msg =
           count === 1
             ? `${personsToAdd[0].fullName} গ্রুপে যুক্ত হয়েছেন`
-            : `${enToBnDigits(count)} জন সদস্য গ্রুপে যুক্ত হয়েছেন`;
+            : `${enToBnDigits(count)} জন আনসার গ্রুপে যুক্ত হয়েছেন`;
 
         toast.success(msg, {
           action: {
@@ -131,7 +131,7 @@ export function AddMemberDialog({
                   membershipId: mId,
                 });
               }
-              toast.success("সদস্য সংযোজন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
+              toast.success("আনসার সংযোজন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
               router.refresh();
             },
           },
@@ -143,7 +143,7 @@ export function AddMemberDialog({
         router.refresh();
       } else {
         toast.error(
-          (result as { error?: string }).error || "সদস্য যোগ করতে ব্যর্থ হয়েছে"
+          (result as { error?: string }).error || "আনসার যোগ করতে ব্যর্থ হয়েছে"
         );
       }
     });
@@ -164,10 +164,10 @@ export function AddMemberDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <UserPlus className="h-5 w-5 text-primary" />
-            <span>গ্রুপে নতুন সদস্য যোগ করুন</span>
+            <span>গ্রুপে নতুন আনসার যোগ করুন</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            অন্যাসাইনড সক্রিয় সদস্যদের মধ্য থেকে নাম, ব্যাজ বা আইডি দিয়ে খুঁজে নির্বাচন করুন।
+            অন্যাসাইনড সক্রিয় আনসারদের মধ্য থেকে নাম, ব্যাজ বা আইডি দিয়ে খুঁজে নির্বাচন করুন।
           </DialogDescription>
         </DialogHeader>
 
@@ -227,8 +227,8 @@ export function AddMemberDialog({
                 ) : candidates.length === 0 ? (
                   <CommandEmpty className="p-4 text-center text-xs text-muted-foreground">
                     {query.trim()
-                      ? "কোনো সদস্য পাওয়া যায়নি।"
-                      : "কোনো অন্যাসাইনড সদস্য পাওয়া যায়নি।"}
+                      ? "কোনো আনসার পাওয়া যায়নি।"
+                      : "কোনো অন্যাসাইনড আনসার পাওয়া যায়নি।"}
                   </CommandEmpty>
                 ) : (
                   <CommandGroup>

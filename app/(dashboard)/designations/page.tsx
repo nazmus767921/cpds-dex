@@ -9,7 +9,7 @@ import {
 import { AdminSubNav } from "@/components/admin/admin-sub-nav";
 
 export const metadata: Metadata = {
-  title: "পদবি ক্যাটালগ | CPDS",
+  title: "পদবি ক্যাটালগ | CPDS DEX",
   description: "সাংগঠনিক পদবি ও ব্যাজের রঙ ব্যবস্থাপনা",
 };
 

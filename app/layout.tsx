@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google"
 
 import "./globals.css"
@@ -19,6 +20,25 @@ const fontMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+export const metadata: Metadata = {
+  title: {
+    default: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",
+    template: "%s | CPDS DEX",
+  },
+  description: "চন্দ্রপাড়া পাক দরবার শরীফ (CPDS DEX) — আনসার রেকর্ড ও রিপোর্টিং সিস্টেম",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/logo-64.png", type: "image/png", sizes: "64x64" },
+      { url: "/logo.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [
+      { url: "/logo.png", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: ["/favicon.ico"],
+  },
+};
 
 export default function RootLayout({
   children,

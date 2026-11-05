@@ -10,8 +10,8 @@ import { CreateGroupDialog } from "@/features/groups/components/create-group-dia
 import { redirect } from "next/navigation";
 
 export const metadata = {
-  title: "গ্রুপ | CPDS",
-  description: "প্রতিষ্ঠানের সকল গ্রুপের তালিকা ও সদস্য প্রশাসন",
+  title: "গ্রুপ | CPDS DEX",
+  description: "দরবারের সকল গ্রুপের তালিকা ও আনসার প্রশাসন",
 };
 
 interface GroupsPageProps {
@@ -51,7 +51,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
             গ্রুপ
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            প্রতিষ্ঠানের সকল গ্রুপের তালিকা, লিডার তথ্য এবং সদস্য বণ্টন পরিচালনা করুন।
+            দরবারের সকল গ্রুপের তালিকা, লিডার তথ্য এবং আনসার বণ্টন পরিচালনা করুন।
           </p>
         </div>
         <CreateGroupDialog

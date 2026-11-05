@@ -42,7 +42,7 @@ describe("CombinedReportPreviewTable - TanStack Virtual Integration", () => {
     // Renders Bengali counts on tier tabs
     expect(html).toContain("সকল স্তর (১০০)");
     expect(html).toContain("উপ-প্রধান (১)");
-    expect(html).toContain("সদস্য (৯৯)");
+    expect(html).toContain("আনসার (৯৯)");
     // Does not render old bottom footer summary
     expect(html).not.toContain("ধারাবাহিক ক্রমিক নম্বর:");
   });
@@ -52,7 +52,7 @@ describe("CombinedReportPreviewTable - TanStack Virtual Integration", () => {
       <CombinedReportPreviewTable rows={[]} hideExportDialog />
     );
 
-    expect(html).toContain("সম্মিলিত তালিকায় কোনো সদস্য অন্তর্ভুক্ত নেই");
+    expect(html).toContain("সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই");
     expect(html).toContain("সকল স্তর (০)");
   });
 });

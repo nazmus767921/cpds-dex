@@ -97,7 +97,7 @@ export function QuickCreateMemberDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setErrorMsg("সদস্যের নাম আবশ্যক।");
+      setErrorMsg("আনসারের নাম আবশ্যক।");
       return;
     }
     if (!ansarId.trim()) {
@@ -123,7 +123,7 @@ export function QuickCreateMemberDialog({
         onSuccess?.(res.data);
         handleOpenChange(false);
       } else {
-        setErrorMsg(res.error || "সদস্য সংরক্ষণ করতে ব্যর্থ হয়েছে।");
+        setErrorMsg(res.error || "আনসার সংরক্ষণ করতে ব্যর্থ হয়েছে।");
       }
     });
   };
@@ -146,7 +146,7 @@ export function QuickCreateMemberDialog({
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">
-            নতুন আনসার সদস্য নিবন্ধন
+            নতুন আনসার নিবন্ধন
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
             আইডিটি ডাটাবেজে পাওয়া যায়নি। প্রয়োজনীয় তথ্য দিয়ে তাৎক্ষণিক নিবন্ধন ও গ্রুপে যুক্ত করুন।
@@ -222,7 +222,7 @@ export function QuickCreateMemberDialog({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য সদস্য বিদ্যমান।</span>
+                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য আনসার বিদ্যমান।</span>
                 </p>
               )}
             </div>
@@ -250,7 +250,7 @@ export function QuickCreateMemberDialog({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সদস্য বিদ্যমান।</span>
+                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য আনসার বিদ্যমান।</span>
                 </p>
               )}
             </div>

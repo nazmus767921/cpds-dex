@@ -6,7 +6,7 @@ import { getPrefixMemberCount } from "@/features/settings/services/batch-prefix-
 import { SystemSettingsClient } from "@/features/settings/components/system-settings-client";
 
 export const metadata: Metadata = {
-  title: "সিস্টেম সেটিংস | CPDS",
+  title: "সিস্টেম সেটিংস | CPDS DEX",
   description: "বিভাগীয় ব্যাজ নম্বর ও সাধারণ ইভেন্ট সেটিংস",
 };
 

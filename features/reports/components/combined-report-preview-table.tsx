@@ -51,7 +51,7 @@ function getTierLabelBn(tier: CombinedReportTier): string {
     case "group_leader":
       return "গ্রুপ লিডার";
     case "group_member":
-      return "গ্রুপ সদস্য";
+      return "আনসার";
   }
 }
 
@@ -196,7 +196,7 @@ export function CombinedReportPreviewTable({
                 value="group_member"
                 className="text-xs tabular-nums normal-case tracking-normal"
               >
-                {`সদস্য (${enToBnDigits(tierCounts.group_member)})`}
+                {`আনসার (${enToBnDigits(tierCounts.group_member)})`}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -214,13 +214,13 @@ export function CombinedReportPreviewTable({
             icon={searchQuery.trim() ? Search : Users}
             title={
               searchQuery.trim()
-                ? "কোনো সদস্য মেলেনি"
-                : "সম্মিলিত তালিকায় কোনো সদস্য অন্তর্ভুক্ত নেই"
+                ? "কোনো আনসার মেলেনি"
+                : "সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই"
             }
             description={
               searchQuery.trim()
                 ? `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
-                : "গ্রুপ তৈরি করে সদস্য অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
+                : "গ্রুপ তৈরি করে আনসার অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
             }
             action={
               searchQuery.trim()

@@ -38,7 +38,7 @@ describe("Missing Badge Export Guard & Dialogs", () => {
 
     expect(html).toContain("ব্যাজ নম্বর অনুপস্থিত রয়েছে");
     expect(html).toContain("৩");
-    expect(html).toContain("জন সদস্যের ব্যাজ নম্বর এখনও পূরণ করা হয়নি");
+    expect(html).toContain("জন আনসারের ব্যাজ নম্বর এখনও পূরণ করা হয়নি");
     expect(html).toContain("হ্যাঁ, ডাউনলোড করুন");
   });
 

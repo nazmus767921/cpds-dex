@@ -140,7 +140,7 @@ export function SystemSettingsClient({
       );
       if (res.success) {
         toast.success(
-          `মোট ${enToBnDigits(res.data.updatedCount)} জন সদস্যের ব্যাজ নম্বর সফলভাবে আপডেট করা হয়েছে`
+          `মোট ${enToBnDigits(res.data.updatedCount)} জন আনসারের ব্যাজ নম্বর সফলভাবে আপডেট করা হয়েছে`
         );
         setSavedPrefix(departmentBadgePrefix.trim());
         setSyncDialogOpen(false);
@@ -180,7 +180,7 @@ export function SystemSettingsClient({
       const res = await restoreDatabaseBackupAction(pendingBackupFile.content);
       if (res.success) {
         toast.success(
-          `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন সদস্য ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
+          `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
         );
         setRestoreDialogOpen(false);
         setPendingBackupFile(null);
@@ -232,7 +232,7 @@ export function SystemSettingsClient({
               </CardTitle>
             </div>
             <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              সদস্য নিবন্ধন ও ব্যাজ বণ্টনের সময় এই প্রিফিক্সটি স্বয়ংক্রিয়ভাবে
+              আনসার নিবন্ধন ও ব্যাজ বণ্টনের সময় এই প্রিফিক্সটি স্বয়ংক্রিয়ভাবে
               যুক্ত হবে। ব্যবহারকারী কেবল নম্বর অংশটি ইনপুট করবেন।
             </CardDescription>
           </CardHeader>
@@ -283,13 +283,13 @@ export function SystemSettingsClient({
                   <span className="font-semibold text-foreground tabular-nums">
                     {enToBnDigits(memberCount)}
                   </span>{" "}
-                  জন সক্রিয় সদস্যের ব্যাজ নম্বরে &apos;{savedPrefix}&apos; প্রিফিক্স
+                  জন সক্রিয় আনসারের ব্যাজ নম্বরে &apos;{savedPrefix}&apos; প্রিফিক্স
                   রয়েছে।
                   {prefixChanged && (
                     <span className="block text-amber-700 dark:text-amber-300 font-medium mt-0.5">
                       আপনি প্রিফিক্স পরিবর্তন করেছেন (&apos;{savedPrefix}&apos; →
                       &apos;{departmentBadgePrefix.trim()}&apos;)। চাইলে বিদ্যমান
-                      সদস্যদের ব্যাজগুলো নতুন প্রিফিক্সে রূপান্তর করতে পারেন।
+                      আনসারদের ব্যাজগুলো নতুন প্রিফিক্সে রূপান্তর করতে পারেন।
                     </span>
                   )}
                 </p>
@@ -497,7 +497,7 @@ export function SystemSettingsClient({
               <span>ব্যাজ নম্বর ব্যাচ রূপান্তর নিশ্চিতকরণ</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              এই প্রক্রিয়াটি ডাটাবেজে সংরক্ষিত সমস্ত সদস্যের ব্যাজ নম্বর নতুন
+              এই প্রক্রিয়াটি ডাটাবেজে সংরক্ষিত সমস্ত আনসারের ব্যাজ নম্বর নতুন
               প্রিফিক্সে স্থানান্তর করবে।
             </DialogDescription>
           </DialogHeader>
@@ -515,7 +515,7 @@ export function SystemSettingsClient({
                 </span>
               </div>
               <div className="flex justify-between border-t pt-1.5">
-                <span className="text-muted-foreground">রূপান্তরিত সদস্য সংখ্যা:</span>
+                <span className="text-muted-foreground">রূপান্তরিত আনসার সংখ্যা:</span>
                 <span className="font-semibold tabular-nums">
                   {enToBnDigits(memberCount)} জন
                 </span>
@@ -608,7 +608,7 @@ export function SystemSettingsClient({
               <span>নতুন সাইকেল শুরু নিশ্চিতকরণ</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              এই কাজটি বর্তমান সব সদস্য, গ্রুপ, আমদানির ইতিহাস এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
+              এই কাজটি বর্তমান সব আনসার, গ্রুপ, আমদানির ইতিহাস এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
             </DialogDescription>
           </DialogHeader>
 

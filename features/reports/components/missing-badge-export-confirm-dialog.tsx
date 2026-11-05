@@ -37,7 +37,7 @@ export function MissingBadgeExportConfirmDialog({
             </AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-xs sm:text-sm text-muted-foreground pt-1.5 leading-relaxed">
-            এই গ্রুপের <strong className="text-foreground font-mono font-bold">{enToBnDigits(missingCount)}</strong> জন সদস্যের ব্যাজ নম্বর এখনও পূরণ করা হয়নি।
+            এই গ্রুপের <strong className="text-foreground font-mono font-bold">{enToBnDigits(missingCount)}</strong> জন আনসারের ব্যাজ নম্বর এখনও পূরণ করা হয়নি।
             <br className="mb-1" />
             খালি ব্যাজ রেখেই কি প্রতিবেদন (PDF/Excel) তৈরি বা প্রিন্ট করতে চান?
           </AlertDialogDescription>

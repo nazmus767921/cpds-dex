@@ -120,7 +120,7 @@ export function PeopleDirectoryClient({
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
-  const [pageSize, setPageSize] = useState(initialPageSize || 50);
+  const [pageSize, setPageSize] = useState(initialPageSize || 5000);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
 
   const [searchInput, setSearchInput] = useState(initialSearch);
@@ -210,7 +210,7 @@ export function PeopleDirectoryClient({
     if (page > 1) {
       params.set("page", String(page));
     }
-    if (pageSize !== 50) {
+    if (pageSize !== 5000) {
       params.set("pageSize", String(pageSize));
     }
     const query = params.toString();
@@ -252,7 +252,7 @@ export function PeopleDirectoryClient({
         setTotalPages(res.totalPages);
       } catch (err) {
         console.error("Failed to load people:", err);
-        toast.error("সদস্য তালিকা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        toast.error("আনসার তালিকা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
       }
     });
   }
@@ -356,7 +356,7 @@ export function PeopleDirectoryClient({
       if (res.data?.skippedDeputyCount && res.data.skippedDeputyCount > 0) {
         if (res.data.count > 0) {
           toast.success(
-            `${enToBnDigits(res.data.count)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে (${enToBnDigits(res.data.skippedDeputyCount)} জন উপ-প্রধান/সহকারী উপ-প্রধানকে স্বতন্ত্র পদবি বিধায় বাদ রাখা হয়েছে)`
+            `${enToBnDigits(res.data.count)} জন আনসারকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে (${enToBnDigits(res.data.skippedDeputyCount)} জন উপ-প্রধান/সহকারী উপ-প্রধানকে স্বতন্ত্র পদবি বিধায় বাদ রাখা হয়েছে)`
           );
         } else {
           toast.error(
@@ -365,7 +365,7 @@ export function PeopleDirectoryClient({
         }
       } else {
         toast.success(
-          `${enToBnDigits(res.data?.count ?? 0)} জন সদস্যকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে`
+          `${enToBnDigits(res.data?.count ?? 0)} জন আনসারকে ${leaderName}-এর গ্রুপে যুক্ত করা হয়েছে`
         );
       }
       setSelectedIds([]);
@@ -382,7 +382,7 @@ export function PeopleDirectoryClient({
       const res = await bulkArchivePeopleAction(selectedIds);
       if (res.success) {
         toast.success(
-          `${enToBnDigits(selectedIds.length)} জন সদস্যকে আর্কাইভ করা হয়েছে`
+          `${enToBnDigits(selectedIds.length)} জন আনসারকে আর্কাইভ করা হয়েছে`
         );
         setSelectedIds([]);
         setBulkArchiveOpen(false);
@@ -404,7 +404,7 @@ export function PeopleDirectoryClient({
       const res = await bulkClearPeopleBadgesAction(selectedIds);
       if (res.success) {
         toast.success(
-          `${enToBnDigits(res.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+          `${enToBnDigits(res.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
         );
         setSelectedIds([]);
         setBulkClearBadgesOpen(false);
@@ -426,14 +426,14 @@ export function PeopleDirectoryClient({
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              সদস্য
+              আনসার
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
               মোট: {enToBnDigits(total)} জন
             </Badge>
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            এখানে সদস্য খুঁজুন, নতুন সদস্য নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।
+            এখানে আনসার খুঁজুন, নতুন আনসার নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।
           </p>
         </div>
 
@@ -451,7 +451,7 @@ export function PeopleDirectoryClient({
           {canCreate && (
             <Button onClick={handleCreateClick} className="gap-1.5 text-xs sm:text-sm">
               <Plus className="h-4 w-4" />
-              নতুন সদস্য
+              নতুন আনসার
             </Button>
           )}
         </div>
@@ -779,9 +779,9 @@ export function PeopleDirectoryClient({
       <AlertDialog open={bulkArchiveOpen} onOpenChange={setBulkArchiveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>একাধিক সদস্য আর্কাইভ করুন</AlertDialogTitle>
+            <AlertDialogTitle>একাধিক আনসার আর্কাইভ করুন</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিতভাবে নির্বাচিত {enToBnDigits(selectedIds.length)} জন সদস্যকে আর্কাইভ করতে চান?
+              আপনি কি নিশ্চিতভাবে নির্বাচিত {enToBnDigits(selectedIds.length)} জন আনসারকে আর্কাইভ করতে চান?
               এদের সক্রিয় তালিকা ও গ্রুপ থেকে সরানো হবে।
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -806,10 +806,10 @@ export function PeopleDirectoryClient({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base sm:text-lg">
-              নির্বাচিত সদস্যদের ব্যাজ নম্বর মুছবেন?
+              নির্বাচিত আনসারদের ব্যাজ নম্বর মুছবেন?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs sm:text-sm">
-              আপনি {enToBnDigits(selectedIds.length)} জন নির্বাচিত সদস্যের ব্যাজ নম্বর মুছে ফেলতে যাচ্ছেন। এর ফলে তাদের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+              আপনি {enToBnDigits(selectedIds.length)} জন নির্বাচিত আনসারের ব্যাজ নম্বর মুছে ফেলতে যাচ্ছেন। এর ফলে তাদের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

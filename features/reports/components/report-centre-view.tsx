@@ -260,7 +260,7 @@ export function ReportCentreView({
                 </Badge>
               </div>
               <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                ৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও সদস্যের পূর্ণাঙ্গ তালিকা
+                ৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও আনসারের পূর্ণাঙ্গ তালিকা
               </CardDescription>
             </CardHeader>
 
@@ -334,7 +334,7 @@ export function ReportCentreView({
                 </Badge>
               </div>
               <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                প্রত্যেকটি গ্রুপের সদস্য তালিকা একক নথিতে বা জিপ ফাইলে
+                প্রত্যেকটি গ্রুপের আনসার তালিকা একক নথিতে বা জিপ ফাইলে
               </CardDescription>
             </CardHeader>
 
@@ -423,7 +423,7 @@ export function ReportCentreView({
                 </Badge>
               </div>
               <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                নির্দিষ্ট গ্রুপের সদস্য তালিকা সরাসরি ডাউনলোড করুন
+                নির্দিষ্ট গ্রুপের আনসার তালিকা সরাসরি ডাউনলোড করুন
               </CardDescription>
             </CardHeader>
 
@@ -627,7 +627,7 @@ export function ReportCentreView({
                     <TableHead className="w-28 text-xs">তারিখ ও সময়</TableHead>
                     <TableHead className="w-28 text-xs">ধরন</TableHead>
                     <TableHead className="text-xs">অনুষ্ঠান ও বিবরণ</TableHead>
-                    <TableHead className="w-20 text-center text-xs">সদস্য</TableHead>
+                    <TableHead className="w-20 text-center text-xs">আনসার</TableHead>
                     <TableHead className="w-32 text-xs">তৈরি করেছেন</TableHead>
                     <TableHead className="w-28 text-right text-xs">ডাউনলোড</TableHead>
                   </TableRow>
@@ -711,7 +711,7 @@ export function ReportCentreView({
               সম্মিলিত রিপোর্ট প্রিভিউ
             </SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              অনুষ্ঠান: {currentEvent.eventName} · মোট {enToBnDigits(combinedPayload.rows.length)} জন সদস্য
+              অনুষ্ঠান: {currentEvent.eventName} · মোট {enToBnDigits(combinedPayload.rows.length)} জন আনসার
             </SheetDescription>
           </SheetHeader>
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-1.5">

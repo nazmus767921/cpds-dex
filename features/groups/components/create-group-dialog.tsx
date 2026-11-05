@@ -222,7 +222,7 @@ export function CreateGroupDialog({
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
               গ্রুপের জন্য লিডার নির্বাচন করুন। গ্রুপ গঠনের পর বিস্তারিত পাতা থেকে
-              সহকারী লিডার ও সদস্য বণ্টন পরিচালনা করা যাবে।
+              সহকারী লিডার ও আনসার বণ্টন পরিচালনা করা যাবে।
             </DialogDescription>
           </DialogHeader>
 
@@ -369,8 +369,8 @@ export function CreateGroupDialog({
                     >
                       {eligibleLeaders.length === 0 ? (
                         <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                          বর্তমানে কোনো যোগ্য গ্রুপ লিডার পাওয়া যায়নি। সকল সক্রিয় সদস্য
-                          ইতিমধ্যে দায়িত্বপ্রাপ্ত রয়েছেন অথবা নতুন সদস্য নিবন্ধন প্রয়োজন।
+                          বর্তমানে কোনো যোগ্য গ্রুপ লিডার পাওয়া যায়নি। সকল সক্রিয় আনসার
+                          ইতিমধ্যে দায়িত্বপ্রাপ্ত রয়েছেন অথবা নতুন আনসার নিবন্ধন প্রয়োজন।
                         </div>
                       ) : filteredCandidates.length === 0 ? (
                         <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">

@@ -74,7 +74,7 @@ export interface GroupDirectoryTableProps {
 const FILTER_CHIPS = [
   { key: "all", label: "সব" },
   { key: "needs-assistant", label: "সহকারী প্রয়োজন" },
-  { key: "empty", label: "সদস্য নেই" },
+  { key: "empty", label: "আনসার নেই" },
 ] as const;
 
 const ROW_HEIGHT = 60;
@@ -557,7 +557,7 @@ export function GroupDirectoryTable({
                         সহকারী লিডার
                       </TableHead>
                       <TableHead className={`text-center text-xs font-bold ${stickyHeaderCellClass}`}>
-                        সদস্য সংখ্যা
+                        আনসার সংখ্যা
                       </TableHead>
                       <TableHead className={`w-10 pr-4 text-right ${stickyHeaderCellClass}`}>
                         <span className="sr-only">বিস্তারিত</span>

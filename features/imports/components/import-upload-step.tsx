@@ -84,7 +84,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
         <CardHeader>
           <CardTitle>ফাইল নির্বাচন করুন</CardTitle>
           <CardDescription>
-            সদস্যদের তথ্য সংবলিত Excel (.xlsx) বা CSV (.csv) ফাইল নির্বাচন করুন। ফাইলটি সর্বোচ্চ ৫MB হতে হবে।
+            আনসারদের তথ্য সংবলিত Excel (.xlsx) বা CSV (.csv) ফাইল নির্বাচন করুন। ফাইলটি সর্বোচ্চ ৫MB হতে হবে।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

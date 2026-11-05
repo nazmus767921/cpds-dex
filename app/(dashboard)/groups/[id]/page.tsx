@@ -21,10 +21,10 @@ interface GroupDetailPageProps {
 export async function generateMetadata({ params }: GroupDetailPageProps) {
   const { id } = await params;
   const group = await getGroupById(id);
-  if (!group) return { title: "গ্রুপ পাওয়া যায়নি | CPDS" };
+  if (!group) return { title: "গ্রুপ পাওয়া যায়নি | CPDS DEX" };
   return {
-    title: `${group.leader.fullName} - গ্রুপ | CPDS`,
-    description: `গ্রুপ লিডার ${group.leader.fullName} এর অধীনস্থ সদস্য তালিকা প্রশাসন`,
+    title: `${group.leader.fullName} - গ্রুপ | CPDS DEX`,
+    description: `গ্রুপ লিডার ${group.leader.fullName} এর অধীনস্থ আনসার তালিকা প্রশাসন`,
   };
 }
 

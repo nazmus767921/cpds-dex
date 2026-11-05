@@ -308,13 +308,13 @@ function PersonFormInner({
           ...payload,
           id: person.id,
         });
-        toast.success("সদস্যের তথ্য সফলভাবে আপডেট করা হয়েছে");
+        toast.success("আনসারের তথ্য সফলভাবে আপডেট করা হয়েছে");
       } else {
         await createPersonAction({
           ...payload,
           groupId: isTopRole || groupId === "none" ? null : groupId,
         });
-        toast.success("নতুন সদস্য সফলভাবে নিবন্ধিত হয়েছে");
+        toast.success("নতুন আনসার সফলভাবে নিবন্ধিত হয়েছে");
       }
 
       onSuccess();
@@ -400,7 +400,7 @@ function PersonFormInner({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
                 </p>
               )}
             </div>
@@ -430,7 +430,7 @@ function PersonFormInner({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
                 </p>
               )}
             </div>
@@ -574,7 +574,7 @@ function PersonFormInner({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।</span>
+                  <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
                 </p>
               )}
             </div>
@@ -593,7 +593,7 @@ function PersonFormInner({
                 disabled={loading}
               />
               <p className="text-[11px] text-muted-foreground leading-normal">
-                সদস্যকে তৈরি করার সাথে সাথেই একটি সক্রিয় গ্রুপে যুক্ত করতে পারেন।
+                আনসারকে তৈরি করার সাথে সাথেই একটি সক্রিয় গ্রুপে যুক্ত করতে পারেন।
               </p>
             </div>
           )}
@@ -659,7 +659,7 @@ export function PersonSheetForm({
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">
-            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন সদস্য নিবন্ধন"}
+            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন আনসার নিবন্ধন"}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
             সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।

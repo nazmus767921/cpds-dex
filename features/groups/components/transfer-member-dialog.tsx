@@ -133,7 +133,7 @@ export function TransferMemberDialog({
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <ArrowRightLeft className="h-4 w-4" />
                 </span>
-                <span>সদস্য অন্য গ্রুপে স্থানান্তর</span>
+                <span>আনসার অন্য গ্রুপে স্থানান্তর</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground flex items-center gap-1.5 pt-0.5 flex-wrap">
                 <span>স্থানান্তর প্রার্থী:</span>
@@ -274,7 +274,7 @@ export function TransferMemberDialog({
                       variant={isSelected ? "default" : "secondary"}
                       className="font-mono tabular-nums text-[11px] px-2 py-0.5"
                     >
-                      {enToBnDigits(g.memberCount)} জন সদস্য
+                      {enToBnDigits(g.memberCount)} জন আনসার
                     </Badge>
                   </div>
                 </div>

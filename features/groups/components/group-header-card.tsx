@@ -173,7 +173,7 @@ export function GroupHeaderCard({
               className="gap-1.5 font-semibold text-xs sm:text-sm h-9 shadow-xs"
             >
               <UserPlus className="h-4 w-4" />
-              <span>সদস্য যোগ করুন</span>
+              <span>আনসার যোগ করুন</span>
             </Button>
           )}
 
@@ -237,7 +237,7 @@ export function GroupHeaderCard({
                 {issue.code === "GROUP_MISSING_ASSISTANT_LEADER"
                   ? "সহকারী নেই — নিচের তালিকা থেকে একজনকে সহকারী করুন।"
                   : issue.code === "GROUP_NO_MEMBERS"
-                  ? "গ্রুপে কোনো সদস্য নেই — ওপরের অনুসন্ধান থেকে সদস্য যোগ করুন।"
+                  ? "গ্রুপে কোনো আনসার নেই — ওপরের অনুসন্ধান থেকে সদস্য যোগ করুন।"
                   : issue.messageBn}
               </li>
             ))}
@@ -283,7 +283,7 @@ export function GroupHeaderCard({
           <AlertDialogHeader>
             <AlertDialogTitle>গ্রুপ আর্কাইভ নিশ্চিতকরণ</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল সদস্যপদ
+              আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল আনসারপদ
               নিষ্ক্রিয় হবে।
             </AlertDialogDescription>
           </AlertDialogHeader>

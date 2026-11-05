@@ -95,12 +95,12 @@ export function PeopleTable({
     return (
       <EmptyState
         icon={Users}
-        title="কোনো সদস্য পাওয়া যায়নি"
-        description="অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন সদস্য নিবন্ধন করুন।"
+        title="কোনো আনসার পাওয়া যায়নি"
+        description="অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"
         action={
           canEdit
             ? {
-                label: "নতুন সদস্য নিবন্ধন",
+                label: "নতুন আনসার নিবন্ধন",
                 href: "/people?action=new",
                 icon: UserPlus,
               }
@@ -159,7 +159,7 @@ export function PeopleTable({
                   <Checkbox
                     checked={allSelected}
                     onCheckedChange={onToggleSelectAll}
-                    aria-label="সকল সদস্য নির্বাচন করুন"
+                    aria-label="সকল আনসার নির্বাচন করুন"
                   />
                 </div>
               </TableHead>

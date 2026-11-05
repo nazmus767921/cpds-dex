@@ -82,7 +82,7 @@ describe("GroupDirectoryTable UI Component", () => {
     expect(html).toContain("মোহাম্মদ রফিক");
     expect(html).toContain("জালাল উদ্দিন");
     expect(html).toContain("সহকারী প্রয়োজন");
-    expect(html).toContain("সদস্য নেই");
+    expect(html).toContain("আনসার নেই");
     expect(html).toContain("৮<!-- --> জন");
     expect(html).toContain("০<!-- --> জন");
   });

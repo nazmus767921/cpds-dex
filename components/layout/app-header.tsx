@@ -71,7 +71,7 @@ export interface AppHeaderProps {
 
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: "হোম",
-  people: "সদস্য",
+  people: "আনসার",
   groups: "গ্রুপ",
   reports: "রিপোর্ট",
   combined: "সম্মিলিত রিপোর্ট",
@@ -276,7 +276,7 @@ export function AppHeader({
                       render={
                         <Link href="/people?action=new" className="flex items-center gap-2 cursor-pointer">
                           <UserPlus className="size-4 text-primary" />
-                          <span>নতুন ব্যক্তি নিবন্ধন</span>
+                          <span>নতুন আনসার নিবন্ধন</span>
                         </Link>
                       }
                     />

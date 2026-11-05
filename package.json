@@ -1,8 +1,8 @@
 {
-  "name": "cpds-ansar-desktop",
+  "name": "cpds-dex",
   "version": "1.0.0",
-  "description": "CPDS Ansar Division Offline Record & Reporting System",
-  "author": "CPDS Ansar Division",
+  "description": "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ অফলাইন রেকর্ড ও রিপোর্টিং সিস্টেম",
+  "author": "চন্দ্রপাড়া পাক দরবার শরীফ (CPDS DEX)",
   "main": "electron/main.mjs",
   "type": "module",
   "private": true,

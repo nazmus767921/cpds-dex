@@ -30,7 +30,7 @@ describe("Express Check-In UI Components", () => {
     const html = renderToString(<ExpressCheckinBar groupId="g1" canManage={true} />);
     expect(html).toContain("আনসার আইডি লিখে Enter চাপুন...");
     expect(html).toContain("গ্রুপে যুক্ত করুন");
-    expect(html).toContain("নতুন সদস্য");
+    expect(html).toContain("নতুন আনসার");
     expect(html).not.toContain("মোবাইল স্ক্যানার");
   });
 
@@ -49,7 +49,7 @@ describe("Express Check-In UI Components", () => {
       />
     );
 
-    expect(html).toContain("নতুন আনসার সদস্য নিবন্ধন");
+    expect(html).toContain("নতুন আনসার নিবন্ধন");
     expect(html).toContain("পূর্ণ নাম");
     expect(html).toContain("আনসার আইডি নং");
     expect(html).toContain("কোড নং");

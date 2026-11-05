@@ -175,13 +175,13 @@ export default async function DashboardPage() {
               <div>
                 <div className="font-semibold text-sm sm:text-base text-foreground">
                   {step1Done
-                    ? `১. সদস্য তালিকা যোগ হয়েছে (${enToBnDigits(readiness.totalActivePersonnel)} জন)`
-                    : "১. সদস্য তালিকা যোগ করুন"}
+                    ? `১. আনসার তালিকা যোগ হয়েছে (${enToBnDigits(readiness.totalActivePersonnel)} জন)`
+                    : "১. আনসার তালিকা যোগ করুন"}
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {step1Done
-                    ? "সক্রিয় সদস্যদের তথ্য সিস্টেমে সংরক্ষিত আছে।"
-                    : "অনুষ্ঠানের জন্য সদস্য ও কর্মীদের তালিকা যুক্ত করুন।"}
+                    ? "সক্রিয় আনসারদের তথ্য সিস্টেমে সংরক্ষিত আছে।"
+                    : "অনুষ্ঠানের জন্য আনসারদের তালিকা যুক্ত করুন।"}
                 </p>
               </div>
             </div>
@@ -193,7 +193,7 @@ export default async function DashboardPage() {
                 nativeButton={false}
                 render={
                   <Link href="/people?action=new">
-                    <span>সদস্য যোগ করুন</span>
+                    <span>আনসার যোগ করুন</span>
                     <ChevronRight className="size-3 ml-1" />
                   </Link>
                 }
@@ -254,8 +254,8 @@ export default async function DashboardPage() {
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {step3Done
-                    ? `গ্রুপ লিডার ও সহকারী লিডারসহ সক্রিয় গ্রুপের মোট সদস্য সংখ্যা ${enToBnDigits(allGroupsPayload.totalMembers)} জন।`
-                    : "সদস্যদের অন্তর্ভুক্ত করতে নতুন গ্রুপ ও গ্রুপ লিডার নির্ধারণ করুন।"}
+                    ? `গ্রুপ লিডার ও সহকারী লিডারসহ সক্রিয় গ্রুপের মোট আনসার সংখ্যা ${enToBnDigits(allGroupsPayload.totalMembers)} জন।`
+                    : "আনসারদের অন্তর্ভুক্ত করতে নতুন গ্রুপ ও গ্রুপ লিডার নির্ধারণ করুন।"}
                 </p>
               </div>
             </div>
@@ -292,7 +292,7 @@ export default async function DashboardPage() {
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {step4Done
-                      ? "সকল সদস্য ও গ্রুপের প্রয়োজনীয় তথ্য নির্ভুলভাবে যাচাই সম্পন্ন।"
+                      ? "সকল আনসার ও গ্রুপের প্রয়োজনীয় তথ্য নির্ভুলভাবে যাচাই সম্পন্ন।"
                       : "নিচের সমস্যাগুলো ঠিক করলে প্রতিবেদন পুরোপুরি নির্ভুলভাবে প্রস্তুত হবে।"}
                   </p>
                 </div>
@@ -368,7 +368,7 @@ export default async function DashboardPage() {
             render={
               <Link href="/people?action=new">
                 <Plus className="size-4 mr-1.5" />
-                <span>নতুন সদস্য</span>
+                <span>নতুন আনসার</span>
               </Link>
             }
           />

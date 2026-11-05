@@ -78,7 +78,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     <EmptyState
                       icon={FileSpreadsheet}
                       title="এখনো কোনো ফাইল ইম্পোর্ট করা হয়নি"
-                      description="এক্সেল বা সিএসভি ফাইল থেকে সহজে সদস্যদের ডাটাবেজে অন্তর্ভুক্ত করুন।"
+                      description="এক্সেল বা সিএসভি ফাইল থেকে সহজে আনসারদের ডাটাবেজে অন্তর্ভুক্ত করুন।"
                       action={
                         canImport
                           ? {

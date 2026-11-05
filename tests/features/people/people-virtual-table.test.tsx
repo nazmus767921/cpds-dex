@@ -66,6 +66,6 @@ describe("PeopleTable - TanStack Virtual Integration", () => {
       />
     );
 
-    expect(html).toContain("কোনো সদস্য পাওয়া যায়নি");
+    expect(html).toContain("কোনো আনসার পাওয়া যায়নি");
   });
 });

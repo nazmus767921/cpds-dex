@@ -3,8 +3,8 @@ import { assertAuthenticatedActor, assertPermission } from "@/server/authorizati
 import { ImportWizard } from "@/features/imports/components/import-wizard";
 
 export const metadata = {
-  title: "ফাইল থেকে তালিকা আনুন | CPDS",
-  description: "ফাইল থেকে নতুন সদস্যদের তথ্য একবারে যুক্ত করুন",
+  title: "ফাইল থেকে তালিকা আনুন | CPDS DEX",
+  description: "ফাইল থেকে নতুন আনসারদের তথ্য একবারে যুক্ত করুন",
 };
 
 export default async function NewImportPage() {
@@ -19,7 +19,7 @@ export default async function NewImportPage() {
           ফাইল থেকে তালিকা আনুন
         </h1>
         <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-          নমুনা ফরম্যাট অনুযায়ী ফাইল আপলোড করে সদস্য তথ্য সহজে ডাটাবেজে যুক্ত করুন।
+          নমুনা ফরম্যাট অনুযায়ী ফাইল আপলোড করে আনসার তথ্য সহজে ডাটাবেজে যুক্ত করুন।
         </p>
       </div>
 

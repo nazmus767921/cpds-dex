@@ -25,13 +25,13 @@ export function ImportResultsStep({
           </div>
           <CardTitle className="text-2xl">ইম্পোর্ট সফলভাবে সম্পন্ন হয়েছে!</CardTitle>
           <CardDescription>
-            CSV ফাইল থেকে যাচাইকৃত সদস্যদের তথ্য সফলভাবে ডাটাবেজে সংরক্ষণ করা হয়েছে।
+            CSV ফাইল থেকে যাচাইকৃত আনসারদের তথ্য সফলভাবে ডাটাবেজে সংরক্ষণ করা হয়েছে।
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="p-4 rounded-lg bg-muted/50 border inline-block min-w-[200px]">
             <span className="text-xs text-muted-foreground uppercase tracking-wider block font-semibold mb-1">
-              যুক্তকৃত মোট সদস্য
+              যুক্তকৃত মোট আনসার
             </span>
             <span className="text-4xl font-extrabold text-foreground tabular-nums">
               {committedRows}

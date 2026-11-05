@@ -1154,7 +1154,7 @@ export function PersonPanel({
             },
             updatedAt: new Date(),
           });
-          toast.success(`${localPerson.fullName}-কে সাধারণ সদস্য হিসেবে নির্ধারণ করা হয়েছে`);
+          toast.success(`${localPerson.fullName}-কে আনসার হিসেবে নির্ধারণ করা হয়েছে`);
           onPersonUpdated();
         } else {
           toast.error(res.error || "রোল পরিবর্তন করতে ব্যর্থ হয়েছে।");
@@ -1292,7 +1292,7 @@ export function PersonPanel({
                               handleTabNavigate("fullName", dir);
                             }
                           }}
-                          aria-label="সদস্যের নাম"
+                          aria-label="আনসারের নাম"
                           className="flex-1 min-w-0 h-full bg-transparent border-0 p-0 text-base sm:text-lg font-bold font-heading text-foreground leading-[1.55] outline-none focus:outline-none focus:ring-0"
                         />
                       ) : (
@@ -1368,7 +1368,7 @@ export function PersonPanel({
                 </div>
 
                 <DialogDescription className="sr-only">
-                  সদস্য প্রোফাইল ও তাৎক্ষণিক সম্পাদনা মোডাল
+                  আনসার প্রোফাইল ও তাৎক্ষণিক সম্পাদনা মোডাল
                 </DialogDescription>
               </div>
 
@@ -1386,8 +1386,8 @@ export function PersonPanel({
                       size="icon-xs"
                       disabled={currentIndex <= 0}
                       onClick={onNavigatePrev}
-                      aria-label="পূর্ববর্তী সদস্য"
-                      title="পূর্ববর্তী সদস্য (Alt+←)"
+                      aria-label="পূর্ববর্তী আনসার"
+                      title="পূর্ববর্তী আনসার (Alt+←)"
                       className="h-6 w-6"
                     >
                       <ChevronLeft className="size-3.5" />
@@ -1398,8 +1398,8 @@ export function PersonPanel({
                       size="icon-xs"
                       disabled={currentIndex >= totalItemsInList - 1}
                       onClick={onNavigateNext}
-                      aria-label="পরবর্তী সদস্য"
-                      title="পরবর্তী সদস্য (Alt+→)"
+                      aria-label="পরবর্তী আনসার"
+                      title="পরবর্তী আনসার (Alt+→)"
                       className="h-6 w-6"
                     >
                       <ChevronRight className="size-3.5" />
@@ -1537,7 +1537,7 @@ export function PersonPanel({
                   badgePrefix={departmentPrefix}
                   warningMessage={
                     warnings.badgeNo
-                      ? "এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।"
+                      ? "এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
                       : null
                   }
                   copiedKey={copiedKey}
@@ -1634,7 +1634,7 @@ export function PersonPanel({
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="regular_member">
-                                সাধারণ সদস্য (লাল)
+                                আনসার (লাল)
                               </SelectItem>
                               <SelectItem value="assistant_group_leader">
                                 সহকারী গ্রুপ লিডার (লাল)
@@ -1668,7 +1668,7 @@ export function PersonPanel({
                       <Badge variant="secondary" className="text-xs font-normal">
                         {localPerson.activeGroup.role === "assistant_group_leader"
                           ? "সহকারী গ্রুপ লিডার (লাল)"
-                          : "সাধারণ সদস্য (লাল)"}
+                          : "আনসার (লাল)"}
                       </Badge>
                     </div>
                   ) : (
@@ -1723,7 +1723,7 @@ export function PersonPanel({
                   uppercase
                   warningMessage={
                     warnings.codeNo
-                      ? "এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।"
+                      ? "এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
                       : null
                   }
                   copiedKey={copiedKey}
@@ -1750,7 +1750,7 @@ export function PersonPanel({
                   isPhone
                   warningMessage={
                     warnings.phone
-                      ? "এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় সদস্য বিদ্যমান।"
+                      ? "এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
                       : null
                   }
                   copiedKey={copiedKey}
@@ -1890,7 +1890,7 @@ export function PersonPanel({
       <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>সদস্য অপসারণ নিশ্চিত করুন</AlertDialogTitle>
+            <AlertDialogTitle>আনসার অপসারণ নিশ্চিত করুন</AlertDialogTitle>
             <AlertDialogDescription>
               আপনি কি নিশ্চিতভাবে {localPerson.fullName}-কে বর্তমান গ্রুপ থেকে সরাতে চান?
             </AlertDialogDescription>
@@ -1916,7 +1916,7 @@ export function PersonPanel({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {isArchived ? "সদস্য সক্রিয় করুন" : "সদস্য আর্কাইভ করুন"}
+              {isArchived ? "আনসার সক্রিয় করুন" : "আনসার আর্কাইভ করুন"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {isArchived

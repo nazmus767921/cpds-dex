@@ -92,7 +92,7 @@ export function ImportPreviewStep({
       return;
     }
 
-    toast.success(`${res.committedRows} জন সদস্য সফলভাবে ডাটাবেজে অন্তর্ভুক্ত হয়েছে`);
+    toast.success(`${res.committedRows} জন আনসার সফলভাবে ডাটাবেজে অন্তর্ভুক্ত হয়েছে`);
     onCommitted(res.committedRows);
   };
 

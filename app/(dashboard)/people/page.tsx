@@ -11,8 +11,8 @@ import type { DesignationOption } from "@/features/people/components/person-shee
 import type { PeopleFilterType } from "@/features/people/schemas/people-schemas";
 
 export const metadata: Metadata = {
-  title: "সদস্য | CPDS",
-  description: "কেন্দ্রীয় সদস্য ডাটাবেজ ও সদস্য তালিকা",
+  title: "আনসার | CPDS DEX",
+  description: "কেন্দ্রীয় আনসার ডাটাবেজ ও আনসার তালিকা",
 };
 
 interface PeoplePageProps {
@@ -58,9 +58,9 @@ export default async function PeoplePage({ searchParams }: PeoplePageProps) {
   const rawPageSize =
     typeof resolvedSearchParams.pageSize === "string"
       ? parseInt(resolvedSearchParams.pageSize, 10)
-      : 50;
+      : 5000;
   const validPageSizes = [25, 50, 100, 200, 5000];
-  const pageSize = validPageSizes.includes(rawPageSize) ? rawPageSize : 50;
+  const pageSize = validPageSizes.includes(rawPageSize) ? rawPageSize : 5000;
 
   const rawDesignation =
     typeof resolvedSearchParams.designation === "string"

@@ -91,7 +91,7 @@ export function ChangeAssistantDialog({
       const previousAssistant = currentAssistant;
       const promotedPersonId = selectedPersonId;
       toast.success(
-        `${selectedCandidate?.name || "সদস্যকে"} সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`,
+        `${selectedCandidate?.name || "আনসারকে"} সহকারী গ্রুপ লিডার হিসেবে নির্ধারণ করা হয়েছে`,
         {
           action: {
             label: "পূর্বাবস্থা",
@@ -125,7 +125,7 @@ export function ChangeAssistantDialog({
         <DialogHeader>
           <DialogTitle>সহকারী গ্রুপ লিডার পরিবর্তন</DialogTitle>
           <DialogDescription>
-            গ্রুপের বর্তমান সদস্য তালিকা থেকে একজনকে সহকারী গ্রুপ লিডার হিসেবে
+            গ্রুপের বর্তমান আনসার তালিকা থেকে একজনকে সহকারী গ্রুপ লিডার হিসেবে
             নির্ধারণ করুন।
           </DialogDescription>
         </DialogHeader>
@@ -144,7 +144,7 @@ export function ChangeAssistantDialog({
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="সদস্যের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+              placeholder="আনসারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 text-xs sm:text-sm"
@@ -154,7 +154,7 @@ export function ChangeAssistantDialog({
           <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[240px]">
             {filteredCandidates.length === 0 ? (
               <div className="text-center py-8 text-sm text-muted-foreground">
-                কোনো সদস্য পাওয়া যায়নি
+                কোনো আনসার পাওয়া যায়নি
               </div>
             ) : (
               <div className="space-y-1">

@@ -6,7 +6,7 @@ import { ImportHistoryTable } from "@/features/imports/components/import-history
 import { AdminSubNav } from "@/components/admin/admin-sub-nav";
 
 export const metadata = {
-  title: "আমদানির ইতিহাস | CPDS",
+  title: "আমদানির ইতিহাস | CPDS DEX",
   description: "ফাইল ও ডেটা আমদানির ইতিহাস এবং অবস্থা পর্যালোচনা",
 };
 
@@ -29,7 +29,7 @@ export default async function ImportsPage() {
           আমদানির ইতিহাস
         </h1>
         <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-          পূর্বে আপলোডকৃত ফাইল ও সদস্য তালিকা আমদানির ইতিহাস পর্যালোচনা।
+          পূর্বে আপলোডকৃত ফাইল ও আনসার তালিকা আমদানির ইতিহাস পর্যালোচনা।
         </p>
       </div>
 

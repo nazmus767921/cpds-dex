@@ -442,7 +442,7 @@ export function GroupReportPreviewTable({
 
       if (res.success) {
         toast.success(
-          `${enToBnDigits(res.data.count)} জন সদস্যের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+          `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
         );
         setClearGroupBadgesOpen(false);
         onRowUpdated?.();
@@ -617,7 +617,7 @@ export function GroupReportPreviewTable({
           }
         );
       } else {
-        toast.error(res.error || "সদস্য অপসারণ করতে ব্যর্থ হয়েছে");
+        toast.error(res.error || "আনসার অপসারণ করতে ব্যর্থ হয়েছে");
       }
       setMemberToRemove(null);
     });
@@ -668,7 +668,7 @@ export function GroupReportPreviewTable({
                   ? "bg-amber-600 text-white border-amber-700 shadow-sm"
                   : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
               }`}
-              title="শুধুমাত্র ব্যাজবিহীন সদস্যদের তালিকা দেখতে ক্লিক করুন"
+              title="শুধুমাত্র ব্যাজবিহীন আনসারদের তালিকা দেখতে ক্লিক করুন"
             >
               <AlertCircle className="h-3.5 w-3.5" />
               <span>{enToBnDigits(missingBadgeCount)} জনের ব্যাজ বাকি</span>
@@ -683,7 +683,7 @@ export function GroupReportPreviewTable({
 
         <div className="flex items-center justify-between sm:justify-end gap-3 text-sm text-muted-foreground font-medium shrink-0">
           <span>
-            মোট সদস্যঃ{" "}
+            মোট আনসারঃ{" "}
             <span className="font-mono font-bold text-foreground tabular-nums">
               {enToBnDigits(tableRows.length)}
             </span>{" "}
@@ -794,13 +794,13 @@ export function GroupReportPreviewTable({
                         icon={searchQuery.trim() ? Search : Users}
                         title={
                           searchQuery.trim()
-                            ? "কোনো সদস্য পাওয়া যায়নি"
-                            : "গ্রুপে এখনো কোনো সদস্য অন্তর্ভুক্ত হয়নি"
+                            ? "কোনো আনসার পাওয়া যায়নি"
+                            : "গ্রুপে এখনো কোনো আনসার অন্তর্ভুক্ত হয়নি"
                         }
                         description={
                           searchQuery.trim()
-                            ? `"${searchQuery}" এর সাথে মিলে এমন কোনো সদস্যের তথ্য মেলেনি।`
-                            : "এক্সপ্রেস চেক-ইন বারে আনসার আইডি স্ক্যান বা টাইপ করে অথবা সদস্য যোগ করার মাধ্যমে তালিকায় সদস্য আনুন।"
+                            ? `"${searchQuery}" এর সাথে মিলে এমন কোনো আনসারের তথ্য মেলেনি।`
+                            : "এক্সপ্রেস চেক-ইন বারে আনসার আইডি স্ক্যান বা টাইপ করে অথবা আনসার যোগ করার মাধ্যমে তালিকায় আনসার আনুন।"
                         }
                         action={
                           searchQuery.trim()
@@ -877,13 +877,13 @@ export function GroupReportPreviewTable({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>সদস্য অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogTitle>আনসার অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
             <AlertDialogDescription>
               আপনি কি নিশ্চিত যে{" "}
               <strong className="text-foreground">
                 {memberToRemove?.name}
               </strong>
-              -কে এই গ্রুপ থেকে অপসারণ করতে চান? অপসারণের পর পরবর্তী সদস্য
+              -কে এই গ্রুপ থেকে অপসারণ করতে চান? অপসারণের পর পরবর্তী আনসার
               স্বয়ংক্রিয়ভাবে সহকারী পদে পদোন্নতি পাবেন।
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -913,7 +913,7 @@ export function GroupReportPreviewTable({
               </AlertDialogTitle>
               <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
                 <span>
-                  এই গ্রুপের সদস্যদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
+                  এই গ্রুপের আনসারদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
                   <strong className="font-semibold tabular-nums text-foreground">
                     {enToBnDigits(currentlyAssignedCount)}
                   </strong>{" "}

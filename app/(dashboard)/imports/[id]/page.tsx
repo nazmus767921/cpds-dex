@@ -111,7 +111,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
           </span>
         </Card>
         <Card className="p-4 bg-muted/40">
-          <span className="text-xs text-muted-foreground font-medium block">কমিটকৃত সদস্য</span>
+          <span className="text-xs text-muted-foreground font-medium block">কমিটকৃত আনসার</span>
           <span className="text-2xl font-bold text-emerald-600 tabular-nums">
             {batch.committedRows}
           </span>

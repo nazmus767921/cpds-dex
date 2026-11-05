@@ -124,11 +124,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       open={open}
       onOpenChange={handleOpenChange}
       title="কমান্ড প্যালেট ও দ্রুত অনুসন্ধান"
-      description="সদস্য, গ্রুপ বা দ্রুত কার্যক্রমে যেতে অনুসন্ধান করুন"
+      description="আনসার, গ্রুপ বা দ্রুত কার্যক্রমে যেতে অনুসন্ধান করুন"
     >
       <Command shouldFilter={false} className="rounded-lg">
         <CommandInput
-          placeholder="অনুসন্ধান করুন... (সদস্যের নাম, ব্যাজ, আইডি বা গ্রুপ)"
+          placeholder="অনুসন্ধান করুন... (আনসারের নাম, ব্যাজ, আইডি বা গ্রুপ)"
           value={query}
           onValueChange={setQuery}
         />
@@ -150,7 +150,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
           {/* People Section */}
           {displayPeople.length > 0 && (
-            <CommandGroup heading={`সদস্য (${displayPeople.length})`}>
+            <CommandGroup heading={`আনসার (${displayPeople.length})`}>
               {displayPeople.map((person) => (
                 <CommandItem
                   key={person.id}
@@ -215,7 +215,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <UserPlus className="h-4 w-4 text-primary" />
-              <span>নতুন সদস্য নিবন্ধন</span>
+              <span>নতুন আনসার নিবন্ধন</span>
             </CommandItem>
             <CommandItem
               value="action-new-group"
@@ -247,7 +247,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <Users className="h-4 w-4 text-muted-foreground" />
-              <span>সদস্য তালিকা দেখুন</span>
+              <span>আনসার তালিকা দেখুন</span>
             </CommandItem>
             <CommandItem
               value="action-groups"
