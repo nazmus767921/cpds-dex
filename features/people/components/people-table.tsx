@@ -133,10 +133,8 @@ export function PeopleTable({
       : 0;
 
   const stickyHeaderCellClass = cn(
-    "sticky top-0 z-20 bg-card select-none transition-shadow duration-150 ease-out",
-    isScrolled
-      ? "shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]"
-      : "shadow-[0_1px_0_0_hsl(var(--border))]"
+    "sticky top-0 z-20 select-none transition-colors duration-150 ease-out",
+    isScrolled ? "bg-muted" : "bg-card"
   );
 
   return (
