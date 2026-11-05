@@ -47,7 +47,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
     const parsed = reportEventSettingsSchema.parse({
       eventName: "অনুষ্ঠান",
       divisionName: "মাঠ",
-      locationName: "পাক দরবার",
       reportDate: "2026-11-01",
     });
     expect(parsed.departmentBadgePrefix).toBe("১৬/");
@@ -77,7 +76,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
                 id: "current",
                 eventName: "ওরস ২০২৬",
                 divisionName: "খানায়ে তাবারক",
-                locationName: "দরবার",
                 reportDate: "2026-11-01",
                 departmentBadgePrefix: "১৭/",
                 notes: null,
@@ -103,7 +101,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
                 id: "current",
                 eventName: "ওরস ২০২৬",
                 divisionName: "খানায়ে তাবারক",
-                locationName: "দরবার",
                 reportDate: "2026-11-01",
                 departmentBadgePrefix: "১৬/",
               },
@@ -127,7 +124,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
     const updated = await updateCurrentReportEvent(adminActor, {
       eventName: "ওরস ২০২৬",
       divisionName: "খানায়ে তাবারক",
-      locationName: "দরবার",
       reportDate: "2026-11-01",
       departmentBadgePrefix: "১৮/",
     });
@@ -147,7 +143,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
     const parsed = reportEventSettingsSchema.parse({
       eventName: "অনুষ্ঠান",
       divisionName: "মাঠ",
-      locationName: "পাক দরবার",
       reportDate: "2026-11-01",
     });
     expect(parsed.reportTitle).toBe("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা");
@@ -176,7 +171,6 @@ describe("reportEventSettings Schema & Service - departmentBadgePrefix", () => {
       reportTitle: "বিশেষ নিরাপত্তা স্কোয়াড তালিকা",
       eventName: "ওরস ২০২৬",
       divisionName: "খানায়ে তাবারক",
-      locationName: "দরবার",
       reportDate: "2026-11-01",
       departmentBadgePrefix: "১৬/",
     });

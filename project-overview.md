@@ -135,7 +135,7 @@ Additional rules:
 - Assistant group leaders are members for this report's fourth section; they do not receive a special position ahead of other members.
 - Badge type/colour labels are derived from the category mapping above.
 - Serial numbers are generated for the report and are continuous across pages. Serial numbers are not badge numbers and must never be written back to a person's master record.
-- Report metadata includes event name, division/department, location/section, and date.
+- Report metadata includes event name, division/department, and date.
 - Repeat the report header and table headings on each printed page.
 
 ## 8. Individual group report — confirmed business rules

@@ -70,9 +70,6 @@ export function SystemSettingsClient({
   const [divisionName, setDivisionName] = useState(
     initialSettings.divisionName
   );
-  const [locationName, setLocationName] = useState(
-    initialSettings.locationName
-  );
   const [reportDate, setReportDate] = useState(initialSettings.reportDate);
   const [notes, setNotes] = useState(initialSettings.notes || "");
 
@@ -109,7 +106,6 @@ export function SystemSettingsClient({
         reportTitle: cleanTitle,
         eventName: eventName.trim(),
         divisionName: divisionName.trim(),
-        locationName: locationName.trim(),
         reportDate: reportDate.trim(),
         departmentBadgePrefix: cleanPrefix,
         notes: notes.trim() || null,
@@ -370,19 +366,6 @@ export function SystemSettingsClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="locationName" className="text-xs sm:text-sm font-medium">
-                  স্থান <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="locationName"
-                  value={locationName}
-                  onChange={(e) => setLocationName(e.target.value)}
-                  className="h-9 text-base sm:text-sm"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
                 <Label htmlFor="reportDate" className="text-xs sm:text-sm font-medium">
                   তারিখ <span className="text-destructive">*</span>
                 </Label>
@@ -608,7 +591,7 @@ export function SystemSettingsClient({
               <span>নতুন সাইকেল শুরু নিশ্চিতকরণ</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              এই কাজটি বর্তমান সব আনসার, গ্রুপ, আমদানির ইতিহাস এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
+              এই কাজটি বর্তমান সব আনসার, গ্রুপ, ইম্পোর্ট হিস্টরি এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
             </DialogDescription>
           </DialogHeader>
 

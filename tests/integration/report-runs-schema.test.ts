@@ -14,7 +14,6 @@ describe("report_runs schema extensions", () => {
         reportType: "group_all",
         eventName: "Schema Test Event",
         divisionName: "Test Division",
-        locationName: "Test Location",
         reportDate: "2026-11-01",
         notes: "Official Test Run Note",
         zipStorageKey: "storage/reports/test-zip.zip",

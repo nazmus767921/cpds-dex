@@ -12,7 +12,6 @@ describe("ExportReportDialog Logic & Schemas", () => {
     expect(defaultReportMetadata.divisionName).toBe(
       "খানায়ে তাবারক পরিবেশন মাঠ"
     );
-    expect(defaultReportMetadata.locationName).toBe("পাক দরবার শরীফ");
     expect(defaultReportMetadata.reportDate).toBe(getTodayIsoDate());
   });
 });

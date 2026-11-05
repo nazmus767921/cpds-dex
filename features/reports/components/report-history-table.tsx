@@ -186,7 +186,7 @@ export function ReportHistoryTable({
                         {run.eventName}
                       </div>
                       <div className="text-[11px] text-muted-foreground mt-0.5">
-                        {run.divisionName} • {run.locationName} • {run.reportDate}
+                        {run.divisionName} • {run.reportDate}
                       </div>
                     </TableCell>
                     <TableCell className="px-4 py-3 text-xs text-muted-foreground">

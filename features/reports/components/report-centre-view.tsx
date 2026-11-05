@@ -15,7 +15,6 @@ import {
   Loader2,
   Calendar,
   Building2,
-  MapPin,
   Search,
   Check,
   ChevronsUpDown,
@@ -163,10 +162,6 @@ export function ReportCentreView({
                 <span className="inline-flex items-center gap-1">
                   <Building2 className="size-3.5 text-muted-foreground/70" />
                   বিভাগ: <span className="font-medium text-foreground">{currentEvent.divisionName}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5 text-muted-foreground/70" />
-                  স্থান: <span className="font-medium text-foreground">{currentEvent.locationName}</span>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="size-3.5 text-muted-foreground/70" />
@@ -661,7 +656,7 @@ export function ReportCentreView({
                             {run.eventName}
                           </div>
                           <div className="text-[11px] text-muted-foreground line-clamp-1">
-                            {run.divisionName} • {run.locationName}
+                            {run.divisionName}
                           </div>
                         </TableCell>
                         <TableCell className="text-center font-mono font-bold text-xs tabular-nums">

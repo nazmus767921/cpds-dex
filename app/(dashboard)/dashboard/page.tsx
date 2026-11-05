@@ -9,7 +9,6 @@ import {
   FileSpreadsheet,
   FileDown,
   Calendar,
-  Building2,
   ChevronRight,
   ExternalLink,
 } from "lucide-react";
@@ -17,6 +16,8 @@ import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
 import { getAllGroupsReportData } from "@/features/reports/services/group-report-service";
+import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
+import { formatIsoToBnDate } from "@/features/reports/schemas/report-export-schema";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { Button } from "@/components/ui/button";
@@ -38,12 +39,13 @@ export default async function DashboardPage() {
   }
 
   // Fetch report data & group readiness using existing services
-  const [combinedPayload, allGroupsPayload] = await Promise.all([
+  const [combinedPayload, allGroupsPayload, reportEvent] = await Promise.all([
     getCombinedReportData(actor),
     getAllGroupsReportData(actor),
+    getCurrentReportEvent(actor),
   ]);
 
-  const { readiness, metadata } = combinedPayload;
+  const { readiness } = combinedPayload;
   const { totalGroups, groups } = allGroupsPayload;
 
   // Group issues with fix links
@@ -94,25 +96,16 @@ export default async function DashboardPage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
             <div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                স্বাগতম, {actor.name}
+                {reportEvent.eventName}
               </h1>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mt-1">
-                <span className="font-medium text-foreground">চলতি অনুষ্ঠান:</span>
-                <span>{metadata.eventName}</span>
+                <span className="font-medium text-foreground">বিভাগের নাম:</span>
+                <span>{reportEvent.divisionName}</span>
                 <span>•</span>
                 <span className="flex items-center gap-1 font-mono">
                   <Calendar className="size-3 text-muted-foreground" />
-                  {metadata.reportDate}
+                  {formatIsoToBnDate(reportEvent.reportDate)}
                 </span>
-                {metadata.divisionName && (
-                  <>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Building2 className="size-3 text-muted-foreground" />
-                      {metadata.divisionName}
-                    </span>
-                  </>
-                )}
               </div>
             </div>
 

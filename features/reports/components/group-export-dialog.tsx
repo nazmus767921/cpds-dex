@@ -50,7 +50,6 @@ export function GroupExportDialog({
     reportTitle: initialMetadata?.reportTitle || defaultReportMetadata.reportTitle,
     eventName: initialMetadata?.eventName || defaultReportMetadata.eventName,
     divisionName: initialMetadata?.divisionName || defaultReportMetadata.divisionName,
-    locationName: initialMetadata?.locationName || defaultReportMetadata.locationName,
     reportDate: initialMetadata?.reportDate || defaultReportMetadata.reportDate,
     departmentBadgePrefix: initialMetadata?.departmentBadgePrefix || defaultReportMetadata.departmentBadgePrefix || "১৬/",
     notes: "",
@@ -219,33 +218,18 @@ export function GroupExportDialog({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="locationName" className="text-xs font-semibold">
-                স্থান / সেকশন
-              </Label>
-              <Input
-                id="locationName"
-                value={formData.locationName}
-                onChange={(e) => setFormData((prev) => ({ ...prev, locationName: e.target.value }))}
-                placeholder="চন্দ্রপাড়া, সদরপুর, ফরিদপুর"
-                className="text-sm"
-                disabled={isBusy}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="reportDate" className="text-xs font-semibold">
-                তারিখ (বাংলায়)
-              </Label>
-              <Input
-                id="reportDate"
-                value={formData.reportDate}
-                onChange={(e) => setFormData((prev) => ({ ...prev, reportDate: e.target.value }))}
-                placeholder="০১/১১/২০২৬"
-                className="text-sm font-mono"
-                disabled={isBusy}
-              />
-            </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reportDate" className="text-xs font-semibold">
+              তারিখ (বাংলায়)
+            </Label>
+            <Input
+              id="reportDate"
+              value={formData.reportDate}
+              onChange={(e) => setFormData((prev) => ({ ...prev, reportDate: e.target.value }))}
+              placeholder="০১/১১/২০২৬"
+              className="text-sm font-mono"
+              disabled={isBusy}
+            />
           </div>
 
           <div className="space-y-1.5">

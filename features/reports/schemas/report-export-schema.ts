@@ -28,7 +28,6 @@ export const reportExportSchema = z.object({
   reportTitle: z.string().trim().min(1, "মূল শিরোনাম আবশ্যক").default(DEFAULT_REPORT_TITLE),
   eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
-  locationName: z.string().trim().default("পাক দরবার শরীফ"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   notes: z.string().trim().optional(),
@@ -40,7 +39,6 @@ export const reportEventSettingsSchema = z.object({
   reportTitle: z.string().trim().min(1, "মূল শিরোনাম আবশ্যক").default(DEFAULT_REPORT_TITLE),
   eventName: z.string().trim().min(1, "অনুষ্ঠানের নাম আবশ্যক"),
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
-  locationName: z.string().trim().min(1, "স্থানের নাম আবশ্যক").default("পাক দরবার শরীফ"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   notes: z.string().trim().optional().nullable(),
@@ -52,7 +50,6 @@ export const defaultReportMetadata = {
   reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
-  locationName: "পাক দরবার শরীফ",
   reportDate: getTodayIsoDate(),
   departmentBadgePrefix: "১৬/",
 } satisfies ReportExportInput;
@@ -61,7 +58,6 @@ export interface CurrentReportEvent {
   reportTitle?: string;
   eventName: string;
   divisionName: string;
-  locationName: string;
   reportDate: string;
   departmentBadgePrefix: string;
   notes?: string | null;
@@ -74,7 +70,6 @@ export function formatReportEventForExport(event: CurrentReportEvent) {
     reportTitle: event.reportTitle ?? DEFAULT_REPORT_TITLE,
     eventName: event.eventName,
     divisionName: event.divisionName,
-    locationName: event.locationName,
     reportDate: formatIsoToBnDate(event.reportDate),
     departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
     notes: event.notes ?? undefined,

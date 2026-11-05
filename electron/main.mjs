@@ -258,46 +258,46 @@ function setupApplicationMenu(backupsDir) {
 
   const template = [
     {
-      label: "ফাইল",
+      label: "File",
       submenu: [
         {
-          label: "হোম (ড্যাশবোর্ড)",
+          label: "Home (Dashboard)",
           accelerator: "CmdOrCtrl+1",
           click: () => navigate("/dashboard"),
         },
         {
-          label: "আনসার তালিকা",
+          label: "Ansar List",
           accelerator: "CmdOrCtrl+2",
           click: () => navigate("/people"),
         },
         {
-          label: "গ্রুপ তালিকা",
+          label: "Group List",
           accelerator: "CmdOrCtrl+3",
           click: () => navigate("/groups"),
         },
         {
-          label: "রিপোর্ট সেন্টার",
+          label: "Report Center",
           accelerator: "CmdOrCtrl+4",
           click: () => navigate("/reports"),
         },
         { type: "separator" },
         {
-          label: "ফাইল থেকে আনসার আমদানি",
+          label: "Import Ansar from File",
           accelerator: "CmdOrCtrl+I",
           click: () => navigate("/imports/new"),
         },
         { type: "separator" },
         {
-          label: "প্রস্থান",
+          label: "Quit",
           role: "quit",
         },
       ],
     },
     {
-      label: "ডেটা ও ব্যাকআপ",
+      label: "Data & Backup",
       submenu: [
         {
-          label: "ব্যাকআপ ফাইল সংরক্ষণ করুন...",
+          label: "Save Backup File...",
           accelerator: "CmdOrCtrl+S",
           click: () => {
             if (mainWindow && nextBaseUrl) {
@@ -308,7 +308,7 @@ function setupApplicationMenu(backupsDir) {
           },
         },
         {
-          label: "স্বয়ংক্রিয় ব্যাকআপ ফোল্ডার খুলুন",
+          label: "Open Automatic Backup Folder",
           click: async () => {
             await fs.promises.mkdir(backupsDir, { recursive: true });
             await shell.openPath(backupsDir);
@@ -316,21 +316,21 @@ function setupApplicationMenu(backupsDir) {
         },
         { type: "separator" },
         {
-          label: "ব্যাকআপ পুনরুদ্ধার ও নতুন সাইকেল...",
+          label: "Restore Backup & Start New Cycle...",
           click: () => navigate("/settings"),
         },
       ],
     },
     {
-      label: "প্রদর্শন",
+      label: "View",
       submenu: [
-        { label: "পৃষ্ঠা রিফ্রেশ", role: "reload" },
+        { label: "Reload Page", role: "reload" },
         { type: "separator" },
-        { label: "প্রকৃত আকার", role: "resetZoom" },
-        { label: "বড় করুন (Zoom In)", role: "zoomIn" },
-        { label: "ছোট করুন (Zoom Out)", role: "zoomOut" },
+        { label: "Actual Size", role: "resetZoom" },
+        { label: "Zoom In", role: "zoomIn" },
+        { label: "Zoom Out", role: "zoomOut" },
         { type: "separator" },
-        { label: "পূর্ণ স্ক্রিন", role: "togglefullscreen" },
+        { label: "Full Screen", role: "togglefullscreen" },
       ],
     },
   ];

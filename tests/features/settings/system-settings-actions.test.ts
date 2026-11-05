@@ -18,14 +18,12 @@ vi.mock("@/features/reports/services/report-event-service", () => ({
   getCurrentReportEvent: vi.fn().mockResolvedValue({
     eventName: "ইভেন্ট",
     divisionName: "ডিভিশন",
-    locationName: "মাঠ",
     reportDate: "2026-11-01",
     departmentBadgePrefix: "১৬/",
   }),
   updateCurrentReportEvent: vi.fn().mockResolvedValue({
     eventName: "ইভেন্ট",
     divisionName: "ডিভিশন",
-    locationName: "মাঠ",
     reportDate: "2026-11-01",
     departmentBadgePrefix: "১৭/",
   }),

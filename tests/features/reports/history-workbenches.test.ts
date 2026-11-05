@@ -20,7 +20,6 @@ describe("report history workbenches", () => {
     groupExportSlug: null,
     eventName: "বার্ষিক ব্যাজ বিতরণ ২০২৬",
     divisionName: "ঢাকা",
-    locationName: "কেন্দ্রীয় কার্যালয়",
     reportDate: "২০২৬-১১-০১",
     notes: "চূড়ান্ত সংস্করণ",
     rowCount: 48,
@@ -44,7 +43,6 @@ describe("report history workbenches", () => {
         metadata: {
           eventName: "বার্ষিক ব্যাজ বিতরণ ২০২৬",
           divisionName: "ঢাকা",
-          locationName: "কেন্দ্রীয় কার্যালয়",
           reportDate: "২০২৬-১১-০১",
         },
         readiness: {

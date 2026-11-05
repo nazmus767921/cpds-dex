@@ -352,7 +352,7 @@ flowchart TD
    [সব দেখুন →] /reports/history
 ```
 
-- **① Event info:** read-only summary; `[সম্পাদনা]` opens a `Dialog` (or inline form) with event name, division, location and **date picker** (`Popover` + `Calendar`, displayed in Bengali digits as `dd/mm/yyyy`). Saving updates the shared current event (§6). Only users with the new edit permission see `[সম্পাদনা]`.
+- **① Event info:** read-only summary; `[সম্পাদনা]` opens a `Dialog` (or inline form) with event name, division and **date picker** (`Popover` + `Calendar`, displayed in Bengali digits as `dd/mm/yyyy`). Saving updates the shared current event (§6). Only users with the new edit permission see `[সম্পাদনা]`.
 - **② Readiness:** reuse `CombinedReportReadiness` + group issues, with grouped messages and fix links. **Don't block downloads.** Warnings stay non-blocking, per existing policy.
 - **③ Downloads:** buttons call the existing API routes directly with the current event metadata. No metadata form. Show a loading state on the clicked button and a toast on completion. Snapshots are still recorded automatically by the API routes (existing behaviour).
 - **Combined preview:** `[প্রিভিউ]` opens the existing `CombinedReportPreviewTable` in a large `Sheet`/`Dialog`, or at `/reports/preview/combined`. Remove the tier-count card wall; one line of counts is enough.
@@ -385,7 +385,7 @@ Install only what each phase needs. If `combobox` or `empty` aren't in the regis
 
 **Implementation guidance:**
 - **Schema:** a new single-row table in `server/db/schema/reports.ts` (or a new `settings.ts`), e.g. `report_event_settings`:
-  - `id` (fixed singleton key), `event_name`, `division_name`, `location_name`, `report_date` (store an ISO `date`; render in Bengali digits), optional `notes`, `updated_by`, `updated_at`.
+  - `id` (fixed singleton key), `event_name`, `division_name`, `report_date` (store an ISO `date`; render in Bengali digits), optional `notes`, `updated_by`, `updated_at`.
   - Generate a migration with `pnpm db:generate`, review it, then run `pnpm db:migrate`. Read `.agents/skills/drizzle/SKILL.md` first.
 - **Service:** `getCurrentReportEvent()` returns the row, falling back to `defaultReportMetadata` when empty. `updateCurrentReportEvent(actor, input)` validates with the existing `reportExportSchema` (adapted for an ISO date) and writes an audit event `report_event.updated` with before/after.
 - **Permission:** add `reports:configure` to `domain/authorization` for **Admin and Editor**; Viewers can read only. Update the matrix in `project-overview.md` §3 and `architecture.md` if they list permissions. Enforce it on the server action.

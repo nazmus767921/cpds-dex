@@ -46,7 +46,6 @@ export function EditReportEventDialog({
       event.reportTitle || "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা",
     eventName: event.eventName,
     divisionName: event.divisionName,
-    locationName: event.locationName,
     reportDate: event.reportDate,
     departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
     notes: event.notes ?? "",
@@ -88,10 +87,6 @@ export function EditReportEventDialog({
     }
     if (!formData.divisionName.trim()) {
       toast.error("বিভাগের নাম আবশ্যক");
-      return;
-    }
-    if (!formData.locationName?.trim()) {
-      toast.error("স্থানের নাম আবশ্যক");
       return;
     }
     if (!formData.reportDate.trim()) {
@@ -158,42 +153,22 @@ export function EditReportEventDialog({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="divisionName" className="text-xs font-semibold">
-                বিভাগের নাম <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="divisionName"
-                value={formData.divisionName}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    divisionName: e.target.value,
-                  }))
-                }
-                placeholder="যেমন: খানায়ে তাবারক মাঠ"
-                required
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="locationName" className="text-xs font-semibold">
-                স্থান <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="locationName"
-                value={formData.locationName}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    locationName: e.target.value,
-                  }))
-                }
-                placeholder="যেমন: পাক দরবার শরীফ"
-                required
-              />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="divisionName" className="text-xs font-semibold">
+              বিভাগের নাম <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="divisionName"
+              value={formData.divisionName}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  divisionName: e.target.value,
+                }))
+              }
+              placeholder="যেমন: খানায়ে তাবারক মাঠ"
+              required
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">

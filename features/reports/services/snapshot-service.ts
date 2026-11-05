@@ -45,7 +45,6 @@ export interface RecordReportRunOptions {
     reportTitle?: string;
     eventName: string;
     divisionName: string;
-    locationName: string;
     reportDate: string;
   };
   rowCount: number;
@@ -66,7 +65,6 @@ export interface ReportRunListItem {
   reportTitle?: string | null;
   eventName: string;
   divisionName: string;
-  locationName: string;
   reportDate: string;
   notes: string | null;
   rowCount: number;
@@ -129,7 +127,6 @@ export async function recordReportRunAndSnapshot(
         reportTitle: options.metadata.reportTitle || DEFAULT_REPORT_TITLE,
         eventName: options.metadata.eventName,
         divisionName: options.metadata.divisionName,
-        locationName: options.metadata.locationName,
         reportDate: options.metadata.reportDate,
         templateVersion: "v1",
         status: "completed",
@@ -210,7 +207,6 @@ export async function getReportRunById(
       reportTitle: reportRuns.reportTitle,
       eventName: reportRuns.eventName,
       divisionName: reportRuns.divisionName,
-      locationName: reportRuns.locationName,
       reportDate: reportRuns.reportDate,
       notes: reportRuns.notes,
       rowCount: reportRuns.rowCount,
@@ -245,7 +241,6 @@ export async function getReportRunById(
     groupExportSlug: row.groupExportSlug,
     eventName: row.eventName,
     divisionName: row.divisionName,
-    locationName: row.locationName,
     reportDate: row.reportDate,
     notes: row.notes,
     rowCount: row.rowCount,
@@ -291,7 +286,6 @@ export async function listReportRuns(
       or(
         ilike(reportRuns.eventName, pattern),
         ilike(reportRuns.divisionName, pattern),
-        ilike(reportRuns.locationName, pattern),
         ilike(user.name, pattern),
         ilike(user.email, pattern)
       )
@@ -318,7 +312,6 @@ export async function listReportRuns(
       reportTitle: reportRuns.reportTitle,
       eventName: reportRuns.eventName,
       divisionName: reportRuns.divisionName,
-      locationName: reportRuns.locationName,
       reportDate: reportRuns.reportDate,
       notes: reportRuns.notes,
       rowCount: reportRuns.rowCount,

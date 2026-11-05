@@ -51,6 +51,25 @@ export function getBackupsDir(): string {
   return path.join(os.homedir(), "Documents", "CPDS Backups");
 }
 
+function migrateLegacyReportEventRow<T extends Record<string, unknown>>(
+  row: T
+): T {
+  const clone: Record<string, unknown> = { ...row };
+  // Older backups stored the venue in `locationName`. That field is retired;
+  // move its value into the division field before restoring.
+  if (typeof clone.locationName === "string" && clone.locationName.trim()) {
+    clone.divisionName = clone.locationName;
+  }
+  delete clone.locationName;
+  return clone as T;
+}
+
+function stripLegacyLocationField<T extends Record<string, unknown>>(row: T): T {
+  const clone: Record<string, unknown> = { ...row };
+  delete clone.locationName;
+  return clone as T;
+}
+
 function reviveDates<T extends Record<string, unknown>>(
   row: T,
   dateKeys: readonly string[]
@@ -285,7 +304,7 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       await tx.insert(reportEventSettings).values(
         data.reportEventSettings.map(
           (row) =>
-            reviveDates(row, [
+            reviveDates(migrateLegacyReportEventRow(row), [
               "updatedAt",
             ]) as typeof reportEventSettings.$inferInsert
         )
@@ -295,7 +314,7 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
     if (data.reportRuns.length > 0) {
       await tx.insert(reportRuns).values(
         data.reportRuns.map((row) => {
-          const revived = reviveDates(row, ["createdAt"]);
+          const revived = reviveDates(stripLegacyLocationField(row), ["createdAt"]);
           return {
             ...(revived as typeof reportRuns.$inferInsert),
             // Clear cached file keys so downloads reproduce from snapshotData

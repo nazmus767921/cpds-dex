@@ -7,6 +7,12 @@
 ---
 
 ## Recent Fixes
+- **Report Event Location Field Removal & Division Correction (2026-11-05):**
+  - Removed the retired `locationName` field from the report event settings form, report edit/export dialogs, Zod schemas, report payload types, report history/detail views, backup export/restore, seeds, and tests.
+  - Added migration `20261105112218_ordinary_celestials`: copies the existing venue value into `division_name` for the current event before dropping `location_name` from `report_event_settings` and `report_runs`.
+  - Legacy backups still restore safely; `locationName` is migrated into `division_name` for event settings and stripped from historical runs.
+  - Backup fixtures now store `খানায়ে তাবারক পরিবেশন মাঠ` as `division_name`.
+
 - **Unified Person Dossier Modal with Zero-Layout-Shift Inline Editing (`features/people/components/person-panel.tsx`, `features/people/components/people-directory-client.tsx`, `features/people/components/people-table.tsx`, `features/people/components/person-sheet-form.tsx`, `features/people/actions/inline-update-action.ts`, `tests/features/people/person-panel-modal.test.tsx`):**
   - **Centered Spotlight Modal (`<Dialog>`):** Converted `/people?person=<id>` (`<PersonPanel>`) from a right-side `<Sheet>` drawer into a centered `sm:max-w-2xl` `<Dialog>` modal with a zero-scroll 2-column dossier grid, retiring the separate edit modal for existing records and keeping `<PersonSheetForm>` strictly for creating new records.
   - **Instant Field Auto-Save (`DossierInlineField` & `DossierBadgeInlineField`):** Made `নাম`, `পদবি ও স্তর`, `ব্যাজ নম্বর` (with department prefix `১৬/` and custom toggle), `আনসার আইডি`, `কার্ড / কোড নম্বর`, `মোবাইল নম্বর`, `মাতার নাম`, and `পিতার নাম` directly inline-editable (`h-9` zero-layout-shift boxes) with instant save on `Enter` / `Blur`, `Tab` / `Shift+Tab` field cycling, right-edge 1-click Copy/Call buttons, honest `—` states for missing data, and live non-blocking duplicate warnings.
@@ -313,7 +319,7 @@
 ## UX Simplification Workstream (In Progress)
 
 - Full audit, findings (C1–C4, H1–H9, L1–L9, P-1–P-8), target screen specs and a phased checklist (Phases A–F) are in **`docs/ux-flow-audit.md`**.
-- **Confirmed decision (2026-11-01):** Report event metadata (event name, division, location, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
+- **Confirmed decision (2026-11-01):** Report event metadata (event name, division, date) will be stored **in the database as a shared "current event"** for all users (see `docs/ux-flow-audit.md` §6), edited by Admin/Editor via a new `reports:configure` permission.
 - Business rules, report engines, API routes and RBAC enforcement are unchanged by this workstream.
 
 ### Phase G: Personnel Directory & Role Presentation Feedback (Completed ✅)
@@ -368,7 +374,7 @@
 
 ### Phase E: Report Centre & Event Settings (Completed ✅)
 1. **Schema & Migration (`server/db/schema/reports.ts`, `drizzle/migrations/20261101111920_daily_psynapse/migration.sql`):**
-   - Created `report_event_settings` table: singleton row (`id = 'current'`), `event_name`, `division_name`, `location_name`, `report_date` (ISO date), `notes`, `updated_by_id`, and `updated_at`.
+   - Created `report_event_settings` table: singleton row (`id = 'current'`), `event_name`, `division_name`, `report_date` (ISO date), `notes`, `updated_by_id`, and `updated_at`.
    - Generated Drizzle migration via `pnpm db:generate` and successfully applied to PostgreSQL with `pnpm db:migrate`.
 2. **Authorization & RBAC Matrix (`domain/authorization/index.ts`, `project-overview.md`, `architecture.md`):**
    - Added `reports:configure` permission granted exclusively to `admin` and `editor` roles (`viewer` has read-only access).

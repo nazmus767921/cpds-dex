@@ -27,7 +27,6 @@ describe("ExcelJS Combined Report Worksheet Generator", () => {
     metadata: {
       eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
       divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
-      locationName: "পাক দরবার শরীফ",
       reportDate: "০১/১১/২০২৬",
       generatedAt: "2026-11-01T00:00:00.000Z",
     },

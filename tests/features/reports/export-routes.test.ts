@@ -29,7 +29,6 @@ describe("Combined Report Export Route Handlers", () => {
     metadata: {
       eventName: "টেস্ট ইভেন্ট",
       divisionName: "টেস্ট বিভাগ",
-      locationName: "টেস্ট লোকেশন",
       reportDate: "০১/১১/২০২৬",
       generatedAt: new Date().toISOString(),
     },

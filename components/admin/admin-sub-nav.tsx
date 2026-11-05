@@ -23,7 +23,7 @@ const adminTabs: AdminTab[] = [
     icon: ShieldCheck,
   },
   {
-    titleBn: "আমদানির ইতিহাস",
+    titleBn: "ইম্পোর্ট হিস্টরি",
     href: "/imports",
     icon: FileSpreadsheet,
   },

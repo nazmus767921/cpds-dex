@@ -31,7 +31,6 @@ interface CombinedReportPreviewTableProps {
   metadata?: {
     eventName: string;
     divisionName: string;
-    locationName: string;
     reportDate: string;
   };
   hideExportDialog?: boolean;

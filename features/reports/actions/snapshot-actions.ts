@@ -80,7 +80,6 @@ export async function createManualReportSnapshotAction(
       metadata: {
         eventName: validated.eventName,
         divisionName: validated.divisionName,
-        locationName: validated.locationName,
         reportDate: validated.reportDate,
       },
       rowCount,

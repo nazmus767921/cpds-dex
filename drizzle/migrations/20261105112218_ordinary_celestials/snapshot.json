@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "17712cd4-f6c1-4926-b331-2ce5e8ffabea",
+  "prevIds": [
+    "6c252229-3691-4618-9f38-5d43652326f5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_runs",
+        "location_name"
+      ],
+      "writes": [
+        "s|col|public.report_runs.location_name",
+        "n|col|public.report_runs.location_name",
+        "e|col|public.report_runs.location_name"
+      ],
+      "reads": [
+        "n|tbl|public.report_runs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_event_settings",
+        "location_name"
+      ],
+      "writes": [
+        "s|col|public.report_event_settings.location_name",
+        "n|col|public.report_event_settings.location_name",
+        "e|col|public.report_event_settings.location_name"
+      ],
+      "reads": [
+        "n|tbl|public.report_event_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"report_runs\",\"location_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"report_event_settings\",\"location_name\"]"
+    }
+  ]
+}

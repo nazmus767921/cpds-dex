@@ -20,7 +20,6 @@ describe("GET /api/reports/history/[id]/download", () => {
       metadata: {
         eventName: "Download Route Test Event",
         divisionName: "Dhaka",
-        locationName: "HQ",
         reportDate: "২০২৬-১১-০১",
       },
       readiness: {

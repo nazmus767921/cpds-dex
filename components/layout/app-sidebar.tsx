@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { APP_VERSION } from "@/lib/app-version";
 import {
   hasPermission,
   type Permission,
@@ -247,7 +248,7 @@ export function AppSidebar({
       {!collapsed && (
         <div className="p-3 border-t border-sidebar-border/50">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="truncate">অফলাইন ডেস্কটপ সংস্করণ</span>
+            <span className="truncate">সংস্করণ {APP_VERSION}</span>
           </div>
         </div>
       )}
@@ -300,7 +301,7 @@ export function AppSidebar({
       </div>
 
       <div className="border-t border-sidebar-border p-4 text-xs text-muted-foreground">
-        <div>অফলাইন ডেস্কটপ সংস্করণ</div>
+        <div>সংস্করণ {APP_VERSION}</div>
       </div>
     </div>
   );

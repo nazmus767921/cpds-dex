@@ -44,7 +44,6 @@ export function ExportReportDialog({
     reportTitle: initialMetadata?.reportTitle || defaultReportMetadata.reportTitle,
     eventName: initialMetadata?.eventName || defaultReportMetadata.eventName,
     divisionName: initialMetadata?.divisionName || defaultReportMetadata.divisionName,
-    locationName: initialMetadata?.locationName || defaultReportMetadata.locationName,
     reportDate: initialMetadata?.reportDate || defaultReportMetadata.reportDate,
     departmentBadgePrefix: initialMetadata?.departmentBadgePrefix || defaultReportMetadata.departmentBadgePrefix || "১৬/",
     notes: "",
@@ -194,25 +193,6 @@ export function ExportReportDialog({
               }
               placeholder="০১/১১/২০২৬"
               className="text-sm font-mono"
-              disabled={isBusy}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="locationName" className="text-xs font-semibold">
-              স্থান / মাঠের নাম
-            </Label>
-            <Input
-              id="locationName"
-              value={formData.locationName}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  locationName: e.target.value,
-                }))
-              }
-              placeholder="লোকেশন"
-              className="text-sm"
               disabled={isBusy}
             />
           </div>

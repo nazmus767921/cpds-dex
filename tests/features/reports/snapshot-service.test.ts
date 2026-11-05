@@ -54,7 +54,6 @@ describe("snapshot-service", () => {
       metadata: {
         eventName: "Snapshot Isolation Event",
         divisionName: "Test Division",
-        locationName: "Test Location",
         reportDate: "২০২৬-১১-০১",
         generatedAt: "2026-11-01T08:00:00.000Z",
       },

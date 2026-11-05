@@ -87,7 +87,6 @@ export interface CombinedReportPayload {
     reportTitle?: string;
     eventName: string;
     divisionName: string;
-    locationName: string;
     reportDate: string;
     generatedAt: string;
   };
@@ -99,7 +98,6 @@ export interface ReportMetadata {
   reportTitle?: string;
   eventName: string;
   divisionName: string;
-  locationName: string;
   reportDate: string;
   generatedAt?: string;
 }

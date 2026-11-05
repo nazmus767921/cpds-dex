@@ -24,7 +24,6 @@ export const reportRuns = pgTable(
     reportTitle: text("report_title"),
     eventName: text("event_name").notNull(),
     divisionName: text("division_name").notNull(),
-    locationName: text("location_name").notNull(),
     reportDate: text("report_date").notNull(),
     templateVersion: text("template_version").notNull().default("v1"),
     status: text("status")
@@ -75,7 +74,6 @@ export const reportEventSettings = pgTable("report_event_settings", {
     .default("বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"),
   eventName: text("event_name").notNull(),
   divisionName: text("division_name").notNull(),
-  locationName: text("location_name").notNull(),
   reportDate: text("report_date").notNull(),
   departmentBadgePrefix: text("department_badge_prefix").notNull().default("১৬/"),
   notes: text("notes"),

@@ -39,7 +39,6 @@ describe("Group Report UI Components (Phase 7)", () => {
     metadata: {
       eventName: "জলসায়ে ওরস পাক",
       divisionName: "ঢাকা",
-      locationName: "মাঠ",
       reportDate: "০১/১১/২০২৬",
     },
     rows: [

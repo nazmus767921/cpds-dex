@@ -7,7 +7,7 @@ import {
   Archive,
   ArrowLeft,
   Calendar,
-  MapPin,
+  Building2,
   Clock,
   User,
   ShieldCheck,
@@ -140,8 +140,8 @@ export function SnapshotDetailView({
               </div>
               <CardDescription className="text-xs sm:text-sm mt-1 flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <MapPin className="size-3.5" />
-                  {detail.divisionName} • {detail.locationName}
+                  <Building2 className="size-3.5" />
+                  {detail.divisionName}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
                   <Calendar className="size-3.5" />

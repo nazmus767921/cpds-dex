@@ -76,7 +76,7 @@ const ROUTE_LABELS: Record<string, string> = {
   reports: "রিপোর্ট",
   combined: "সম্মিলিত রিপোর্ট",
   history: "আগের রিপোর্ট",
-  imports: "আমদানির ইতিহাস",
+  imports: "ইম্পোর্ট হিস্টরি",
   new: "নতুন",
   admin: "প্রশাসন",
   settings: "সিস্টেম সেটিংস",

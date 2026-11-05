@@ -238,7 +238,7 @@ The reference structure includes:
 
 - Bengali religious invocation/header line as shown in the source file.
 - Title: `বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা`.
-- Event name, division/department, location/section, and date.
+- Event name, division/department, and date.
 - Multi-level table headers.
 - Data concepts: serial, badge number, badge type, Ansar ID, code/card number, name, phone, mother, father, signature, date, remarks.
 - Footer/signature designation: `উপ-প্রধান/সহকারী উপ-প্রধান` as shown in the reference.

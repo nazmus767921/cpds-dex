@@ -48,7 +48,6 @@ describe("Group Export Route Handlers (Phase 7)", () => {
     metadata: {
       eventName: "ওরস",
       divisionName: "মাঠ",
-      locationName: "ফরিদপুর",
       reportDate: "০১/১১/২০২৬",
     },
     rows: [],

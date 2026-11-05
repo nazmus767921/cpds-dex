@@ -16,7 +16,6 @@ describe("ReportCentreView Group Combobox (Phase 7)", () => {
   const dummyEvent: CurrentReportEvent = {
     eventName: "বার্ষিক ওরস মোবারক",
     divisionName: "প্রশাসন বিভাগ",
-    locationName: "কেন্দ্রীয় ময়দান",
     reportDate: "2026-11-04",
     departmentBadgePrefix: "১৬/",
   };
@@ -27,7 +26,6 @@ describe("ReportCentreView Group Combobox (Phase 7)", () => {
     metadata: {
       eventName: "বার্ষিক ওরস মোবারক",
       divisionName: "প্রশাসন বিভাগ",
-      locationName: "কেন্দ্রীয় ময়দান",
       reportDate: "০৪/১১/২০২৬",
       generatedAt: "2026-11-04T00:00:00.000Z",
     },

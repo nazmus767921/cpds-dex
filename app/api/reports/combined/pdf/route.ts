@@ -33,7 +33,6 @@ export async function POST(req: NextRequest) {
         reportTitle: metadataInput.reportTitle,
         eventName: metadataInput.eventName,
         divisionName: metadataInput.divisionName,
-        locationName: metadataInput.locationName,
         reportDate: metadataInput.reportDate,
       },
     };

@@ -210,7 +210,7 @@ The following is the logical model. Validate unresolved uniqueness and membershi
 - `import_rows` or staged import records — row payload, mapped data, validation results, resolution state.
 - `report_runs` — report type, event metadata, creator, creation time, template version, status, artifact references.
 - `report_snapshots` — immutable JSON or normalized snapshot of exact report rows and their ordered values.
-- `report_event_settings` — shared singleton storing current event metadata (event name, division, location, ISO date, optional notes, updated by).
+- `report_event_settings` — shared singleton storing current event metadata (event name, division, ISO date, optional notes, updated by).
 - `audit_logs` — actor, action, entity type/ID, timestamp, before/after diff or safe structured payload.
 
 ### Relationships

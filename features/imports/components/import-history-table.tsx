@@ -46,7 +46,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>আমদানির ইতিহাস</CardTitle>
+          <CardTitle>ইম্পোর্ট হিস্টরি</CardTitle>
           <CardDescription>
             পূর্ববর্তী সকল এক্সেল বা সিএসভি ফাইল আপলোড ও ব্যাচ প্রক্রিয়াকরণের তথ্য
           </CardDescription>
