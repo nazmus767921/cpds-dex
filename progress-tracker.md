@@ -7,6 +7,12 @@
 ---
 
 ## Recent Fixes
+- **Combined Report Preview Table TanStack Virtual Integration (`features/reports/components/combined-report-preview-table.tsx`, `features/reports/components/report-centre-view.tsx`, `tests/features/reports/combined-report-preview-table.test.tsx`):**
+  - Integrated `@tanstack/react-virtual` (`useVirtualizer`) into `<CombinedReportPreviewTable>` matching the exact virtualization architecture of `<PeopleTable>` on `/people` (`ROW_HEIGHT = 56`, `HEADER_HEIGHT = 48`, `overscan = 12`, `paddingTop` / `paddingBottom` spacer rows, and `table-fixed` layout).
+  - Made the 10-column table header sticky (`sticky top-0 z-20 bg-card`) with dynamic scroll shadow feedback while keeping the top search and tier filter bar pinned above the scroll container.
+  - Added Bengali digit member counts to all five tier filter tabs (`সকল স্তর`, `উপ-প্রধান`, `সহকারী উপ-প্রধান`, `গ্রুপ লিডার`, `সদস্য`) and removed the bottom summary footer bar so the virtualized table extends all the way to the bottom edge of the preview sheet with no row or pagination controls.
+  - Updated `<ReportCentreView>` preview `<SheetContent>` inner wrapper from `overflow-y-auto` to `flex flex-col overflow-hidden` so `CombinedReportPreviewTable` manages its own virtualized scroll viewport.
+
 - **Roster V2 Seeding & Backup Artifacts (`scripts/generate-backups.mjs`, `scripts/cpds-backup-with-groups.cpds-backup.json`, `scripts/cpds-backup-without-groups.cpds-backup.json`):**
   - Generated two compliant `cpds-backup-v1` JSON backup files from `scripts/seed-data-v2.csv` (548 personnel records with phone formatting, badge sort keys, parent names, and official designations):
     1. **With Group Assignments:** 36 groups created around Group Leaders (`১৬/১` to `১৬/৩৬`), with 509 members distributed sequentially (15 members in groups 1–5, 14 in groups 6–36; 1st member assigned as Assistant Group Leader).

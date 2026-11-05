@@ -180,23 +180,35 @@ export function CombinedReportPreviewTable({
             className="w-full sm:w-auto"
           >
             <TabsList className="inline-flex w-max min-w-full sm:w-auto">
-              <TabsTrigger value="all" className="text-xs tabular-nums">
-                সকল স্তর ({enToBnDigits(tierCounts.all)})
+              <TabsTrigger
+                value="all"
+                className="text-xs tabular-nums normal-case tracking-normal"
+              >
+                {`সকল স্তর (${enToBnDigits(tierCounts.all)})`}
               </TabsTrigger>
-              <TabsTrigger value="deputy_head" className="text-xs tabular-nums">
-                উপ-প্রধান ({enToBnDigits(tierCounts.deputy_head)})
+              <TabsTrigger
+                value="deputy_head"
+                className="text-xs tabular-nums normal-case tracking-normal"
+              >
+                {`উপ-প্রধান (${enToBnDigits(tierCounts.deputy_head)})`}
               </TabsTrigger>
               <TabsTrigger
                 value="assistant_deputy_head"
-                className="text-xs tabular-nums"
+                className="text-xs tabular-nums normal-case tracking-normal"
               >
-                সহকারী উপ-প্রধান ({enToBnDigits(tierCounts.assistant_deputy_head)})
+                {`সহকারী উপ-প্রধান (${enToBnDigits(tierCounts.assistant_deputy_head)})`}
               </TabsTrigger>
-              <TabsTrigger value="group_leader" className="text-xs tabular-nums">
-                গ্রুপ লিডার ({enToBnDigits(tierCounts.group_leader)})
+              <TabsTrigger
+                value="group_leader"
+                className="text-xs tabular-nums normal-case tracking-normal"
+              >
+                {`গ্রুপ লিডার (${enToBnDigits(tierCounts.group_leader)})`}
               </TabsTrigger>
-              <TabsTrigger value="group_member" className="text-xs tabular-nums">
-                সদস্য ({enToBnDigits(tierCounts.group_member)})
+              <TabsTrigger
+                value="group_member"
+                className="text-xs tabular-nums normal-case tracking-normal"
+              >
+                {`সদস্য (${enToBnDigits(tierCounts.group_member)})`}
               </TabsTrigger>
             </TabsList>
           </Tabs>
