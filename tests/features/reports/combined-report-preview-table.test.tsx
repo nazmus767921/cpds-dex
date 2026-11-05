@@ -21,6 +21,9 @@ describe("CombinedReportPreviewTable - TanStack Virtual Integration", () => {
       fatherName: "আব্দুল করিম",
       designationNameBn: i === 0 ? "উপ-প্রধান" : "আনসার",
       tier: i === 0 ? "deputy_head" : "group_member",
+      signature: "",
+      reportDate: "2026-03-29",
+      remarks: "",
     }));
 
   it("virtualizes large lists with sticky table header, Bengali tier counts, and no bottom footer bar", () => {

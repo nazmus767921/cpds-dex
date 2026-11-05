@@ -187,12 +187,11 @@ export function DesignationsCatalogueClient({
                         {d.code}
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge
-                          variant="outline"
-                          className={`text-xs px-2.5 py-0.5 font-medium ${getBadgeColorClass(d.badgeTypeLabel)}`}
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none ${getBadgeColorClass(d.badgeTypeLabel)}`}
                         >
                           {d.badgeTypeLabel}
-                        </Badge>
+                        </span>
                       </TableCell>
                       <TableCell className="text-center">
                         {canManageSettings &&

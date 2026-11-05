@@ -29,6 +29,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { buttonVariants } from "@/components/ui/button";
 import type { ReportRunDetail } from "../services/snapshot-service";
@@ -62,13 +63,6 @@ interface SnapshotDisplayRow {
   tier?: string;
   groupLabel?: string;
 }
-
-const BADGE_COLOR_STYLES: Record<string, string> = {
-  সবুজ: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
-  হলুদ: "bg-amber-500/15 text-amber-700 border-amber-500/30",
-  কমলা: "bg-orange-500/15 text-orange-700 border-orange-500/30",
-  লাল: "bg-rose-500/15 text-rose-700 border-rose-500/30",
-};
 
 export function SnapshotDetailView({
   detail,
@@ -253,8 +247,6 @@ export function SnapshotDetailView({
                   </TableRow>
                 ) : (
                   rows.map((row, idx) => {
-                    const badgeClass =
-                      row.badgeTypeLabel ? BADGE_COLOR_STYLES[row.badgeTypeLabel] || "" : "";
                     return (
                       <TableRow key={row.personId || idx} className="text-xs hover:bg-muted/20">
                         <TableCell className="px-4 py-2 text-center font-mono tabular-nums text-muted-foreground">
@@ -264,12 +256,13 @@ export function SnapshotDetailView({
                           {row.badgeNoOriginal || row.badgeNo || "-"}
                         </TableCell>
                         <TableCell className="px-4 py-2">
-                          <Badge
-                            variant="outline"
-                            className={`text-[11px] font-medium ${badgeClass}`}
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold select-none ${getBadgeColorClass(
+                              row.badgeTypeLabel
+                            )}`}
                           >
-                            {row.badgeTypeLabel || "-"}
-                          </Badge>
+                            {row.badgeTypeLabel || "—"}
+                          </span>
                         </TableCell>
                         <TableCell className="px-4 py-2 font-medium text-foreground">
                           {row.name || "-"}

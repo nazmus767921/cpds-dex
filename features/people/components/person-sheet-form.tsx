@@ -80,16 +80,20 @@ interface FormInnerProps {
 /**
  * Improved searchable group selector with live filtering and badge indicators.
  */
-function GroupComboboxSelector({
+export function GroupComboboxSelector({
   value,
   onChange,
   groups,
   disabled,
+  emptyLabel = "কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)",
+  showEmptyOption = true,
 }: {
   value: string;
   onChange: (val: string) => void;
   groups: GroupOptionSummary[];
   disabled?: boolean;
+  emptyLabel?: string;
+  showEmptyOption?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selectedGroup = groups.find((g) => g.id === value);
@@ -105,10 +109,10 @@ function GroupComboboxSelector({
             aria-expanded={open}
             aria-label="গ্রুপ নির্বাচন করুন"
             disabled={disabled}
-            className="w-full justify-between h-9 px-3 text-xs sm:text-sm font-normal text-left bg-background hover:bg-muted/30 focus-visible:ring-1"
+            className="w-full justify-between h-9 px-3 text-base sm:text-sm font-normal text-left bg-background hover:bg-muted/30 focus-visible:ring-1 min-w-0"
           >
             {value !== "none" && selectedGroup ? (
-              <span className="flex items-center gap-2 truncate">
+              <span className="flex items-center gap-2 truncate min-w-0">
                 <Users className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium text-foreground truncate">
                   লিডার: {selectedGroup.leaderName}
@@ -123,9 +127,9 @@ function GroupComboboxSelector({
                 )}
               </span>
             ) : (
-              <span className="text-muted-foreground flex items-center gap-2">
+              <span className="text-muted-foreground flex items-center gap-2 truncate min-w-0">
                 <Users className="h-4 w-4 text-muted-foreground/60 shrink-0" />
-                <span>কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)</span>
+                <span className="truncate">{emptyLabel}</span>
               </span>
             )}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -139,28 +143,30 @@ function GroupComboboxSelector({
         <Command>
           <CommandInput
             placeholder="লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
-            className="h-9 text-xs sm:text-sm"
+            className="h-9 text-base sm:text-sm"
           />
           <CommandList className="max-h-56">
             <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
               কোনো গ্রুপ পাওয়া যায়নি
             </CommandEmpty>
             <CommandGroup>
-              <CommandItem
-                value="none কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)"
-                onSelect={() => {
-                  onChange("none");
-                  setOpen(false);
-                }}
-                className="flex items-center justify-between py-2 px-3 cursor-pointer text-xs sm:text-sm"
-              >
-                <span className="text-muted-foreground">
-                  কোনো গ্রুপ নয় (পরে বণ্টন করা যাবে)
-                </span>
-                {value === "none" && (
-                  <Check className="h-4 w-4 text-primary shrink-0" />
-                )}
-              </CommandItem>
+              {showEmptyOption && (
+                <CommandItem
+                  value={`none ${emptyLabel}`}
+                  onSelect={() => {
+                    onChange("none");
+                    setOpen(false);
+                  }}
+                  className="flex items-center justify-between py-2 px-3 cursor-pointer text-xs sm:text-sm"
+                >
+                  <span className="text-muted-foreground">
+                    {emptyLabel}
+                  </span>
+                  {value === "none" && (
+                    <Check className="h-4 w-4 text-primary shrink-0" />
+                  )}
+                </CommandItem>
+              )}
               {groups.map((g) => {
                 const isSelected = g.id === value;
                 return (
@@ -464,7 +470,7 @@ function PersonFormInner({
 
         {/* --- SECTION 2: ADMINISTRATIVE PLACEMENT & GROUP ASSIGNMENT --- */}
         <div className="pt-3 border-t border-border space-y-3.5">
-          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">
+          <div className="text-xs font-semibold text-muted-foreground">
             দাপ্তরিক পদায়ন ও গ্রুপ বণ্টন
           </div>
 
@@ -486,15 +492,14 @@ function PersonFormInner({
                         return (
                           <span className="flex items-center gap-2">
                             <span>আনসার (পদবি নেই)</span>
-                            <Badge
-                              variant="outline"
+                            <span
                               className={cn(
-                                "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                                "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
                                 getBadgeColorClass("লাল")
                               )}
                             >
                               লাল
-                            </Badge>
+                            </span>
                           </span>
                         );
                       }
@@ -503,15 +508,14 @@ function PersonFormInner({
                       return (
                         <span className="flex items-center gap-2">
                           <span>{found.nameBn}</span>
-                          <Badge
-                            variant="outline"
+                          <span
                             className={cn(
-                              "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                              "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
                               getBadgeColorClass(found.badgeTypeLabel)
                             )}
                           >
                             {found.badgeTypeLabel}
-                          </Badge>
+                          </span>
                         </span>
                       );
                     }}
@@ -521,30 +525,28 @@ function PersonFormInner({
                   <SelectItem value="none">
                     <div className="flex items-center justify-between w-full gap-3">
                       <span>আনসার (পদবি নেই)</span>
-                      <Badge
-                        variant="outline"
+                      <span
                         className={cn(
-                          "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                          "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
                           getBadgeColorClass("লাল")
                         )}
                       >
                         লাল
-                      </Badge>
+                      </span>
                     </div>
                   </SelectItem>
                   {designations.map((d) => (
                     <SelectItem key={d.id} value={d.id}>
                       <div className="flex items-center justify-between w-full gap-3">
                         <span>{d.nameBn}</span>
-                        <Badge
-                          variant="outline"
+                        <span
                           className={cn(
-                            "font-medium text-[10px] px-1.5 py-0 h-4 border-transparent",
+                            "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
                             getBadgeColorClass(d.badgeTypeLabel)
                           )}
                         >
                           {d.badgeTypeLabel}
-                        </Badge>
+                        </span>
                       </div>
                     </SelectItem>
                   ))}

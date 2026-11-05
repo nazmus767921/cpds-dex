@@ -48,6 +48,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+import { getBadgeColorClass } from "@/lib/badge-colors";
 import { Label } from "@/components/ui/label";
 import {
   Tooltip,
@@ -230,7 +232,12 @@ function SortableReportRow({
 
       {/* ধরন (Derived from designation/badge, non-editable) */}
       <TableCell className="w-24 text-center">
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold text-rose-800 bg-rose-500/10">
+        <span
+          className={cn(
+            "inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none",
+            getBadgeColorClass(row.badgeTypeLabel)
+          )}
+        >
           {row.badgeTypeLabel}
         </span>
       </TableCell>

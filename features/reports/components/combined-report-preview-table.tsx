@@ -5,6 +5,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Search, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { getBadgeColorClass } from "@/lib/badge-colors";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ExportReportDialog } from "./export-report-dialog";
@@ -40,19 +41,6 @@ const ROW_HEIGHT = 56;
 const HEADER_HEIGHT = 48;
 const TOTAL_COLUMNS = 10;
 
-function getBadgeColorClasses(color: BadgeTypeColor): string {
-  switch (color) {
-    case "সবুজ":
-      return "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20";
-    case "হলুদ":
-      return "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20";
-    case "কমলা":
-      return "bg-orange-500/10 text-orange-800 dark:text-orange-300 border-orange-500/20";
-    case "লাল":
-    default:
-      return "bg-rose-500/10 text-rose-800 dark:text-rose-300 border-rose-500/20";
-  }
-}
 
 function getTierLabelBn(tier: CombinedReportTier): string {
   switch (tier) {
@@ -350,14 +338,14 @@ export function CombinedReportPreviewTable({
                       {row.badgeNoOriginal || "—"}
                     </TableCell>
                     <TableCell className="w-24 text-center py-2 h-[56px]">
-                      <Badge
-                        variant="outline"
-                        className={`font-semibold text-xs ${getBadgeColorClasses(
-                          row.badgeTypeLabel
-                        )}`}
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none",
+                          getBadgeColorClass(row.badgeTypeLabel)
+                        )}
                       >
                         {row.badgeTypeLabel}
-                      </Badge>
+                      </span>
                     </TableCell>
                     <TableCell className="w-48 font-medium text-foreground py-2 h-[56px] truncate">
                       {row.name}

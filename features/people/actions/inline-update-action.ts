@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { people } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
+import { designations, groupMemberships, groups, people } from "@/server/db/schema";
+import { and, eq } from "drizzle-orm";
 import { getCurrentActor } from "@/server/auth";
 import {
   assertAuthenticatedActor,
@@ -22,7 +22,8 @@ export type InlineEditableField =
   | "codeNo"
   | "phone"
   | "fatherName"
-  | "motherName";
+  | "motherName"
+  | "designationId";
 
 const inlineUpdateSchema = z.object({
   personId: z.string().uuid("অবৈধ ব্যক্তি আইডি"),
@@ -34,15 +35,28 @@ const inlineUpdateSchema = z.object({
     "phone",
     "fatherName",
     "motherName",
+    "designationId",
   ]),
   value: z.string().nullable(),
 });
 
 export type UpdatePersonInlineFieldInput = z.infer<typeof inlineUpdateSchema>;
 
+export interface InlineUpdateResult {
+  success: boolean;
+  error?: string;
+  updatedValue?: string | null;
+  designationMeta?: {
+    designationId: string | null;
+    designationNameBn: string | null;
+    designationCategory: string | null;
+    badgeTypeLabel: "সবুজ" | "হলুদ" | "কমলা" | "লাল";
+  };
+}
+
 export async function updatePersonInlineFieldAction(
   rawInput: UpdatePersonInlineFieldInput
-): Promise<{ success: boolean; error?: string; updatedValue?: string | null }> {
+): Promise<InlineUpdateResult> {
   try {
     const actor = await getCurrentActor();
     const verifiedActor = assertAuthenticatedActor(actor);
@@ -111,7 +125,13 @@ export async function updatePersonInlineFieldAction(
           error: "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।",
         };
       }
+    } else if (field === "designationId") {
+      if (sanitizedValue === "none" || sanitizedValue === "") {
+        sanitizedValue = null;
+      }
     }
+
+    let resolvedDesignationMeta: InlineUpdateResult["designationMeta"] | undefined;
 
     // Execute update transactionally
     const updatedRecord = await db.transaction(async (tx) => {
@@ -123,6 +143,74 @@ export async function updatePersonInlineFieldAction(
 
       if (!beforeState) {
         throw new Error("ব্যক্তি রেকর্ডটি খুঁজে পাওয়া যায়নি।");
+      }
+
+      if (field === "designationId") {
+        if (sanitizedValue) {
+          const [des] = await tx
+            .select({
+              id: designations.id,
+              nameBn: designations.nameBn,
+              category: designations.category,
+              badgeTypeLabel: designations.badgeTypeLabel,
+            })
+            .from(designations)
+            .where(eq(designations.id, sanitizedValue))
+            .limit(1);
+
+          if (!des) {
+            throw new Error("নির্বাচিত পদবি খুঁজে পাওয়া যায়নি।");
+          }
+
+          if (
+            des.category === "deputy_head" ||
+            des.category === "assistant_deputy_head"
+          ) {
+            const [activeLeaderGroup] = await tx
+              .select({ id: groups.id })
+              .from(groups)
+              .where(
+                and(
+                  eq(groups.leaderPersonId, personId),
+                  eq(groups.status, "active")
+                )
+              )
+              .limit(1);
+
+            const [activeMembership] = await tx
+              .select({ id: groupMemberships.id })
+              .from(groupMemberships)
+              .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+              .where(
+                and(
+                  eq(groupMemberships.personId, personId),
+                  eq(groupMemberships.status, "active"),
+                  eq(groups.status, "active")
+                )
+              )
+              .limit(1);
+
+            if (activeLeaderGroup || activeMembership) {
+              throw new Error(
+                "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
+              );
+            }
+          }
+
+          resolvedDesignationMeta = {
+            designationId: des.id,
+            designationNameBn: des.nameBn,
+            designationCategory: des.category,
+            badgeTypeLabel: (des.badgeTypeLabel as "সবুজ" | "হলুদ" | "কমলা" | "লাল") ?? "লাল",
+          };
+        } else {
+          resolvedDesignationMeta = {
+            designationId: null,
+            designationNameBn: null,
+            designationCategory: null,
+            badgeTypeLabel: "লাল",
+          };
+        }
       }
 
       const updateData: Record<string, unknown> = {
@@ -162,6 +250,7 @@ export async function updatePersonInlineFieldAction(
       updatedValue: (updatedRecord as Record<string, unknown>)[
         field
       ] as string | null,
+      designationMeta: resolvedDesignationMeta,
     };
   } catch (err: unknown) {
     const message =

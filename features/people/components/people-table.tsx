@@ -24,6 +24,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MoreHorizontal, Eye, Edit, Archive, Users, UserPlus } from "lucide-react";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
@@ -165,8 +170,8 @@ export function PeopleTable({
             <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
               নাম
             </TableHead>
-            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
-              পদবি
+            <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
+              ব্যাজ
             </TableHead>
             <TableHead className={`w-28 text-center font-semibold ${stickyHeaderCellClass}`}>
               ব্যাজ নং
@@ -248,19 +253,26 @@ export function PeopleTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="w-36 py-2 h-[56px]">
-                  <div className="flex items-center gap-1.5 flex-nowrap truncate">
-                    <span className="text-sm font-medium truncate">
-                      {person.designationNameBn ?? "আনসার"}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] px-1.5 py-0 shrink-0 ${getBadgeColorClass(
-                        person.badgeTypeLabel ?? "লাল"
-                      )}`}
-                    >
-                      {person.badgeTypeLabel ?? "লাল"}
-                    </Badge>
+                <TableCell className="w-36 py-2 h-[56px] text-center">
+                  <div className="flex items-center justify-center">
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span
+                            tabIndex={0}
+                            className={cn(
+                              "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              getBadgeColorClass(person.badgeTypeLabel ?? "লাল")
+                            )}
+                          >
+                            {person.badgeTypeLabel ?? "লাল"}
+                          </span>
+                        }
+                      />
+                      <TooltipContent side="top" className="text-xs">
+                        {person.designationNameBn ?? "আনসার"}
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                 </TableCell>
 
@@ -350,21 +362,24 @@ export function PeopleTable({
                         </Button>
                       }
                     />
-                    <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
                           অপশন
                         </DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => onView(person)}>
-                          <Eye className="h-4 w-4 mr-2" />
-                          বিস্তারিত দেখুন
+                          {canEdit && !isArchived ? (
+                            <>
+                              <Edit className="h-4 w-4 mr-2" />
+                              প্রোফাইল ও সম্পাদনা
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="h-4 w-4 mr-2" />
+                              বিস্তারিত দেখুন
+                            </>
+                          )}
                         </DropdownMenuItem>
-                        {canEdit && (
-                          <DropdownMenuItem onClick={() => onEdit(person)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            সম্পাদনা
-                          </DropdownMenuItem>
-                        )}
                         {canArchive && (
                           <>
                             <DropdownMenuSeparator />

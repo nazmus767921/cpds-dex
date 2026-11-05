@@ -263,8 +263,8 @@ export function PeopleDirectoryClient({
   }
 
   function handleEditClick(person: PersonItem) {
-    setEditingPerson(person);
-    setSheetOpen(true);
+    setSelectedPerson(person);
+    setPanelOpen(true);
   }
 
   function handleViewClick(person: PersonItem) {
@@ -277,16 +277,43 @@ export function PeopleDirectoryClient({
     setArchiveOpen(true);
   }
 
-  function handleBadgeUpdated(personId: string, newBadge: string | null) {
+  function handlePersonFieldOptimisticUpdate(
+    personId: string,
+    patch: Partial<PersonItem>
+  ) {
     setItems((prev) =>
-      prev.map((item) =>
-        item.id === personId ? { ...item, badgeNoOriginal: newBadge } : item
-      )
+      prev.map((item) => (item.id === personId ? { ...item, ...patch } : item))
     );
-    if (selectedPerson && selectedPerson.id === personId) {
-      setSelectedPerson((prev) => (prev ? { ...prev, badgeNoOriginal: newBadge } : null));
-    }
+    setSelectedPerson((prev) =>
+      prev && prev.id === personId ? { ...prev, ...patch } : prev
+    );
+  }
+
+  function handleBadgeUpdated(personId: string, newBadge: string | null) {
+    handlePersonFieldOptimisticUpdate(personId, { badgeNoOriginal: newBadge });
     router.refresh();
+  }
+
+  const currentPersonIndex = selectedPerson
+    ? items.findIndex((p) => p.id === selectedPerson.id)
+    : -1;
+
+  function handleNavigatePrevPerson() {
+    if (currentPersonIndex > 0) {
+      const prevPerson = items[currentPersonIndex - 1];
+      if (prevPerson) {
+        setSelectedPerson(prevPerson);
+      }
+    }
+  }
+
+  function handleNavigateNextPerson() {
+    if (currentPersonIndex >= 0 && currentPersonIndex < items.length - 1) {
+      const nextPerson = items[currentPersonIndex + 1];
+      if (nextPerson) {
+        setSelectedPerson(nextPerson);
+      }
+    }
   }
 
   function handleSuccess() {
@@ -709,7 +736,7 @@ export function PeopleDirectoryClient({
         departmentPrefix={departmentPrefix}
       />
 
-      {/* Right-side Person Details & Group Assignment Panel */}
+      {/* Centered Spotlight Person Dossier Modal (Inline Edit + Group Allocation) */}
       <PersonPanel
         person={selectedPerson}
         open={panelOpen}
@@ -728,22 +755,16 @@ export function PeopleDirectoryClient({
           }
         }}
         activeGroups={activeGroups}
+        designations={designations}
+        departmentPrefix={departmentPrefix}
         canEdit={canEdit}
         canArchive={canArchive}
-        onEdit={(person) => {
-          setPanelOpen(false);
-          setSelectedPerson(null);
-          if (typeof window !== "undefined") {
-            const currentUrl = new URL(window.location.href);
-            if (currentUrl.searchParams.has("person")) {
-              currentUrl.searchParams.delete("person");
-              const newQuery = currentUrl.searchParams.toString();
-              router.replace(newQuery ? `/people?${newQuery}` : "/people", { scroll: false });
-            }
-          }
-          handleEditClick(person);
-        }}
         onPersonUpdated={handleSuccess}
+        onPersonFieldOptimisticUpdate={handlePersonFieldOptimisticUpdate}
+        currentIndex={currentPersonIndex}
+        totalItemsInList={items.length}
+        onNavigatePrev={handleNavigatePrevPerson}
+        onNavigateNext={handleNavigateNextPerson}
       />
 
       {/* Single Person Archive Confirmation Dialog */}

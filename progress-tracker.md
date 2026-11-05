@@ -7,6 +7,12 @@
 ---
 
 ## Recent Fixes
+- **Unified Person Dossier Modal with Zero-Layout-Shift Inline Editing (`features/people/components/person-panel.tsx`, `features/people/components/people-directory-client.tsx`, `features/people/components/people-table.tsx`, `features/people/components/person-sheet-form.tsx`, `features/people/actions/inline-update-action.ts`, `tests/features/people/person-panel-modal.test.tsx`):**
+  - **Centered Spotlight Modal (`<Dialog>`):** Converted `/people?person=<id>` (`<PersonPanel>`) from a right-side `<Sheet>` drawer into a centered `sm:max-w-2xl` `<Dialog>` modal with a zero-scroll 2-column dossier grid, retiring the separate edit modal for existing records and keeping `<PersonSheetForm>` strictly for creating new records.
+  - **Instant Field Auto-Save (`DossierInlineField` & `DossierBadgeInlineField`):** Made `নাম`, `পদবি ও স্তর`, `ব্যাজ নম্বর` (with department prefix `১৬/` and custom toggle), `আনসার আইডি`, `কার্ড / কোড নম্বর`, `মোবাইল নম্বর`, `মাতার নাম`, and `পিতার নাম` directly inline-editable (`h-9` zero-layout-shift boxes) with instant save on `Enter` / `Blur`, `Tab` / `Shift+Tab` field cycling, right-edge 1-click Copy/Call buttons, honest `—` states for missing data, and live non-blocking duplicate warnings.
+  - **Unified Searchable Group Combobox & Role Toggle:** Replaced static group selects and confirm buttons with `<GroupComboboxSelector>` for instant 1-click group assignment/transfer, confirmed removal (`AlertDialog`), and a 1-click `সাধারণ সদস্য` ↔ `সহকারী গ্রুপ লিডার` role selector.
+  - **Rapid Operator Prev/Next Stepper:** Added `<` / `>` record stepping buttons with a Bengali tabular counter (`১২ / ৫০`) and `Alt+←` / `Alt+→` keyboard shortcuts in the modal header to step through filtered directory results without closing the modal.
+
 - **Combined Report Preview Table TanStack Virtual Integration (`features/reports/components/combined-report-preview-table.tsx`, `features/reports/components/report-centre-view.tsx`, `tests/features/reports/combined-report-preview-table.test.tsx`):**
   - Integrated `@tanstack/react-virtual` (`useVirtualizer`) into `<CombinedReportPreviewTable>` matching the exact virtualization architecture of `<PeopleTable>` on `/people` (`ROW_HEIGHT = 56`, `HEADER_HEIGHT = 48`, `overscan = 12`, `paddingTop` / `paddingBottom` spacer rows, and `table-fixed` layout).
   - Made the 10-column table header sticky (`sticky top-0 z-20 bg-card`) with dynamic scroll shadow feedback while keeping the top search and tier filter bar pinned above the scroll container.
