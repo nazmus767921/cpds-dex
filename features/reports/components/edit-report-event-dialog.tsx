@@ -91,7 +91,7 @@ export function EditReportEventDialog({
       toast.error("বিভাগের নাম আবশ্যক");
       return;
     }
-    if (!formData.locationName.trim()) {
+    if (!formData.locationName?.trim()) {
       toast.error("স্থানের নাম আবশ্যক");
       return;
     }

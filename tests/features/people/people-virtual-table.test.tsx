@@ -17,6 +17,7 @@ describe("PeopleTable - TanStack Virtual Integration", () => {
       codeNo: `CODE-${100 + i}`,
       phone: `017000000${String(i).padStart(2, "0")}`,
       badgeNoOriginal: `১৬/${i + 1}`,
+      badgeSortKey: String(i + 1).padStart(4, "0"),
       status: "active",
       designationId: "des-1",
       designationNameBn: "আনসার",

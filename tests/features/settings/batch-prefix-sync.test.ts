@@ -11,8 +11,8 @@ const mockDb = {
   transaction: vi.fn(),
 };
 
-vi.mock(import("@/server/db"), async (importOriginal) => {
-  const actual = await importOriginal();
+vi.mock("@/server/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/db")>();
   return {
     ...actual,
     db: {
@@ -23,7 +23,7 @@ vi.mock(import("@/server/db"), async (importOriginal) => {
         select: () => mockDb.select(),
         update: () => mockDb.update(),
       }),
-    },
+    } as any,
   };
 });
 

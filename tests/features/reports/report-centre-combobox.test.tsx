@@ -18,37 +18,32 @@ describe("ReportCentreView Group Combobox (Phase 7)", () => {
     divisionName: "প্রশাসন বিভাগ",
     locationName: "কেন্দ্রীয় ময়দান",
     reportDate: "2026-11-04",
+    departmentBadgePrefix: "১৬/",
   };
 
   const dummyCombined: CombinedReportPayload = {
-    groups: [],
-    unassignedMembers: [],
-    deputyHeads: [],
-    assistantDeputyHeads: [],
+
     rows: [],
     metadata: {
       eventName: "বার্ষিক ওরস মোবারক",
       divisionName: "প্রশাসন বিভাগ",
       locationName: "কেন্দ্রীয় ময়দান",
       reportDate: "০৪/১১/২০২৬",
+      generatedAt: "2026-11-04T00:00:00.000Z",
     },
     readiness: {
       isReady: true,
-      blockers: [],
-      warnings: [],
-      summary: {
-        totalPersonnel: 0,
-        assignedCount: 0,
-        unassignedCount: 0,
-        missingBadgeCount: 0,
-        duplicateBadgeCount: 0,
+      canExport: true,
+      totalActivePersonnel: 0,
+      totalIncludedRows: 0,
+      totalUnassignedPersonnel: 0,
+      tierCounts: {
+        deputyHead: 0,
+        assistantDeputyHead: 0,
+        groupLeader: 0,
+        groupMember: 0,
       },
-    },
-    tiers: {
-      deputyHeads: [],
-      assistantDeputyHeads: [],
-      groupLeaders: [],
-      groupMembers: [],
+      issues: [],
     },
   };
 

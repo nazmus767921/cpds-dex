@@ -16,15 +16,15 @@ const mockDb = {
   insert: vi.fn(),
 };
 
-vi.mock(import("@/server/db"), async (importOriginal) => {
-  const actual = await importOriginal();
+vi.mock("@/server/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/db")>();
   return {
     ...actual,
     db: {
       ...actual.db,
       select: () => mockDb.select(),
       insert: () => mockDb.insert(),
-    },
+    } as any,
   };
 });
 

@@ -19,7 +19,10 @@ describe("GroupDirectoryTable - TanStack Virtual & Pagination", () => {
   const generateGroups = (count: number): GroupListItem[] =>
     Array.from({ length: count }, (_, i) => ({
       id: `group-${i + 1}`,
-      name: `গ্রুপ ${i + 1}`,
+      leaderPersonId: `leader-${i + 1}`,
+      status: "active" as const,
+      createdAt: new Date(),
+      updatedAt: new Date(),
       sortOrder: i + 1,
       exportSlugOverride: null,
       computedExportSlug: `g${i + 1}`,
@@ -29,9 +32,11 @@ describe("GroupDirectoryTable - TanStack Virtual & Pagination", () => {
         badgeNoOriginal: `১৬/${i + 1}`,
         phone: "01700000000",
         ansarId: "ANSAR-001",
+        badgeSortKey: `000${i + 1}`,
       },
       assistantLeader: {
         id: `asst-${i + 1}`,
+        personId: `asst-p-${i + 1}`,
         fullName: `সহকারী ${i + 1}`,
         badgeNoOriginal: `১৬/${i + 100}`,
         phone: "01800000000",
@@ -39,7 +44,7 @@ describe("GroupDirectoryTable - TanStack Virtual & Pagination", () => {
       },
       memberCount: 15,
       missingBadgeCount: 0,
-      readinessIssues: [],
+
     }));
 
   it("renders virtualized group table with pinned pagination controls", () => {

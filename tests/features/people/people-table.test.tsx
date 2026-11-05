@@ -16,6 +16,7 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     codeNo: "CODE-001",
     phone: "01711111111",
     badgeNoOriginal: "১৬/২৫",
+    badgeSortKey: "0025",
     status: "active",
     designationId: "des-1",
     designationNameBn: "আনসার",

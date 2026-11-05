@@ -48,14 +48,14 @@ export const reportEventSettingsSchema = z.object({
 
 export type ReportEventSettingsInput = z.input<typeof reportEventSettingsSchema>;
 
-export const defaultReportMetadata: ReportExportInput = {
+export const defaultReportMetadata = {
   reportTitle: DEFAULT_REPORT_TITLE,
   eventName: "জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬",
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   locationName: "পাক দরবার শরীফ",
   reportDate: getTodayIsoDate(),
   departmentBadgePrefix: "১৬/",
-};
+} satisfies ReportExportInput;
 
 export interface CurrentReportEvent {
   reportTitle?: string;
