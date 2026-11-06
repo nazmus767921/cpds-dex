@@ -332,7 +332,7 @@ function setupApplicationMenu(backupsDir) {
       ],
     },
     {
-      label: "Data & Backup",
+      label: "Data and Backup",
       submenu: [
         {
           label: "Save Backup File...",
