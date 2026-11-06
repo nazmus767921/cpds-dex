@@ -28,6 +28,7 @@ export interface CombinedReportQueryOptions {
   eventName?: string;
   divisionName?: string;
   reportDate?: string;
+  includeRows?: boolean;
 }
 
 /**
@@ -144,7 +145,10 @@ export async function getCombinedReportData(
 
   // Execute pure domain engines
   const readiness = validateCombinedReportReadiness(candidates, groupSummaries);
-  const rows = buildCombinedReportRows(candidates);
+  const rows =
+    options?.includeRows === false
+      ? []
+      : buildCombinedReportRows(candidates);
 
   const todayStr = new Date().toISOString().split("T")[0];
 

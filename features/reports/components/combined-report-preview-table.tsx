@@ -39,7 +39,7 @@ interface CombinedReportPreviewTableProps {
 
 const ROW_HEIGHT = 56;
 const HEADER_HEIGHT = 48;
-const TOTAL_COLUMNS = 10;
+const TOTAL_COLUMNS = 9;
 const estimateRowSize = () => ROW_HEIGHT;
 
 
@@ -152,7 +152,7 @@ export function CombinedReportPreviewTable({
     scrollMargin: HEADER_HEIGHT,
     overscan: 12,
     getItemKey,
-    initialRect: { width: 1100, height: 800 },
+    initialRect: { width: 1000, height: 800 },
   });
 
   const virtualRows = rowVirtualizer.getVirtualItems();
@@ -279,70 +279,64 @@ export function CombinedReportPreviewTable({
             }
           }}
           style={{ maxHeight: snappedHeight ?? undefined }}
-          className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative transform-gpu [contain:paint]"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card relative transform-gpu [contain:paint]"
         >
           <Table
             noContainer
-            className="table-fixed min-w-[1100px] w-full border-collapse"
+            className="table-fixed w-full border-collapse"
           >
             <TableHeader className="sticky top-0 z-20 bg-card">
               <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
                 <TableHead
-                  className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[5%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColSerial}
                 </TableHead>
                 <TableHead
-                  className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[8%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColBadge}
                 </TableHead>
                 <TableHead
-                  className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[9%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.reports.tier}
                 </TableHead>
                 <TableHead
-                  className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[20%] text-left font-semibold px-2 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColName}
                 </TableHead>
                 <TableHead
-                  className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}
-                  scope="col"
-                >
-                  {t.reports.roleDesignation}
-                </TableHead>
-                <TableHead
-                  className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[11%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColAnsarId}
                 </TableHead>
                 <TableHead
-                  className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[11%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColCode}
                 </TableHead>
                 <TableHead
-                  className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[12%] text-center font-semibold px-1 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColPhone}
                 </TableHead>
                 <TableHead
-                  className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[12%] text-left font-semibold px-2 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColFather}
                 </TableHead>
                 <TableHead
-                  className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
+                  className={`w-[12%] text-left font-semibold px-2 ${stickyHeaderCellClass}`}
                   scope="col"
                 >
                   {t.groupDetails.tableColMother}
@@ -368,43 +362,38 @@ export function CombinedReportPreviewTable({
                     data-index={virtualRow.index}
                     className="transition-colors hover:bg-muted/50 h-[56px] max-h-[56px] box-border"
                   >
-                    <TableCell className="w-16 text-center font-mono tabular-nums font-semibold text-muted-foreground py-2 h-[56px]">
+                    <TableCell className="w-[5%] text-center font-mono tabular-nums font-semibold text-muted-foreground py-2 h-[56px] px-1">
                       {row.serialNoBn}
                     </TableCell>
-                    <TableCell className="w-24 text-center font-mono tabular-nums font-semibold text-primary py-2 h-[56px] truncate">
+                    <TableCell className="w-[8%] text-center font-mono tabular-nums font-semibold text-primary py-2 h-[56px] truncate px-1">
                       {row.badgeNoOriginal || "—"}
                     </TableCell>
-                    <TableCell className="w-24 text-center py-2 h-[56px]">
+                    <TableCell className="w-[9%] text-center py-2 h-[56px] px-1">
                       <span
                         className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none",
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold select-none truncate max-w-full",
                           getBadgeColorClass(row.badgeTypeLabel)
                         )}
                       >
                         {row.badgeTypeLabel}
                       </span>
                     </TableCell>
-                    <TableCell className="w-48 font-medium text-foreground py-2 h-[56px] truncate">
+                    <TableCell className="w-[20%] font-medium text-foreground py-2 h-[56px] truncate px-2">
                       {row.name}
                     </TableCell>
-                    <TableCell className="w-44 py-2 h-[56px] truncate">
-                      <span className="text-xs text-muted-foreground truncate">
-                        {row.designationNameBn || getTierLabelBn(row.tier)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="w-32 text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate">
+                    <TableCell className="w-[11%] text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate px-1">
                       {row.ansarId || "—"}
                     </TableCell>
-                    <TableCell className="w-32 text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate">
+                    <TableCell className="w-[11%] text-center font-mono uppercase tabular-nums text-xs py-2 h-[56px] truncate px-1">
                       {row.codeNo || "—"}
                     </TableCell>
-                    <TableCell className="w-36 text-center font-mono tabular-nums text-xs py-2 h-[56px] truncate">
+                    <TableCell className="w-[12%] text-center font-mono tabular-nums text-xs py-2 h-[56px] truncate px-1">
                       {row.phone ? formatBangladeshiPhone(row.phone) : "—"}
                     </TableCell>
-                    <TableCell className="w-40 text-xs text-muted-foreground py-2 h-[56px] truncate">
+                    <TableCell className="w-[12%] text-xs text-muted-foreground py-2 h-[56px] truncate px-2">
                       {row.fatherName || "—"}
                     </TableCell>
-                    <TableCell className="w-40 text-xs text-muted-foreground py-2 h-[56px] truncate">
+                    <TableCell className="w-[12%] text-xs text-muted-foreground py-2 h-[56px] truncate px-2">
                       {row.motherName || "—"}
                     </TableCell>
                   </TableRow>

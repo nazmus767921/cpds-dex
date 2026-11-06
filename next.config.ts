@@ -25,11 +25,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/reports/combined",
-        destination: "/reports",
-        permanent: false,
-      },
-      {
         source: "/reports/groups",
         destination: "/reports",
         permanent: false,

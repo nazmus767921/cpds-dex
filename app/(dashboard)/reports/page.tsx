@@ -37,7 +37,7 @@ export default async function ReportsPage() {
   const [currentEvent, combinedPayload, allGroupsPayload, recentRunsResult] =
     await Promise.all([
       getCurrentReportEvent(actor),
-      getCombinedReportData(actor),
+      getCombinedReportData(actor, { includeRows: false }),
       getAllGroupsReportData(actor),
       listReportRuns({ page: 1, pageSize: 5 }, actor),
     ]);

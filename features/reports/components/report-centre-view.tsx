@@ -20,7 +20,7 @@ import {
   ChevronsUpDown,
   Users,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -44,13 +44,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
   Table,
   TableBody,
   TableCell,
@@ -69,7 +62,7 @@ import {
 import { downloadReportFile } from "../lib/download-report";
 import { EditReportEventDialog } from "./edit-report-event-dialog";
 import { useI18n } from "@/lib/i18n";
-import { CombinedReportPreviewTable } from "./combined-report-preview-table";
+
 import type {
   CombinedReportPayload,
   GroupReportPayload,
@@ -112,7 +105,7 @@ export function ReportCentreView({
   const { locale, t } = useI18n();
   const [currentEvent, setCurrentEvent] = useState<CurrentReportEvent>(initialEvent);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
   const [groupComboboxOpen, setGroupComboboxOpen] = useState(false);
@@ -272,15 +265,17 @@ export function ReportCentreView({
             </CardHeader>
 
             <CardContent className="p-4 pt-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setPreviewOpen(true)}
-                className="w-full text-xs h-8 gap-1.5 active:scale-[0.96] transition-transform"
+              <Link
+                href="/reports/combined"
+                className={buttonVariants({
+                  variant: "secondary",
+                  size: "sm",
+                  className: "w-full text-xs h-8 gap-1.5 active:scale-[0.96] transition-transform",
+                })}
               >
                 <Eye className="size-3.5" />
                 <span>{locale === "en" ? "Preview Roster" : "তালিকায় নজর দিন (প্রিভিউ)"}</span>
-              </Button>
+              </Link>
             </CardContent>
 
             <CardFooter className="p-4 pt-0 flex gap-2">
@@ -707,33 +702,6 @@ export function ReportCentreView({
         event={currentEvent}
         onSaved={(updated) => setCurrentEvent(updated)}
       />
-
-      {/* Combined Report Preview Sheet */}
-      <Sheet open={previewOpen} onOpenChange={setPreviewOpen}>
-        <SheetContent
-          side="bottom"
-          showCloseButton
-          className="data-[side=bottom]:inset-0 data-[side=bottom]:top-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-screen data-[side=bottom]:max-h-none data-[side=bottom]:border-0 data-[side=bottom]:rounded-none inset-0 h-screen max-h-screen w-screen sm:max-w-none border-0 rounded-none p-4 sm:p-6 flex flex-col overflow-hidden"
-        >
-          <SheetHeader className="mb-4 shrink-0">
-            <SheetTitle className="text-lg sm:text-xl font-bold">
-              {locale === "en" ? "Combined Report Preview" : "সম্মিলিত রিপোর্ট প্রিভিউ"}
-            </SheetTitle>
-            <SheetDescription className="text-xs text-muted-foreground">
-              {locale === "en"
-                ? `Event: ${currentEvent.eventName} · Total ${enToBnDigits(combinedPayload.rows.length)} personnel`
-                : `অনুষ্ঠান: ${currentEvent.eventName} · মোট ${enToBnDigits(combinedPayload.rows.length)} জন আনসার`}
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-1.5 transform-gpu [contain:paint]">
-            <CombinedReportPreviewTable
-              rows={combinedPayload.rows}
-              metadata={eventMetadata}
-              hideExportDialog
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }

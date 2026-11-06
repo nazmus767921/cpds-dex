@@ -51,7 +51,7 @@
   1. *চলতি অনুষ্ঠানের তথ্য:* Centralized event metadata (Title, Division, Date, Department Prefix, Footer Designation) stored in the database singleton and shared application-wide.
   2. *প্রস্তুতি (Readiness):* Structured domain audit linking directly to corrective actions (`X জন গ্রুপবিহীন`, `Xটি গ্রুপে সহকারী নেই`, `X জনের ব্যাজ বাকি`).
   3. *রিপোর্ট ডাউনলোড:* Instant single-click downloads for Combined PDF/Excel, All Groups PDF/Excel/ZIP, and Individual Group PDF/Excel.
-  4. *ভার্চুয়ালাইজড প্রিভিউ শীট:* Full-viewport preview table with TanStack Virtual, deferred search (`useDeferredValue`), sticky headers, and 5-tier filter tabs with Bengali member counts.
+  4. *সম্মিলিত রিপোর্ট পর্যালোচনা ও ডাউনলোড পেজ (`/reports/combined`):* Dedicated high-performance review page decoupled from the main dashboard modal; features TanStack Virtual table, deferred search (`useDeferredValue`), sticky headers, 5-tier filter tabs, readiness warning notices, and direct 1-click PDF & Excel export buttons, while freeing the main `/reports` dashboard from loading heavy row datasets.
 - **1:1 Pixel-Accurate PDF Generation:**
   - Standard A4 portrait layout with calibrated 8mm all-around margins.
   - Exactly 18 records per page without overflow, clipping, or cross-page bleed.
