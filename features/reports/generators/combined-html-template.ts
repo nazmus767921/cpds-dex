@@ -21,7 +21,14 @@ function chunkArray<T>(array: T[], size: number): T[][] {
   return result;
 }
 
-export function generateCombinedReportHtml(payload: CombinedReportPayload): string {
+export interface GenerateCombinedReportHtmlOptions {
+  isBlankFormat?: boolean;
+}
+
+export function generateCombinedReportHtml(
+  payload: CombinedReportPayload,
+  options?: GenerateCombinedReportHtmlOptions
+): string {
   const { fontFaceCss } = getBornomalaFontFaces();
   const rows = payload.rows || [];
   const pages = chunkArray(rows, 18);
@@ -67,7 +74,7 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
       .join("\n");
 
     return `
-    <div class="report-page ${isLastPage ? "last-page" : ""}">
+    <div class="report-page ${isLastPage ? "last-page" : ""} ${options?.isBlankFormat ? "blank-format" : ""}">
       <header class="report-header">
         <div class="invocations">
           <span class="invocation-left">ইয়া আল্লাহ্!</span>
@@ -307,6 +314,38 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
 
     .blank-cell {
       height: 18px;
+    }
+
+    .blank-format .report-header {
+      margin-bottom: 3px;
+      padding-top: 0px;
+    }
+
+    .blank-format .invocations {
+      margin-bottom: 6px;
+      padding-top: 0px;
+      line-height: 1.3;
+    }
+
+    .blank-format .report-title {
+      margin: 1px 0 4px 0;
+    }
+
+    .blank-format .metadata-row {
+      margin-top: 1px;
+      margin-bottom: 5px;
+    }
+
+    .blank-format .report-footer {
+      padding-bottom: 0.5mm;
+    }
+
+    .blank-format .report-table td {
+      padding: 3.5px 2px;
+    }
+
+    .blank-format .blank-cell {
+      height: 23.5px;
     }
 
     .report-footer {

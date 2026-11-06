@@ -49,7 +49,8 @@ export type ReportRowLike = (CombinedReportRow | GroupReportRow) & {
 export function populateReportWorksheet(
   sheet: ExcelJS.Worksheet,
   rows: ReportRowLike[],
-  metadata?: ReportMetadata
+  metadata?: ReportMetadata,
+  options?: { rowHeight?: number }
 ): void {
   // Page setup matching PDF @page { size: A4 portrait; margin: 8mm; }
   sheet.pageSetup = {
@@ -190,12 +191,14 @@ export function populateReportWorksheet(
   let currentDataRow = 7;
   const rowCount = rows.length;
 
+  const rowHeight = options?.rowHeight ?? 21;
+
   for (let idx = 0; idx < rowCount; idx++) {
     const person = rows[idx];
     const upperRow = sheet.getRow(currentDataRow);
     const lowerRow = sheet.getRow(currentDataRow + 1);
-    upperRow.height = 21;
-    lowerRow.height = 21;
+    upperRow.height = rowHeight;
+    lowerRow.height = rowHeight;
 
     const badgeNo =
       person.badgeNoOriginal ?? person.badgeNo ?? "";

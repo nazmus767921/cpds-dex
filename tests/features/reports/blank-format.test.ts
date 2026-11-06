@@ -59,6 +59,37 @@ describe("Blank Format Service & Routes", () => {
       expect(payload.readiness.isReady).toBe(true);
       expect(payload.readiness.canExport).toBe(true);
     });
+
+    it("includes blank-format class and increased 23.5px row height in HTML output", async () => {
+      const { generateCombinedReportHtml } = await import(
+        "@/features/reports/generators/combined-html-template"
+      );
+      const payload = createBlankCombinedReportPayload({
+        eventName: "পরীক্ষামূলক অনুষ্ঠান",
+      });
+
+      const html = generateCombinedReportHtml(payload, { isBlankFormat: true });
+      expect(html).toContain("blank-format");
+      expect(html).toContain(".blank-format .blank-cell {");
+      expect(html).toContain("height: 23.5px;");
+    });
+
+    it("sets increased 27pt row height in Excel for blank format", async () => {
+      const ExcelJS = (await import("exceljs")).default;
+      const { populateReportWorksheet } = await import(
+        "@/features/reports/generators/report-worksheet-builder"
+      );
+      const payload = createBlankCombinedReportPayload({
+        eventName: "পরীক্ষামূলক অনুষ্ঠান",
+      });
+
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet("Combined");
+      populateReportWorksheet(sheet, payload.rows, payload.metadata, { rowHeight: 27 });
+
+      expect(sheet.getRow(7).height).toBe(27);
+      expect(sheet.getRow(8).height).toBe(27);
+    });
   });
 
   describe("getBlankFormatFilename", () => {

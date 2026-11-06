@@ -59,7 +59,7 @@ async function handleFormatPdfRequest(req: NextRequest) {
   };
 
   const payload = createBlankCombinedReportPayload(eventMetadata);
-  const html = generateCombinedReportHtml(payload);
+  const html = generateCombinedReportHtml(payload, { isBlankFormat: true });
   const pdfBuffer = await renderHtmlToPdf(html);
 
   const filename = getBlankFormatFilename(payload.metadata.eventName, "pdf");

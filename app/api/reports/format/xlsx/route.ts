@@ -58,7 +58,9 @@ async function handleFormatXlsxRequest(req: NextRequest) {
   };
 
   const payload = createBlankCombinedReportPayload(eventMetadata);
-  const excelBuffer = await generateCombinedReportExcel(payload);
+  const excelBuffer = await generateCombinedReportExcel(payload, {
+    isBlankFormat: true,
+  });
 
   const filename = getBlankFormatFilename(payload.metadata.eventName, "xlsx");
   const encodedFilename = encodeURIComponent(filename);
