@@ -14,6 +14,8 @@ import {
   Trash2,
   Loader2,
   Users,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -97,6 +99,7 @@ interface GroupReportPreviewTableProps {
   allGroups?: GroupListItem[];
   departmentBadgePrefix?: string;
   onRowUpdated?: () => void;
+  highlightedPersonId?: string | null;
 }
 
 function getRowId(row: GroupReportRow): string {
@@ -106,17 +109,20 @@ function getRowId(row: GroupReportRow): string {
 interface SortableReportRowProps {
   row: GroupReportRow;
   originalIndex: number;
+  totalRows: number;
   canEdit: boolean;
   canManage: boolean;
   isSearching: boolean;
   isPending: boolean;
   departmentBadgePrefix?: string;
+  isHighlighted?: boolean;
   onCellUpdated: (
     personId: string,
     field: keyof GroupReportRow,
     newValue: string | null
   ) => void;
   onPromoteToTop: (membershipId: string, memberName?: string) => void;
+  onMoveStep?: (currentIndex: number, direction: -1 | 1) => void;
   onTransfer: (candidate: {
     id: string;
     name: string;
@@ -133,13 +139,16 @@ interface SortableReportRowProps {
 function SortableReportRow({
   row,
   originalIndex,
+  totalRows,
   canEdit,
   canManage,
   isSearching,
   isPending,
   departmentBadgePrefix,
+  isHighlighted = false,
   onCellUpdated,
   onPromoteToTop,
+  onMoveStep,
   onTransfer,
   onRemove,
 }: SortableReportRowProps) {
@@ -176,9 +185,11 @@ function SortableReportRow({
       className={
         isDragging
           ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md"
+          : isHighlighted
+          ? "bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary font-medium transition-colors duration-1000"
           : isAssistant
           ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
-          : "hover:bg-muted/40"
+          : "hover:bg-muted/40 transition-colors"
       }
     >
       {/* Drag handle column */}
@@ -344,13 +355,37 @@ function SortableReportRow({
             />
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
+                {canManage && onMoveStep && !isSearching && (
+                  <>
+                    {originalIndex > 0 && (
+                      <DropdownMenuItem
+                        onClick={() => onMoveStep(originalIndex, -1)}
+                        disabled={isPending}
+                        className="cursor-pointer gap-2"
+                      >
+                        <ArrowUp className="h-4 w-4 text-muted-foreground" />
+                        <span>{t.groupDetails.moveUpRow}</span>
+                      </DropdownMenuItem>
+                    )}
+                    {totalRows !== undefined && originalIndex < totalRows - 1 && (
+                      <DropdownMenuItem
+                        onClick={() => onMoveStep(originalIndex, 1)}
+                        disabled={isPending}
+                        className="cursor-pointer gap-2"
+                      >
+                        <ArrowDown className="h-4 w-4 text-muted-foreground" />
+                        <span>{t.groupDetails.moveDownRow}</span>
+                      </DropdownMenuItem>
+                    )}
+                  </>
+                )}
                 {!isAssistant && (
                   <DropdownMenuItem
                     onClick={() => onPromoteToTop(rowId, row.name)}
                     disabled={isPending}
-                    className="cursor-pointer"
+                    className="cursor-pointer gap-2"
                   >
-                    <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
+                    <ShieldCheck className="h-4 w-4 text-primary" />
                     <span>{t.groupDetails.promoteToFirst}</span>
                   </DropdownMenuItem>
                 )}
@@ -363,9 +398,9 @@ function SortableReportRow({
                     })
                   }
                   disabled={isPending}
-                  className="cursor-pointer"
+                  className="cursor-pointer gap-2"
                 >
-                  <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
                   <span>{t.groupDetails.transferToOtherGroup}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -383,9 +418,9 @@ function SortableReportRow({
                     })
                   }
                   disabled={isPending}
-                  className="text-destructive focus:text-destructive cursor-pointer"
+                  className="text-destructive focus:text-destructive cursor-pointer gap-2"
                 >
-                  <UserMinus className="h-4 w-4 mr-2 text-destructive" />
+                  <UserMinus className="h-4 w-4 text-destructive" />
                   <span>{t.groupDetails.removeFromGroupAction}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -405,6 +440,7 @@ export function GroupReportPreviewTable({
   allGroups = [],
   departmentBadgePrefix,
   onRowUpdated,
+  highlightedPersonId,
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const { t } = useI18n();
@@ -498,6 +534,43 @@ export function GroupReportPreviewTable({
 
     const previousOrder = tableRows;
     const newOrder = arrayMove(tableRows, oldIndex, newIndex).map(
+      (r, idx) => ({
+        ...r,
+        serialNo: idx + 1,
+        serialNoBn: enToBnDigits(idx + 1),
+        membershipRole: (idx === 0
+          ? "assistant_group_leader"
+          : "regular_member") as "assistant_group_leader" | "regular_member",
+      })
+    );
+
+    setTableRows(newOrder);
+
+    if (!groupId) return;
+
+    startTransition(async () => {
+      const res = await reorderGroupMembersAction({
+        groupId,
+        orderedMemberIds: newOrder.map(getRowId),
+      });
+
+      if (res.success) {
+        toast.success("রস্টারের নতুন ক্রম সংরক্ষিত হয়েছে", {
+          description: `সহকারী গ্রুপ লিডার: ${newOrder[0].name}`,
+        });
+      } else {
+        setTableRows(previousOrder);
+        toast.error(res.error || "রস্টার সাজাতে ব্যর্থ হয়েছে");
+      }
+    });
+  };
+
+  const handleMoveStep = (currentIndex: number, direction: -1 | 1) => {
+    const targetIndex = currentIndex + direction;
+    if (targetIndex < 0 || targetIndex >= tableRows.length) return;
+
+    const previousOrder = tableRows;
+    const newOrder = arrayMove(tableRows, currentIndex, targetIndex).map(
       (r, idx) => ({
         ...r,
         serialNo: idx + 1,
@@ -708,7 +781,7 @@ export function GroupReportPreviewTable({
                 variant="outline"
                 size="sm"
                 onClick={() => setSmartBadgeOpen(true)}
-                className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50"
+                className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50 active:scale-[0.96] transition-transform"
               >
                 <IdCard className="h-3.5 w-3.5" />
                 <span>{t.groupDetails.assignBadge}</span>
@@ -725,7 +798,7 @@ export function GroupReportPreviewTable({
                     <Button
                       variant="outline"
                       size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                      className="h-8 w-8 text-muted-foreground hover:text-foreground active:scale-[0.96] transition-transform"
                       title={t.groupDetails.assignBadge}
                     >
                       <MoreHorizontal className="h-3.5 w-3.5" />
@@ -836,13 +909,16 @@ export function GroupReportPreviewTable({
                         originalIndex={
                           originalIndex !== -1 ? originalIndex : index
                         }
+                        totalRows={tableRows.length}
                         canEdit={canEdit}
                         canManage={canManage}
                         departmentBadgePrefix={departmentBadgePrefix}
                         isSearching={isSearching}
                         isPending={isPending}
+                        isHighlighted={row.personId === highlightedPersonId}
                         onCellUpdated={handleCellUpdated}
                         onPromoteToTop={handlePromoteToTop}
+                        onMoveStep={handleMoveStep}
                         onTransfer={setTransferCandidate}
                         onRemove={setMemberToRemove}
                       />

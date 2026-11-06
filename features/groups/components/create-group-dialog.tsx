@@ -316,7 +316,7 @@ export function CreateGroupDialog({
             }}
             className="flex-1 flex flex-col min-h-0"
           >
-            <TabsList className="grid grid-cols-2 w-full p-1 bg-muted/70 border border-border/70 rounded-lg mb-3 gap-1">
+            <TabsList className="grid grid-cols-2 w-full p-1.5 pb-2 bg-muted/70 border border-border/70 rounded-lg mb-3 gap-1 h-auto group-data-horizontal/tabs:h-auto items-center">
               <TabsTrigger
                 value="single"
                 className={cn(

@@ -117,6 +117,12 @@
    - Created a persistent hidden Electron worker window for serialized PDF exports, cutting RAM consumption by 80%.
    - Chunked bulk database imports into 100-record transactions and added composite indices on `people` and `group_memberships`.
    - Constrained Next.js subprocess heap (`--max-old-space-size=512`) to prevent disk thrashing on low-end 4GB RAM laptops.
+8. **Group Roster Workspace & Ergonomics Overhaul (`/groups/[id]`):**
+   - Surfaced the Assistant Group Leader (`সহকারী দলনেতা`) directly in the header with dual-cue badge, phone, and quick edit/assign modal triggers (`ChangeAssistantDialog`).
+   - Converted passive readiness warnings into actionable items with direct 1-click resolution buttons (`[সহকারী নির্ধারণ করুন]`, `[সদস্য যোগ করুন]`, `[লিডার পরিবর্তন করুন]`).
+   - Enabled spreadsheet-grade vertical column navigation (`ArrowUp`/`ArrowDown` and `Enter`) in `InlineEditableCell` for rapid clerical data entry without mouse usage.
+   - Added ambient highlight pulse (`bg-primary/20`) on newly checked-in roster rows and integrated move up/down micro-actions into table row menus.
+   - Standardized tactile press physics (`active:scale-[0.96]`) and tightened vertical spacing across header and ledger controls.
 
 ---
 

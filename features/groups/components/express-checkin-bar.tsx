@@ -13,7 +13,7 @@ import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
 export interface ExpressCheckinBarProps {
   groupId: string;
   canManage?: boolean;
-  onMemberAdded?: () => void;
+  onMemberAdded?: (addedPerson?: { id: string; fullName: string; ansarId: string | null }) => void;
 }
 
 export function ExpressCheckinBar({
@@ -54,7 +54,7 @@ export function ExpressCheckinBar({
           `${res.data.fullName} (${res.data.ansarId || cleanId}) গ্রুপে যুক্ত হয়েছেন`
         );
         setAnsarId("");
-        onMemberAddedRef.current?.();
+        onMemberAddedRef.current?.(res.data);
         router.refresh();
         inputRef.current?.focus();
       } else {
@@ -103,7 +103,7 @@ export function ExpressCheckinBar({
             <Button
               type="submit"
               disabled={isPending || !ansarId.trim()}
-              className="h-9 px-3.5 text-xs sm:text-sm font-medium gap-1.5"
+              className="h-9 px-3.5 text-xs sm:text-sm font-medium gap-1.5 active:scale-[0.96] transition-transform"
             >
               {isPending ? (
                 <>
@@ -126,7 +126,7 @@ export function ExpressCheckinBar({
                 setQuickCreateOpen(true);
               }}
               disabled={isPending}
-              className="h-9 px-2.5 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground"
+              className="h-9 px-2.5 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground active:scale-[0.96] transition-transform"
               title={t.groupDetails.expressCheckinNew}
             >
               <UserPlus className="h-3.5 w-3.5" />

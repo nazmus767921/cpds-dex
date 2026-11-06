@@ -568,6 +568,15 @@ export const bn = {
     changeLeaderDesc: "বর্তমান লিডার: {name}। নতুন লিডার নির্বাচন করলে পূর্বের লিডার সাধারণ আনসার তালিকায় যুক্ত হবেন।",
     selectedNewLeader: "নির্বাচিত নতুন লিডার",
     noEligibleCandidates: "কোনো উপযুক্ত প্রার্থী পাওয়া যায়নি",
+    assistantLeaderTitle: "সহকারী দলনেতা",
+    noAssistantAssigned: "সহকারী দলনেতা নির্ধারিত নেই",
+    setAssistantAction: "সহকারী নির্ধারণ করুন",
+    changeAssistantAction: "সহকারী পরিবর্তন",
+    fixIssueAction: "সমাধান করুন",
+    assignBadgesNow: "স্মার্ট ব্যাজ বরাদ্দ করুন",
+    moveUpRow: "এক ধাপ উপরে নিন",
+    moveDownRow: "এক ধাপ নিচে নিন",
+    moveTopRow: "তালিকার শীর্ষে নিন",
   },
 };
 

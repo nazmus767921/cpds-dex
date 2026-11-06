@@ -43,7 +43,10 @@ import {
   Filter,
   Check,
   Trash2,
+  ListOrdered,
+  ClipboardList,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { bnToEnDigits } from "@/domain/people/badge-sorter";
 import {
@@ -402,12 +405,44 @@ export function SmartBadgeAssignDialog({
 
           {/* Mode Tabs */}
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "sequence" | "paste")}>
-            <TabsList className="grid grid-cols-2 w-full h-9">
-              <TabsTrigger value="sequence" className="text-xs sm:text-sm">
-                {locale === "en" ? "Auto Sequence" : "স্বয়ংক্রিয় ক্রম (Sequence)"}
+            <TabsList className="grid grid-cols-2 w-full p-1.5 pb-2 bg-muted/70 border border-border/70 rounded-lg mb-3 gap-1 h-auto group-data-horizontal/tabs:h-auto items-center">
+              <TabsTrigger
+                value="sequence"
+                className={cn(
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  activeTab === "sequence"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
+                )}
+              >
+                <ListOrdered
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    activeTab === "sequence" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span className="truncate">
+                  {locale === "en" ? "Auto Sequence" : "স্বয়ংক্রিয় ক্রম (Sequence)"}
+                </span>
               </TabsTrigger>
-              <TabsTrigger value="paste" className="text-xs sm:text-sm">
-                {locale === "en" ? "Paste List" : "তালিকা পেস্ট (Paste List)"}
+              <TabsTrigger
+                value="paste"
+                className={cn(
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  activeTab === "paste"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
+                )}
+              >
+                <ClipboardList
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    activeTab === "paste" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span className="truncate">
+                  {locale === "en" ? "Paste List" : "তালিকা পেস্ট (Paste List)"}
+                </span>
               </TabsTrigger>
             </TabsList>
 

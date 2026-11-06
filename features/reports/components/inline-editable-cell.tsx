@@ -138,10 +138,48 @@ export function InlineEditableCell({
     });
   };
 
+  const navigateVertical = (direction: 1 | -1) => {
+    const currentTd = (containerRef.current || inputRef.current)?.closest("td");
+    const currentTr = currentTd?.closest("tr");
+    const tbody = currentTr?.closest("tbody");
+    if (!currentTd || !currentTr || !tbody) return false;
+
+    const currentCells = Array.from(currentTr.children);
+    const colIndex = currentCells.indexOf(currentTd);
+    if (colIndex === -1) return false;
+
+    const allRows = Array.from(tbody.children);
+    const rowIndex = allRows.indexOf(currentTr);
+    const targetRowIndex = rowIndex + direction;
+    if (targetRowIndex < 0 || targetRowIndex >= allRows.length) return false;
+
+    const targetTr = allRows[targetRowIndex];
+    const targetTd = targetTr.children[colIndex] as HTMLElement | undefined;
+    if (!targetTd) return false;
+
+    const trigger = targetTd.querySelector<HTMLElement>("[data-inline-editable='true']");
+    if (trigger) {
+      requestAnimationFrame(() => {
+        trigger.click();
+      });
+      return true;
+    }
+    return false;
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
       handleSave();
+      navigateVertical(e.shiftKey ? -1 : 1);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      handleSave();
+      navigateVertical(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      handleSave();
+      navigateVertical(-1);
     } else if (e.key === "Escape") {
       e.preventDefault();
       setCurrentVal(value ?? "");

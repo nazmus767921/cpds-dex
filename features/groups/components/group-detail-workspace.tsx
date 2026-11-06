@@ -40,6 +40,7 @@ export function GroupDetailWorkspace({
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [currentRows, setCurrentRows] = useState<GroupReportRow[]>(initialRows);
   const [currentIssues, setCurrentIssues] = useState<GroupReadinessIssue[]>(initialIssues);
+  const [highlightedPersonId, setHighlightedPersonId] = useState<string | null>(null);
 
   // Sync state if initial server props update
   useEffect(() => {
@@ -47,20 +48,29 @@ export function GroupDetailWorkspace({
     setCurrentIssues(initialIssues);
   }, [initialRows, initialIssues]);
 
-  const handleRefreshRoster = useCallback(async () => {
-    try {
-      const res = await getGroupReportPreviewRowsAction(group.id);
-      if (res.success && res.data) {
-        setCurrentRows(res.data.rows);
-        setCurrentIssues(res.data.issues);
+  const handleRefreshRoster = useCallback(
+    async (addedPerson?: { id: string }) => {
+      try {
+        const res = await getGroupReportPreviewRowsAction(group.id);
+        if (res.success && res.data) {
+          setCurrentRows(res.data.rows);
+          setCurrentIssues(res.data.issues);
+          if (addedPerson?.id) {
+            setHighlightedPersonId(addedPerson.id);
+            setTimeout(() => {
+              setHighlightedPersonId(null);
+            }, 2500);
+          }
+        }
+      } catch {
+        toast.error("রোস্টার তথ্য রিফ্রেশ করা যায়নি");
       }
-    } catch {
-      toast.error("রোস্টার তথ্য রিফ্রেশ করা যায়নি");
-    }
-  }, [group.id]);
+    },
+    [group.id]
+  );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-10 sm:pb-14">
       {/* Top Header Card (Leader info, Readiness chip, Download/Print menu, ⋯ options, Add member button, Readiness warning, Assistant summary) */}
       <GroupHeaderCard
         group={group}
@@ -73,7 +83,7 @@ export function GroupDetailWorkspace({
       />
 
       {/* Main Full-Width Ledger Table */}
-      <div className="space-y-3.5">
+      <div className="space-y-3">
         <ExpressCheckinBar
           groupId={group.id}
           canManage={canManage}
@@ -87,6 +97,7 @@ export function GroupDetailWorkspace({
           canManage={canManage}
           allGroups={allGroups}
           departmentBadgePrefix={departmentBadgePrefix}
+          highlightedPersonId={highlightedPersonId}
         />
       </div>
 

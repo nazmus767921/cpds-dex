@@ -123,18 +123,17 @@ export function ChangeAssistantDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col sm:p-6 p-5">
         <DialogHeader>
           <DialogTitle>{t.groupDetails.changeAsstTitle}</DialogTitle>
           <DialogDescription>
             {t.groupDetails.changeAsstDesc}
-
           </DialogDescription>
         </DialogHeader>
 
         <form
           onSubmit={handleSubmit}
-          className="flex-1 flex flex-col gap-4 overflow-hidden"
+          className="flex-1 flex flex-col gap-3.5 min-h-0 pt-0.5"
         >
           {error && (
             <Alert variant="destructive">
@@ -143,17 +142,19 @@ export function ChangeAssistantDialog({
             </Alert>
           )}
 
-          <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={t.groupDetails.searchCandidatePlaceholder}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-xs sm:text-sm"
-            />
+          <div className="px-1 pt-1 pb-0.5">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                placeholder={t.groupDetails.searchCandidatePlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 text-base sm:text-sm h-9"
+              />
+            </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[240px]">
+          <div className="flex-1 overflow-y-auto border border-border rounded-md p-1 min-h-[160px] max-h-[260px]">
             {filteredCandidates.length === 0 ? (
               <div className="text-center py-8 text-sm text-muted-foreground">
                 {t.groupDetails.noCandidateFound}
@@ -172,8 +173,8 @@ export function ChangeAssistantDialog({
                       onClick={() => setSelectedPersonId(candidate.personId)}
                       className={`w-full text-left p-2.5 rounded-md flex items-center justify-between text-sm transition-colors ${
                         isSelected
-                          ? "bg-primary text-primary-foreground"
-                          : "hover:bg-muted"
+                          ? "bg-primary text-primary-foreground font-medium"
+                          : "hover:bg-muted text-foreground"
                       }`}
                     >
                       <div className="flex flex-col">
@@ -227,13 +228,14 @@ export function ChangeAssistantDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
+              className="active:scale-[0.96] transition-transform"
             >
               {t.groupDetails.cancel}
             </Button>
             <Button
               type="submit"
               disabled={isPending || !selectedPersonId}
-              className="gap-1.5"
+              className="gap-1.5 active:scale-[0.96] transition-transform"
             >
               <ShieldCheck className="h-4 w-4" />
               <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>
