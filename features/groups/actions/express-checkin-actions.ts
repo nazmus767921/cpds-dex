@@ -11,6 +11,10 @@ import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter"
 import { addMemberToGroup } from "@/features/groups/services/group-service";
 import { createPerson } from "@/features/people/services/people-service";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 
 export type ExpressActionResult<T = unknown> =
   | { success: true; data: T }
@@ -23,14 +27,29 @@ export type ExpressActionResult<T = unknown> =
 
 const expressAddMemberSchema = z.object({
   groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
-  ansarId: z.string().min(1, "আনসার আইডি আবশ্যক।"),
+  ansarId: z
+    .string()
+    .trim()
+    .transform((val) => formatAlphanumericCode(val))
+    .refine((val) => val.length >= 1, "আনসার আইডি আবশ্যক।"),
 });
 
 const quickCreateAndAssignSchema = z.object({
   groupId: z.string().min(1, "গ্রুপ আইডি আবশ্যক।"),
   fullName: z.string().min(1, "নাম আবশ্যক।").max(100, "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।"),
-  ansarId: z.string().min(1, "আনসার আইডি আবশ্যক।").max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে।"),
-  codeNo: z.string().max(50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে।").nullable().optional(),
+  ansarId: z
+    .string()
+    .trim()
+    .transform((val) => formatAlphanumericCode(val))
+    .refine((val) => val.length >= 1, "আনসার আইডি আবশ্যক।")
+    .refine((val) => val.length <= 50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে।"),
+  codeNo: z
+    .string()
+    .trim()
+    .optional()
+    .nullable()
+    .transform((val) => normalizeAlphanumericCodeOrNull(val))
+    .refine((val) => val === null || val.length <= 50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে।"),
   phone: z.string().max(30, "মোবাইল নম্বর সর্বোচ্চ ৩০ অক্ষরের হতে পারে।").nullable().optional(),
   fatherName: z.string().max(100, "পিতার নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।").nullable().optional(),
   motherName: z.string().max(100, "মাতার নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।").nullable().optional(),
@@ -59,9 +78,10 @@ export async function expressAddMemberForActor(input: {
     assertPermission(input.actor, "groups:assign");
 
     const cleanId = input.ansarId.trim();
+    const formattedId = formatAlphanumericCode(cleanId);
     const enCleanId = bnToEnDigits(cleanId);
 
-    // 1. Search for person by Ansar ID (case-insensitive and digit-normalized)
+    // 1. Search for person by Ansar ID (case-insensitive, formatted, and digit-normalized)
     const matchingPeople = await db
       .select({
         id: people.id,
@@ -75,7 +95,8 @@ export async function expressAddMemberForActor(input: {
           eq(people.status, "active"),
           or(
             sql`LOWER(${people.ansarId}) = LOWER(${cleanId})`,
-            sql`LOWER(${people.ansarId}) = LOWER(${enCleanId})`
+            sql`LOWER(${people.ansarId}) = LOWER(${enCleanId})`,
+            sql`LOWER(${people.ansarId}) = LOWER(${formattedId})`
           )
         )
       )

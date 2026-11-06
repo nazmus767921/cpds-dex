@@ -48,6 +48,10 @@ import {
 } from "../actions/people-actions";
 import { toast } from "sonner";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { cn } from "@/lib/utils";
@@ -294,8 +298,8 @@ function PersonFormInner({
     try {
       const payload = {
         fullName: fullName.trim(),
-        ansarId: ansarId.trim(),
-        codeNo: codeNo.trim() || null,
+        ansarId: formatAlphanumericCode(ansarId),
+        codeNo: normalizeAlphanumericCodeOrNull(codeNo),
         phone: phone.trim() || null,
         badgeNoOriginal: badgeNoOriginal.trim() || null,
         fatherName: fatherName.trim() || null,
@@ -369,7 +373,7 @@ function PersonFormInner({
               <Input
                 id="ansarId"
                 value={ansarId}
-                onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
+                onChange={(e) => setAnsarId(formatAlphanumericCode(e.target.value))}
                 onBlur={triggerWarningCheck}
                 placeholder={t.personForm.ansarIdPlaceholder}
                 className="h-9 uppercase tabular-nums font-sans text-base sm:text-sm"
@@ -396,7 +400,7 @@ function PersonFormInner({
               <Input
                 id="codeNo"
                 value={codeNo}
-                onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
+                onChange={(e) => setCodeNo(formatAlphanumericCode(e.target.value))}
                 placeholder={t.personForm.codeNoPlaceholder}
                 className="h-9 uppercase tabular-nums font-sans text-base sm:text-sm"
                 disabled={loading}

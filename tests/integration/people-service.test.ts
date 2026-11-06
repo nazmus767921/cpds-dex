@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { db } from "@/server/db";
 import { designations, groupMemberships, groups, people, user } from "@/server/db/schema";
 import { eq, or } from "drizzle-orm";
@@ -18,8 +18,8 @@ describe("People Service", () => {
   let editorActor: AuthenticatedActor;
   let viewerActor: AuthenticatedActor;
 
-  const testAnsarId1 = "TEST-ID-P5-001";
-  const testAnsarId2 = "TEST-ID-P5-002";
+  const testAnsarId1 = "TESTIDP5001";
+  const testAnsarId2 = "TESTIDP5002";
   const testPhone = "01711223344";
 
   beforeAll(async () => {
@@ -81,6 +81,23 @@ describe("People Service", () => {
     };
   });
 
+  beforeEach(async () => {
+    try {
+      await db
+        .delete(people)
+        .where(
+          or(
+            eq(people.ansarId, testAnsarId1),
+            eq(people.ansarId, testAnsarId2),
+            eq(people.ansarId, "TEST-ID-P5-001"),
+            eq(people.ansarId, "TEST-ID-P5-002")
+          )
+        );
+    } catch {
+      // ignore cleanup errors
+    }
+  });
+
   afterEach(async () => {
     try {
       await db
@@ -88,7 +105,9 @@ describe("People Service", () => {
         .where(
           or(
             eq(people.ansarId, testAnsarId1),
-            eq(people.ansarId, testAnsarId2)
+            eq(people.ansarId, testAnsarId2),
+            eq(people.ansarId, "TEST-ID-P5-001"),
+            eq(people.ansarId, "TEST-ID-P5-002")
           )
         );
     } catch {

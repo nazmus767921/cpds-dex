@@ -52,6 +52,7 @@ interface DashboardViewProps {
     canImport: boolean;
     canExportReport: boolean;
   };
+  missingBadgesCount?: number;
 }
 
 function getEnglishIssueSummary(code: string, count: number): string {
@@ -102,6 +103,7 @@ export function DashboardView({
   stepsCompletedCount,
   progressPercent,
   permissions,
+  missingBadgesCount,
 }: DashboardViewProps) {
   const { locale } = useI18n();
   const isEn = locale === "en";
@@ -198,7 +200,7 @@ export function DashboardView({
           </div>
 
           {/* High-Density Typography-First Metrics Ledger */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-1">
             <div className="space-y-1">
               <div className="text-xs font-medium text-muted-foreground">
                 {isEn ? "Active Personnel" : "সক্রিয় আনসার"}
@@ -245,6 +247,31 @@ export function DashboardView({
                 )}
               </div>
             </div>
+
+            {missingBadgesCount !== undefined && (
+              <div className="space-y-1">
+                <div className="text-xs font-medium text-muted-foreground flex items-center justify-between">
+                  <span>{isEn ? "Missing Badges" : "মিসিং ব্যাজ"}</span>
+                  <Link href="/reports" className="text-primary hover:underline text-[11px] font-sans font-medium">
+                    {isEn ? "Audit →" : "অডিট →"}
+                  </Link>
+                </div>
+                <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+                  {missingBadgesCount === 0 ? (
+                    <span className="text-emerald-600 dark:text-emerald-400 text-sm sm:text-base font-semibold font-sans">
+                      {isEn ? "0 (Full)" : "০ (সম্পূর্ণ)"}
+                    </span>
+                  ) : (
+                    <span className="text-amber-600 dark:text-amber-400">
+                      {isEn ? missingBadgesCount : enToBnDigits(missingBadgesCount)}
+                      <span className="text-xs font-normal text-muted-foreground ml-1 font-sans">
+                        {isEn ? "missing" : "টি"}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-1">
               <div className="text-xs font-medium text-muted-foreground">

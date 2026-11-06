@@ -2,8 +2,8 @@
 
 **Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UX & Tactility Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  
-**Last Updated:** 2026-11-06  
-**Quality Gates:** 71/71 test suites passing (319/319 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized (1081 nodes, 3249 edges)  
+**Last Updated:** 2026-11-07  
+**Quality Gates:** 78/78 test suites passing (345/345 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized  
 
 ---
 
@@ -23,6 +23,7 @@
 | **Desktop Migration** | 100% offline Windows 10/11 architecture | ✅ Completed | Embedded PGlite (`@electric-sql/pglite`), Electron PDF loopback bridge, single-user admin, local `.cpds-backup.json` export/restore & new cycle reset |
 | **UX & Tactility** | Zero-AI-slop compliance, first-screen density, and i18n | ✅ Completed | TanStack Virtual tables, 60fps GPU layers, centered inline dossier modal, 2-language UI (BN/EN), tactile press physics, mobile 16px input floor |
 | **Phase 9** | Production hardening, NSIS installer, and acceptance testing | 🔄 Active | Clean-machine Windows 10/11 installer verification, standalone packaging, and release acceptance |
+| **Performance Overhaul** | High-density audit and latency remediation | ✅ Completed | $O(1)$ set selection, `window.history` URL sync (zero duplicate RSC fetches), fast-path reconciliation, indexed history sorting, and skipped dashboard row builds |
 
 ---
 
@@ -31,6 +32,7 @@
 ### A. Personnel Directory & Dossier Modal (`/people`)
 - **Virtual Table Performance:** `@tanstack/react-virtual` virtualization with fixed row geometry (`ROW_HEIGHT: 50px`), clamped scroll heights, and GPU compositor layers (`transform-gpu [contain:paint]`) supporting thousands of personnel at 60 FPS.
 - **Centered Spotlight Dossier Modal (`<Dialog>`):** Centered `sm:max-w-2xl` inspection window with a 2-column zero-scroll layout.
+- **Strict Alphanumeric Auto-Formatting (`[A-Z0-9]`):** Centralized `formatAlphanumericCode` domain normalizer converting Bengali numerals (`০-৯` → `0-9`), capitalizing English letters (`a-z` → `A-Z`), and stripping invalid characters/hyphens for Ansar ID and Code No across all real-time UI inputs (Person Sheet, Quick Create, Express Check-In, Inline Cells), Zod schemas, Server Actions, and CSV/Excel import pipelines.
 - **Zero-Layout-Shift Inline Editing (`h-9`):** Direct inline editing for Name, Designation, Department Badge Prefix (`১৬/`), Ansar ID, Code No, Mobile, and Parent Names. Auto-saves on `Enter`/`Blur`, supports `Tab`/`Shift+Tab` field cycling, and offers 1-tap copy/call shortcuts.
 - **Rapid Keyboard Stepper:** `<` / `>` steppers and `Alt+←` / `Alt+→` keyboard shortcuts with Bengali tabular counter (`১২ / ৫০`) to step through filtered directory records without closing the modal.
 - **Direct Group Combobox:** 1-click group assignment, transfer, removal, and role toggling (`সহকারী গ্রুপ লিডার` ↔ `সাধারণ সদস্য`) directly inside the dossier.
@@ -50,7 +52,17 @@
 - **Unified Report Centre:**
   1. *চলতি অনুষ্ঠানের তথ্য:* Centralized event metadata (Title, Division, Date, Department Prefix, Footer Designation) stored in the database singleton and shared application-wide.
   2. *প্রস্তুতি (Readiness):* Structured domain audit linking directly to corrective actions (`X জন গ্রুপবিহীন`, `Xটি গ্রুপে সহকারী নেই`, `X জনের ব্যাজ বাকি`).
-  3. *রিপোর্ট ডাউনলোড:* Instant single-click downloads for Combined PDF/Excel, All Groups PDF/Excel/ZIP, and Individual Group PDF/Excel.
+  3. *রিপোর্ট ডাউনলোড:* Instant single-click downloads for:
+     - **সম্মিলিত তালিকা (Combined Roster):** 4-tier complete roster (PDF & Excel).
+     - **শীর্ষ নেতৃত্ব ও গ্রুপ লিডার (Leadership & Group Leaders Roster):** 3-tier filtered roster containing only Deputy Head(s), Assistant Deputy Heads, and Group Leaders (excluding general group members) with continuous serial numbering (PDF & Excel).
+     - **সকল গ্রুপ (All Groups):** Complete collection (PDF, Excel & ZIP).
+     - **একটি গ্রুপ (Single Group):** Individual group roster (PDF & Excel).
+  4. *ব্যাজ অডিট ও মিসিং ব্যাজ পরিসংখ্যান (Badge Sequence Gap Audit):*
+     - Dynamic detection of theoretical continuous badge sequence from 1 to the highest issued badge number for any prefix (defaulting to e.g. `১৬/`).
+     - 4 real-time KPI tiles: Highest Badge No., Assigned Badges, Missing Sequence Numbers, and Sequence Coverage Rate.
+     - Responsive visual chip matrix supporting both consecutive range grouping (e.g. `১৬/১৩ – ১৬/১৫ (৩টি)`) and discrete missing badge chips.
+     - 1-click clipboard copy of all missing badges in Bengali/English numerals with toast feedback.
+     - Direct Excel export (`/api/reports/badges/missing/xlsx`) delivering styled multi-column breakdown of missing sequence positions.
   4. *সম্মিলিত রিপোর্ট পর্যালোচনা ও ডাউনলোড পেজ (`/reports/combined`):* Dedicated high-performance review page decoupled from the main dashboard modal; features TanStack Virtual table, deferred search (`useDeferredValue`), sticky headers, 5-tier filter tabs, readiness warning notices, and direct 1-click PDF & Excel export buttons, while freeing the main `/reports` dashboard from loading heavy row datasets.
 - **1:1 Pixel-Accurate PDF Generation:**
   - Standard A4 portrait layout with calibrated 8mm all-around margins.
@@ -117,6 +129,10 @@
    - Localized all UI chrome while guaranteeing that numerals in counts, tables, and reports remain authentic Bengali (`১২/৫০`, `১৬/১`).
 6. **Configurable Report Footer Designation (`reports.ts`, `data-management-service.ts`):**
    - Added configurable `report_footer` column to `report_event_settings` with 1-click Reset to Default and Clear actions; completely omitted on blank.
+7. **Cache Invalidation & Hard Reload on Backup Restore & New Cycle Reset (`system-settings-actions.ts`, `system-settings-client.tsx`):**
+   - Server-side cache purge: extended `revalidateAllPaths()` to execute `revalidatePath("/", "layout")`, ensuring the entire server component cache tree (root layout, sub-layouts, nav counts, and all nested routes) is completely cleared.
+   - Client-side hard reload: replaced `router.refresh()` with `window.location.reload()` for both backup restoration and "Start New Cycle" data reset, wiping all in-memory React state (`useState`, form inputs, memoized selectors) and Next.js client router cache.
+   - Persistent flash feedback: preserved success toast notifications across page reloads via `sessionStorage` (`cpds_settings_flash_toast`) so operators receive complete, uninterrupted feedback upon fresh page initialization.
 7. **Offline Desktop Performance Engine Overhaul (`electron/main.mjs`, `import-service.ts`):**
    - Created a persistent hidden Electron worker window for serialized PDF exports, cutting RAM consumption by 80%.
    - Chunked bulk database imports into 100-record transactions and added composite indices on `people` and `group_memberships`.
@@ -131,6 +147,10 @@
    - Extracted dashboard view into a client component (`DashboardView`) subscribing directly to `useI18n()`, matching the client view architecture of `/people`, `/groups`, and `/reports`.
    - Wired `router.refresh()` into `LanguageProvider.setLocale` so server components, cookies, and client context remain synchronized.
    - Fixed the issue where changing language in the header on `/dashboard` did not update dashboard content until manual browser refresh.
+10. **Offline Backup Restore Server Action Limit & Boundary Guard (`next.config.ts`, `system-settings-client.tsx`):**
+   - Configured `experimental.serverActions.bodySizeLimit: "100mb"` in `next.config.ts`, eliminating Next.js default 1 MB body size ceiling for large database backup restorations.
+   - Added client-side 100 MB file size pre-validation in `handleSelectBackupFile` with bilingual (Bengali/English) toast notices.
+   - Added `try...catch` transport safeguard in `handleConfirmRestore` so unexpected network or upload exceptions are caught gracefully with user-facing toasts instead of triggering the Next.js unhandled dashboard error boundary.
 
 ---
 

@@ -29,6 +29,7 @@ export interface CombinedReportQueryOptions {
   divisionName?: string;
   reportDate?: string;
   includeRows?: boolean;
+  onlyLeadership?: boolean;
 }
 
 /**
@@ -148,7 +149,9 @@ export async function getCombinedReportData(
   const rows =
     options?.includeRows === false
       ? []
-      : buildCombinedReportRows(candidates);
+      : buildCombinedReportRows(candidates, {
+          onlyLeadership: options?.onlyLeadership,
+        });
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -163,4 +166,21 @@ export async function getCombinedReportData(
     readiness,
     rows,
   };
+}
+
+/**
+ * Service to compile the Leadership Report dataset containing ONLY:
+ * Tier 1: Deputy Head(s)
+ * Tier 2: Assistant Deputy Heads
+ * Tier 3: Group Leaders
+ * (General group members are omitted).
+ */
+export async function getLeadershipReportData(
+  actor: AuthenticatedActor,
+  options?: Omit<CombinedReportQueryOptions, "onlyLeadership">
+): Promise<CombinedReportPayload> {
+  return getCombinedReportData(actor, {
+    ...options,
+    onlyLeadership: true,
+  });
 }

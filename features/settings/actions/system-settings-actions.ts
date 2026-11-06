@@ -26,6 +26,7 @@ export type ActionResult<T = unknown> =
   | { success: false; error: string };
 
 function revalidateAllPaths() {
+  revalidatePath("/", "layout");
   revalidatePath("/settings");
   revalidatePath("/reports");
   revalidatePath("/reports/history");

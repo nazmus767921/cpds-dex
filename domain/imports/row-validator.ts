@@ -5,6 +5,10 @@ import {
 } from "./column-mapper";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 
 export interface DesignationLookupItem {
   id: string;
@@ -80,9 +84,9 @@ export function validateImportRows(
     const rowNumber = index + 1;
     const rawPayload = rawRows[index];
     const mappedPayload = applyColumnMapping(rawPayload, mapping);
-    mappedPayload.ansar_id = mappedPayload.ansar_id.trim().toUpperCase();
+    mappedPayload.ansar_id = formatAlphanumericCode(mappedPayload.ansar_id);
     if (mappedPayload.code_no) {
-      mappedPayload.code_no = mappedPayload.code_no.trim().toUpperCase();
+      mappedPayload.code_no = normalizeAlphanumericCodeOrNull(mappedPayload.code_no) ?? "";
     }
     if (mappedPayload.phone) {
       mappedPayload.phone = formatBangladeshiPhone(mappedPayload.phone);
@@ -128,7 +132,8 @@ export function validateImportRows(
       }
 
       // 4. Existing database collision check
-      if (context.existingAnsarIds.has(ansarId)) {
+      const rawAnsarId = mapping.ansar_id ? rawPayload[mapping.ansar_id]?.trim() : undefined;
+      if (context.existingAnsarIds.has(ansarId) || (rawAnsarId && context.existingAnsarIds.has(rawAnsarId))) {
         isDuplicate = true;
         issues.push({
           field: "ansar_id",

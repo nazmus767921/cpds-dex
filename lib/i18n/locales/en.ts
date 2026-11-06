@@ -201,6 +201,11 @@ export const en: Translations = {
     historyHeadingDesc: "Archived copies of all previously generated and downloaded reports. Even if live records change, these preserved snapshots can be re-downloaded exactly as generated.",
     historyNoPermissionTitle: "Access Denied",
     historyNoPermissionDesc: "You do not have permission to view report history.",
+    leadershipRoster: "Leadership & Group Leaders",
+    leadershipRosterDesc: "Roster of Deputy Head, Assistant Deputy Heads, and Group Leaders only",
+    leadershipFilter: "Leadership",
+    badgeAuditTitle: "Badge Audit & Missing Sequence Statistics",
+    badgeAuditDesc: "Unused or missing badge sequence numbers between 1 and the highest issued badge",
   },
   imports: {
     title: "Data Import & Migration",

@@ -109,6 +109,26 @@ export async function reconcileGroupLeaderGroups(
   externalTx?: DbOrTx
 ): Promise<{ createdCount: number; groupIds: string[] }> {
   const runner = async (tx: DbOrTx) => {
+    // Fast path: does any active person with 'group_leader' designation lack an active group?
+    const [unassignedLeaderExists] = await tx
+      .select({ id: people.id })
+      .from(people)
+      .innerJoin(designations, eq(people.designationId, designations.id))
+      .where(
+        and(
+          eq(people.status, "active"),
+          eq(designations.category, "group_leader"),
+          sql`NOT EXISTS (
+            SELECT 1 FROM groups g WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+          )`
+        )
+      )
+      .limit(1);
+
+    if (!unassignedLeaderExists) {
+      return { createdCount: 0, groupIds: [] };
+    }
+
     // 1. Fetch all active people with designation category 'group_leader'
     const leaderCandidates = await tx
       .select({

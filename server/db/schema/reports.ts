@@ -43,6 +43,7 @@ export const reportRuns = pgTable(
       .defaultNow(),
   },
   (table) => [
+    index("report_runs_created_at_idx").on(table.createdAt),
     index("report_runs_type_created_idx").on(table.reportType, table.createdAt),
     index("report_runs_group_id_idx").on(table.groupId),
   ]

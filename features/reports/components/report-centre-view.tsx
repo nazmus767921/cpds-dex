@@ -61,6 +61,7 @@ import {
 } from "../schemas/report-export-schema";
 import { downloadReportFile } from "../lib/download-report";
 import { EditReportEventDialog } from "./edit-report-event-dialog";
+import { BadgeAuditSection } from "./badge-audit-section";
 import { useI18n } from "@/lib/i18n";
 
 import type {
@@ -77,12 +78,17 @@ interface ReportCentreViewProps {
   allGroups: GroupReportPayload[];
   groupedIssues: GroupedIssueItem[];
   recentRuns: ReportRunListItem[];
+  personnelBadges?: { badgeNoOriginal?: string | null }[];
 }
 
 const TYPE_CONFIG: Record<string, { label: string; badgeClass: string }> = {
   combined: {
     label: "সম্মিলিত তালিকা",
     badgeClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  },
+  leadership: {
+    label: "শীর্ষ নেতৃত্ব তালিকা",
+    badgeClass: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
   },
   group_single: {
     label: "একক গ্রুপ",
@@ -101,7 +107,12 @@ export function ReportCentreView({
   allGroups,
   groupedIssues,
   recentRuns,
+  personnelBadges = [],
 }: ReportCentreViewProps) {
+  const leadershipCount =
+    (combinedPayload.readiness.tierCounts?.deputyHead ?? 0) +
+    (combinedPayload.readiness.tierCounts?.assistantDeputyHead ?? 0) +
+    (combinedPayload.readiness.tierCounts?.groupLeader ?? 0);
   const { locale, t } = useI18n();
   const [currentEvent, setCurrentEvent] = useState<CurrentReportEvent>(initialEvent);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
@@ -247,7 +258,7 @@ export function ReportCentreView({
           {locale === "en" ? "Report Downloads" : "রিপোর্ট ডাউনলোড"}
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: সম্মিলিত তালিকা */}
           <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
             <CardHeader className="p-4 pb-2">
@@ -315,6 +326,76 @@ export function ReportCentreView({
                 className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "combined-xlsx" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                )}
+                <span>Excel</span>
+              </Button>
+            </CardFooter>
+          </Card>
+
+          {/* Card 2: শীর্ষ নেতৃত্ব ও গ্রুপ লিডার */}
+          <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
+            <CardHeader className="p-4 pb-2">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base font-bold text-foreground">
+                  {locale === "en" ? "Leadership Roster" : "শীর্ষ নেতৃত্ব ও গ্রুপ লিডার"}
+                </CardTitle>
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                  {enToBnDigits(leadershipCount)} {locale === "en" ? "leaders" : "জন"}
+                </Badge>
+              </div>
+              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                {locale === "en"
+                  ? "Roster of Deputy Head, Assistant Deputy Heads, and Group Leaders only"
+                  : "শুধুমাত্র উপ-প্রধান, সহকারী উপ-প্রধান ও গ্রুপ লিডারদের সমন্বয়ে প্রস্তুত তালিকা"}
+              </CardDescription>
+            </CardHeader>
+
+            <CardContent className="p-4 pt-2">
+              <div className="text-xs text-muted-foreground/80 py-2 border-y border-border/50 text-center font-medium">
+                {locale === "en" ? "Official 3-tier leadership list" : "অফিসিয়াল ৩-স্তরের নেতৃত্ব তালিকা"}
+              </div>
+            </CardContent>
+
+            <CardFooter className="p-4 pt-0 flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "leadership-pdf",
+                    "/api/reports/leadership/pdf",
+                    "leadership-report.pdf",
+                    "শীর্ষ নেতৃত্ব তালিকা PDF"
+                  )
+                }
+                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
+              >
+                {downloadingAction === "leadership-pdf" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                )}
+                <span>PDF</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handleDownload(
+                    "leadership-xlsx",
+                    "/api/reports/leadership/xlsx",
+                    "leadership-report.xlsx",
+                    "শীর্ষ নেতৃত্ব তালিকা Excel"
+                  )
+                }
+                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
+              >
+                {downloadingAction === "leadership-xlsx" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
                   <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -599,6 +680,12 @@ export function ReportCentreView({
           </Card>
         </div>
       </div>
+
+      {/* Badge Audit & Sequence Statistics */}
+      <BadgeAuditSection
+        personnelBadges={personnelBadges}
+        defaultPrefix={currentEvent.departmentBadgePrefix || "১৬/"}
+      />
 
       {/* ④ আগের রিপোর্ট Section */}
       <div className="space-y-3 pt-2">

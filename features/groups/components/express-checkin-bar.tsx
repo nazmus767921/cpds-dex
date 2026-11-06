@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { UserCheck, Loader2, UserPlus, ScanLine } from "lucide-react";
 import { expressAddMemberAction } from "@/features/groups/actions/express-checkin-actions";
+import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
 
 export interface ExpressCheckinBarProps {
@@ -40,7 +41,7 @@ export function ExpressCheckinBar({
 
   const handleCheckin = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const cleanId = ansarId.trim();
+    const cleanId = formatAlphanumericCode(ansarId);
     if (!cleanId) return;
 
     startTransition(async () => {
@@ -88,9 +89,9 @@ export function ExpressCheckinBar({
               type="text"
               placeholder={t.groupDetails.expressCheckinPlaceholder}
               value={ansarId}
-              onChange={(e) => setAnsarId(e.target.value)}
+              onChange={(e) => setAnsarId(formatAlphanumericCode(e.target.value))}
               disabled={isPending}
-              className="h-9 text-base sm:text-sm pl-3 pr-14 font-mono tabular-nums bg-background"
+              className="h-9 text-base sm:text-sm pl-3 pr-14 font-mono uppercase tabular-nums bg-background"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-1">
               <kbd className="text-[10px] text-muted-foreground bg-muted border border-border px-1 py-0.5 rounded font-mono">

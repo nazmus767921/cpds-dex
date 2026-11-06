@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
@@ -117,7 +117,11 @@ export function PeopleTable({
   }
 
   const showStatusColumn = filter === "archived" || filter === "all";
-  const allSelected = items.length > 0 && items.every((i) => selectedIds.includes(i.id));
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allSelected =
+    items.length > 0 &&
+    selectedIds.length >= items.length &&
+    items.every((i) => selectedSet.has(i.id));
   const totalColumns = (onToggleSelect ? 1 : 0) + 6 + (showStatusColumn ? 1 : 0) + 1;
 
   const virtualRows = rowVirtualizer.getVirtualItems();
@@ -209,7 +213,7 @@ export function PeopleTable({
               virtualRow.index +
               1;
             const isArchived = person.status === "archived";
-            const isSelected = selectedIds.includes(person.id);
+            const isSelected = selectedSet.has(person.id);
             const isTopRole =
               person.designationCategory === "deputy_head" ||
               person.designationCategory === "assistant_deputy_head";

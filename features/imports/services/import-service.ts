@@ -19,6 +19,10 @@ import {
 } from "@/domain/imports/row-validator";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import { reconcileGroupLeaderGroups } from "@/features/groups/services/group-service";
 import type { AuthenticatedActor } from "@/server/authorization";
@@ -157,11 +161,14 @@ export async function validateStagedBatch(
       )
     );
 
-  const existingAnsarIds = new Set(
-    existingPeopleRows
-      .map((p) => p.ansarId?.trim())
-      .filter((id): id is string => Boolean(id))
-  );
+  const existingAnsarIds = new Set<string>();
+  for (const p of existingPeopleRows) {
+    if (p.ansarId) {
+      existingAnsarIds.add(p.ansarId.trim());
+      const fmt = formatAlphanumericCode(p.ansarId);
+      if (fmt) existingAnsarIds.add(fmt);
+    }
+  }
 
   // 3. Fetch all rows for this batch
   const batchRows = await db
@@ -300,8 +307,8 @@ export async function commitImportBatch(
 
         return {
           fullName: payload.name.trim(),
-          ansarId: payload.ansar_id.trim().toUpperCase(),
-          codeNo: payload.code_no?.trim() ? payload.code_no.trim().toUpperCase() : null,
+          ansarId: formatAlphanumericCode(payload.ansar_id),
+          codeNo: normalizeAlphanumericCodeOrNull(payload.code_no),
           phone: payload.phone?.trim() ? formatBangladeshiPhone(payload.phone) : null,
           badgeNoOriginal,
           badgeSortKey,

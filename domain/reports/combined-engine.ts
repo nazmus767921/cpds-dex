@@ -47,8 +47,13 @@ function compareCandidatesNaturally(
  *   without mutating personnel records.
  * - Zero group headings or group-wise member blocks.
  */
+export interface BuildCombinedReportOptions {
+  onlyLeadership?: boolean;
+}
+
 export function buildCombinedReportRows(
-  candidates: CombinedReportSourcePerson[]
+  candidates: CombinedReportSourcePerson[],
+  options?: BuildCombinedReportOptions
 ): CombinedReportRow[] {
   // 1. Filter to active and included personnel (excludes unassigned personnel)
   const eligible = candidates.filter(isPersonIncludedInCombinedReport);
@@ -120,10 +125,12 @@ export function buildCombinedReportRows(
       person,
       tier: "group_leader" as const,
     })),
-    ...tier4Candidates.map((person) => ({
-      person,
-      tier: "group_member" as const,
-    })),
+    ...(options?.onlyLeadership
+      ? []
+      : tier4Candidates.map((person) => ({
+          person,
+          tier: "group_member" as const,
+        }))),
   ];
 
   // Map to final immutable CombinedReportRow contract with continuous serials

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useTransition } from "react";
+import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -129,6 +129,26 @@ export function SystemSettingsClient({
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
   const [isDataPending, startDataTransition] = useTransition();
 
+  // Read one-time flash message on mount after hard reloads (e.g., backup restore or new cycle)
+  useEffect(() => {
+    try {
+      const rawFlash = sessionStorage.getItem("cpds_settings_flash_toast");
+      if (rawFlash) {
+        sessionStorage.removeItem("cpds_settings_flash_toast");
+        const flash = JSON.parse(rawFlash);
+        if (flash?.message) {
+          if (flash.type === "error") {
+            toast.error(flash.message);
+          } else {
+            toast.success(flash.message);
+          }
+        }
+      }
+    } catch {
+      // ignore storage access restrictions or parse errors
+    }
+  }, []);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -201,12 +221,23 @@ export function SystemSettingsClient({
     });
   };
 
+  const MAX_BACKUP_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
+
   const handleSelectBackupFile = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+
+    if (file.size > MAX_BACKUP_SIZE_BYTES) {
+      toast.error(
+        locale === "en"
+          ? "Backup file exceeds maximum allowed size (100 MB)."
+          : "ব্যাকআপ ফাইলের আকার সর্বোচ্চ সীমার (১০০ মেগাবাইট) চেয়ে বেশি।"
+      );
+      return;
+    }
 
     try {
       const content = await file.text();
@@ -221,18 +252,35 @@ export function SystemSettingsClient({
     if (!pendingBackupFile) return;
 
     startDataTransition(async () => {
-      const res = await restoreDatabaseBackupAction(pendingBackupFile.content);
-      if (res.success) {
-        toast.success(
+      try {
+        const res = await restoreDatabaseBackupAction(pendingBackupFile.content);
+        if (res.success) {
+          const successMsg =
+            locale === "en"
+              ? `Backup restored successfully: ${enToBnDigits(res.data.restoredPeople)} personnel and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
+              : `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`;
+
+          try {
+            sessionStorage.setItem(
+              "cpds_settings_flash_toast",
+              JSON.stringify({ type: "success", message: successMsg })
+            );
+          } catch {
+            // fallback if storage is unavailable
+          }
+
+          setRestoreDialogOpen(false);
+          setPendingBackupFile(null);
+          window.location.reload();
+        } else {
+          toast.error(res.error);
+        }
+      } catch (err) {
+        toast.error(
           locale === "en"
-            ? `Backup restored successfully: ${enToBnDigits(res.data.restoredPeople)} personnel and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
-            : `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
+            ? (err instanceof Error ? err.message : "Failed to restore backup.")
+            : (err instanceof Error ? err.message : "ব্যাকআপ পুনরুদ্ধার করতে ব্যর্থ হয়েছে")
         );
-        setRestoreDialogOpen(false);
-        setPendingBackupFile(null);
-        router.refresh();
-      } else {
-        toast.error(res.error);
       }
     });
   };
@@ -241,14 +289,22 @@ export function SystemSettingsClient({
     startDataTransition(async () => {
       const res = await startNewCycleAction();
       if (res.success) {
-        toast.success(
+        const successMsg =
           locale === "en"
             ? "New cycle ready. An automatic backup of previous data was saved."
-            : "নতুন সাইকেল প্রস্তুত। আগের তথ্যের একটি ব্যাকআপ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে।"
-        );
+            : "নতুন সাইকেল প্রস্তুত। আগের তথ্যের একটি ব্যাকআপ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে।";
+
+        try {
+          sessionStorage.setItem(
+            "cpds_settings_flash_toast",
+            JSON.stringify({ type: "success", message: successMsg })
+          );
+        } catch {
+          // fallback if storage is unavailable
+        }
+
         setResetDialogOpen(false);
-        setMemberCount(0);
-        router.refresh();
+        window.location.reload();
       } else {
         toast.error(res.error);
       }

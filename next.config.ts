@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@electric-sql/pglite"],
   experimental: {
+    serverActions: {
+      bodySizeLimit: "100mb",
+    },
     optimizePackageImports: ["lucide-react", "@base-ui/react", "date-fns"],
   },
   outputFileTracingIncludes: {

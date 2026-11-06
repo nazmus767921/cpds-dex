@@ -14,6 +14,10 @@ import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import { checkDuplicateAnsarId } from "@/features/people/services/people-service";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 
 export type InlineEditableField =
   | "fullName"
@@ -74,10 +78,10 @@ export async function updatePersonInlineFieldAction(
         return { success: false, error: "নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।" };
       }
     } else if (field === "ansarId") {
+      sanitizedValue = formatAlphanumericCode(sanitizedValue ?? "");
       if (!sanitizedValue || sanitizedValue.length === 0) {
         return { success: false, error: "আনসার আইডি খালি রাখা যাবে না।" };
       }
-      sanitizedValue = sanitizedValue.toUpperCase();
       if (sanitizedValue.length > 50) {
         return {
           success: false,
@@ -92,14 +96,12 @@ export async function updatePersonInlineFieldAction(
         };
       }
     } else if (field === "codeNo") {
-      if (sanitizedValue) {
-        sanitizedValue = sanitizedValue.toUpperCase();
-        if (sanitizedValue.length > 50) {
-          return {
-            success: false,
-            error: "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে।",
-          };
-        }
+      sanitizedValue = normalizeAlphanumericCodeOrNull(sanitizedValue);
+      if (sanitizedValue && sanitizedValue.length > 50) {
+        return {
+          success: false,
+          error: "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে।",
+        };
       }
     } else if (field === "phone") {
       if (sanitizedValue) {
@@ -269,7 +271,8 @@ export async function updatePersonInlineFieldAction(
                   eq(groupMemberships.groupId, activeGroup.id),
                   eq(groupMemberships.status, "active")
                 )
-              );
+              )
+            ;
             const memberCount = Number(memberCountRow?.count ?? 0);
 
             if (memberCount > 0) {

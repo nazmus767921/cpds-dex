@@ -301,8 +301,11 @@ export function GroupDirectoryTable({
       params.set("filter", filterChip);
     }
     const query = params.toString();
-    router.replace(query ? `/groups?${query}` : "/groups", { scroll: false });
-  }, [filterChip, router]);
+    const nextUrl = query ? `/groups?${query}` : "/groups";
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [filterChip]);
 
   // Reset page to 1 whenever filters change
   const handleFilterChange = (chipKey: string) => {

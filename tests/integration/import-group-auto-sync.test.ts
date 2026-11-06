@@ -15,8 +15,8 @@ describe("Import Group Auto-Sync Integration", () => {
   const createdBatchIds: string[] = [];
   const createdGroupIds: string[] = [];
 
-  const uniqueId1 = `IMP-GL-${Date.now()}-001`;
-  const uniqueId2 = `IMP-MEM-${Date.now()}-002`;
+  const uniqueId1 = `IMPLDR${Date.now()}001`;
+  const uniqueId2 = `IMPMEM${Date.now()}002`;
 
   beforeAll(async () => {
     const [adminRow] = await db

@@ -23,6 +23,7 @@ import {
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { addMemberToGroup } from "@/features/groups/services/group-service";
 import type {
   CreatePersonInput,
@@ -197,6 +198,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
     .offset(offset);
 
   const personIds = rawItems.map((p) => p.id);
+  const rawItemMap = new Map(rawItems.map((p) => [p.id, p]));
   const activeGroupMap = new Map<string, PersonActiveGroup>();
 
   if (personIds.length > 0) {
@@ -212,7 +214,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
       );
 
     for (const l of leaderRows) {
-      const person = rawItems.find((p) => p.id === l.leaderPersonId);
+      const person = rawItemMap.get(l.leaderPersonId);
       activeGroupMap.set(l.leaderPersonId, {
         groupId: l.groupId,
         leaderName: person?.fullName ?? "",
@@ -364,12 +366,12 @@ export async function checkDuplicateAnsarId(
   ansarId: string,
   excludePersonId?: string
 ): Promise<boolean> {
-  const trimmed = ansarId.trim().toUpperCase();
-  if (!trimmed) {
+  const formatted = formatAlphanumericCode(ansarId);
+  if (!formatted) {
     return false;
   }
 
-  const conditions = [eq(people.ansarId, trimmed)];
+  const conditions = [eq(people.ansarId, formatted)];
   if (excludePersonId) {
     conditions.push(ne(people.id, excludePersonId));
   }

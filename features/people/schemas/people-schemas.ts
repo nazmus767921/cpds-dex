@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 
 export const createPersonSchema = z.object({
   fullName: z
@@ -10,16 +14,16 @@ export const createPersonSchema = z.object({
   ansarId: z
     .string()
     .trim()
-    .min(1, "আনসার আইডি আবশ্যক")
-    .max(50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে")
-    .transform((val) => val.trim().toUpperCase()),
+    .transform((val) => formatAlphanumericCode(val))
+    .refine((val) => val.length >= 1, "আনসার আইডি আবশ্যক")
+    .refine((val) => val.length <= 50, "আনসার আইডি সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
   codeNo: z
     .string()
     .trim()
-    .max(50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে")
     .optional()
     .nullable()
-    .transform((val) => (val && val.trim().length > 0 ? val.trim().toUpperCase() : null)),
+    .transform((val) => normalizeAlphanumericCodeOrNull(val))
+    .refine((val) => val === null || val.length <= 50, "কোড নং সর্বোচ্চ ৫০ অক্ষরের হতে পারে"),
   phone: z
     .string()
     .trim()

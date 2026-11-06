@@ -216,8 +216,11 @@ export function PeopleDirectoryClient({
       params.set("pageSize", String(pageSize));
     }
     const query = params.toString();
-    router.replace(query ? `/people?${query}` : "/people", { scroll: false });
-  }, [filterChip, debouncedSearch, designationFilter, panelOpen, selectedPerson, page, pageSize, router]);
+    const nextUrl = query ? `/people?${query}` : "/people";
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [filterChip, debouncedSearch, designationFilter, panelOpen, selectedPerson, page, pageSize]);
 
   // Fetch people on search, filter, page, or pageSize change (skip initial mount since server already rendered initialItems)
   useEffect(() => {
@@ -334,12 +337,17 @@ export function PeopleDirectoryClient({
   }
 
   function handleToggleSelectAll() {
-    const allOnPageSelected = items.every((i) => selectedIds.includes(i.id));
+    const selectedSet = new Set(selectedIds);
+    const allOnPageSelected =
+      items.length > 0 && items.every((i) => selectedSet.has(i.id));
     if (allOnPageSelected) {
-      setSelectedIds((prev) => prev.filter((id) => !items.some((i) => i.id === id)));
+      const pageIdSet = new Set(items.map((i) => i.id));
+      setSelectedIds((prev) => prev.filter((id) => !pageIdSet.has(id)));
     } else {
-      const pageIds = items.map((i) => i.id);
-      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+      for (const item of items) {
+        selectedSet.add(item.id);
+      }
+      setSelectedIds(Array.from(selectedSet));
     }
   }
 

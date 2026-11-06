@@ -14,6 +14,7 @@ import {
   composeBadge,
   normalizeBadgeInputText,
 } from "@/components/shared/prefixed-badge-input";
+import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 
 interface InlineEditableCellProps {
   personId: string;
@@ -90,7 +91,9 @@ export function InlineEditableCell({
     if (isSavingRef.current) return;
 
     let trimmed = currentVal.trim();
-    if (isBadgeField && badgePrefix) {
+    if (field === "ansarId" || field === "codeNo") {
+      trimmed = formatAlphanumericCode(trimmed);
+    } else if (isBadgeField && badgePrefix) {
       if (!isCustomMode) {
         const cleanSuffix = suffix.trim();
         trimmed = cleanSuffix ? composeBadge(cleanSuffix, badgePrefix, false) : "";
@@ -343,7 +346,13 @@ export function InlineEditableCell({
           type="text"
           value={currentVal}
           disabled={isPending}
-          onChange={(e) => setCurrentVal(e.target.value)}
+          onChange={(e) => {
+            const nextVal =
+              field === "ansarId" || field === "codeNo"
+                ? formatAlphanumericCode(e.target.value)
+                : e.target.value;
+            setCurrentVal(nextVal);
+          }}
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           className={cn(

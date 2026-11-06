@@ -6,7 +6,7 @@ import {
 } from "@/features/people/schemas/people-schemas";
 
 describe("People Validation Schemas", () => {
-  it("validates a valid person and preserves leading zeros", () => {
+  it("validates a valid person and normalizes ansarId and codeNo to uppercase English alphanumeric", () => {
     const valid = {
       fullName: "মোঃ রফিকুল ইসলাম",
       ansarId: "ans-0012345",
@@ -17,17 +17,38 @@ describe("People Validation Schemas", () => {
       motherName: "মোসাম্মৎ জমিলা খাতুন",
     };
     const parsed = createPersonSchema.parse(valid);
-    expect(parsed.ansarId).toBe("ANS-0012345");
+    expect(parsed.ansarId).toBe("ANS0012345");
     expect(parsed.phone).toBe("01700-000 000");
-    expect(parsed.codeNo).toBe("C-0099");
+    expect(parsed.codeNo).toBe("C0099");
     expect(parsed.fullName).toBe("মোঃ রফিকুল ইসলাম");
     expect(parsed.badgeNoOriginal).toBe("১৬/২");
+  });
+
+  it("auto-formats Bengali numerals and lowercase letters in ansarId and codeNo", () => {
+    const valid = {
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "acfd১২৩m",
+      codeNo: "c১২৩",
+    };
+    const parsed = createPersonSchema.parse(valid);
+    expect(parsed.ansarId).toBe("ACFD123M");
+    expect(parsed.codeNo).toBe("C123");
   });
 
   it("fails if ansarId is missing or empty in manual entry", () => {
     const invalid = {
       fullName: "মোঃ রফিকুল ইসলাম",
       ansarId: "",
+    };
+    expect(() => createPersonSchema.parse(invalid)).toThrow(
+      /আনসার আইডি আবশ্যক/
+    );
+  });
+
+  it("fails if ansarId consists entirely of stripped characters", () => {
+    const invalid = {
+      fullName: "মোঃ রফিকুল ইসলাম",
+      ansarId: "---",
     };
     expect(() => createPersonSchema.parse(invalid)).toThrow(
       /আনসার আইডি আবশ্যক/
@@ -90,6 +111,7 @@ describe("People Validation Schemas", () => {
       groupId: "123e4567-e89b-12d3-a456-426614174000",
     };
     const parsed = createPersonSchema.parse(validWithGroup);
+    expect(parsed.ansarId).toBe("ANS0012345");
     expect(parsed.groupId).toBe("123e4567-e89b-12d3-a456-426614174000");
   });
 });

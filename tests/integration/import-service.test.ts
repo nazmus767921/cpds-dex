@@ -15,8 +15,8 @@ describe("Import Service Integration", () => {
   const createdPersonIds: string[] = [];
   const createdBatchIds: string[] = [];
 
-  const uniqueId1 = `IMP-${Date.now()}-001`;
-  const uniqueId2 = `IMP-${Date.now()}-002`;
+  const uniqueId1 = `IMP${Date.now()}001`;
+  const uniqueId2 = `IMP${Date.now()}002`;
 
   beforeAll(async () => {
     const [adminRow] = await db

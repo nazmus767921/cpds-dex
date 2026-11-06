@@ -152,7 +152,7 @@ export async function writeAutomaticSafetyBackup(
     const filePath = path.join(dir, `cpds-${label}-${stamp}.cpds-backup.json`);
     await fs.promises.writeFile(
       filePath,
-      JSON.stringify(payload, null, 2),
+      JSON.stringify(payload),
       "utf-8"
     );
 

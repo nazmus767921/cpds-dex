@@ -16,6 +16,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
+import {
+  formatAlphanumericCode,
+  normalizeAlphanumericCodeOrNull,
+} from "@/domain/people/code-formatter";
 import { quickCreateAndAssignMemberAction } from "@/features/groups/actions/express-checkin-actions";
 import { getDuplicateWarningsAction } from "@/features/people/actions/people-actions";
 import { useI18n } from "@/lib/i18n";
@@ -110,8 +114,8 @@ export function QuickCreateMemberDialog({
       const res = await quickCreateAndAssignMemberAction({
         groupId,
         fullName: fullName.trim(),
-        ansarId: ansarId.trim().toUpperCase(),
-        codeNo: codeNo.trim() || null,
+        ansarId: formatAlphanumericCode(ansarId),
+        codeNo: normalizeAlphanumericCodeOrNull(codeNo),
         phone: phone.trim() || null,
         fatherName: fatherName.trim() || null,
         motherName: motherName.trim() || null,
@@ -190,7 +194,7 @@ export function QuickCreateMemberDialog({
                 id="qc-ansarId"
                 placeholder={t.personForm.ansarIdPlaceholder}
                 value={ansarId}
-                onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
+                onChange={(e) => setAnsarId(formatAlphanumericCode(e.target.value))}
                 onBlur={triggerWarningCheck}
                 required
                 disabled={isPending}
@@ -218,7 +222,7 @@ export function QuickCreateMemberDialog({
                 id="qc-codeNo"
                 placeholder={t.personForm.codeNoPlaceholder}
                 value={codeNo}
-                onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
+                onChange={(e) => setCodeNo(formatAlphanumericCode(e.target.value))}
                 disabled={isPending}
                 className="h-9 text-base sm:text-sm font-sans uppercase tabular-nums"
                 autoCapitalize="characters"
