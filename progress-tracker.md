@@ -127,6 +127,10 @@
    - Enabled spreadsheet-grade vertical column navigation (`ArrowUp`/`ArrowDown` and `Enter`) in `InlineEditableCell` for rapid clerical data entry without mouse usage.
    - Added ambient highlight pulse (`bg-primary/20`) on newly checked-in roster rows and integrated move up/down micro-actions into table row menus.
    - Standardized tactile press physics (`active:scale-[0.96]`) and tightened vertical spacing across header and ledger controls.
+9. **Dashboard Route Dynamic Language Switching (`dashboard-view.tsx`, `app/(dashboard)/dashboard/page.tsx`, `lib/i18n/context.tsx`):**
+   - Extracted dashboard view into a client component (`DashboardView`) subscribing directly to `useI18n()`, matching the client view architecture of `/people`, `/groups`, and `/reports`.
+   - Wired `router.refresh()` into `LanguageProvider.setLocale` so server components, cookies, and client context remain synchronized.
+   - Fixed the issue where changing language in the header on `/dashboard` did not update dashboard content until manual browser refresh.
 
 ---
 

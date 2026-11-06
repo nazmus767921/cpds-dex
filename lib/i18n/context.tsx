@@ -1,13 +1,14 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import type { Locale, I18nContextType, I18nTranslate } from "./types";
 import { bn, type Translations } from "./locales/bn";
 import { en } from "./locales/en";
 
 const dictionaries: Record<Locale, Translations> = { bn, en };
 
-const I18nContext = createContext<I18nContextType | null>(null);
+export const I18nContext = createContext<I18nContextType | null>(null);
 
 function getNestedValue(obj: Record<string, unknown>, path: string): string | undefined {
   const parts = path.split(".");
@@ -23,6 +24,7 @@ function getNestedValue(obj: Record<string, unknown>, path: string): string | un
 }
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const [locale, setLocaleState] = useState<Locale>("bn");
   const [mounted, setMounted] = useState(false);
 
@@ -56,7 +58,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage failure
     }
-  }, []);
+    router.refresh();
+  }, [router]);
 
   const t = useMemo(() => {
     const fn = (key: string, fallback?: string): string => {
