@@ -69,7 +69,7 @@ export function ImportMappingStep({
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <Card>
+      <Card className="shadow-none border border-border">
         <CardHeader>
           <CardTitle>{t.imports.mappingStepTitle}</CardTitle>
           <CardDescription>
@@ -142,6 +142,7 @@ export function ImportMappingStep({
               variant="outline"
               onClick={onBack}
               disabled={isValidating}
+              className="active:scale-[0.96] transition-transform"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {locale === "en" ? "Previous" : "পূর্ববর্তী"}
@@ -151,6 +152,7 @@ export function ImportMappingStep({
               type="button"
               disabled={isValidating || missingRequired.length > 0}
               onClick={handleValidate}
+              className="active:scale-[0.96] transition-transform"
             >
               {isValidating ? t.imports.validatingState : (locale === "en" ? "Next: Preview & Results" : "পরবর্তী: প্রিভিউ ও ফলাফল")}
               <ArrowRight className="h-4 w-4 ml-2" />

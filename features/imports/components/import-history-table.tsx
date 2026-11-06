@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { ImportBatchStatus } from "@/server/db/schema/imports";
 import { useI18n } from "@/lib/i18n";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { cn } from "@/lib/utils";
 
 export interface BatchItem {
   id: string;
@@ -34,41 +35,54 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
   const getStatusBadge = (status: ImportBatchStatus) => {
     switch (status) {
       case "committed":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.statusCommitted}</Badge>;
+        return (
+          <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 font-medium">
+            {t.imports.statusCommitted}
+          </Badge>
+        );
       case "validated":
-        return <Badge className="bg-blue-600 hover:bg-blue-700">{t.imports.statusValidated}</Badge>;
+        return (
+          <Badge className="bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/25 font-medium">
+            {t.imports.statusValidated}
+          </Badge>
+        );
       case "staged":
-        return <Badge variant="outline">{t.imports.statusStaged}</Badge>;
+        return <Badge variant="outline" className="font-medium">{t.imports.statusStaged}</Badge>;
       case "cancelled":
-        return <Badge variant="secondary">{t.imports.statusCancelled}</Badge>;
+        return <Badge variant="secondary" className="font-medium">{t.imports.statusCancelled}</Badge>;
       case "failed":
-        return <Badge variant="destructive">{t.imports.statusFailed}</Badge>;
+        return <Badge variant="destructive" className="font-medium">{t.imports.statusFailed}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+    <Card className="shadow-none border border-border">
+      <CardHeader className="flex flex-row items-center justify-between pb-4">
         <div>
-          <CardTitle>{t.imports.title}</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-base font-semibold text-foreground text-balance">
+            {t.imports.title}
+          </CardTitle>
+          <CardDescription className="text-xs sm:text-sm text-pretty mt-0.5">
             {t.imports.description}
           </CardDescription>
         </div>
         {canImport && (
-          <Link href="/imports/new" className={buttonVariants({ variant: "default" })}>
-            <PlusCircle className="h-4 w-4 mr-2" />
+          <Link
+            href="/imports/new"
+            className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-2 active:scale-[0.96] transition-transform")}
+          >
+            <PlusCircle className="size-4" />
             {t.nav.importFromFile}
           </Link>
         )}
       </CardHeader>
       <CardContent>
-        <div className="border rounded-md overflow-x-auto">
+        <div className="border border-border rounded-md overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
                 <TableHead>{t.imports.colFileName}</TableHead>
                 <TableHead>{t.common.status}</TableHead>
                 <TableHead className="text-right">{t.imports.totalRowsMetric}</TableHead>
@@ -100,7 +114,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                 </TableRow>
               ) : (
                 batches.map((b) => (
-                  <TableRow key={b.id}>
+                  <TableRow key={b.id} className="h-12 hover:bg-muted/30">
                     <TableCell className="font-medium flex items-center gap-2">
                       <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" />
                       <span className="truncate max-w-[200px] sm:max-w-xs">{b.sourceFilename}</span>
@@ -109,7 +123,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {enToBnDigits(b.totalRows)}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums text-emerald-600 font-semibold">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
                       {enToBnDigits(b.committedRows)}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
@@ -119,9 +133,9 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                       <Link
                         href={`/imports/${b.id}`}
                         title={t.imports.viewBatchAction}
-                        className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "active:scale-[0.92] transition-transform")}
                       >
-                        <Eye className="h-4 w-4" />
+                        <Eye className="size-3.5" />
                         <span className="sr-only">{t.imports.viewBatchAction}</span>
                       </Link>
                     </TableCell>

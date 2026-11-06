@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { UserCog, Search, AlertCircle, UserCheck } from "lucide-react";
+import { useState, useEffect, useMemo, useTransition } from "react";
+import { UserCog, Search, AlertCircle, UserCheck, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { updateGroupLeaderAction } from "../actions/group-actions";
+import {
+  updateGroupLeaderAction,
+  searchEligibleLeadersAction,
+} from "../actions/group-actions";
 import { useI18n } from "@/lib/i18n";
 import type { CandidateLeader } from "./create-group-dialog";
 
@@ -43,17 +46,50 @@ export function EditLeaderDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const { t } = useI18n();
   const [search, setSearch] = useState("");
-  const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
+  const [searchResults, setSearchResults] = useState<CandidateLeader[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [selectedCandidateRecord, setSelectedCandidateRecord] =
+    useState<CandidateLeader | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const isControlled = controlledOpen !== undefined;
   const isOpen = isControlled ? controlledOpen : internalOpen;
 
+  // Debounced search for eligible leaders
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await searchEligibleLeadersAction({
+          query: trimmed,
+          limit: 30,
+        });
+        if (result.success && result.data) {
+          setSearchResults(result.data);
+        }
+      } catch (err) {
+        console.error("Leader search failed:", err);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const handleOpenChange = (newOpen: boolean) => {
     if (newOpen) {
-      setSelectedLeaderId(null);
+      setSelectedCandidateRecord(null);
       setSearch("");
+      setSearchResults([]);
       setError(null);
     }
     if (isControlled) {
@@ -67,26 +103,14 @@ export function EditLeaderDialog({
     return null;
   }
 
-  const filteredCandidates = eligibleLeaders.filter((candidate) => {
-    if (candidate.id === currentLeaderId) return false;
-    if (!search.trim()) return true;
-    const term = search.toLowerCase();
-    return (
-      candidate.fullName.toLowerCase().includes(term) ||
-      (candidate.ansarId && candidate.ansarId.toLowerCase().includes(term)) ||
-      (candidate.badgeNoOriginal &&
-        candidate.badgeNoOriginal.toLowerCase().includes(term)) ||
-      (candidate.phone && candidate.phone.includes(term))
-    );
-  });
-
-  const selectedCandidate = eligibleLeaders.find(
-    (l) => l.id === selectedLeaderId
-  );
+  const filteredCandidates = useMemo(() => {
+    const base = search.trim() ? searchResults : eligibleLeaders;
+    return base.filter((candidate) => candidate.id !== currentLeaderId);
+  }, [eligibleLeaders, search, searchResults, currentLeaderId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedLeaderId) {
+    if (!selectedCandidateRecord) {
       setError("অনুগ্রহ করে নতুন গ্রুপ লিডার নির্বাচন করুন।");
       return;
     }
@@ -95,7 +119,7 @@ export function EditLeaderDialog({
     startTransition(async () => {
       const result = await updateGroupLeaderAction({
         groupId,
-        leaderPersonId: selectedLeaderId,
+        leaderPersonId: selectedCandidateRecord.id,
       });
 
       if (!result.success) {
@@ -104,7 +128,7 @@ export function EditLeaderDialog({
       }
 
       handleOpenChange(false);
-      setSelectedLeaderId(null);
+      setSelectedCandidateRecord(null);
     });
   };
 
@@ -130,7 +154,6 @@ export function EditLeaderDialog({
             <DialogTitle>{t.groupDetails.changeLeader}</DialogTitle>
             <DialogDescription>
               {t.groupDetails.changeLeaderDesc.replace("{name}", currentLeaderName)}
-
             </DialogDescription>
           </DialogHeader>
 
@@ -146,40 +169,52 @@ export function EditLeaderDialog({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="leader-search">{t.groupDetails.searchLeader}</Label>
+              <Label htmlFor="edit-leader-search">{t.groupDetails.searchLeader}</Label>
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
-                  id="leader-search"
+                  id="edit-leader-search"
                   placeholder={t.groupDetails.searchLeaderPlaceholder}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9"
+                  className="pl-9 pr-9"
                 />
+                {isSearching ? (
+                  <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                ) : search.trim().length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
+                    aria-label={t.common.clear}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
             </div>
 
-            {selectedCandidate && (
+            {selectedCandidateRecord && (
               <div className="p-3 bg-primary/5 rounded-md border border-primary/20 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-primary block">
                     {t.groupDetails.selectedNewLeader}
                   </span>
                   <div className="text-sm font-bold text-foreground">
-                    {selectedCandidate.fullName}
+                    {selectedCandidateRecord.fullName}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {selectedCandidate.ansarId
-                      ? `${t.common.id}: ${selectedCandidate.ansarId}`
+                    {selectedCandidateRecord.ansarId
+                      ? `${t.common.id}: ${selectedCandidateRecord.ansarId}`
                       : ""}
-                    {selectedCandidate.phone
-                      ? ` • ${selectedCandidate.phone}`
+                    {selectedCandidateRecord.phone
+                      ? ` • ${selectedCandidateRecord.phone}`
                       : ""}
                   </div>
                 </div>
-                {selectedCandidate.badgeNoOriginal && (
+                {selectedCandidateRecord.badgeNoOriginal && (
                   <Badge variant="outline" className="font-mono font-bold">
-                    {selectedCandidate.badgeNoOriginal}
+                    {selectedCandidateRecord.badgeNoOriginal}
                   </Badge>
                 )}
               </div>
@@ -188,17 +223,19 @@ export function EditLeaderDialog({
             <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[220px]">
               {filteredCandidates.length === 0 ? (
                 <div className="text-center py-8 text-sm text-muted-foreground">
-                  {t.groupDetails.noEligibleCandidates}
+                  {search.trim().length > 0
+                    ? `"${search}" ${t.groupDetails.tryOtherSearchTerm}`
+                    : t.groupDetails.noEligibleCandidates}
                 </div>
               ) : (
                 <div className="space-y-1">
                   {filteredCandidates.map((candidate) => {
-                    const isSelected = candidate.id === selectedLeaderId;
+                    const isSelected = candidate.id === selectedCandidateRecord?.id;
                     return (
                       <button
                         type="button"
                         key={candidate.id}
-                        onClick={() => setSelectedLeaderId(candidate.id)}
+                        onClick={() => setSelectedCandidateRecord(candidate)}
                         className={`w-full text-left p-2.5 rounded-md flex items-center justify-between text-sm transition-colors ${
                           isSelected
                             ? "bg-primary text-primary-foreground"
@@ -249,7 +286,7 @@ export function EditLeaderDialog({
               </Button>
               <Button
                 type="submit"
-                disabled={isPending || !selectedLeaderId}
+                disabled={isPending || !selectedCandidateRecord}
               >
                 {isPending ? t.common.saving : t.groupDetails.changeLeader}
               </Button>

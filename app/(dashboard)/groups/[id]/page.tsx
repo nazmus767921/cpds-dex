@@ -51,7 +51,7 @@ export default async function GroupDetailPage({
 
   const [eligibleMembers, eligibleLeaders, allGroups, reportEvent] = await Promise.all([
     canManage ? listEligibleMembers(id, undefined, 10) : Promise.resolve([]),
-    canUpdate ? listEligibleLeaders() : Promise.resolve([]),
+    canUpdate ? listEligibleLeaders(undefined, 30) : Promise.resolve([]),
     listGroups(),
     getCurrentReportEvent(),
   ]);

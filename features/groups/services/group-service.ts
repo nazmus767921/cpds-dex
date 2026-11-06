@@ -4,6 +4,7 @@ import { groups, groupMemberships, people, designations } from "@/server/db/sche
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   ilike,
@@ -1518,7 +1519,7 @@ export async function archiveGroup(groupId: string, actor: AuthenticatedActor) {
  * Lists active people who are eligible to be chosen as a Group Leader.
  * (Not currently a leader of an active group, not currently a member of an active group).
  */
-export async function listEligibleLeaders(search?: string) {
+export async function listEligibleLeaders(search?: string, limit?: number) {
   // Active leaders
   const activeLeaders = await db
     .select({ personId: groups.leaderPersonId })
@@ -1561,7 +1562,7 @@ export async function listEligibleLeaders(search?: string) {
     );
   }
 
-  const rows = await db
+  const baseQuery = db
     .select({
       id: people.id,
       fullName: people.fullName,
@@ -1572,10 +1573,52 @@ export async function listEligibleLeaders(search?: string) {
     .from(people)
     .leftJoin(designations, eq(people.designationId, designations.id))
     .where(and(...conditions))
-    .orderBy(asc(people.fullName))
-    .limit(200);
+    .orderBy(asc(people.fullName));
+
+  const rows = limit && limit > 0 ? await baseQuery.limit(limit) : await baseQuery;
 
   return rows.filter((r) => !busyPersonIds.has(r.id));
+}
+
+/**
+ * Counts the total number of active people eligible to become a group leader.
+ */
+export async function countEligibleLeaders(): Promise<number> {
+  const activeLeaders = await db
+    .select({ personId: groups.leaderPersonId })
+    .from(groups)
+    .where(eq(groups.status, "active"));
+  const busyPersonIds = new Set(activeLeaders.map((r) => r.personId));
+
+  const activeMembers = await db
+    .select({ personId: groupMemberships.personId })
+    .from(groupMemberships)
+    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+    .where(
+      and(
+        eq(groupMemberships.status, "active"),
+        eq(groups.status, "active")
+      )
+    );
+  for (const m of activeMembers) {
+    busyPersonIds.add(m.personId);
+  }
+
+  const conditions = [
+    eq(people.status, "active"),
+    sql`(${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))`,
+  ];
+  if (busyPersonIds.size > 0) {
+    conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
+  }
+
+  const [result] = await db
+    .select({ count: count() })
+    .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id))
+    .where(and(...conditions));
+
+  return Number(result?.count ?? 0);
 }
 
 /**

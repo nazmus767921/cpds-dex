@@ -507,7 +507,7 @@ export const en: Translations = {
     newGroupTitle: "Form New Group",
     newGroupDesc: "Select a leader for the group. Assistant leader and member allocations can be managed from the group page.",
     singleGroupTab: "Single Group",
-    bulkGroupTab: "Multiple Groups (Bulk)",
+    bulkGroupTab: "Bulk Groups",
     selectedLeader: "Selected Group Leader:",
     chooseOtherLeader: "Choose another leader",
     searchLeader: "Search Group Leader",

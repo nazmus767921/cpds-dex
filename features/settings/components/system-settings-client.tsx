@@ -262,10 +262,10 @@ export function SystemSettingsClient({
   return (
     <div className="space-y-6 max-w-4xl pb-12 font-sans">
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading text-balance">
           {t.settings.title}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
           {t.settings.description}
         </p>
       </div>
@@ -279,7 +279,7 @@ export function SystemSettingsClient({
               {t.settings.languageTitle}
             </CardTitle>
           </div>
-          <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+          <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground text-pretty">
             {t.settings.languageDesc}
           </CardDescription>
         </CardHeader>
@@ -288,7 +288,7 @@ export function SystemSettingsClient({
             <button
               type="button"
               onClick={() => setLocale("bn")}
-              className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all ${
+              className={`flex items-center justify-between p-3 rounded-md border text-left active:scale-[0.98] transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 locale === "bn"
                   ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
                   : "border-border hover:bg-muted/40 text-muted-foreground"
@@ -305,7 +305,7 @@ export function SystemSettingsClient({
             <button
               type="button"
               onClick={() => setLocale("en")}
-              className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all ${
+              className={`flex items-center justify-between p-3 rounded-md border text-left active:scale-[0.98] transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 locale === "en"
                   ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
                   : "border-border hover:bg-muted/40 text-muted-foreground"
@@ -420,7 +420,7 @@ export function SystemSettingsClient({
                 size="sm"
                 onClick={() => setSyncDialogOpen(true)}
                 disabled={isSyncing || memberCount === 0 || !prefixChanged}
-                className="shrink-0 text-xs h-8 gap-1.5"
+                className="shrink-0 text-xs h-8 gap-1.5 active:scale-[0.96] transition-transform"
               >
                 <RefreshCw
                   className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -532,7 +532,7 @@ export function SystemSettingsClient({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground active:scale-[0.96] transition-transform"
                       onClick={() => setReportFooter("উপ-প্রধান/সহকারী উপ-প্রধান")}
                     >
                       {t.common.default}
@@ -541,7 +541,7 @@ export function SystemSettingsClient({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive active:scale-[0.96] transition-transform"
                       onClick={() => setReportFooter("")}
                     >
                       {t.common.clear}
@@ -569,7 +569,7 @@ export function SystemSettingsClient({
             <Button
               type="submit"
               disabled={isSaving}
-              className="gap-2 min-w-[140px] ml-auto"
+              className="gap-2 min-w-[140px] ml-auto active:scale-[0.96] transition-transform"
             >
               {isSaving ? (
                 <>
@@ -615,7 +615,7 @@ export function SystemSettingsClient({
               nativeButton={false}
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs"
+              className="gap-1.5 text-xs active:scale-[0.96] transition-transform"
             >
               <Download className="size-3.5" />
               <span>{t.settings.downloadBackup}</span>
@@ -627,7 +627,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={() => restoreInputRef.current?.click()}
               disabled={isDataPending}
-              className="gap-1.5 text-xs"
+              className="gap-1.5 text-xs active:scale-[0.96] transition-transform"
             >
               <Upload className="size-3.5" />
               <span>{t.settings.restoreBackup}</span>
@@ -639,7 +639,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={() => setResetDialogOpen(true)}
               disabled={isDataPending}
-              className="gap-1.5 text-xs sm:ml-auto"
+              className="gap-1.5 text-xs sm:ml-auto active:scale-[0.96] transition-transform"
             >
               <Trash2 className="size-3.5" />
               <span>{t.settings.startNewCycle}</span>
@@ -715,7 +715,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleBatchSync}
               disabled={isSyncing}
-              className="gap-1.5"
+              className="gap-1.5 active:scale-[0.96] transition-transform"
             >
               {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.batchSyncConfirmBtn}</span>
@@ -777,7 +777,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleConfirmRestore}
               disabled={isDataPending}
-              className="gap-1.5"
+              className="gap-1.5 active:scale-[0.96] transition-transform"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.restoreBackupConfirmBtn}</span>
@@ -829,7 +829,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleConfirmNewCycle}
               disabled={isDataPending}
-              className="gap-1.5"
+              className="gap-1.5 active:scale-[0.96] transition-transform"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.newCycleModalConfirmBtn}</span>

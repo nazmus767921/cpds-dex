@@ -10,6 +10,7 @@ import {
   reorderGroupMembersAction,
   reorderGroupsAction,
   searchEligibleMembersAction,
+  searchEligibleLeadersAction,
 } from "@/features/groups/actions/group-actions";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -39,6 +40,7 @@ vi.mock("@/features/groups/services/group-service", () => ({
   reorderGroupMembers: vi.fn().mockResolvedValue(undefined),
   reorderGroups: vi.fn().mockResolvedValue(undefined),
   listEligibleMembers: vi.fn().mockResolvedValue([{ id: "p1", fullName: "Test Person" }]),
+  listEligibleLeaders: vi.fn().mockResolvedValue([{ id: "leader-1", fullName: "Leader Person" }]),
 }));
 
 describe("Group Server Actions RBAC and Validation", () => {
@@ -303,6 +305,31 @@ describe("Group Server Actions RBAC and Validation", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data).toHaveLength(1);
+    }
+  });
+
+  it("denies searchEligibleLeadersAction for unauthenticated actor", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(null);
+
+    const result = await searchEligibleLeadersAction({
+      query: "leader",
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("allows searchEligibleLeadersAction for viewer and returns matching leaders", async () => {
+    vi.mocked(auth.getCurrentActor).mockResolvedValue(viewerActor);
+
+    const result = await searchEligibleLeadersAction({
+      query: "leader",
+      limit: 25,
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toHaveLength(1);
+      expect(result.data?.[0].fullName).toBe("Leader Person");
     }
   });
 

@@ -117,3 +117,13 @@ export const searchEligibleMembersSchema = z.object({
 export type SearchEligibleMembersInput = z.input<
   typeof searchEligibleMembersSchema
 >;
+
+export const searchEligibleLeadersSchema = z.object({
+  query: z.string().optional(),
+  limit: z.number().int().min(1).max(100).optional().default(30),
+});
+
+export type SearchEligibleLeadersInput = z.input<
+  typeof searchEligibleLeadersSchema
+>;
+

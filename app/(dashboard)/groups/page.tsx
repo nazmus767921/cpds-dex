@@ -4,6 +4,7 @@ import { hasPermission } from "@/domain/authorization";
 import {
   listGroups,
   listEligibleLeaders,
+  countEligibleLeaders,
 } from "@/features/groups/services/group-service";
 import { GroupDirectoryTable } from "@/features/groups/components/group-directory-table";
 import { CreateGroupDialog } from "@/features/groups/components/create-group-dialog";
@@ -40,10 +41,11 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
   const canCreate = hasPermission(actor.role, "groups:create");
   const canManage = hasPermission(actor.role, "groups:assign");
 
-  const [{ locale, t }, allGroups, eligibleLeaders] = await Promise.all([
+  const [{ locale, t }, allGroups, eligibleLeaders, totalEligibleCount] = await Promise.all([
     getServerTranslation(),
     listGroups(),
-    canCreate ? listEligibleLeaders() : Promise.resolve([]),
+    canCreate ? listEligibleLeaders(undefined, 30) : Promise.resolve([]),
+    canCreate ? countEligibleLeaders() : Promise.resolve(0),
   ]);
 
   const totalMembers = allGroups.reduce((acc, g) => acc + g.memberCount, 0);
@@ -69,6 +71,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
         </div>
         <CreateGroupDialog
           eligibleLeaders={eligibleLeaders}
+          totalEligibleCount={totalEligibleCount}
           canCreate={canCreate}
           defaultOpen={canCreate && isNewAction}
         />

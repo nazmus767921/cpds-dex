@@ -158,29 +158,29 @@ export function ImportPreviewStep({
     <div className="space-y-6 max-w-5xl mx-auto">
       {/* Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Card className="p-4 flex flex-col justify-between">
+        <Card className="p-4 flex flex-col justify-between shadow-none border border-border">
           <span className="text-xs text-muted-foreground font-medium">{t.imports.totalRowsMetric}</span>
           <span className="text-2xl font-bold tabular-nums">{enToBnDigits(summary.totalRows)}</span>
         </Card>
-        <Card className="p-4 flex flex-col justify-between border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/20">
+        <Card className="p-4 flex flex-col justify-between shadow-none border border-emerald-500/25 bg-emerald-500/5">
           <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium">{t.imports.validRowsMetric}</span>
           <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
             {enToBnDigits(summary.validRows)}
           </span>
         </Card>
-        <Card className="p-4 flex flex-col justify-between border-amber-200 dark:border-amber-900 bg-amber-50/30 dark:bg-amber-950/20">
+        <Card className="p-4 flex flex-col justify-between shadow-none border border-amber-500/25 bg-amber-500/5">
           <span className="text-xs text-amber-800 dark:text-amber-400 font-medium">{t.imports.warningRowsMetric}</span>
           <span className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
             {enToBnDigits(summary.warningRows)}
           </span>
         </Card>
-        <Card className="p-4 flex flex-col justify-between border-red-200 dark:border-red-900 bg-red-50/30 dark:bg-red-950/20">
+        <Card className="p-4 flex flex-col justify-between shadow-none border border-red-500/25 bg-red-500/5">
           <span className="text-xs text-red-800 dark:text-red-400 font-medium">{t.imports.invalidRowsMetric}</span>
           <span className="text-2xl font-bold text-red-700 dark:text-red-400 tabular-nums">
             {enToBnDigits(summary.invalidRows)}
           </span>
         </Card>
-        <Card className="p-4 flex flex-col justify-between border-orange-200 dark:border-orange-900 bg-orange-50/30 dark:bg-orange-950/20">
+        <Card className="p-4 flex flex-col justify-between shadow-none border border-orange-500/25 bg-orange-500/5">
           <span className="text-xs text-orange-800 dark:text-orange-400 font-medium">{t.imports.duplicateRowsMetric}</span>
           <span className="text-2xl font-bold text-orange-700 dark:text-orange-400 tabular-nums">
             {enToBnDigits(summary.duplicateRows)}
@@ -211,7 +211,7 @@ export function ImportPreviewStep({
             variant="outline"
             size="xs"
             onClick={onBack}
-            className="text-xs shrink-0 self-start sm:self-center"
+            className="text-xs shrink-0 self-start sm:self-center active:scale-[0.96] transition-transform"
           >
             {t.imports.reviewColumnsBtn}
           </Button>
@@ -219,7 +219,7 @@ export function ImportPreviewStep({
       </Alert>
 
       {/* Table & Filtering */}
-      <Card>
+      <Card className="shadow-none border border-border">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div>
             <CardTitle className="text-base">{t.imports.rowPreviewTitle}</CardTitle>
@@ -344,6 +344,7 @@ export function ImportPreviewStep({
                 size="sm"
                 onClick={onBack}
                 disabled={isCommitting || isCancelling}
+                className="active:scale-[0.96] transition-transform"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t.imports.changeMappingBtn}
@@ -354,7 +355,7 @@ export function ImportPreviewStep({
                 size="sm"
                 onClick={() => setCancelDialogOpen(true)}
                 disabled={isCommitting || isCancelling}
-                className="text-muted-foreground hover:text-destructive"
+                className="text-muted-foreground hover:text-destructive active:scale-[0.96] transition-transform"
               >
                 {t.imports.cancelImportBtn}
               </Button>
@@ -364,7 +365,7 @@ export function ImportPreviewStep({
               type="button"
               disabled={isCommitting || isCancelling || eligibleToCommitCount === 0}
               onClick={handleCommit}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white w-full sm:w-auto"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white w-full sm:w-auto active:scale-[0.96] transition-transform"
             >
               {isCommitting
                 ? t.imports.savingCommit
@@ -388,6 +389,7 @@ export function ImportPreviewStep({
               variant="destructive"
               onClick={handleCancelConfirm}
               disabled={isCancelling}
+              className="active:scale-[0.96] transition-transform"
             >
               {isCancelling ? t.imports.cancellingState : t.imports.cancelModalConfirm}
             </AlertDialogAction>

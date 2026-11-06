@@ -11,6 +11,8 @@ import {
   Users,
   User,
   ArrowRight,
+  ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,9 +32,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import {
   createGroupAction,
   createBulkGroupsAction,
+  searchEligibleLeadersAction,
 } from "../actions/group-actions";
 
 export interface CandidateLeader {
@@ -45,12 +49,14 @@ export interface CandidateLeader {
 
 interface CreateGroupDialogProps {
   eligibleLeaders: CandidateLeader[];
+  totalEligibleCount?: number;
   canCreate: boolean;
   defaultOpen?: boolean;
 }
 
 export function CreateGroupDialog({
   eligibleLeaders,
+  totalEligibleCount,
   canCreate,
   defaultOpen = false,
 }: CreateGroupDialogProps) {
@@ -61,11 +67,15 @@ export function CreateGroupDialog({
 
   // Single mode state
   const [search, setSearch] = useState("");
-  const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
+  const [singleSearchResults, setSingleSearchResults] = useState<CandidateLeader[]>([]);
+  const [isSearchingSingle, setIsSearchingSingle] = useState(false);
+  const [selectedLeaderRecord, setSelectedLeaderRecord] = useState<CandidateLeader | null>(null);
 
   // Bulk mode state
   const [bulkSearch, setBulkSearch] = useState("");
-  const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
+  const [bulkSearchResults, setBulkSearchResults] = useState<CandidateLeader[]>([]);
+  const [isSearchingBulk, setIsSearchingBulk] = useState(false);
+  const [selectedBulkMap, setSelectedBulkMap] = useState<Map<string, CandidateLeader>>(new Map());
 
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -76,45 +86,91 @@ export function CreateGroupDialog({
     }
   }, [defaultOpen, router]);
 
+  // Debounced search for single mode
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (!trimmed) {
+      setSingleSearchResults([]);
+      setIsSearchingSingle(false);
+      return;
+    }
+
+    setIsSearchingSingle(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await searchEligibleLeadersAction({
+          query: trimmed,
+          limit: 30,
+        });
+        if (result.success && result.data) {
+          setSingleSearchResults(result.data);
+        }
+      } catch (err) {
+        console.error("Single leader search failed:", err);
+      } finally {
+        setIsSearchingSingle(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Debounced search for bulk mode
+  useEffect(() => {
+    const trimmed = bulkSearch.trim();
+    if (!trimmed) {
+      setBulkSearchResults([]);
+      setIsSearchingBulk(false);
+      return;
+    }
+
+    setIsSearchingBulk(true);
+    const timer = setTimeout(async () => {
+      try {
+        const result = await searchEligibleLeadersAction({
+          query: trimmed,
+          limit: 30,
+        });
+        if (result.success && result.data) {
+          setBulkSearchResults(result.data);
+        }
+      } catch (err) {
+        console.error("Bulk leader search failed:", err);
+      } finally {
+        setIsSearchingBulk(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [bulkSearch]);
+
   // Reset dialog state when opened or closed
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) {
       setSearch("");
       setBulkSearch("");
-      setSelectedLeaderId(null);
-      setSelectedBulkIds([]);
+      setSingleSearchResults([]);
+      setBulkSearchResults([]);
+      setSelectedLeaderRecord(null);
+      setSelectedBulkMap(new Map());
       setError(null);
     }
   };
 
   const filteredCandidates = useMemo(() => {
     if (!search.trim()) return eligibleLeaders;
-    const term = search.toLowerCase();
-    return eligibleLeaders.filter(
-      (c) =>
-        c.fullName.toLowerCase().includes(term) ||
-        (c.ansarId && c.ansarId.toLowerCase().includes(term)) ||
-        (c.badgeNoOriginal && c.badgeNoOriginal.toLowerCase().includes(term)) ||
-        (c.phone && c.phone.includes(term))
-    );
-  }, [eligibleLeaders, search]);
+    return singleSearchResults;
+  }, [eligibleLeaders, search, singleSearchResults]);
 
   const filteredBulkCandidates = useMemo(() => {
     if (!bulkSearch.trim()) return eligibleLeaders;
-    const term = bulkSearch.toLowerCase();
-    return eligibleLeaders.filter(
-      (c) =>
-        c.fullName.toLowerCase().includes(term) ||
-        (c.ansarId && c.ansarId.toLowerCase().includes(term)) ||
-        (c.badgeNoOriginal && c.badgeNoOriginal.toLowerCase().includes(term)) ||
-        (c.phone && c.phone.includes(term))
-    );
-  }, [eligibleLeaders, bulkSearch]);
+    return bulkSearchResults;
+  }, [eligibleLeaders, bulkSearch, bulkSearchResults]);
 
-  const selectedLeader = useMemo(
-    () => eligibleLeaders.find((l) => l.id === selectedLeaderId),
-    [eligibleLeaders, selectedLeaderId]
+  const selectedBulkIds = useMemo(
+    () => Array.from(selectedBulkMap.keys()),
+    [selectedBulkMap]
   );
 
   if (!canCreate) {
@@ -124,7 +180,7 @@ export function CreateGroupDialog({
   // Single group submit
   const handleSingleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedLeaderId) {
+    if (!selectedLeaderRecord) {
       setError("অনুগ্রহ করে একজন গ্রুপ লিডার নির্বাচন করুন।");
       return;
     }
@@ -132,7 +188,7 @@ export function CreateGroupDialog({
     setError(null);
     startTransition(async () => {
       const result = await createGroupAction({
-        leaderPersonId: selectedLeaderId,
+        leaderPersonId: selectedLeaderRecord.id,
       });
 
       if (!result.success) {
@@ -180,31 +236,47 @@ export function CreateGroupDialog({
   };
 
   // Bulk selection toggles
-  const handleToggleBulk = (id: string) => {
-    setSelectedBulkIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const handleToggleBulk = (candidate: CandidateLeader) => {
+    setSelectedBulkMap((prev) => {
+      const next = new Map(prev);
+      if (next.has(candidate.id)) {
+        next.delete(candidate.id);
+      } else {
+        next.set(candidate.id, candidate);
+      }
+      return next;
+    });
   };
 
   const handleSelectAllBulk = () => {
-    const currentFilteredIds = filteredBulkCandidates.map((c) => c.id);
-    const allSelected = currentFilteredIds.every((id) =>
-      selectedBulkIds.includes(id)
-    );
+    const allSelected =
+      filteredBulkCandidates.length > 0 &&
+      filteredBulkCandidates.every((c) => selectedBulkMap.has(c.id));
+
     if (allSelected) {
-      setSelectedBulkIds((prev) =>
-        prev.filter((id) => !currentFilteredIds.includes(id))
-      );
+      setSelectedBulkMap((prev) => {
+        const next = new Map(prev);
+        for (const c of filteredBulkCandidates) {
+          next.delete(c.id);
+        }
+        return next;
+      });
     } else {
-      setSelectedBulkIds((prev) =>
-        Array.from(new Set([...prev, ...currentFilteredIds]))
-      );
+      setSelectedBulkMap((prev) => {
+        const next = new Map(prev);
+        for (const c of filteredBulkCandidates) {
+          next.set(c.id, c);
+        }
+        return next;
+      });
     }
   };
 
   const isAllBulkSelected =
     filteredBulkCandidates.length > 0 &&
-    filteredBulkCandidates.every((c) => selectedBulkIds.includes(c.id));
+    filteredBulkCandidates.every((c) => selectedBulkMap.has(c.id));
+
+  const totalCount = totalEligibleCount ?? eligibleLeaders.length;
 
   return (
     <>
@@ -219,7 +291,7 @@ export function CreateGroupDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-6 gap-5">
           <DialogHeader className="gap-1.5 pb-2 border-b border-border">
-            <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
+            <DialogTitle className="text-lg font-semibold text-foreground leading-snug">
               {t.groupDetails.newGroupTitle}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
@@ -244,22 +316,49 @@ export function CreateGroupDialog({
             }}
             className="flex-1 flex flex-col min-h-0"
           >
-            <TabsList className="grid grid-cols-2 w-full h-9 p-0.5 bg-muted rounded-md mb-3">
+            <TabsList className="grid grid-cols-2 w-full p-1 bg-muted/70 border border-border/70 rounded-lg mb-3 gap-1">
               <TabsTrigger
                 value="single"
-                className="gap-2 text-xs font-medium py-1.5 rounded-sm"
+                className={cn(
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  activeTab === "single"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
+                )}
               >
-                <User className="h-3.5 w-3.5" />
-                <span>{t.groupDetails.singleGroupTab}</span>
+                <User
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    activeTab === "single" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span className="truncate">{t.groupDetails.singleGroupTab}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="bulk"
-                className="gap-2 text-xs font-medium py-1.5 rounded-sm"
+                className={cn(
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  activeTab === "bulk"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
+                )}
               >
-                <Users className="h-3.5 w-3.5" />
-                <span>{t.groupDetails.bulkGroupTab}</span>
+                <Users
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    activeTab === "bulk" ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
+                <span className="truncate">{t.groupDetails.bulkGroupTab}</span>
                 {selectedBulkIds.length > 0 && (
-                  <span className="ml-1 px-1.5 py-0.2 bg-primary text-primary-foreground rounded-full text-[10px] font-mono tabular-nums">
+                  <span
+                    className={cn(
+                      "ml-1 px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-semibold shrink-0 transition-colors",
+                      activeTab === "bulk"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted-foreground/20 text-foreground"
+                    )}
+                  >
                     {enToBnDigits(selectedBulkIds.length)}
                   </span>
                 )}
@@ -275,7 +374,7 @@ export function CreateGroupDialog({
                 onSubmit={handleSingleSubmit}
                 className="flex-1 flex flex-col min-h-0 gap-4"
               >
-                {selectedLeader ? (
+                {selectedLeaderRecord ? (
                   /* Focused Confirmation Card */
                   <div className="border border-border bg-card rounded-md p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -283,11 +382,11 @@ export function CreateGroupDialog({
                         <div className="text-xs text-muted-foreground font-medium mb-1">
                           {t.groupDetails.selectedLeader}
                         </div>
-                        <div className="text-base font-semibold text-foreground leading-snug">
-                          {selectedLeader.fullName}
+                        <div className="text-base font-semibold text-foreground leading-relaxed">
+                          {selectedLeaderRecord.fullName}
                         </div>
                       </div>
-                      <Badge className="bg-[#f77f00] text-white border-transparent text-xs font-medium px-2.5 py-0.5 shadow-none shrink-0">
+                      <Badge className="text-orange-800 bg-orange-500/10 border-orange-500/20 dark:text-orange-300 dark:bg-orange-950/40 dark:border-orange-800/40 text-xs font-medium px-2.5 py-0.5 shadow-none shrink-0">
                         কমলা (গ্রুপ লিডার)
                       </Badge>
                     </div>
@@ -296,19 +395,19 @@ export function CreateGroupDialog({
                       <div>
                         {t.groupDetails.badge}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
-                          {selectedLeader.badgeNoOriginal || "—"}
+                          {selectedLeaderRecord.badgeNoOriginal || "—"}
                         </span>
                       </div>
                       <div>
                         {t.common.id}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
-                          {selectedLeader.ansarId || "—"}
+                          {selectedLeaderRecord.ansarId || "—"}
                         </span>
                       </div>
                       <div>
                         {t.dossier.phone}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
-                          {selectedLeader.phone || "—"}
+                          {selectedLeaderRecord.phone || "—"}
                         </span>
                       </div>
                     </div>
@@ -318,8 +417,8 @@ export function CreateGroupDialog({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedLeaderId(null)}
-                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
+                        onClick={() => setSelectedLeaderRecord(null)}
+                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5 active:scale-[0.96] transition-transform"
                       >
                         {t.groupDetails.chooseOtherLeader}
                       </Button>
@@ -336,12 +435,12 @@ export function CreateGroupDialog({
                         >
                           {t.groupDetails.searchLeader}
                         </Label>
-                        <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-                          {t.groupDetails.totalEligible} {enToBnDigits(eligibleLeaders.length)} {t.common.personCount}
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                          {t.groupDetails.totalEligible} {enToBnDigits(totalCount)} {t.common.personCount}
                         </span>
                       </div>
                       <div className="relative">
-                        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                         <Input
                           id="leader-search"
                           autoFocus
@@ -350,31 +449,49 @@ export function CreateGroupDialog({
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
                         />
-                        {search.trim().length > 0 && (
+                        {isSearchingSingle ? (
+                          <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground pointer-events-none" />
+                        ) : search.trim().length > 0 ? (
                           <button
                             type="button"
                             onClick={() => setSearch("")}
-                            className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-ring"
                             aria-label={t.common.clear}
                           >
                             <X className="h-4 w-4" />
                           </button>
-                        )}
+                        ) : null}
                       </div>
                     </div>
 
                     <div
                       role="listbox"
                       aria-label="যোগ্য গ্রুপ লিডার তালিকা"
-                      className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border/60 max-h-56 min-h-[160px]"
+                      className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border/50 min-h-[200px] max-h-[340px] sm:max-h-[380px]"
                     >
-                      {eligibleLeaders.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                          {t.groupDetails.allLeadersAssigned}
-                        </div>
-                      ) : filteredCandidates.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                          &quot;{search}&quot; {t.groupDetails.tryOtherSearchTerm}
+                      {filteredCandidates.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed flex flex-col items-center justify-center gap-3 min-h-[200px]">
+                          {search.trim().length > 0 ? (
+                            <span>
+                              &ldquo;{search}&rdquo; {t.groupDetails.tryOtherSearchTerm}
+                            </span>
+                          ) : (
+                            <>
+                              <span>{t.groupDetails.allLeadersAssigned}</span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  handleOpenChange(false);
+                                  router.push("/groups");
+                                }}
+                                className="text-xs h-8 active:scale-[0.96] transition-transform"
+                              >
+                                {t.groupDetails.backToGroups}
+                              </Button>
+                            </>
+                          )}
                         </div>
                       ) : (
                         filteredCandidates.map((c) => (
@@ -383,24 +500,49 @@ export function CreateGroupDialog({
                             type="button"
                             role="option"
                             aria-selected={false}
-                            onClick={() => setSelectedLeaderId(c.id)}
-                            className="w-full text-left p-3 flex items-center justify-between hover:bg-muted/40 transition-colors focus-visible:bg-muted/50 focus-visible:outline-none"
+                            onClick={() => setSelectedLeaderRecord(c)}
+                            className="group w-full text-left px-3 py-2.5 flex items-center gap-3 hover:bg-muted/50 active:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none transition-colors"
                           >
-                            <div className="min-w-0 pr-3">
-                              <div className="font-medium text-sm text-foreground truncate leading-tight">
+                            {/* Anchored Badge Slot */}
+                            <div className="shrink-0 w-16 text-center">
+                              {c.badgeNoOriginal ? (
+                                <span className="inline-block w-full px-1.5 py-0.5 rounded border border-orange-500/25 bg-orange-500/10 text-orange-800 dark:text-orange-300 text-[11px] font-mono tabular-nums font-medium">
+                                  {c.badgeNoOriginal}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground/50 font-mono">—</span>
+                              )}
+                            </div>
+
+                            {/* Candidate Name & Structured Metadata */}
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-sm text-foreground truncate leading-relaxed">
                                 {c.fullName}
                               </div>
-                              <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 mt-1 font-mono tabular-nums">
-                                {c.badgeNoOriginal && (
-                                  <span>{t.groupDetails.badge}: {c.badgeNoOriginal}</span>
+                              <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                                {c.ansarId && (
+                                  <span className="flex items-center gap-1">
+                                    <span>{t.common.id}:</span>
+                                    <span className="font-mono tabular-nums text-foreground/80 font-normal">
+                                      {c.ansarId}
+                                    </span>
+                                  </span>
                                 )}
-                                {c.ansarId && <span>{t.common.id}: {c.ansarId}</span>}
-                                {c.phone && <span>{t.dossier.phone}: {c.phone}</span>}
+                                {c.ansarId && c.phone && (
+                                  <span className="text-muted-foreground/40">•</span>
+                                )}
+                                {c.phone && (
+                                  <span className="font-mono tabular-nums text-muted-foreground/80">
+                                    {c.phone}
+                                  </span>
+                                )}
                               </div>
                             </div>
-                            <span className="text-xs text-muted-foreground shrink-0 font-normal">
-                              {t.groupDetails.selectCandidate} →
-                            </span>
+
+                            {/* Subtle Interactive Cue */}
+                            <div className="shrink-0 text-muted-foreground/40 group-hover:text-foreground group-hover:translate-x-0.5 transition-all">
+                              <ChevronRight className="h-4 w-4" />
+                            </div>
                           </button>
                         ))
                       )}
@@ -408,20 +550,20 @@ export function CreateGroupDialog({
                   </div>
                 )}
 
-                <DialogFooter className="pt-2 border-t border-border flex items-center justify-between sm:justify-between">
+                <DialogFooter className="pt-2 flex items-center justify-end gap-2.5 sm:justify-end">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
                     disabled={isPending}
-                    className="text-xs h-9"
+                    className="text-xs h-9 active:scale-[0.96] transition-transform"
                   >
                     {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
-                    disabled={!selectedLeaderId || isPending}
-                    className="gap-2 text-xs h-9"
+                    disabled={!selectedLeaderRecord || isPending}
+                    className="gap-2 text-xs h-9 active:scale-[0.96] transition-transform"
                   >
                     {isPending ? (
                       t.groupDetails.creatingGroup
@@ -454,13 +596,13 @@ export function CreateGroupDialog({
                       >
                         {t.groupDetails.filterCandidates}
                       </Label>
-                      <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
                         {t.groupDetails.selected}: {enToBnDigits(selectedBulkIds.length)} /{" "}
-                        {enToBnDigits(eligibleLeaders.length)} {t.common.personCount}
+                        {enToBnDigits(totalCount)} {t.common.personCount}
                       </span>
                     </div>
                     <div className="relative">
-                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
                       <Input
                         id="bulk-leader-search"
                         placeholder={t.groupDetails.bulkFilterPlaceholder}
@@ -468,16 +610,18 @@ export function CreateGroupDialog({
                         value={bulkSearch}
                         onChange={(e) => setBulkSearch(e.target.value)}
                       />
-                      {bulkSearch.trim().length > 0 && (
+                      {isSearchingBulk ? (
+                        <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground pointer-events-none" />
+                      ) : bulkSearch.trim().length > 0 ? (
                         <button
                           type="button"
                           onClick={() => setBulkSearch("")}
-                          className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors focus-visible:outline-ring"
                           aria-label={t.common.clear}
                         >
                           <X className="h-4 w-4" />
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   </div>
 
@@ -490,13 +634,18 @@ export function CreateGroupDialog({
                         disabled={filteredBulkCandidates.length === 0}
                         aria-label="তালিকার সবগুলো নির্বাচন করুন"
                       />
-                      <span>{t.groupDetails.selectAll}</span>
+                      <span>
+                        {t.groupDetails.selectAll}
+                        {bulkSearch.trim().length > 0 && filteredBulkCandidates.length > 0
+                          ? ` (${enToBnDigits(filteredBulkCandidates.length)})`
+                          : ""}
+                      </span>
                     </label>
                     {selectedBulkIds.length > 0 && (
                       <button
                         type="button"
-                        onClick={() => setSelectedBulkIds([])}
-                        className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted"
+                        onClick={() => setSelectedBulkMap(new Map())}
+                        className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted active:scale-[0.96] transition-transform"
                       >
                         {t.groupDetails.deselectAll}
                       </button>
@@ -507,79 +656,107 @@ export function CreateGroupDialog({
                   <div
                     role="group"
                     aria-label="বাল্ক গ্রুপ লিডার চেকলিস্ট"
-                    className="flex-1 overflow-y-auto border border-t-0 border-border rounded-b-md divide-y divide-border/60 max-h-56 min-h-[160px]"
+                    className="flex-1 overflow-y-auto border border-t-0 border-border rounded-b-md divide-y divide-border/50 min-h-[200px] max-h-[340px] sm:max-h-[380px]"
                   >
-                    {eligibleLeaders.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                        {t.groupDetails.noEligibleLeaders}
-                      </div>
-                    ) : filteredBulkCandidates.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                        &quot;{bulkSearch}&quot; {t.groupDetails.tryOtherSearchTerm}
+                    {filteredBulkCandidates.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed flex flex-col items-center justify-center gap-3 min-h-[200px]">
+                        {bulkSearch.trim().length > 0 ? (
+                          <span>
+                            &ldquo;{bulkSearch}&rdquo; {t.groupDetails.tryOtherSearchTerm}
+                          </span>
+                        ) : (
+                          <>
+                            <span>{t.groupDetails.noEligibleLeaders}</span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                handleOpenChange(false);
+                                router.push("/groups");
+                              }}
+                              className="text-xs h-8 active:scale-[0.96] transition-transform"
+                            >
+                              {t.groupDetails.backToGroups}
+                            </Button>
+                          </>
+                        )}
                       </div>
                     ) : (
                       filteredBulkCandidates.map((c) => {
-                        const isChecked = selectedBulkIds.includes(c.id);
+                        const isChecked = selectedBulkMap.has(c.id);
                         return (
-                          <div
+                          <label
                             key={c.id}
-                            onClick={() => handleToggleBulk(c.id)}
-                            className={`p-3 flex items-center justify-between cursor-pointer transition-colors ${
+                            className={`px-3 py-2.5 flex items-center gap-3 cursor-pointer select-none transition-colors border-b border-border/50 last:border-b-0 ${
                               isChecked
                                 ? "bg-primary/5 hover:bg-primary/10"
                                 : "hover:bg-muted/40"
                             }`}
                           >
-                            <div className="flex items-center gap-3 min-w-0 pr-2">
-                              <Checkbox
-                                checked={isChecked}
-                                onCheckedChange={() => handleToggleBulk(c.id)}
-                                onClick={(e) => e.stopPropagation()}
-                                aria-label={`${t.common.select} ${c.fullName}`}
-                              />
-                              <div className="min-w-0">
-                                <div className="font-medium text-sm text-foreground truncate leading-tight">
-                                  {c.fullName}
-                                </div>
-                                <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5 font-mono tabular-nums">
-                                  {c.badgeNoOriginal && (
-                                    <span>{t.groupDetails.badge}: {c.badgeNoOriginal}</span>
-                                  )}
-                                  {c.ansarId && <span>{t.common.id}: {c.ansarId}</span>}
-                                  {c.phone && <span>{t.dossier.phone}: {c.phone}</span>}
-                                </div>
-                              </div>
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={() => handleToggleBulk(c)}
+                              aria-label={`${t.common.select} ${c.fullName}`}
+                              className="shrink-0"
+                            />
+
+                            {/* Anchored Badge Slot */}
+                            <div className="shrink-0 w-16 text-center">
+                              {c.badgeNoOriginal ? (
+                                <span className="inline-block w-full px-1.5 py-0.5 rounded border border-orange-500/25 bg-orange-500/10 text-orange-800 dark:text-orange-300 text-[11px] font-mono tabular-nums font-medium">
+                                  {c.badgeNoOriginal}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-muted-foreground/50 font-mono">—</span>
+                              )}
                             </div>
 
-                            {isChecked && (
-                              <Badge
-                                variant="outline"
-                                className="bg-primary/10 text-primary border-primary/20 text-[11px] shrink-0 font-normal"
-                              >
-                                {t.groupDetails.selected}
-                              </Badge>
-                            )}
-                          </div>
+                            {/* Candidate Details */}
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-sm text-foreground truncate leading-relaxed">
+                                {c.fullName}
+                              </div>
+                              <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                                {c.ansarId && (
+                                  <span className="flex items-center gap-1">
+                                    <span>{t.common.id}:</span>
+                                    <span className="font-mono tabular-nums text-foreground/80 font-normal">
+                                      {c.ansarId}
+                                    </span>
+                                  </span>
+                                )}
+                                {c.ansarId && c.phone && (
+                                  <span className="text-muted-foreground/40">•</span>
+                                )}
+                                {c.phone && (
+                                  <span className="font-mono tabular-nums text-muted-foreground/80">
+                                    {c.phone}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </label>
                         );
                       })
                     )}
                   </div>
                 </div>
 
-                <DialogFooter className="pt-2 border-t border-border flex items-center justify-between sm:justify-between">
+                <DialogFooter className="pt-2 flex items-center justify-end gap-2.5 sm:justify-end">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
                     disabled={isPending}
-                    className="text-xs h-9"
+                    className="text-xs h-9 active:scale-[0.96] transition-transform"
                   >
                     {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
                     disabled={selectedBulkIds.length === 0 || isPending}
-                    className="gap-2 text-xs h-9"
+                    className="gap-2 text-xs h-9 active:scale-[0.96] transition-transform"
                   >
                     {isPending ? (
                       t.groupDetails.creatingGroup

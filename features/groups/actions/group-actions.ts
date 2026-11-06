@@ -18,6 +18,7 @@ import {
   reorderGroupMembers,
   reorderGroups,
   listEligibleMembers,
+  listEligibleLeaders,
   getGroupById,
   type GroupRosterMember,
 } from "@/features/groups/services/group-service";
@@ -35,6 +36,7 @@ import {
   reorderGroupMembersSchema,
   reorderGroupsSchema,
   searchEligibleMembersSchema,
+  searchEligibleLeadersSchema,
   type CreateGroupInput,
   type CreateBulkGroupsInput,
   type UpdateGroupLeaderInput,
@@ -48,6 +50,7 @@ import {
   type ReorderGroupMembersInput,
   type ReorderGroupsInput,
   type SearchEligibleMembersInput,
+  type SearchEligibleLeadersInput,
 } from "../schemas/group-schemas";
 
 export type ActionResult<T = unknown> =
@@ -489,6 +492,51 @@ export async function searchEligibleMembersAction(
     );
 
     return { success: true, data: members };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/**
+ * Loads updated group report preview rows dynamically.
+ */
+/**
+ * Searches active people eligible to be group leaders (server-side search).
+ */
+export async function searchEligibleLeadersAction(
+  rawInput?: SearchEligibleLeadersInput
+): Promise<
+  ActionResult<
+    Array<{
+      id: string;
+      fullName: string;
+      ansarId: string | null;
+      phone: string | null;
+      badgeNoOriginal: string | null;
+    }>
+  >
+> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:view");
+
+    const parsed = searchEligibleLeadersSchema.safeParse(rawInput || {});
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const leaders = await listEligibleLeaders(
+      parsed.data.query,
+      parsed.data.limit
+    );
+
+    return { success: true, data: leaders };
   } catch (err) {
     return handleError(err);
   }

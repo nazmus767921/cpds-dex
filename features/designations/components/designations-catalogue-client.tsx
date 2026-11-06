@@ -103,14 +103,14 @@ export function DesignationsCatalogueClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
               {t.designations.title}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
               {t.common.total}: {enToBnDigits(designations.length)}
             </Badge>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground text-pretty">
             {t.designations.description}
           </p>
         </div>
@@ -119,7 +119,7 @@ export function DesignationsCatalogueClient({
           <Button
             onClick={handleAddAssistantDeputy}
             disabled={isPending}
-            className="gap-2"
+            className="gap-2 active:scale-[0.96] transition-transform"
           >
             <Plus className="h-4 w-4" />
             {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
@@ -140,7 +140,7 @@ export function DesignationsCatalogueClient({
       )}
 
       {/* Info Card on Hierarchy */}
-      <Card>
+      <Card className="shadow-none border border-border">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <Award className="h-4 w-4 text-primary" />
@@ -154,7 +154,7 @@ export function DesignationsCatalogueClient({
           <div className="overflow-x-auto border-t border-border">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
                   <TableHead className="w-20 text-center font-semibold">{t.designations.priority}</TableHead>
                   <TableHead className="w-24 text-center font-semibold">{t.designations.positionOrderCol}</TableHead>
                   <TableHead className="min-w-48 font-semibold">{t.designations.name}</TableHead>
@@ -176,11 +176,11 @@ export function DesignationsCatalogueClient({
                   </TableRow>
                 ) : (
                   designations.map((d) => (
-                    <TableRow key={d.id}>
-                      <TableCell className="text-center font-mono font-medium">
+                    <TableRow key={d.id} className="h-12 hover:bg-muted/30">
+                      <TableCell className="text-center font-mono font-medium tabular-nums">
                         {enToBnDigits(d.reportPriority)}
                       </TableCell>
-                      <TableCell className="text-center font-mono">
+                      <TableCell className="text-center font-mono tabular-nums">
                         {d.positionOrder !== null ? enToBnDigits(d.positionOrder) : "—"}
                       </TableCell>
                       <TableCell className="font-semibold text-foreground">
@@ -206,7 +206,7 @@ export function DesignationsCatalogueClient({
                             onClick={() => setDeleteTarget(d)}
                             disabled={isPending}
                             aria-label={`"${d.nameBn}" পদবি মুছে ফেলুন`}
-                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.92] transition-transform"
                           >
                             <Trash2 className="size-3.5" />
                           </Button>
@@ -241,6 +241,7 @@ export function DesignationsCatalogueClient({
               variant="destructive"
               disabled={isPending}
               onClick={() => deleteTarget && handleDeleteAssistantDeputy(deleteTarget)}
+              className="active:scale-[0.96] transition-transform"
             >
               {isPending ? t.designations.deletingState : t.common.delete}
             </AlertDialogAction>
