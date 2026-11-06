@@ -3,7 +3,7 @@
 **Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UX & Tactility Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  
 **Last Updated:** 2026-11-06  
-**Quality Gates:** 70/70 test suites passing (314/314 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized (1063 nodes, 3176 edges)  
+**Quality Gates:** 71/71 test suites passing (319/319 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized (1081 nodes, 3249 edges)  
 
 ---
 
@@ -66,6 +66,10 @@
 - **Deterministic Historical Snapshot Engine (`/reports/history`):**
   - Immutable JSON snapshot saved on every export run, allowing 100% faithful historical reproduction even if live records are later modified or deleted.
   - Private disk storage layer (`storage/reports`) with authorized streaming download route supporting RFC 5987 / UTF-8 Bengali file names.
+- **Blank Combined Roster Format Dropdown (`/dashboard` & `/api/reports/format/*`):**
+  - First-screen quick action toolbar dropdown on Dashboard (`.rounded-lg > .p-5 > .flex > .flex`) next to Report Centre.
+  - Generates 1-page A4 PDF and matching Excel format with 18 pre-numbered blank rows (১–১৮) populated with active event metadata, ready for field manual entry and physical printing.
+  - Direct downloads with sonner toast feedback and event-slugged filenames.
 
 ### D. System Settings & Master Data (`/settings`, `/designations`, `/imports`)
 - **Unified Admin Settings (`/settings`):**

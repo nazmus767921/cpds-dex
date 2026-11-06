@@ -23,6 +23,7 @@ export default function DashboardPageLoading() {
               <Skeleton className="h-8 w-24 rounded-md" />
               <Skeleton className="h-8 w-20 rounded-md" />
               <Skeleton className="h-8 w-28 rounded-md" />
+              <Skeleton className="h-8 w-28 rounded-md" />
             </div>
           </div>
 

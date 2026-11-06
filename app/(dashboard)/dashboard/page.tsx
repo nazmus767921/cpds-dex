@@ -30,6 +30,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { getServerTranslation } from "@/lib/i18n/server";
+import { FormatDownloadDropdown } from "@/features/dashboard/components/format-download-dropdown";
 
 export const dynamic = "force-dynamic";
 
@@ -91,6 +92,7 @@ export default async function DashboardPage() {
   const canCreatePeople = hasPermission(actor.role, "people:create");
   const canCreateGroup = hasPermission(actor.role, "groups:create");
   const canImport = hasPermission(actor.role, "imports:manage");
+  const canExportReport = hasPermission(actor.role, "reports:export");
 
   return (
     <div className="space-y-6">
@@ -170,6 +172,14 @@ export default async function DashboardPage() {
                   </Link>
                 }
               />
+
+              {canExportReport && (
+                <FormatDownloadDropdown
+                  eventName={reportEvent.eventName}
+                  divisionName={reportEvent.divisionName}
+                  reportDate={reportEvent.reportDate}
+                />
+              )}
             </div>
           </div>
 
