@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { updateGroupExportSlugAction } from "../actions/group-actions";
+import { useI18n } from "@/lib/i18n";
 
 interface EditSlugDialogProps {
   groupId: string;
@@ -39,6 +40,7 @@ export function EditSlugDialog({
   const [overrideValue, setOverrideValue] = useState(currentOverride ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { t } = useI18n();
 
   const isControlled = controlledOpen !== undefined;
   const isOpen = isControlled ? controlledOpen : internalOpen;
@@ -90,16 +92,16 @@ export function EditSlugDialog({
           className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
           <Edit3 className="h-3.5 w-3.5 mr-1" />
-          ফাইলের নাম পরিবর্তন
+          {t.groupDetails.changeSlug}
         </Button>
       )}
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>রিপোর্ট ফাইলের নাম পরিবর্তন</DialogTitle>
+            <DialogTitle>{t.groupDetails.editSlugTitle}</DialogTitle>
             <DialogDescription>
-              রিপোর্টে ব্যবহৃত এক্সেল শিট বা ফাইলের নাম কাস্টমাইজ করুন।
+              {t.groupDetails.editSlugDesc}
             </DialogDescription>
           </DialogHeader>
 
@@ -112,15 +114,15 @@ export function EditSlugDialog({
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="slug-input">ফাইলের নাম</Label>
+              <Label htmlFor="slug-input">{t.groupDetails.editSlugLabel}</Label>
               <Input
                 id="slug-input"
                 value={overrideValue}
                 onChange={(e) => setOverrideValue(e.target.value)}
-                placeholder="যেমন: platoon_1 (খালি রাখলে স্বয়ংক্রিয় নাম ব্যবহৃত হবে)"
+                placeholder={t.groupDetails.editSlugPlaceholder}
               />
               <p className="text-xs text-muted-foreground">
-                বর্তমান সক্রিয় মান:{" "}
+                {t.groupDetails.editSlugActiveValue}{" "}
                 <code className="font-mono bg-muted px-1.5 py-0.5 rounded">
                   {currentSlug}
                 </code>
@@ -134,10 +136,10 @@ export function EditSlugDialog({
                 onClick={() => handleOpenChange(false)}
                 disabled={isPending}
               >
-                বাতিল
+                {t.groupDetails.cancel}
               </Button>
               <Button type="submit" disabled={isPending}>
-                {isPending ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
+                {isPending ? t.groupDetails.saving : t.groupDetails.save}
               </Button>
             </DialogFooter>
           </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import {
   Download,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { defaultReportMetadata } from "@/features/reports/schemas/report-export-schema";
 import { downloadReportFile } from "@/features/reports/lib/download-report";
+import { printReportFile } from "@/features/reports/lib/print-report";
 import { MissingBadgeExportConfirmDialog } from "@/features/reports/components/missing-badge-export-confirm-dialog";
 import type { GroupReportRow } from "@/domain/reports/types";
 
@@ -33,6 +35,7 @@ export function GroupDownloadMenu({
   exportSlug,
   previewRows = [],
 }: GroupDownloadMenuProps) {
+  const { t } = useI18n();
   const [isDownloading, setIsDownloading] = useState(false);
   const [pendingAction, setPendingAction] = useState<"pdf" | "xlsx" | "print" | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -42,13 +45,17 @@ export function GroupDownloadMenu({
   ).length;
 
   const executeAction = async (action: "pdf" | "xlsx" | "print") => {
-    if (action === "print") {
-      window.print();
-      return;
-    }
-
     setIsDownloading(true);
     try {
+      if (action === "print") {
+        await printReportFile(
+          `/api/reports/groups/${groupId}/pdf`,
+          defaultReportMetadata,
+          "PDF"
+        );
+        return;
+      }
+
       await downloadReportFile(
         `/api/reports/groups/${groupId}/${action}`,
         defaultReportMetadata,
@@ -81,7 +88,7 @@ export function GroupDownloadMenu({
               className="gap-1.5 font-medium text-xs sm:text-sm h-9"
             >
               <Download className="h-4 w-4 text-primary" />
-              <span>ডাউনলোড</span>
+              <span>{t.common.download}</span>
               <ChevronDown className="h-3.5 w-3.5 opacity-60" />
             </Button>
           }
@@ -94,7 +101,7 @@ export function GroupDownloadMenu({
               className="cursor-pointer gap-2"
             >
               <FileDown className="h-4 w-4 text-red-500" />
-              <span>PDF ডাউনলোড</span>
+              <span>{t.reports.exportPdf}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => handleActionClick("xlsx")}
@@ -102,15 +109,16 @@ export function GroupDownloadMenu({
               className="cursor-pointer gap-2"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
-              <span>Excel ডাউনলোড</span>
+              <span>{t.reports.exportExcel}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => handleActionClick("print")}
+              disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
               <Printer className="h-4 w-4 text-sky-500" />
-              <span>প্রিন্ট করুন</span>
+              <span>{t.reports.printPreview}</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>

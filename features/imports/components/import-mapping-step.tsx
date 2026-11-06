@@ -14,6 +14,7 @@ import {
 } from "@/domain/imports/column-mapper";
 import { validateBatchMappingAction } from "../actions/import-actions";
 import type { BatchValidationSummary } from "@/domain/imports/row-validator";
+import { useI18n } from "@/lib/i18n";
 
 interface ImportMappingStepProps {
   batchId: string;
@@ -33,6 +34,7 @@ export function ImportMappingStep({
   const [mapping, setMapping] = useState<ColumnMapping>({ ...initialMapping });
   const [isValidating, setIsValidating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t, locale } = useI18n();
 
   const handleSelectChange = (field: TargetPersonField, selectedHeader: string) => {
     setMapping((prev) => ({
@@ -69,16 +71,16 @@ export function ImportMappingStep({
     <div className="space-y-6 max-w-4xl mx-auto">
       <Card>
         <CardHeader>
-          <CardTitle>কলাম মিলিয়ে নিন</CardTitle>
+          <CardTitle>{t.imports.mappingStepTitle}</CardTitle>
           <CardDescription>
-            ফাইলের কোন কলামটি কোন তথ্যের সাথে যুক্ত হবে তা মিলিয়ে নিন। নাম ও আনসার আইডি নির্বাচন করা আবশ্যক।
+            {t.imports.mappingStepDesc}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>ত্রুটি</AlertTitle>
+              <AlertTitle>{locale === "en" ? "Error" : "ত্রুটি"}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
@@ -87,9 +89,9 @@ export function ImportMappingStep({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-1/3">প্রয়োজনীয় তথ্য</TableHead>
-                  <TableHead className="w-1/4">অবস্থা</TableHead>
-                  <TableHead className="w-5/12">ফাইলের কলাম</TableHead>
+                  <TableHead className="w-1/3">{t.imports.colRequiredField}</TableHead>
+                  <TableHead className="w-1/4">{t.imports.colStatus}</TableHead>
+                  <TableHead className="w-5/12">{t.imports.colFileColumn}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -100,16 +102,16 @@ export function ImportMappingStep({
                   return (
                     <TableRow key={def.field}>
                       <TableCell className="font-medium">
-                        <span>{def.label_bn}</span>
+                        <span>{locale === "en" ? def.label_en : def.label_bn}</span>
                       </TableCell>
                       <TableCell>
                         {def.required ? (
                           <Badge variant={isMapped ? "default" : "destructive"}>
-                            {isMapped ? "মিলানো হয়েছে" : "বাধ্যতামূলক"}
+                            {isMapped ? t.imports.statusMapped : t.imports.statusRequired}
                           </Badge>
                         ) : (
                           <Badge variant="outline">
-                            {isMapped ? "মিলানো হয়েছে" : "ঐচ্ছিক"}
+                            {isMapped ? t.imports.statusMapped : t.imports.statusOptional}
                           </Badge>
                         )}
                       </TableCell>
@@ -119,7 +121,7 @@ export function ImportMappingStep({
                           value={currentValue}
                           onChange={(e) => handleSelectChange(def.field, e.target.value)}
                         >
-                          <option value="__none__">-- নির্বাচন করুন --</option>
+                          <option value="__none__">{t.imports.selectPlaceholder}</option>
                           {availableHeaders.map((header) => (
                             <option key={header} value={header}>
                               {header}
@@ -142,7 +144,7 @@ export function ImportMappingStep({
               disabled={isValidating}
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              পূর্ববর্তী
+              {locale === "en" ? "Previous" : "পূর্ববর্তী"}
             </Button>
 
             <Button
@@ -150,7 +152,7 @@ export function ImportMappingStep({
               disabled={isValidating || missingRequired.length > 0}
               onClick={handleValidate}
             >
-              {isValidating ? "যাচাই করা হচ্ছে..." : "পরবর্তী: প্রিভিউ ও ফলাফল"}
+              {isValidating ? t.imports.validatingState : (locale === "en" ? "Next: Preview & Results" : "পরবর্তী: প্রিভিউ ও ফলাফল")}
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           </div>

@@ -19,6 +19,7 @@ import type { ReportRunListItem } from "../services/snapshot-service";
 import type { ReportType } from "@/server/db/schema";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useI18n } from "@/lib/i18n";
 
 interface ReportHistoryTableProps {
   runs: ReportRunListItem[];
@@ -52,6 +53,7 @@ export function ReportHistoryTable({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
+  const { t, locale } = useI18n();
 
   const currentType = searchParams.get("reportType") || "";
   const currentSearch = searchParams.get("search") || "";
@@ -84,7 +86,7 @@ export function ReportHistoryTable({
             onClick={() => updateFilters("")}
             className="h-8 text-xs font-medium"
           >
-            সবগুলো ({enToBnDigits(total)})
+            {t.reports.allReportsFilter} ({enToBnDigits(total)})
           </Button>
           <Button
             type="button"
@@ -93,7 +95,7 @@ export function ReportHistoryTable({
             onClick={() => updateFilters("combined")}
             className="h-8 text-xs font-medium"
           >
-            সম্মিলিত
+            {t.reports.combinedFilter}
           </Button>
           <Button
             type="button"
@@ -102,7 +104,7 @@ export function ReportHistoryTable({
             onClick={() => updateFilters("group_single")}
             className="h-8 text-xs font-medium"
           >
-            একক গ্রুপ
+            {t.reports.singleGroupFilter}
           </Button>
           <Button
             type="button"
@@ -111,7 +113,7 @@ export function ReportHistoryTable({
             onClick={() => updateFilters("group_all")}
             className="h-8 text-xs font-medium"
           >
-            সকল গ্রুপ
+            {t.reports.allGroupsFilter}
           </Button>
         </div>
 
@@ -119,7 +121,7 @@ export function ReportHistoryTable({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="অনুষ্ঠানের নাম দিয়ে খুঁজুন..."
+            placeholder={t.reports.searchByEvent}
             defaultValue={currentSearch}
             onChange={(e) => updateFilters(undefined, e.target.value)}
             className="pl-9 h-8 text-xs"
@@ -132,10 +134,10 @@ export function ReportHistoryTable({
         {runs.length === 0 ? (
           <EmptyState
             icon={FileText}
-            title="কোনো সংরক্ষিত রিপোর্ট পাওয়া যায়নি"
-            description="এখনো কোনো রিপোর্ট ডাউনলোড বা সংরক্ষিত কপি তৈরি করা হয়নি।"
+            title={t.reports.noArchivedReports}
+            description={t.reports.noArchivedReportsDesc}
             action={{
-              label: "রিপোর্ট সেন্টারে যান",
+              label: t.reports.goToReportCentre,
               href: "/reports",
               icon: FileText,
             }}
@@ -145,14 +147,14 @@ export function ReportHistoryTable({
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 text-xs">
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">তারিখ ও সময়</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">ধরন</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">অনুষ্ঠানের নাম ও বিবরণ</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">নোট</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-center">রেকর্ড সংখ্যা</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">প্রস্তুতকারক</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colDateTime}</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colType}</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colEventDesc}</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colNotes}</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-center">{t.reports.colRecordCount}</TableHead>
+                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colCreator}</TableHead>
                 <TableHead className="px-4 py-3 font-medium text-muted-foreground text-right">
-                  <span className="sr-only">আরও অপশন</span>
+                  <span className="sr-only">{locale === "en" ? "More options" : "আরও অপশন"}</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -212,7 +214,7 @@ export function ReportHistoryTable({
                         href={`/reports/history/${run.id}`}
                         className={buttonVariants({ variant: "outline", size: "xs", className: "gap-1" })}
                       >
-                        <span>সংরক্ষিত কপি</span>
+                        <span>{locale === "en" ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
                         <ArrowRight className="size-3" />
                       </Link>
                     </TableCell>

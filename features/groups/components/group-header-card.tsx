@@ -49,6 +49,7 @@ import type { GroupDetailWithRoster } from "../services/group-service";
 import type { CandidateLeader } from "./create-group-dialog";
 import type { GroupReadinessIssue, GroupReportRow } from "@/domain/reports/types";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 
 interface GroupHeaderCardProps {
   group: GroupDetailWithRoster;
@@ -70,6 +71,7 @@ export function GroupHeaderCard({
   onAddMember,
 }: GroupHeaderCardProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [editLeaderOpen, setEditLeaderOpen] = useState(false);
   const [editSlugOpen, setEditSlugOpen] = useState(false);
@@ -107,20 +109,20 @@ export function GroupHeaderCard({
             render={
               <Link href="/groups">
                 <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">গ্রুপ তালিকায় ফিরে যান</span>
+                <span className="sr-only">{t.groupDetails.backToGroups}</span>
               </Link>
             }
           />
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <span>গ্রুপ লিডার: {group.leader.fullName}</span>
+              <span>{t.groupDetails.groupLeader}: {group.leader.fullName}</span>
             </h1>
             {group.leader.badgeNoOriginal && (
               <Badge
                 variant="outline"
                 className="font-mono text-xs bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-semibold"
               >
-                ব্যাজ: {group.leader.badgeNoOriginal}
+                {t.groupDetails.badge}: {group.leader.badgeNoOriginal}
               </Badge>
             )}
             <Tooltip>
@@ -129,15 +131,14 @@ export function GroupHeaderCard({
                   <button
                     type="button"
                     className="inline-flex items-center text-muted-foreground hover:text-foreground focus:outline-none"
-                    aria-label="রিপোর্ট নিয়ম নীতি তথ্য"
+                    aria-label={t.groupDetails.reportRuleInfo}
                   >
                     <Info className="size-4 text-muted-foreground hover:text-primary transition-colors" />
                   </button>
                 }
               />
               <TooltipContent side="right" className="max-w-xs text-xs">
-                গ্রুপ লিডারের নাম রিপোর্টে ছাপা হয় না; শুধু ফাইলের নাম হিসেবে
-                ব্যবহৃত হয়।
+                {t.groupDetails.reportRuleTooltip}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -149,12 +150,12 @@ export function GroupHeaderCard({
           {isReady ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>প্রস্তুত</span>
+              <span>{t.groupDetails.readyBadge}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
               <AlertTriangle className="h-3.5 w-3.5" />
-              <span>ঠিক করা দরকার</span>
+              <span>{t.groupDetails.needsFixBadge}</span>
             </span>
           )}
 
@@ -173,7 +174,7 @@ export function GroupHeaderCard({
               className="gap-1.5 font-semibold text-xs sm:text-sm h-9 shadow-xs"
             >
               <UserPlus className="h-4 w-4" />
-              <span>আনসার যোগ করুন</span>
+              <span>{t.groupDetails.addAnsar}</span>
             </Button>
           )}
 
@@ -186,7 +187,7 @@ export function GroupHeaderCard({
                     variant="outline"
                     size="icon"
                     className="h-9 w-9"
-                    aria-label="আরও অপশন"
+                    aria-label={t.groupDetails.moreOptions}
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
@@ -199,14 +200,14 @@ export function GroupHeaderCard({
                     className="cursor-pointer gap-2"
                   >
                     <UserCog className="h-4 w-4" />
-                    <span>লিডার পরিবর্তন</span>
+                    <span>{t.groupDetails.changeLeader}</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setEditSlugOpen(true)}
                     className="cursor-pointer gap-2"
                   >
                     <FileSpreadsheet className="h-4 w-4" />
-                    <span>ফাইলের নাম পরিবর্তন</span>
+                    <span>{t.groupDetails.changeSlug}</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -215,7 +216,7 @@ export function GroupHeaderCard({
                     className="cursor-pointer gap-2"
                   >
                     <Archive className="h-4 w-4" />
-                    <span>গ্রুপ আর্কাইভ</span>
+                    <span>{t.groupDetails.archiveGroup}</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -229,15 +230,15 @@ export function GroupHeaderCard({
         <div className="bg-amber-500/10 border border-amber-500/25 rounded-lg p-3 text-xs text-amber-900 dark:text-amber-300 space-y-1.5">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>রিপোর্টের জন্য নিচের বিষয়গুলো ঠিক করা প্রয়োজন:</span>
+            <span>{t.groupDetails.readinessIssuesTitle}</span>
           </div>
           <ul className="list-disc list-inside space-y-0.5 pl-1 text-muted-foreground">
             {readinessIssues.map((issue, idx) => (
               <li key={idx}>
                 {issue.code === "GROUP_MISSING_ASSISTANT_LEADER"
-                  ? "সহকারী নেই — নিচের তালিকা থেকে একজনকে সহকারী করুন।"
+                  ? t.groupDetails.issueMissingAssistant
                   : issue.code === "GROUP_NO_MEMBERS"
-                  ? "গ্রুপে কোনো আনসার নেই — ওপরের অনুসন্ধান থেকে সদস্য যোগ করুন।"
+                  ? t.groupDetails.issueNoMembers
                   : issue.messageBn}
               </li>
             ))}
@@ -281,20 +282,19 @@ export function GroupHeaderCard({
       <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>গ্রুপ আর্কাইভ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogTitle>{t.groupDetails.archiveDialogTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে এই গ্রুপটি আর্কাইভ করতে চান? এতে গ্রুপের সকল আনসারপদ
-              নিষ্ক্রিয় হবে।
+              {t.groupDetails.archiveDialogDesc}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel disabled={isPending}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={handleArchiveConfirm}
               disabled={isPending}
             >
-              {isPending ? "আর্কাইভ হচ্ছে..." : "আর্কাইভ করুন"}
+              {isPending ? t.groupDetails.archivingState : t.groupDetails.archiveGroup}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

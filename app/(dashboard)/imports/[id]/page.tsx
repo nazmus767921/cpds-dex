@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor } from "@/server/authorization";
 import { getImportBatch } from "@/features/imports/services/import-service";
-import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { ImportBatchStatus } from "@/server/db/schema";
+import type { ImportBatchStatus } from "@/server/db/schema/imports";
 import type { RowIssue } from "@/domain/imports/row-validator";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
+import { getServerTranslation } from "@/lib/i18n/server";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -21,7 +23,10 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
   assertAuthenticatedActor(actor);
 
   const { id } = await params;
-  const data = await getImportBatch(id);
+  const [data, { t }] = await Promise.all([
+    getImportBatch(id),
+    getServerTranslation(),
+  ]);
 
   if (!data) {
     notFound();
@@ -32,15 +37,15 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
   const getStatusBadge = (status: ImportBatchStatus) => {
     switch (status) {
       case "committed":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">কমিট সম্পন্ন</Badge>;
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.statusCommitted}</Badge>;
       case "validated":
-        return <Badge className="bg-blue-600 hover:bg-blue-700">যাচাইকৃত</Badge>;
+        return <Badge className="bg-blue-600 hover:bg-blue-700">{t.imports.statusValidated}</Badge>;
       case "staged":
-        return <Badge variant="outline">ড্রাফট / অপেক্ষমাণ</Badge>;
+        return <Badge variant="outline">{t.imports.statusStaged}</Badge>;
       case "cancelled":
-        return <Badge variant="secondary">বাতিলকৃত</Badge>;
+        return <Badge variant="secondary">{t.imports.statusCancelled}</Badge>;
       case "failed":
-        return <Badge variant="destructive">ব্যর্থ</Badge>;
+        return <Badge variant="destructive">{t.imports.statusFailed}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -49,13 +54,13 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
   const getRowStateBadge = (state: string) => {
     switch (state) {
       case "valid":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">বৈধ</Badge>;
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.filterValid}</Badge>;
       case "warning":
-        return <Badge className="bg-amber-500 hover:bg-amber-600">সতর্কতা</Badge>;
+        return <Badge className="bg-amber-500 hover:bg-amber-600">{t.imports.warningRowsMetric}</Badge>;
       case "duplicate":
-        return <Badge variant="destructive">ডুপ্লিকেট</Badge>;
+        return <Badge variant="destructive">{t.imports.duplicateRowsMetric}</Badge>;
       case "invalid":
-        return <Badge variant="destructive">ত্রুটিপূর্ণ</Badge>;
+        return <Badge variant="destructive">{t.imports.invalidRowsMetric}</Badge>;
       default:
         return <Badge variant="outline">{state}</Badge>;
     }
@@ -63,7 +68,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <SetBreadcrumbTitle title={batch.sourceFilename || "ইম্পোর্ট বিবরণী"} segment={id} />
+      <SetBreadcrumbTitle title={batch.sourceFilename || t.imports.viewBatchAction} segment={id} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
@@ -71,7 +76,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            হিস্টোরিতে ফিরুন
+            {t.imports.backToHistory}
           </Link>
           <div>
             <div className="flex items-center gap-2">
@@ -79,8 +84,8 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
               {getStatusBadge(batch.status)}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              আপলোড: {new Date(batch.createdAt).toLocaleString("bn-BD")}
-              {batch.committedAt && ` • কমিট: ${new Date(batch.committedAt).toLocaleString("bn-BD")}`}
+              {t.imports.uploadedAt} {new Date(batch.createdAt).toLocaleString("bn-BD")}
+              {batch.committedAt && ` • ${t.imports.committedAt} ${new Date(batch.committedAt).toLocaleString("bn-BD")}`}
             </p>
           </div>
         </div>
@@ -89,31 +94,31 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Card className="p-4">
-          <span className="text-xs text-muted-foreground font-medium block">মোট সারি</span>
-          <span className="text-2xl font-bold tabular-nums">{batch.totalRows}</span>
+          <span className="text-xs text-muted-foreground font-medium block">{t.imports.totalRowsMetric}</span>
+          <span className="text-2xl font-bold tabular-nums">{enToBnDigits(batch.totalRows)}</span>
         </Card>
         <Card className="p-4 border-emerald-200 dark:border-emerald-900 bg-emerald-50/20">
-          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium block">বৈধ সারি</span>
+          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium block">{t.imports.validRowsMetric}</span>
           <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {batch.validRows}
+            {enToBnDigits(batch.validRows)}
           </span>
         </Card>
         <Card className="p-4 border-amber-200 dark:border-amber-900 bg-amber-50/20">
-          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium block">সতর্কতা</span>
+          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium block">{t.imports.warningRowsMetric}</span>
           <span className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-            {batch.warningRows}
+            {enToBnDigits(batch.warningRows)}
           </span>
         </Card>
         <Card className="p-4 border-red-200 dark:border-red-900 bg-red-50/20">
-          <span className="text-xs text-red-800 dark:text-red-400 font-medium block">ত্রুটি / ডুপ্লিকেট</span>
+          <span className="text-xs text-red-800 dark:text-red-400 font-medium block">{t.imports.errorDuplicateMetric}</span>
           <span className="text-2xl font-bold text-red-700 dark:text-red-400 tabular-nums">
-            {batch.invalidRows + batch.duplicateRows}
+            {enToBnDigits(batch.invalidRows + batch.duplicateRows)}
           </span>
         </Card>
         <Card className="p-4 bg-muted/40">
-          <span className="text-xs text-muted-foreground font-medium block">কমিটকৃত আনসার</span>
+          <span className="text-xs text-muted-foreground font-medium block">{t.imports.committedPersonnelMetric}</span>
           <span className="text-2xl font-bold text-emerald-600 tabular-nums">
-            {batch.committedRows}
+            {enToBnDigits(batch.committedRows)}
           </span>
         </Card>
       </div>
@@ -121,9 +126,9 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
       {/* Rows Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">ব্যাচের সকল সারির বিবরণ ({rows.length})</CardTitle>
+          <CardTitle className="text-base">{t.imports.batchAllRowsTitle.replace("{count}", enToBnDigits(rows.length))}</CardTitle>
           <CardDescription className="text-xs">
-            এই ব্যাচে আপলোডকৃত প্রতিটি সারির ম্যাপিং, মূল্যায়ন ও সংরক্ষণের অবস্থা
+            {t.imports.batchAllRowsDesc}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -132,13 +137,13 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
               <TableHeader className="sticky top-0 bg-background z-10 shadow-xs">
                 <TableRow>
                   <TableHead className="w-12 text-center">#</TableHead>
-                  <TableHead className="w-24">অবস্থা</TableHead>
-                  <TableHead>নাম</TableHead>
-                  <TableHead>আনসার আইডি</TableHead>
-                  <TableHead>মোবাইল</TableHead>
-                  <TableHead>ব্যাজ নং</TableHead>
-                  <TableHead>কমিট স্ট্যাটাস</TableHead>
-                  <TableHead>মন্তব্য / ত্রুটি</TableHead>
+                  <TableHead className="w-24">{t.imports.previewColStatus}</TableHead>
+                  <TableHead>{t.imports.previewColName}</TableHead>
+                  <TableHead>{t.imports.previewColAnsarId}</TableHead>
+                  <TableHead>{t.imports.previewColMobile}</TableHead>
+                  <TableHead>{t.imports.previewColBadgeNo}</TableHead>
+                  <TableHead>{t.imports.commitStatusCol}</TableHead>
+                  <TableHead>{t.imports.previewColIssues}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -149,7 +154,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
                   return (
                     <TableRow key={r.id}>
                       <TableCell className="text-center font-mono text-xs tabular-nums text-muted-foreground">
-                        {r.rowNumber}
+                        {enToBnDigits(r.rowNumber)}
                       </TableCell>
                       <TableCell>{getRowStateBadge(r.validationState)}</TableCell>
                       <TableCell className="font-medium text-sm">
@@ -167,10 +172,10 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
                       <TableCell>
                         {r.committedPersonId ? (
                           <Badge variant="outline" className="text-emerald-600 border-emerald-300">
-                            সংরক্ষিত
+                            {t.imports.savedBadge}
                           </Badge>
                         ) : (
-                          <span className="text-xs text-muted-foreground">সংরক্ষিত হয়নি</span>
+                          <span className="text-xs text-muted-foreground">{t.imports.notSavedBadge}</span>
                         )}
                       </TableCell>
                       <TableCell className="text-xs">
@@ -182,7 +187,7 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
                           </ul>
                         ) : (
                           <span className="text-emerald-600 flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 inline" /> সঠিক
+                            <CheckCircle2 className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
                           </span>
                         )}
                       </TableCell>

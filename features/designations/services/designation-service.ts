@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/server/db";
 import { designations, people } from "@/server/db/schema";
 import { asc, eq } from "drizzle-orm";
@@ -9,7 +10,7 @@ function toBnDigits(num: number): string {
   return String(num).replace(/[0-9]/g, (digit) => bnDigits[Number(digit)] ?? digit);
 }
 
-export async function listDesignations(options?: {
+export const listDesignations = cache(async function listDesignations(options?: {
   includeInactive?: boolean;
 }) {
   const query = db
@@ -26,7 +27,7 @@ export async function listDesignations(options?: {
   }
 
   return query;
-}
+});
 
 export async function createNextAssistantDeputyPosition(
   actor: AuthenticatedActor

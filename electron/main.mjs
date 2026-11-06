@@ -19,7 +19,13 @@ let mainWindow = null;
 let nextProcess = null;
 let nextBaseUrl = null;
 let pdfServer = null;
+let pdfWorkerWindow = null;
+let pdfRenderQueue = Promise.resolve();
 let isQuitting = false;
+
+// Optimize Chromium performance for low-end Windows laptops
+app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
+app.commandLine.appendSwitch("enable-low-end-device-mode");
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -149,14 +155,11 @@ function buildLoadingDataUrl() {
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
-async function renderHtmlWithElectron(html) {
-  const tempFile = path.join(
-    app.getPath("temp"),
-    `cpds-report-${randomUUID()}.html`
-  );
-  await fs.promises.writeFile(tempFile, html, "utf-8");
-
-  const pdfWin = new BrowserWindow({
+function getOrCreatePdfWorker() {
+  if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
+    return pdfWorkerWindow;
+  }
+  pdfWorkerWindow = new BrowserWindow({
     show: false,
     width: 794,
     height: 1123,
@@ -164,30 +167,51 @@ async function renderHtmlWithElectron(html) {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: false,
     },
   });
+  return pdfWorkerWindow;
+}
 
-  try {
-    await pdfWin.loadFile(tempFile);
-    // 8mm = 0.315 inches
-    const pdfBuffer = await pdfWin.webContents.printToPDF({
-      pageSize: "A4",
-      printBackground: true,
-      margins: {
-        marginType: "custom",
-        top: 0.315,
-        bottom: 0.315,
-        left: 0.315,
-        right: 0.315,
-      },
-    });
-    return Buffer.from(pdfBuffer);
-  } finally {
-    if (!pdfWin.isDestroyed()) {
-      pdfWin.destroy();
+async function renderHtmlWithElectron(html) {
+  const renderJob = async () => {
+    const tempFile = path.join(
+      app.getPath("temp"),
+      `cpds-report-${randomUUID()}.html`
+    );
+    await fs.promises.writeFile(tempFile, html, "utf-8");
+
+    try {
+      const pdfWin = getOrCreatePdfWorker();
+      await pdfWin.loadFile(tempFile);
+      // 8mm = 0.315 inches
+      const pdfBuffer = await pdfWin.webContents.printToPDF({
+        pageSize: "A4",
+        printBackground: true,
+        margins: {
+          marginType: "custom",
+          top: 0.315,
+          bottom: 0.315,
+          left: 0.315,
+          right: 0.315,
+        },
+      });
+      return Buffer.from(pdfBuffer);
+    } catch (err) {
+      if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
+        pdfWorkerWindow.destroy();
+      }
+      pdfWorkerWindow = null;
+      throw err;
+    } finally {
+      await fs.promises.unlink(tempFile).catch(() => {});
     }
-    await fs.promises.unlink(tempFile).catch(() => {});
-  }
+  };
+
+  const currentJob = pdfRenderQueue.then(renderJob, renderJob);
+  pdfRenderQueue = currentJob.catch(() => {});
+  return currentJob;
 }
 
 function startPdfBridge(ipcToken) {
@@ -211,8 +235,22 @@ function startPdfBridge(ipcToken) {
       }
 
       try {
-        const body = JSON.parse(Buffer.concat(chunks).toString("utf-8"));
-        const pdf = await renderHtmlWithElectron(String(body.html ?? ""));
+        const raw = Buffer.concat(chunks).toString("utf-8");
+        let htmlContent = raw;
+
+        const contentType = req.headers["content-type"] || "";
+        if (contentType.includes("application/json") || raw.trim().startsWith("{")) {
+          try {
+            const body = JSON.parse(raw);
+            if (typeof body === "object" && body !== null && "html" in body) {
+              htmlContent = String(body.html ?? "");
+            }
+          } catch {
+            // Keep raw if JSON parsing fails
+          }
+        }
+
+        const pdf = await renderHtmlWithElectron(htmlContent);
         res.writeHead(200, {
           "Content-Type": "application/pdf",
           "Content-Length": String(pdf.length),
@@ -364,6 +402,8 @@ async function createMainWindow() {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: true,
     },
   });
 
@@ -391,6 +431,7 @@ async function createMainWindow() {
 
   nextProcess = utilityProcess.fork(serverEntry, [], {
     cwd: standaloneDir,
+    execArgv: ["--max-old-space-size=512"],
     env: {
       ...process.env,
       NODE_ENV: "production",
@@ -450,6 +491,10 @@ app.on("before-quit", (event) => {
         if (pdfServer) {
           pdfServer.close();
           pdfServer = null;
+        }
+        if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
+          pdfWorkerWindow.destroy();
+          pdfWorkerWindow = null;
         }
         app.quit();
       });

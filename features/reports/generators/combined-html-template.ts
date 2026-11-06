@@ -36,8 +36,10 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
     eventName,
     divisionName,
     reportDate,
+    reportFooter = "উপ-প্রধান/সহকারী উপ-প্রধান",
   } = payload.metadata;
   const formattedReportDate = formatIsoToBnDate(reportDate);
+  const trimmedFooter = reportFooter?.trim() ?? "";
 
   const pageHtmls = pages.map((pageRows, pageIndex) => {
     const isLastPage = pageIndex === pages.length - 1;
@@ -115,11 +117,15 @@ export function generateCombinedReportHtml(payload: CombinedReportPayload): stri
         </table>
       </main>
 
-      <footer class="report-footer">
+      ${
+        trimmedFooter
+          ? `<footer class="report-footer">
         <div class="signature-box">
-          <div class="signature-designation">উপ-প্রধান/সহকারী উপ-প্রধান</div>
+          <div class="signature-designation">${escapeHtml(trimmedFooter)}</div>
         </div>
-      </footer>
+      </footer>`
+          : ""
+      }
     </div>`;
   });
 

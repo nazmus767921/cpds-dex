@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import { CalendarIcon, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function EditReportEventDialog({
   event,
   onSaved,
 }: EditReportEventDialogProps) {
+  const { t, locale } = useI18n();
   const [formData, setFormData] = useState<ReportEventSettingsInput>({
     reportTitle:
       event.reportTitle || "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা",
@@ -48,6 +50,10 @@ export function EditReportEventDialog({
     divisionName: event.divisionName,
     reportDate: event.reportDate,
     departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
+    reportFooter:
+      event.reportFooter !== undefined
+        ? event.reportFooter
+        : "উপ-প্রধান/সহকারী উপ-প্রধান",
     notes: event.notes ?? "",
   });
 
@@ -116,16 +122,16 @@ export function EditReportEventDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>চলতি অনুষ্ঠানের তথ্য সম্পাদনা</DialogTitle>
+          <DialogTitle>{t.reports.editEventSettings}</DialogTitle>
           <DialogDescription>
-            এই তথ্যগুলো সকল রিপোর্টে শিরোনাম ও মেটাডাটা হিসেবে ব্যবহৃত হবে।
+            {t.settings.eventInfoDesc}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="reportTitle" className="text-xs font-semibold">
-              মূল শিরোনাম <span className="text-destructive">*</span>
+              {t.reports.reportTitle} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="reportTitle"
@@ -133,14 +139,18 @@ export function EditReportEventDialog({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, reportTitle: e.target.value }))
               }
-              placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              placeholder={
+                locale === "en"
+                  ? "e.g. Division Ansar Badge Distribution Roster"
+                  : "যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              }
               required
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
-              অনুষ্ঠানের নাম <span className="text-destructive">*</span>
+              {t.reports.eventName} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="eventName"
@@ -148,14 +158,18 @@ export function EditReportEventDialog({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, eventName: e.target.value }))
               }
-              placeholder="যেমন: জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬"
+              placeholder={
+                locale === "en"
+                  ? "e.g. Jalsa-e-Oras Pak Shah Chandrapuri - 2026"
+                  : "যেমন: জলসায়ে ওরস পাক-এ-শাহ চন্দ্রপুরী - ২০২৬"
+              }
               required
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="divisionName" className="text-xs font-semibold">
-              বিভাগের নাম <span className="text-destructive">*</span>
+              {t.reports.divisionName} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="divisionName"
@@ -166,14 +180,16 @@ export function EditReportEventDialog({
                   divisionName: e.target.value,
                 }))
               }
-              placeholder="যেমন: খানায়ে তাবারক মাঠ"
+              placeholder={
+                locale === "en" ? "e.g. Khanaye Tabarak Field" : "যেমন: খানায়ে তাবারক মাঠ"
+              }
               required
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="reportDate" className="text-xs font-semibold">
-              রিপোর্টের তারিখ <span className="text-destructive">*</span>
+              {t.reports.reportDate} <span className="text-destructive">*</span>
             </Label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger
@@ -187,7 +203,8 @@ export function EditReportEventDialog({
               >
                 <CalendarIcon className="mr-2 size-4 text-muted-foreground" />
                 <span className="font-mono tabular-nums">
-                  {formatIsoToBnDate(formData.reportDate) || "তারিখ নির্বাচন করুন"}
+                  {formatIsoToBnDate(formData.reportDate) ||
+                    (locale === "en" ? "Select date" : "তারিখ নির্বাচন করুন")}
                 </span>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -200,6 +217,58 @@ export function EditReportEventDialog({
             </Popover>
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="reportFooter" className="text-xs font-semibold">
+                {t.reports.reportFooter}
+              </Label>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                  onClick={() =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      reportFooter: "উপ-প্রধান/সহকারী উপ-প্রধান",
+                    }))
+                  }
+                >
+                  {t.common.default}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+                  onClick={() =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      reportFooter: "",
+                    }))
+                  }
+                >
+                  {t.common.clear}
+                </Button>
+              </div>
+            </div>
+            <Input
+              id="reportFooter"
+              value={formData.reportFooter ?? ""}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  reportFooter: e.target.value,
+                }))
+              }
+              placeholder={t.reports.reportFooterPlaceholder}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {t.reports.reportFooterHelp}
+            </p>
+          </div>
+
           <DialogFooter className="gap-2 sm:gap-2 mt-2">
             <Button
               type="button"
@@ -207,11 +276,11 @@ export function EditReportEventDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              বাতিল
+              {t.common.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
               {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              সংরক্ষণ করুন
+              {isPending ? t.common.saving : t.common.save}
             </Button>
           </DialogFooter>
         </form>

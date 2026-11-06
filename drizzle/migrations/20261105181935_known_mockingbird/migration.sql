@@ -1,0 +1,1 @@
+ALTER TABLE "report_event_settings" ADD COLUMN "report_footer" text DEFAULT 'উপ-প্রধান/সহকারী উপ-প্রধান' NOT NULL;

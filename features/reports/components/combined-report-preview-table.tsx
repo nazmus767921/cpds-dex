@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Search, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import type {
   BadgeTypeColor,
   CombinedReportRow,
@@ -39,6 +40,7 @@ interface CombinedReportPreviewTableProps {
 const ROW_HEIGHT = 56;
 const HEADER_HEIGHT = 48;
 const TOTAL_COLUMNS = 10;
+const estimateRowSize = () => ROW_HEIGHT;
 
 
 function getTierLabelBn(tier: CombinedReportTier): string {
@@ -61,8 +63,35 @@ export function CombinedReportPreviewTable({
 }: CombinedReportPreviewTableProps) {
   const parentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [snappedHeight, setSnappedHeight] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [selectedTier, setSelectedTier] = useState<string>("all");
+  const { t, locale } = useI18n();
+
+  // Snap scroll viewport to whole rows to prevent fractional layout jitter
+  useEffect(() => {
+    const scroller = parentRef.current;
+    const container = scroller?.parentElement;
+    if (!scroller || !container) return;
+
+    const update = () => {
+      const available = container.clientHeight;
+      const chrome = scroller.offsetHeight - scroller.clientHeight;
+      const usable = available - chrome;
+      const rowCount = Math.floor((usable - HEADER_HEIGHT) / ROW_HEIGHT);
+      setSnappedHeight(
+        rowCount >= 1 ? chrome + HEADER_HEIGHT + rowCount * ROW_HEIGHT : null
+      );
+    };
+
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(container);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, []);
 
   const tierCounts = useMemo(() => {
     const counts = {
@@ -87,12 +116,12 @@ export function CombinedReportPreviewTable({
         return false;
       }
 
-      // Search query filter
-      if (!searchQuery.trim()) {
+      // Search query filter with deferred query to keep typing responsive
+      if (!deferredSearchQuery.trim()) {
         return true;
       }
 
-      const q = searchQuery.toLowerCase().trim();
+      const q = deferredSearchQuery.toLowerCase().trim();
       const matchesName = row.name.toLowerCase().includes(q);
       const matchesBadge = row.badgeNoOriginal?.toLowerCase().includes(q);
       const matchesAnsarId = row.ansarId?.toLowerCase().includes(q);
@@ -107,17 +136,19 @@ export function CombinedReportPreviewTable({
         matchesPhone
       );
     });
-  }, [rows, selectedTier, searchQuery]);
+  }, [rows, selectedTier, deferredSearchQuery]);
 
   const getItemKey = useCallback(
     (index: number) => filteredRows[index]?.personId ?? index,
     [filteredRows]
   );
 
+  const getScrollElement = useCallback(() => parentRef.current, []);
+
   const rowVirtualizer = useVirtualizer({
     count: filteredRows.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    getScrollElement,
+    estimateSize: estimateRowSize,
     scrollMargin: HEADER_HEIGHT,
     overscan: 12,
     getItemKey,
@@ -140,10 +171,8 @@ export function CombinedReportPreviewTable({
       : 0;
 
   const stickyHeaderCellClass = cn(
-    "sticky top-0 z-20 bg-card select-none transition-shadow duration-150 ease-out",
-    isScrolled
-      ? "shadow-[0_4px_6px_-2px_rgba(0,0,0,0.06),0_2px_4px_-2px_rgba(0,0,0,0.04),0_1px_0_0_hsl(var(--border))]"
-      : "shadow-[0_1px_0_0_hsl(var(--border))]"
+    "sticky top-0 z-20 select-none transition-colors duration-150 ease-out",
+    isScrolled ? "bg-muted" : "bg-card"
   );
 
   return (
@@ -153,7 +182,11 @@ export function CombinedReportPreviewTable({
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="নাম, ব্যাজ নং, আইডি বা মোবাইল খুঁজুন..."
+            placeholder={
+              locale === "en"
+                ? "Search by name, badge, ID, or mobile..."
+                : "নাম, ব্যাজ নং, আইডি বা মোবাইল খুঁজুন..."
+            }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-8 text-base sm:text-sm"
@@ -171,7 +204,7 @@ export function CombinedReportPreviewTable({
                 value="all"
                 className="text-xs tabular-nums normal-case tracking-normal"
               >
-                {`সকল স্তর (${enToBnDigits(tierCounts.all)})`}
+                {locale === "en" ? `All Tiers (${enToBnDigits(tierCounts.all)})` : `সকল স্তর (${enToBnDigits(tierCounts.all)})`}
               </TabsTrigger>
               <TabsTrigger
                 value="deputy_head"
@@ -195,7 +228,7 @@ export function CombinedReportPreviewTable({
                 value="group_member"
                 className="text-xs tabular-nums normal-case tracking-normal"
               >
-                {`আনসার (${enToBnDigits(tierCounts.group_member)})`}
+                {locale === "en" ? `Members (${enToBnDigits(tierCounts.group_member)})` : `আনসার (${enToBnDigits(tierCounts.group_member)})`}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -213,18 +246,22 @@ export function CombinedReportPreviewTable({
             icon={searchQuery.trim() ? Search : Users}
             title={
               searchQuery.trim()
-                ? "কোনো আনসার মেলেনি"
+                ? t.reports.noAnsarsMatched
+                : locale === "en"
+                ? "No personnel included in the combined roster"
                 : "সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই"
             }
             description={
               searchQuery.trim()
-                ? `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
-                : "গ্রুপ তৈরি করে আনসার অন্তর্ভুক্ত করার পর এই তালিকায় সম্মিলিত রোস্টার দেখা যাবে।"
+                ? locale === "en"
+                  ? `No personnel records match "${searchQuery}".`
+                  : `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
+                : t.reports.combinedEmptyDesc
             }
             action={
               searchQuery.trim()
                 ? {
-                    label: "অনুসন্ধান রিসেট করুন",
+                    label: t.reports.resetSearch,
                     onClick: () => setSearchQuery(""),
                   }
                 : undefined
@@ -241,7 +278,8 @@ export function CombinedReportPreviewTable({
               setIsScrolled(scrolled);
             }
           }}
-          className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
+          style={{ maxHeight: snappedHeight ?? undefined }}
+          className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative transform-gpu [contain:paint]"
         >
           <Table
             noContainer
@@ -253,61 +291,61 @@ export function CombinedReportPreviewTable({
                   className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  ক্র. নং
+                  {t.groupDetails.tableColSerial}
                 </TableHead>
                 <TableHead
                   className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  ব্যাজ নং
+                  {t.groupDetails.tableColBadge}
                 </TableHead>
                 <TableHead
                   className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  ধরন
+                  {t.reports.tier}
                 </TableHead>
                 <TableHead
                   className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  নাম
+                  {t.groupDetails.tableColName}
                 </TableHead>
                 <TableHead
                   className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  পদবি / সাংগঠনিক ভূমিকা
+                  {t.reports.roleDesignation}
                 </TableHead>
                 <TableHead
                   className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  আইডি নং
+                  {t.groupDetails.tableColAnsarId}
                 </TableHead>
                 <TableHead
                   className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  কার্ড / কোড নং
+                  {t.groupDetails.tableColCode}
                 </TableHead>
                 <TableHead
                   className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  মোবাইল নং
+                  {t.groupDetails.tableColPhone}
                 </TableHead>
                 <TableHead
                   className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  পিতা
+                  {t.groupDetails.tableColFather}
                 </TableHead>
                 <TableHead
                   className={`w-40 text-left font-semibold ${stickyHeaderCellClass}`}
                   scope="col"
                 >
-                  মাতা
+                  {t.groupDetails.tableColMother}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -326,7 +364,7 @@ export function CombinedReportPreviewTable({
 
                 return (
                   <TableRow
-                    key={row.personId}
+                    key={virtualRow.key}
                     data-index={virtualRow.index}
                     className="transition-colors hover:bg-muted/50 h-[56px] max-h-[56px] box-border"
                   >

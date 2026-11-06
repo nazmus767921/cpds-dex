@@ -1,6 +1,7 @@
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor, assertPermission } from "@/server/authorization";
 import { ImportWizard } from "@/features/imports/components/import-wizard";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export const metadata = {
   title: "ফাইল থেকে তালিকা আনুন | CPDS DEX",
@@ -11,15 +12,16 @@ export default async function NewImportPage() {
   const actor = await getCurrentActor();
   const verifiedActor = assertAuthenticatedActor(actor);
   assertPermission(verifiedActor, "imports:manage");
+  const { t } = await getServerTranslation();
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-          ফাইল থেকে তালিকা আনুন
+          {t.imports.newImportTitle}
         </h1>
         <p className="text-muted-foreground text-xs sm:text-sm mt-1">
-          নমুনা ফরম্যাট অনুযায়ী ফাইল আপলোড করে আনসার তথ্য সহজে ডাটাবেজে যুক্ত করুন।
+          {t.imports.newImportDescription}
         </p>
       </div>
 

@@ -18,6 +18,7 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { quickCreateAndAssignMemberAction } from "@/features/groups/actions/express-checkin-actions";
 import { getDuplicateWarningsAction } from "@/features/people/actions/people-actions";
+import { useI18n } from "@/lib/i18n";
 
 export interface QuickCreateMemberDialogProps {
   groupId: string;
@@ -44,11 +45,11 @@ export function QuickCreateMemberDialog({
 
   // Non-blocking duplicate warnings state
   const [warnings, setWarnings] = useState<{
-    phone?: boolean;
-    codeNo?: boolean;
+    ansarId?: boolean;
   }>({});
 
   const [isPending, startTransition] = useTransition();
+  const { t, locale } = useI18n();
 
   // Keep ansarId in sync whenever dialog opens or initialAnsarId changes
   useEffect(() => {
@@ -82,12 +83,10 @@ export function QuickCreateMemberDialog({
   async function triggerWarningCheck() {
     try {
       const res = await getDuplicateWarningsAction({
-        phone: phone.trim() || undefined,
-        codeNo: codeNo.trim() || undefined,
+        ansarId: ansarId.trim() || undefined,
       });
       setWarnings({
-        phone: res.hasDuplicatePhone,
-        codeNo: res.hasDuplicateCodeNo,
+        ansarId: res.hasDuplicateAnsarId,
       });
     } catch {
       // Ignore background warning check failure
@@ -142,14 +141,14 @@ export function QuickCreateMemberDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-xl"
+        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-lg sm:rounded-xl"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">
-            নতুন আনসার নিবন্ধন
+            {t.groupDetails.quickRegisterTitle}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-            আইডিটি ডাটাবেজে পাওয়া যায়নি। প্রয়োজনীয় তথ্য দিয়ে তাৎক্ষণিক নিবন্ধন ও গ্রুপে যুক্ত করুন।
+            {t.groupDetails.quickRegisterDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -167,17 +166,17 @@ export function QuickCreateMemberDialog({
             {/* Priority 1: Full Name (Spans full width) */}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="qc-fullName" className="text-xs sm:text-sm font-semibold">
-                পূর্ণ নাম <span className="text-destructive">*</span>
+                {t.personForm.nameLabel} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="qc-fullName"
-                placeholder="যেমন: মোঃ সাকিব হোসেন"
+                placeholder={t.personForm.namePlaceholder}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
                 autoFocus
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm"
+                className="h-9 text-base sm:text-sm"
                 autoComplete="name"
               />
             </div>
@@ -185,103 +184,93 @@ export function QuickCreateMemberDialog({
             {/* Priority 2: Ansar ID */}
             <div className="space-y-1.5">
               <Label htmlFor="qc-ansarId" className="text-xs sm:text-sm font-semibold">
-                আনসার আইডি নং <span className="text-destructive">*</span>
+                {t.personForm.ansarIdLabel} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="qc-ansarId"
-                placeholder="যেমন: ARFD12345"
+                placeholder={t.personForm.ansarIdPlaceholder}
                 value={ansarId}
                 onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
+                onBlur={triggerWarningCheck}
                 required
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm tabular-nums font-mono uppercase"
+                className="h-9 text-base sm:text-sm tabular-nums font-sans uppercase"
                 autoCapitalize="characters"
                 spellCheck={false}
               />
+              {warnings.ansarId && (
+                <p
+                  className="text-xs text-destructive flex items-center gap-1 leading-relaxed mt-1"
+                  aria-live="polite"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>এই আনসার আইডিটি ইতিমধ্যে নিবন্ধিত রয়েছে।</span>
+                </p>
+              )}
             </div>
 
             {/* Priority 3: Code No */}
             <div className="space-y-1.5">
               <Label htmlFor="qc-codeNo" className="text-xs sm:text-sm font-semibold">
-                কোড নং
+                {t.personForm.codeNoLabel}
               </Label>
               <Input
                 id="qc-codeNo"
-                placeholder="যেমন: BDDHA01"
+                placeholder={t.personForm.codeNoPlaceholder}
                 value={codeNo}
                 onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
-                onBlur={triggerWarningCheck}
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm font-mono uppercase tabular-nums"
+                className="h-9 text-base sm:text-sm font-sans uppercase tabular-nums"
                 autoCapitalize="characters"
                 spellCheck={false}
               />
-              {warnings.codeNo && (
-                <p
-                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
-                  aria-live="polite"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য আনসার বিদ্যমান।</span>
-                </p>
-              )}
             </div>
 
             {/* Priority 4: Mobile Number */}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="qc-phone" className="text-xs sm:text-sm font-semibold">
-                মোবাইল নম্বর
+                {t.personForm.phoneLabel}
               </Label>
               <Input
                 id="qc-phone"
                 type="tel"
                 inputMode="tel"
-                placeholder="যেমন: 01794-799 114"
+                placeholder={t.personForm.phonePlaceholder}
                 value={phone}
                 onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
-                onBlur={triggerWarningCheck}
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm tabular-nums"
+                className="h-9 text-base sm:text-sm tabular-nums"
                 autoComplete="tel"
               />
-              {warnings.phone && (
-                <p
-                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
-                  aria-live="polite"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য আনসার বিদ্যমান।</span>
-                </p>
-              )}
             </div>
 
             {/* Priority 5: Mother's Name (Before Father's Name) */}
             <div className="space-y-1.5">
               <Label htmlFor="qc-motherName" className="text-xs sm:text-sm font-semibold">
-                মাতার নাম
+                {t.personForm.motherNameLabel}
               </Label>
               <Input
                 id="qc-motherName"
-                placeholder="মাতার নাম লিখুন"
+                placeholder={t.personForm.motherNamePlaceholder}
                 value={motherName}
                 onChange={(e) => setMotherName(e.target.value)}
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm"
+                className="h-9 text-base sm:text-sm"
               />
             </div>
 
             {/* Priority 6: Father's Name */}
             <div className="space-y-1.5">
               <Label htmlFor="qc-fatherName" className="text-xs sm:text-sm font-semibold">
-                পিতার নাম
+                {t.personForm.fatherNameLabel}
               </Label>
               <Input
                 id="qc-fatherName"
-                placeholder="পিতার নাম লিখুন"
+                placeholder={t.personForm.fatherNamePlaceholder}
                 value={fatherName}
                 onChange={(e) => setFatherName(e.target.value)}
                 disabled={isPending}
-                className="h-9 text-xs sm:text-sm"
+                className="h-9 text-base sm:text-sm"
               />
             </div>
           </div>
@@ -292,22 +281,22 @@ export function QuickCreateMemberDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
-              className="h-9 text-xs sm:text-sm min-w-20"
+              className="h-9 text-xs sm:text-sm min-w-20 active:scale-[0.96] transition-transform"
             >
-              বাতিল
+              {t.personForm.cancel}
             </Button>
             <Button
               type="submit"
               disabled={isPending || !fullName.trim() || !ansarId.trim()}
-              className="h-9 text-xs sm:text-sm min-w-36 bg-primary text-primary-foreground hover:bg-primary/90"
+              className="h-9 text-xs sm:text-sm min-w-36 bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
             >
               {isPending ? (
                 <>
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  সংরক্ষণ হচ্ছে...
+                  {t.groupDetails.saving}
                 </>
               ) : (
-                "নিবন্ধন ও গ্রুপে যুক্ত করুন"
+                t.groupDetails.quickRegisterSubmit
               )}
             </Button>
           </DialogFooter>

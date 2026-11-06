@@ -83,13 +83,7 @@ export interface CombinedReportReadiness {
 }
 
 export interface CombinedReportPayload {
-  metadata: {
-    reportTitle?: string;
-    eventName: string;
-    divisionName: string;
-    reportDate: string;
-    generatedAt: string;
-  };
+  metadata: ReportMetadata;
   readiness: CombinedReportReadiness;
   rows: CombinedReportRow[];
 }
@@ -99,6 +93,8 @@ export interface ReportMetadata {
   eventName: string;
   divisionName: string;
   reportDate: string;
+  departmentBadgePrefix?: string;
+  reportFooter?: string;
   generatedAt?: string;
 }
 

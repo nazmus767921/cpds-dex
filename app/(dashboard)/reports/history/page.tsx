@@ -6,6 +6,7 @@ import { ReportHistoryTable } from "@/features/reports/components/report-history
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { ShieldAlert, History } from "lucide-react";
 import type { ReportType } from "@/server/db/schema";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,17 @@ export default async function ReportHistoryPage(props: HistoryPageProps) {
     redirect("/login");
   }
 
+  const { t } = await getServerTranslation();
+
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
         <ShieldAlert className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
-          অনুমতি নেই
+          {t.reports.historyNoPermissionTitle}
         </AlertTitle>
         <AlertDescription className="text-xs mt-1">
-          রিপোর্টের ইতিহাস দেখার অনুমতি নেই।
+          {t.reports.historyNoPermissionDesc}
         </AlertDescription>
       </Alert>
     );
@@ -56,11 +59,11 @@ export default async function ReportHistoryPage(props: HistoryPageProps) {
         <div className="flex items-center gap-2">
           <History className="size-5 text-primary" />
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            আগের রিপোর্ট ও সংরক্ষিত কপি
+            {t.reports.historyHeading}
           </h2>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
-          পূর্বে প্রস্তুত ও ডাউনলোডকৃত সকল রিপোর্টের সংরক্ষিত কপি। মূল রেকর্ড পরবর্তীতে পরিবর্তিত হলেও সংরক্ষিত এই কপিগুলো হুবহু পুনরায় ডাউনলোড করা যাবে।
+          {t.reports.historyHeadingDesc}
         </p>
       </div>
 

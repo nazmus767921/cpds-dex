@@ -1,0 +1,281 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "79ecc7ea-2eef-42f6-b78e-cb6d3fea1ce3",
+  "prevIds": [
+    "17712cd4-f6c1-4926-b331-2ce5e8ffabea"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_code_no_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_code_no_idx",
+        "n|idx|public.people_code_no_idx",
+        "e|idx|public.people_code_no_idx",
+        "n|rel|public.people_code_no_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.code_no"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_status_badge_sort_key_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_status_badge_sort_key_idx",
+        "n|idx|public.people_status_badge_sort_key_idx",
+        "e|idx|public.people_status_badge_sort_key_idx",
+        "n|rel|public.people_status_badge_sort_key_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.status",
+        "n|col|public.people.badge_sort_key"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "people",
+        "people_status_designation_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.people_status_designation_id_idx",
+        "n|idx|public.people_status_designation_id_idx",
+        "e|idx|public.people_status_designation_id_idx",
+        "n|rel|public.people_status_designation_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.people",
+        "n|sch|public",
+        "n|col|public.people.status",
+        "n|col|public.people.designation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "group_memberships",
+        "group_memberships_group_status_sort_idx"
+      ],
+      "writes": [
+        "s|idx|public.group_memberships_group_status_sort_idx",
+        "n|idx|public.group_memberships_group_status_sort_idx",
+        "e|idx|public.group_memberships_group_status_sort_idx",
+        "n|rel|public.group_memberships_group_status_sort_idx"
+      ],
+      "reads": [
+        "n|tbl|public.group_memberships",
+        "n|sch|public",
+        "n|col|public.group_memberships.group_id",
+        "n|col|public.group_memberships.status",
+        "n|col|public.group_memberships.sort_order"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "groups",
+        "groups_status_sort_order_idx"
+      ],
+      "writes": [
+        "s|idx|public.groups_status_sort_order_idx",
+        "n|idx|public.groups_status_sort_order_idx",
+        "e|idx|public.groups_status_sort_order_idx",
+        "n|rel|public.groups_status_sort_order_idx"
+      ],
+      "reads": [
+        "n|tbl|public.groups",
+        "n|sch|public",
+        "n|col|public.groups.status",
+        "n|col|public.groups.sort_order",
+        "n|col|public.groups.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_code_no_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "code_no",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_status_badge_sort_key_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "badge_sort_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "people",
+        "name": "people_status_designation_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "designation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_memberships",
+        "name": "group_memberships_group_status_sort_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "group_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "groups",
+        "name": "groups_status_sort_order_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "sort_order",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

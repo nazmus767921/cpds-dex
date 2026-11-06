@@ -139,7 +139,7 @@ describe("Group Report UI Components (Phase 7)", () => {
       })
     );
 
-    expect(html).toContain("ব্যাজ নং");
+    expect(html).toContain("ব্যাজ নম্বর");
     expect(html).toContain("১৬/৫০");
   });
 });

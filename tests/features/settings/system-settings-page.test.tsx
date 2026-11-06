@@ -38,7 +38,11 @@ describe("System Settings Navigation & Page Integration", () => {
     expect(html).toContain('value="১৬/"');
     expect(html).toContain("বিদ্যমান ব্যাজ নম্বর সিঙ্ক");
     expect(html).toContain("৪২");
-    expect(html).toContain("ব্যাকআপ ফাইল সংরক্ষণ করুন");
-    expect(html).toContain("নতুন সাইকেল শুরু (তথ্য মুছুন)");
+    expect(html).toContain("ব্যাকআপ ফাইল ডাউনলোড");
+    expect(html).toContain("নতুন সাইকেল শুরু করুন");
+    // Date selection calendar popover trigger
+    expect(html).toContain("০১/১১/২০২৬");
+    expect(html).toContain('id="reportDate"');
+    expect(html).not.toContain('<input id="reportDate"');
   });
 });

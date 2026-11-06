@@ -153,7 +153,7 @@ export function PrefixedBadgeInput({
   return (
     <InputGroup
       className={cn(
-        "h-10 w-full rounded-md border border-input bg-background shadow-2xs transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring overflow-hidden",
+        "h-9 w-full rounded-md border border-input bg-background transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring overflow-hidden",
         disabled && "opacity-50 pointer-events-none cursor-not-allowed",
         className
       )}
@@ -185,7 +185,7 @@ export function PrefixedBadgeInput({
         placeholder={isCustomMode ? "যেমন: ১৬/১ বা HQ-01" : placeholder}
         disabled={disabled}
         className={cn(
-          "tabular-nums px-3 font-medium",
+          "tabular-nums px-3 font-medium text-base sm:text-sm h-full",
           !isCustomMode && isBengaliText(prefix) && "font-bengali"
         )}
       />
@@ -200,7 +200,7 @@ export function PrefixedBadgeInput({
                 onClick={toggleCustomMode}
                 disabled={disabled}
                 className={cn(
-                  "size-7 transition-colors rounded-sm",
+                  "size-7 transition-colors rounded-sm relative before:absolute before:-inset-1.5",
                   isCustomMode
                     ? "text-amber-600 dark:text-amber-400"
                     : "text-muted-foreground hover:text-foreground"

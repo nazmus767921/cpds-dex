@@ -36,6 +36,7 @@ import type { PersonItem } from "./person-panel";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
+import { useI18n } from "@/lib/i18n";
 
 export interface PeopleTableProps {
   items: PersonItem[];
@@ -54,8 +55,8 @@ export interface PeopleTableProps {
   onBadgeUpdated?: (personId: string, newBadge: string | null) => void;
 }
 
-const ROW_HEIGHT = 56;
-const HEADER_HEIGHT = 48;
+const ROW_HEIGHT = 50;
+const HEADER_HEIGHT = 44;
 
 export function PeopleTable({
   items,
@@ -73,36 +74,9 @@ export function PeopleTable({
   departmentPrefix,
   onBadgeUpdated,
 }: PeopleTableProps) {
+  const { locale, t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [snappedHeight, setSnappedHeight] = useState<number | null>(null);
-
-  // Snap the scroll viewport to whole rows so the bottom border lands on a
-  // row boundary instead of slicing the next row.
-  useEffect(() => {
-    const scroller = parentRef.current;
-    const container = scroller?.parentElement;
-    if (!scroller || !container) return;
-
-    const update = () => {
-      const available = container.clientHeight;
-      const chrome = scroller.offsetHeight - scroller.clientHeight;
-      const usable = available - chrome;
-      const rowCount = Math.floor((usable - HEADER_HEIGHT) / ROW_HEIGHT);
-      setSnappedHeight(
-        rowCount >= 1
-          ? chrome + HEADER_HEIGHT + rowCount * ROW_HEIGHT
-          : null
-      );
-    };
-
-    update();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
-    observer.observe(container);
-    observer.observe(scroller);
-    return () => observer.disconnect();
-  }, []);
 
   const getItemKey = useCallback(
     (index: number) => items[index]?.id ?? index,
@@ -123,19 +97,19 @@ export function PeopleTable({
     return (
       <EmptyState
         icon={Users}
-        title="কোনো আনসার পাওয়া যায়নি"
-        description="অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"
+        title={t("common.empty", "কোনো আনসার পাওয়া যায়নি")}
+        description={locale === "en" ? "Change search filters or register a new Ansar." : "অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"}
         action={
           canEdit
             ? {
-                label: "নতুন আনসার নিবন্ধন",
+                label: t("people.addNew", "নতুন আনসার নিবন্ধন"),
                 href: "/people?action=new",
                 icon: UserPlus,
               }
             : undefined
         }
         secondaryAction={{
-          label: "ফাইল থেকে তালিকা আনুন",
+          label: t("nav.importFromFile", "ফাইল থেকে তালিকা আনুন"),
           href: "/imports/new",
         }}
       />
@@ -174,12 +148,11 @@ export function PeopleTable({
           setIsScrolled(scrolled);
         }
       }}
-      style={{ maxHeight: snappedHeight ?? undefined }}
-      className="flex-1 min-h-0 overflow-auto rounded-md border border-border bg-card relative"
+      className="flex-1 h-full min-h-[460px] md:min-h-[580px] overflow-auto rounded-md border border-border bg-card relative"
     >
       <Table noContainer className="table-fixed min-w-[1000px] w-full border-collapse">
         <TableHeader className="sticky top-0 z-20 bg-card">
-          <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
+          <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
             {onToggleSelect && (
               <TableHead className={`w-10 p-0 text-center ${stickyHeaderCellClass}`}>
                 <div className="flex items-center justify-center">
@@ -192,30 +165,30 @@ export function PeopleTable({
               </TableHead>
             )}
             <TableHead className={`w-14 text-center font-semibold ${stickyHeaderCellClass}`}>
-              ক্র. নং
+              {t("people.colSerial", "ক্র. নং")}
             </TableHead>
             <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
-              নাম
+              {t("people.colName", "নাম")}
             </TableHead>
             <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
-              ব্যাজ
+              {t("designations.badgeType", "ব্যাজ")}
             </TableHead>
             <TableHead className={`w-28 text-center font-semibold ${stickyHeaderCellClass}`}>
-              ব্যাজ নং
+              {t("people.colBadgeNo", "ব্যাজ নং")}
             </TableHead>
             <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
-              গ্রুপ
+              {t("people.colGroup", "গ্রুপ")}
             </TableHead>
             <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
-              মোবাইল নং
+              {t("people.colPhone", "মোবাইল নং")}
             </TableHead>
             {showStatusColumn && (
               <TableHead className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}>
-                অবস্থা
+                {t("common.status", "অবস্থা")}
               </TableHead>
             )}
             <TableHead className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}>
-              <span className="sr-only">আরও অপশন</span>
+              <span className="sr-only">{locale === "en" ? "More options" : "আরও অপশন"}</span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -246,13 +219,13 @@ export function PeopleTable({
                 key={person.id}
                 data-index={virtualRow.index}
                 onClick={() => onView(person)}
-                className={`cursor-pointer transition-colors hover:bg-muted/50 h-[56px] max-h-[56px] box-border ${
+                className={`cursor-pointer transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
                   isArchived ? "opacity-60 bg-muted/20" : ""
                 } ${isSelected ? "bg-primary/5" : ""}`}
               >
                 {onToggleSelect && (
                   <TableCell
-                    className="w-10 p-0 text-center h-[56px]"
+                    className="w-10 p-0 text-center h-[50px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-center">
@@ -265,11 +238,11 @@ export function PeopleTable({
                   </TableCell>
                 )}
 
-                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-2 h-[56px]">
+                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-1.5 h-[50px]">
                   {enToBnDigits(serialNo)}
                 </TableCell>
 
-                <TableCell className="w-48 font-medium text-foreground py-2 h-[56px]">
+                <TableCell className="w-48 font-medium text-foreground py-1.5 h-[50px]">
                   <div className="flex flex-col truncate leading-tight">
                     <span className="truncate text-sm font-medium">{person.fullName}</span>
                     {person.ansarId && (
@@ -280,7 +253,7 @@ export function PeopleTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="w-36 py-2 h-[56px] text-center">
+                <TableCell className="w-36 py-1.5 h-[50px] text-center">
                   <div className="flex items-center justify-center">
                     <Tooltip>
                       <TooltipTrigger
@@ -304,7 +277,7 @@ export function PeopleTable({
                 </TableCell>
 
                 <TableCell
-                  className="w-28 text-center font-mono font-semibold p-1 h-[56px]"
+                  className="w-28 text-center font-mono font-semibold p-1 h-[50px]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <InlineEditableCell
@@ -319,7 +292,7 @@ export function PeopleTable({
                   />
                 </TableCell>
 
-                <TableCell className="w-48 py-2 h-[56px] truncate" onClick={(e) => e.stopPropagation()}>
+                <TableCell className="w-48 py-1.5 h-[50px] truncate" onClick={(e) => e.stopPropagation()}>
                   {person.activeGroup ? (
                     person.activeGroup.isLeader ? (
                       <span className="text-muted-foreground font-mono">—</span>
@@ -348,17 +321,17 @@ export function PeopleTable({
                     <span className="text-muted-foreground font-mono">—</span>
                   ) : (
                     <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
-                      গ্রুপ নেই
+                      {locale === "en" ? "No group" : "গ্রুপ নেই"}
                     </span>
                   )}
                 </TableCell>
 
-                <TableCell className="w-36 text-center font-mono text-sm text-foreground py-2 h-[56px]">
+                <TableCell className="w-36 text-center font-mono tabular-nums text-sm text-foreground py-1.5 h-[50px]">
                   {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
                 </TableCell>
 
                 {showStatusColumn && (
-                  <TableCell className="w-24 text-center py-2 h-[56px]">
+                  <TableCell className="w-24 text-center py-1.5 h-[50px]">
                     <Badge
                       variant={isArchived ? "secondary" : "default"}
                       className={
@@ -367,13 +340,13 @@ export function PeopleTable({
                           : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                       }
                     >
-                      {isArchived ? "আর্কাইভ" : "সক্রিয়"}
+                      {isArchived ? (locale === "en" ? "Archived" : "আর্কাইভ") : (locale === "en" ? "Active" : "সক্রিয়")}
                     </Badge>
                   </TableCell>
                 )}
 
                 <TableCell
-                  className="w-16 text-center py-1 h-[56px]"
+                  className="w-16 text-center py-1 h-[50px]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <DropdownMenu>
@@ -383,7 +356,7 @@ export function PeopleTable({
                           variant="ghost"
                           size="icon-sm"
                           className="h-8 w-8 p-0"
-                          aria-label="আরও অপশন"
+                          aria-label={locale === "en" ? "More options" : "আরও অপশন"}
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
@@ -392,18 +365,18 @@ export function PeopleTable({
                     <DropdownMenuContent align="end" className="w-44">
                       <DropdownMenuGroup>
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
-                          অপশন
+                          {locale === "en" ? "Options" : "অপশন"}
                         </DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => onView(person)}>
                           {canEdit && !isArchived ? (
                             <>
                               <Edit className="h-4 w-4 mr-2" />
-                              প্রোফাইল ও সম্পাদনা
+                              {locale === "en" ? "Profile & Edit" : "প্রোফাইল ও সম্পাদনা"}
                             </>
                           ) : (
                             <>
                               <Eye className="h-4 w-4 mr-2" />
-                              বিস্তারিত দেখুন
+                              {locale === "en" ? "View Details" : "বিস্তারিত দেখুন"}
                             </>
                           )}
                         </DropdownMenuItem>
@@ -419,7 +392,7 @@ export function PeopleTable({
                               }
                             >
                               <Archive className="h-4 w-4 mr-2" />
-                              {isArchived ? "সক্রিয় করুন" : "আর্কাইভ"}
+                              {isArchived ? (locale === "en" ? "Restore" : "সক্রিয় করুন") : (locale === "en" ? "Archive" : "আর্কাইভ")}
                             </DropdownMenuItem>
                           </>
                         )}

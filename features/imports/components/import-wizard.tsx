@@ -13,6 +13,7 @@ import {
   getBatchRowsAction,
   validateBatchMappingAction,
 } from "../actions/import-actions";
+import { useI18n } from "@/lib/i18n";
 
 type WizardStep = 1 | 2 | 3 | 4;
 
@@ -21,15 +22,16 @@ interface StepIndicator {
   label: string;
 }
 
-const STEPS: StepIndicator[] = [
-  { step: 1, label: "ফাইল নির্বাচন" },
-  { step: 2, label: "কলাম মিলিয়ে নিন" },
-  { step: 3, label: "যাচাই ও প্রিভিউ" },
-  { step: 4, label: "সম্পন্ন" },
-];
-
 export function ImportWizard() {
+  const { t } = useI18n();
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
+
+  const steps: StepIndicator[] = [
+    { step: 1, label: t.imports.step1 },
+    { step: 2, label: t.imports.step2 },
+    { step: 3, label: t.imports.step3 },
+    { step: 4, label: t.imports.step4 },
+  ];
   const [batchId, setBatchId] = useState<string | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({
     name: null,
@@ -149,7 +151,7 @@ export function ImportWizard() {
     <div className="space-y-8">
       {/* Step Wizard Progress Bar */}
       <div className="flex items-center justify-between max-w-2xl mx-auto py-2">
-        {STEPS.map((s, index) => {
+        {steps.map((s, index) => {
           const isDone = currentStep > s.step;
           const isCurrent = currentStep === s.step;
 
@@ -175,7 +177,7 @@ export function ImportWizard() {
                   {s.label}
                 </span>
               </div>
-              {index < STEPS.length - 1 && (
+              {index < steps.length - 1 && (
                 <div
                   className={`h-0.5 w-12 sm:w-20 mx-2 mb-4 transition-colors ${
                     isDone ? "bg-primary" : "bg-muted"
@@ -191,7 +193,7 @@ export function ImportWizard() {
         <div className="flex flex-col items-center justify-center py-16 space-y-3">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-medium text-muted-foreground">
-            কলাম স্বয়ংক্রিয়ভাবে শনাক্ত হয়েছে, তথ্য যাচাই করা হচ্ছে...
+            {t.imports.autoValidatingMsg}
           </p>
         </div>
       )}

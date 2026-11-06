@@ -1,22 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, FileSpreadsheet, PlusCircle } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileSpreadsheet, Eye, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { ImportBatchStatus } from "@/server/db/schema";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import type { ImportBatchStatus } from "@/server/db/schema/imports";
+import { useI18n } from "@/lib/i18n";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export interface BatchItem {
   id: string;
   sourceFilename: string;
   status: ImportBatchStatus;
   totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  duplicateRows: number;
   committedRows: number;
-  createdAt: Date;
-  committedAt: Date | null;
+  createdAt: Date | string;
 }
 
 interface ImportHistoryTableProps {
@@ -25,18 +29,20 @@ interface ImportHistoryTableProps {
 }
 
 export function ImportHistoryTable({ batches, canImport }: ImportHistoryTableProps) {
+  const { t } = useI18n();
+
   const getStatusBadge = (status: ImportBatchStatus) => {
     switch (status) {
       case "committed":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">কমিট সম্পন্ন</Badge>;
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.statusCommitted}</Badge>;
       case "validated":
-        return <Badge className="bg-blue-600 hover:bg-blue-700">যাচাইকৃত</Badge>;
+        return <Badge className="bg-blue-600 hover:bg-blue-700">{t.imports.statusValidated}</Badge>;
       case "staged":
-        return <Badge variant="outline">ড্রাফট / অপেক্ষমাণ</Badge>;
+        return <Badge variant="outline">{t.imports.statusStaged}</Badge>;
       case "cancelled":
-        return <Badge variant="secondary">বাতিলকৃত</Badge>;
+        return <Badge variant="secondary">{t.imports.statusCancelled}</Badge>;
       case "failed":
-        return <Badge variant="destructive">ব্যর্থ</Badge>;
+        return <Badge variant="destructive">{t.imports.statusFailed}</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -46,15 +52,15 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
-          <CardTitle>ইম্পোর্ট হিস্টরি</CardTitle>
+          <CardTitle>{t.imports.title}</CardTitle>
           <CardDescription>
-            পূর্ববর্তী সকল এক্সেল বা সিএসভি ফাইল আপলোড ও ব্যাচ প্রক্রিয়াকরণের তথ্য
+            {t.imports.description}
           </CardDescription>
         </div>
         {canImport && (
           <Link href="/imports/new" className={buttonVariants({ variant: "default" })}>
             <PlusCircle className="h-4 w-4 mr-2" />
-            ফাইল থেকে আনুন
+            {t.nav.importFromFile}
           </Link>
         )}
       </CardHeader>
@@ -63,12 +69,12 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ফাইলের নাম</TableHead>
-                <TableHead>অবস্থা</TableHead>
-                <TableHead className="text-right">মোট সারি</TableHead>
-                <TableHead className="text-right">কমিটকৃত</TableHead>
-                <TableHead>আপলোডের সময়</TableHead>
-                <TableHead className="text-center w-20">অ্যাকশন</TableHead>
+                <TableHead>{t.imports.colFileName}</TableHead>
+                <TableHead>{t.common.status}</TableHead>
+                <TableHead className="text-right">{t.imports.totalRowsMetric}</TableHead>
+                <TableHead className="text-right">{t.imports.colCommittedRows}</TableHead>
+                <TableHead>{t.imports.colUploadTime}</TableHead>
+                <TableHead className="text-center w-20">{t.common.actions}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -77,12 +83,12 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                   <TableCell colSpan={6} className="p-4 text-center">
                     <EmptyState
                       icon={FileSpreadsheet}
-                      title="এখনো কোনো ফাইল ইম্পোর্ট করা হয়নি"
-                      description="এক্সেল বা সিএসভি ফাইল থেকে সহজে আনসারদের ডাটাবেজে অন্তর্ভুক্ত করুন।"
+                      title={t.imports.emptyHistoryTitle}
+                      description={t.imports.emptyHistoryDesc}
                       action={
                         canImport
                           ? {
-                              label: "ফাইল থেকে তালিকা আনুন",
+                              label: t.nav.importFromFile,
                               href: "/imports/new",
                               icon: FileSpreadsheet,
                             }
@@ -101,10 +107,10 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     </TableCell>
                     <TableCell>{getStatusBadge(b.status)}</TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {b.totalRows}
+                      {enToBnDigits(b.totalRows)}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-emerald-600 font-semibold">
-                      {b.committedRows}
+                      {enToBnDigits(b.committedRows)}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(b.createdAt).toLocaleString("bn-BD")}
@@ -112,11 +118,11 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     <TableCell className="text-center">
                       <Link
                         href={`/imports/${b.id}`}
-                        title="বিস্তারিত দেখুন"
+                        title={t.imports.viewBatchAction}
                         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                       >
                         <Eye className="h-4 w-4" />
-                        <span className="sr-only">বিস্তারিত দেখুন</span>
+                        <span className="sr-only">{t.imports.viewBatchAction}</span>
                       </Link>
                     </TableCell>
                   </TableRow>

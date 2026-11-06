@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import { reportEventSettings } from "@/server/db/schema";
@@ -21,7 +22,7 @@ export {
   type CurrentReportEvent,
 };
 
-export async function getCurrentReportEvent(
+export const getCurrentReportEvent = cache(async function getCurrentReportEvent(
   actor?: AuthenticatedActor
 ): Promise<CurrentReportEvent> {
   if (actor) {
@@ -41,6 +42,7 @@ export async function getCurrentReportEvent(
       divisionName: defaultReportMetadata.divisionName,
       reportDate: defaultReportMetadata.reportDate,
       departmentBadgePrefix: defaultReportMetadata.departmentBadgePrefix ?? "১৬/",
+      reportFooter: defaultReportMetadata.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান",
       notes: null,
       updatedById: null,
       updatedAt: null,
@@ -53,11 +55,12 @@ export async function getCurrentReportEvent(
     divisionName: existing.divisionName,
     reportDate: existing.reportDate,
     departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
+    reportFooter: existing.reportFooter ?? defaultReportMetadata.reportFooter,
     notes: existing.notes,
     updatedById: existing.updatedById,
     updatedAt: existing.updatedAt,
   };
-}
+});
 
 export async function updateCurrentReportEvent(
   actor: AuthenticatedActor,
@@ -80,6 +83,7 @@ export async function updateCurrentReportEvent(
         divisionName: existing.divisionName,
         reportDate: existing.reportDate,
         departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
+        reportFooter: existing.reportFooter ?? defaultReportMetadata.reportFooter,
         notes: existing.notes,
       }
     : null;
@@ -90,6 +94,7 @@ export async function updateCurrentReportEvent(
     divisionName: validated.divisionName,
     reportDate: validated.reportDate,
     departmentBadgePrefix: validated.departmentBadgePrefix,
+    reportFooter: validated.reportFooter,
     notes: validated.notes ?? null,
   };
 
@@ -104,6 +109,7 @@ export async function updateCurrentReportEvent(
       divisionName: validated.divisionName,
       reportDate: validated.reportDate,
       departmentBadgePrefix: validated.departmentBadgePrefix,
+      reportFooter: validated.reportFooter,
       notes: validated.notes ?? null,
       updatedById: actor.id,
       updatedAt: now,
@@ -116,6 +122,7 @@ export async function updateCurrentReportEvent(
         divisionName: validated.divisionName,
         reportDate: validated.reportDate,
         departmentBadgePrefix: validated.departmentBadgePrefix,
+        reportFooter: validated.reportFooter,
         notes: validated.notes ?? null,
         updatedById: actor.id,
         updatedAt: now,

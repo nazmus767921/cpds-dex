@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
 import {
   AlertCircle,
@@ -25,6 +26,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { BatchValidationSummary, ImportRowState, RowIssue } from "@/domain/imports/row-validator";
 import { commitBatchAction, cancelBatchAction } from "../actions/import-actions";
+import { useI18n } from "@/lib/i18n";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 export interface PreviewRowData {
   id: string;
@@ -32,23 +35,22 @@ export interface PreviewRowData {
   mappedPayload: {
     name?: string;
     ansar_id?: string;
+    code_no?: string;
     phone?: string;
     badge_no_original?: string;
-    code_no?: string;
     father_name?: string;
     mother_name?: string;
-    designation_name?: string;
-  } | null;
-  validationState: ImportRowState | string;
-  issues: RowIssue[] | unknown;
-  resolutionAction: string;
+    designation_title?: string;
+  };
+  validationState: ImportRowState;
+  issues: RowIssue[];
 }
 
-interface ImportPreviewStepProps {
+export interface ImportPreviewStepProps {
   batchId: string;
   summary: BatchValidationSummary;
   rows?: PreviewRowData[];
-  onCommitted: (committedRows: number) => void;
+  onCommitted: (count: number) => void;
   onBack: () => void;
   onCancelled: () => void;
 }
@@ -61,39 +63,67 @@ export function ImportPreviewStep({
   onBack,
   onCancelled,
 }: ImportPreviewStepProps) {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<"all" | "valid" | "issues">("all");
   const [isCommitting, setIsCommitting] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Virtualization ref
+  const parentRef = useRef<HTMLDivElement>(null);
+
+  // Filtered rows
   const filteredRows = rows.filter((r) => {
-    if (filter === "valid") return r.validationState === "valid" || r.validationState === "warning";
-    if (filter === "issues") return r.validationState === "invalid" || r.validationState === "duplicate";
+    if (filter === "valid") {
+      return r.validationState === "valid" || r.validationState === "warning";
+    }
+    if (filter === "issues") {
+      return r.validationState === "invalid" || r.validationState === "duplicate";
+    }
     return true;
   });
 
-  const eligibleToCommitCount = summary.validRows + summary.warningRows;
+  // Calculate eligible count directly from validated rows prop (valid + warning)
+  const eligibleToCommitCount = rows.filter(
+    (r) => r.validationState === "valid" || r.validationState === "warning"
+  ).length;
+
+  // TanStack Virtualizer
+  const rowVirtualizer = useVirtualizer({
+    count: filteredRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 52,
+    overscan: 10,
+  });
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0]?.start ?? 0 : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? totalSize - (virtualRows[virtualRows.length - 1]?.end ?? 0)
+      : 0;
 
   const handleCommit = async () => {
-    if (eligibleToCommitCount === 0) {
-      setError("কমিট করার মতো কোনো বৈধ তথ্য নেই");
-      return;
-    }
-
     setIsCommitting(true);
     setError(null);
-
-    const res = await commitBatchAction(batchId);
-    setIsCommitting(false);
-
-    if (!res.success || res.committedRows === undefined) {
-      setError(res.error || "কমিট করতে ব্যর্থ হয়েছে");
-      return;
+    try {
+      const res = await commitBatchAction(batchId);
+      if (res.success && res.committedRows !== undefined) {
+        onCommitted(res.committedRows);
+      } else {
+        setError(res.error || "ইম্পোর্ট সম্পন্ন করতে ব্যর্থ হয়েছে");
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("অপ্রত্যাশিত ত্রুটি ঘটেছে");
+      }
+    } finally {
+      setIsCommitting(false);
     }
-
-    toast.success(`${res.committedRows} জন আনসার সফলভাবে ডাটাবেজে অন্তর্ভুক্ত হয়েছে`);
-    onCommitted(res.committedRows);
   };
 
   const handleCancelConfirm = async () => {
@@ -101,11 +131,10 @@ export function ImportPreviewStep({
     const res = await cancelBatchAction(batchId);
     setIsCancelling(false);
     if (res.success) {
-      toast.success("ইম্পোর্ট ব্যাচটি সফলভাবে বাতিল করা হয়েছে");
       setCancelDialogOpen(false);
       onCancelled();
     } else {
-      toast.error(res.error || "ব্যাচ বাতিল করতে ব্যর্থ হয়েছে");
+      toast.error(res.error || t.imports.batchCancelError);
       setCancelDialogOpen(false);
     }
   };
@@ -113,13 +142,13 @@ export function ImportPreviewStep({
   const getStatusBadge = (state: string) => {
     switch (state) {
       case "valid":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">বৈধ</Badge>;
+        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.filterValid}</Badge>;
       case "warning":
-        return <Badge className="bg-amber-500 hover:bg-amber-600">সতর্কতা</Badge>;
+        return <Badge className="bg-amber-500 hover:bg-amber-600">{t.imports.warningRowsMetric}</Badge>;
       case "duplicate":
-        return <Badge variant="destructive">ডুপ্লিকেট</Badge>;
+        return <Badge variant="destructive">{t.imports.duplicateRowsMetric}</Badge>;
       case "invalid":
-        return <Badge variant="destructive">ত্রুটিপূর্ণ</Badge>;
+        return <Badge variant="destructive">{t.imports.invalidRowsMetric}</Badge>;
       default:
         return <Badge variant="outline">{state}</Badge>;
     }
@@ -130,31 +159,31 @@ export function ImportPreviewStep({
       {/* Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Card className="p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground font-medium">মোট সারি</span>
-          <span className="text-2xl font-bold tabular-nums">{summary.totalRows}</span>
+          <span className="text-xs text-muted-foreground font-medium">{t.imports.totalRowsMetric}</span>
+          <span className="text-2xl font-bold tabular-nums">{enToBnDigits(summary.totalRows)}</span>
         </Card>
         <Card className="p-4 flex flex-col justify-between border-emerald-200 dark:border-emerald-900 bg-emerald-50/30 dark:bg-emerald-950/20">
-          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium">বৈধ সারি</span>
+          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium">{t.imports.validRowsMetric}</span>
           <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {summary.validRows}
+            {enToBnDigits(summary.validRows)}
           </span>
         </Card>
         <Card className="p-4 flex flex-col justify-between border-amber-200 dark:border-amber-900 bg-amber-50/30 dark:bg-amber-950/20">
-          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium">সতর্কতা</span>
+          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium">{t.imports.warningRowsMetric}</span>
           <span className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-            {summary.warningRows}
+            {enToBnDigits(summary.warningRows)}
           </span>
         </Card>
         <Card className="p-4 flex flex-col justify-between border-red-200 dark:border-red-900 bg-red-50/30 dark:bg-red-950/20">
-          <span className="text-xs text-red-800 dark:text-red-400 font-medium">ত্রুটিপূর্ণ সারি</span>
+          <span className="text-xs text-red-800 dark:text-red-400 font-medium">{t.imports.invalidRowsMetric}</span>
           <span className="text-2xl font-bold text-red-700 dark:text-red-400 tabular-nums">
-            {summary.invalidRows}
+            {enToBnDigits(summary.invalidRows)}
           </span>
         </Card>
         <Card className="p-4 flex flex-col justify-between border-orange-200 dark:border-orange-900 bg-orange-50/30 dark:bg-orange-950/20">
-          <span className="text-xs text-orange-800 dark:text-orange-400 font-medium">ডুপ্লিকেট</span>
+          <span className="text-xs text-orange-800 dark:text-orange-400 font-medium">{t.imports.duplicateRowsMetric}</span>
           <span className="text-2xl font-bold text-orange-700 dark:text-orange-400 tabular-nums">
-            {summary.duplicateRows}
+            {enToBnDigits(summary.duplicateRows)}
           </span>
         </Card>
       </div>
@@ -162,7 +191,7 @@ export function ImportPreviewStep({
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>ত্রুটি</AlertTitle>
+          <AlertTitle>{t.imports.errorAlertTitle}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -172,10 +201,9 @@ export function ImportPreviewStep({
         <AlertTriangle className="h-4 w-4 text-amber-600" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
           <div>
-            <AlertTitle className="text-sm font-semibold">আংশিক ইম্পোর্ট নীতি</AlertTitle>
+            <AlertTitle className="text-sm font-semibold">{t.imports.partialPolicyTitle}</AlertTitle>
             <AlertDescription className="text-xs text-muted-foreground mt-1">
-              কমিট বাটনে চাপলে শুধুমাত্র <strong>{eligibleToCommitCount}</strong> টি বৈধ সারি
-              ডাটাবেজে যুক্ত হবে। ডুপ্লিকেট বা ত্রুটিপূর্ণ সারিগুলো স্বয়ংক্রিয়ভাবে বাদ দেওয়া হবে।
+              {t.imports.partialPolicyDesc.replace("{count}", enToBnDigits(eligibleToCommitCount))}
             </AlertDescription>
           </div>
           <Button
@@ -185,7 +213,7 @@ export function ImportPreviewStep({
             onClick={onBack}
             className="text-xs shrink-0 self-start sm:self-center"
           >
-            কলাম মিলিয়ে দেখুন
+            {t.imports.reviewColumnsBtn}
           </Button>
         </div>
       </Alert>
@@ -194,9 +222,9 @@ export function ImportPreviewStep({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div>
-            <CardTitle className="text-base">সারিভিত্তিক প্রিভিউ</CardTitle>
+            <CardTitle className="text-base">{t.imports.rowPreviewTitle}</CardTitle>
             <CardDescription className="text-xs">
-              যাচাইকৃত তথ্যের বিস্তারিত তালিকা ও সম্ভাব্য অসঙ্গতিসমূহ
+              {t.imports.rowPreviewDesc}
             </CardDescription>
           </div>
           <div className="flex items-center gap-1 bg-muted p-1 rounded-md text-xs">
@@ -207,7 +235,7 @@ export function ImportPreviewStep({
                 filter === "all" ? "bg-background shadow-xs text-foreground" : "text-muted-foreground"
               }`}
             >
-              সব ({summary.totalRows})
+              {t.imports.filterAll} ({enToBnDigits(summary.totalRows)})
             </button>
             <button
               type="button"
@@ -216,7 +244,7 @@ export function ImportPreviewStep({
                 filter === "valid" ? "bg-background shadow-xs text-emerald-600" : "text-muted-foreground"
               }`}
             >
-              বৈধ ({eligibleToCommitCount})
+              {t.imports.filterValid} ({enToBnDigits(eligibleToCommitCount)})
             </button>
             <button
               type="button"
@@ -225,70 +253,84 @@ export function ImportPreviewStep({
                 filter === "issues" ? "bg-background shadow-xs text-red-600" : "text-muted-foreground"
               }`}
             >
-              সমস্যাযুক্ত ({summary.invalidRows + summary.duplicateRows})
+              {t.imports.filterIssues} ({enToBnDigits(summary.invalidRows + summary.duplicateRows)})
             </button>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-md overflow-x-auto max-h-[450px]">
+          <div ref={parentRef} className="border rounded-md overflow-x-auto max-h-[450px]">
             <Table>
               <TableHeader className="sticky top-0 bg-background z-10 shadow-xs">
                 <TableRow>
                   <TableHead className="w-12 text-center">#</TableHead>
-                  <TableHead className="w-24">অবস্থা</TableHead>
-                  <TableHead>নাম</TableHead>
-                  <TableHead>আনসার আইডি</TableHead>
-                  <TableHead>মোবাইল</TableHead>
-                  <TableHead>ব্যাজ নং</TableHead>
-                  <TableHead>মন্তব্য / সমস্যা</TableHead>
+                  <TableHead className="w-24">{t.imports.previewColStatus}</TableHead>
+                  <TableHead>{t.imports.previewColName}</TableHead>
+                  <TableHead>{t.imports.previewColAnsarId}</TableHead>
+                  <TableHead>{t.imports.previewColMobile}</TableHead>
+                  <TableHead>{t.imports.previewColBadgeNo}</TableHead>
+                  <TableHead>{t.imports.previewColIssues}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredRows.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="h-24 text-center text-muted-foreground text-sm">
-                      নির্বাচিত ফিল্টারে কোনো তথ্য পাওয়া যায়নি
+                      {t.imports.noRowsInFilter}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredRows.map((r) => {
-                    const issuesList = Array.isArray(r.issues) ? (r.issues as RowIssue[]) : [];
-                    return (
-                      <TableRow key={r.id || r.rowNumber}>
-                        <TableCell className="text-center font-mono text-xs tabular-nums text-muted-foreground">
-                          {r.rowNumber}
-                        </TableCell>
-                        <TableCell>{getStatusBadge(r.validationState)}</TableCell>
-                        <TableCell className="font-medium text-sm">
-                          {r.mappedPayload?.name || <span className="text-red-500 italic">অনুপস্থিত</span>}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {r.mappedPayload?.ansar_id || (
-                            <span className="text-red-500 italic">অনুপস্থিত</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {r.mappedPayload?.phone || "-"}
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {r.mappedPayload?.badge_no_original || "-"}
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          {issuesList.length > 0 ? (
-                            <ul className="list-disc list-inside text-red-600 dark:text-red-400 space-y-0.5">
-                              {issuesList.map((issue, idx) => (
-                                <li key={idx}>{issue.message_bn}</li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <span className="text-emerald-600 flex items-center gap-1">
-                              <CheckCircle2 className="h-3.5 w-3.5 inline" /> সঠিক তথ্য
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
+                  <>
+                    {paddingTop > 0 && (
+                      <tr>
+                        <td colSpan={7} style={{ height: `${paddingTop}px` }} />
+                      </tr>
+                    )}
+                    {virtualRows.map((virtualRow) => {
+                      const r = filteredRows[virtualRow.index];
+                      if (!r) return null;
+                      const issuesList = Array.isArray(r.issues) ? (r.issues as RowIssue[]) : [];
+                      return (
+                        <TableRow key={virtualRow.key} data-index={virtualRow.index}>
+                          <TableCell className="text-center font-mono text-xs tabular-nums text-muted-foreground">
+                            {enToBnDigits(r.rowNumber)}
+                          </TableCell>
+                          <TableCell>{getStatusBadge(r.validationState)}</TableCell>
+                          <TableCell className="font-medium text-sm">
+                            {r.mappedPayload?.name || <span className="text-red-500 italic">{t.imports.missingBadgePlaceholder}</span>}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {r.mappedPayload?.ansar_id || (
+                              <span className="text-red-500 italic">{t.imports.missingBadgePlaceholder}</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {r.mappedPayload?.phone || "-"}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs">
+                            {r.mappedPayload?.badge_no_original || "-"}
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            {issuesList.length > 0 ? (
+                              <ul className="list-disc list-inside text-red-600 dark:text-red-400 space-y-0.5">
+                                {issuesList.map((issue, idx) => (
+                                  <li key={idx}>{issue.message_bn}</li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <span className="text-emerald-600 flex items-center gap-1">
+                                <CheckCircle2 className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    {paddingBottom > 0 && (
+                      <tr>
+                        <td colSpan={7} style={{ height: `${paddingBottom}px` }} />
+                      </tr>
+                    )}
+                  </>
                 )}
               </TableBody>
             </Table>
@@ -304,7 +346,7 @@ export function ImportPreviewStep({
                 disabled={isCommitting || isCancelling}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                ম্যাপিং পরিবর্তন
+                {t.imports.changeMappingBtn}
               </Button>
               <Button
                 type="button"
@@ -314,7 +356,7 @@ export function ImportPreviewStep({
                 disabled={isCommitting || isCancelling}
                 className="text-muted-foreground hover:text-destructive"
               >
-                ইম্পোর্ট বাতিল
+                {t.imports.cancelImportBtn}
               </Button>
             </div>
 
@@ -324,7 +366,9 @@ export function ImportPreviewStep({
               onClick={handleCommit}
               className="bg-emerald-600 hover:bg-emerald-700 text-white w-full sm:w-auto"
             >
-              {isCommitting ? "সংরক্ষণ করা হচ্ছে..." : `কমিট করুন (${eligibleToCommitCount} জন যুক্ত করুন)`}
+              {isCommitting
+                ? t.imports.savingCommit
+                : t.imports.commitActionBtn.replace("{count}", enToBnDigits(eligibleToCommitCount))}
             </Button>
           </div>
         </CardContent>
@@ -333,19 +377,19 @@ export function ImportPreviewStep({
       <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>ইম্পোর্ট বাতিল নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogTitle>{t.imports.cancelModalTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিতভাবে এই ইম্পোর্ট ব্যাচটি বাতিল করতে চান? এতে প্রক্রিয়াকৃত ডেটা সংরক্ষিত হবে না।
+              {t.imports.cancelModalDesc}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isCancelling}>না, ফিরে যান</AlertDialogCancel>
+            <AlertDialogCancel disabled={isCancelling}>{t.imports.cancelModalBack}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={handleCancelConfirm}
               disabled={isCancelling}
             >
-              {isCancelling ? "বাতিল হচ্ছে..." : "হ্যাঁ, বাতিল করুন"}
+              {isCancelling ? t.imports.cancellingState : t.imports.cancelModalConfirm}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

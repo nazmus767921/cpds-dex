@@ -23,6 +23,7 @@ export function formatIsoToBnDate(dateStr: string): string {
 }
 
 export const DEFAULT_REPORT_TITLE = "বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা";
+export const DEFAULT_REPORT_FOOTER = "উপ-প্রধান/সহকারী উপ-প্রধান";
 
 export const reportExportSchema = z.object({
   reportTitle: z.string().trim().min(1, "মূল শিরোনাম আবশ্যক").default(DEFAULT_REPORT_TITLE),
@@ -30,6 +31,7 @@ export const reportExportSchema = z.object({
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
+  reportFooter: z.string().trim().default(DEFAULT_REPORT_FOOTER),
   notes: z.string().trim().optional(),
 });
 
@@ -41,6 +43,7 @@ export const reportEventSettingsSchema = z.object({
   divisionName: z.string().trim().min(1, "বিভাগের নাম আবশ্যক"),
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
+  reportFooter: z.string().trim().default(DEFAULT_REPORT_FOOTER),
   notes: z.string().trim().optional().nullable(),
 });
 
@@ -52,6 +55,7 @@ export const defaultReportMetadata = {
   divisionName: "খানায়ে তাবারক পরিবেশন মাঠ",
   reportDate: getTodayIsoDate(),
   departmentBadgePrefix: "১৬/",
+  reportFooter: DEFAULT_REPORT_FOOTER,
 } satisfies ReportExportInput;
 
 export interface CurrentReportEvent {
@@ -60,6 +64,7 @@ export interface CurrentReportEvent {
   divisionName: string;
   reportDate: string;
   departmentBadgePrefix: string;
+  reportFooter?: string;
   notes?: string | null;
   updatedById?: string | null;
   updatedAt?: Date | null;
@@ -72,6 +77,7 @@ export function formatReportEventForExport(event: CurrentReportEvent) {
     divisionName: event.divisionName,
     reportDate: formatIsoToBnDate(event.reportDate),
     departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
+    reportFooter: event.reportFooter !== undefined ? event.reportFooter : DEFAULT_REPORT_FOOTER,
     notes: event.notes ?? undefined,
   };
 }

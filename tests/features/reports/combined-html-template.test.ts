@@ -167,4 +167,32 @@ describe("Combined Report HTML Template Generator", () => {
     expect(html).toContain("line-height: 1.6;");
     expect(html).toContain("padding-top: 4px;");
   });
+
+  it("renders default footer designation and omits footer block when reportFooter is empty string", () => {
+    // 1. Default footer
+    const defaultHtml = generateCombinedReportHtml(samplePayload);
+    expect(defaultHtml).toContain("signature-designation");
+    expect(defaultHtml).toContain("উপ-প্রধান/সহকারী উপ-প্রধান");
+
+    // 2. Custom footer
+    const customHtml = generateCombinedReportHtml({
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "কমান্ড্যান্ট / সহ-কমান্ড্যান্ট",
+      },
+    });
+    expect(customHtml).toContain("কমান্ড্যান্ট / সহ-কমান্ড্যান্ট");
+
+    // 3. Cleared/empty footer
+    const emptyHtml = generateCombinedReportHtml({
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "",
+      },
+    });
+    expect(emptyHtml).not.toContain('<div class="signature-designation">');
+    expect(emptyHtml).not.toContain('<footer class="report-footer">');
+  });
 });

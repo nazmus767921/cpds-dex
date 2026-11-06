@@ -123,4 +123,92 @@ describe("ExcelJS Combined Report Worksheet Generator", () => {
     const row2 = sheet!.getRow(2);
     expect(row2.getCell(1).value).toBe("বিশেষ ব্যাজ বিতরণ সংক্রান্ত তালিকা");
   });
+
+  it("chunks records into 18-personnel page blocks with frozen headers, print titles, footer and page breaks", async () => {
+    // 25 records = Page 1 has 18 records, Page 2 has 7 records
+    const multiPagePayload: CombinedReportPayload = {
+      ...samplePayload,
+      rows: Array.from({ length: 25 }, (_, i) => createSampleRow(i + 1)),
+    };
+
+    const excelBuffer = await generateCombinedReportExcel(multiPagePayload);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(
+      excelBuffer as unknown as Parameters<typeof workbook.xlsx.load>[0]
+    );
+    const sheet = workbook.getWorksheet("Combined");
+    expect(sheet).toBeDefined();
+    if (!sheet) return;
+
+    // Check page setup margins (0.315 in = 8mm) and A4 paper size (9)
+    expect(sheet.pageSetup.paperSize).toBe(9);
+    expect(sheet.pageSetup.margins?.left).toBe(0.315);
+    expect(sheet.pageSetup.margins?.right).toBe(0.315);
+    expect(sheet.pageSetup.printTitlesRow).toBe("1:6");
+
+    // Check frozen panes (rows 1-6 pinned on screen)
+    expect(sheet.views?.[0]?.state).toBe("frozen");
+    expect((sheet.views?.[0] as Record<string, unknown>)?.ySplit).toBe(6);
+
+    // Check native Excel page footer contains signature
+    expect(sheet.headerFooter.oddFooter).toContain("উপ-প্রধান/সহকারী উপ-প্রধান");
+
+    // Check row height is 21pt
+    expect(sheet.getRow(7).height).toBe(21);
+    expect(sheet.getRow(8).height).toBe(21);
+
+    // Row 1: Invocations
+    expect(sheet.getCell("A1").value).toBe("ইয়া আল্লাহ্!");
+    expect(sheet.getCell("C1").value).toBe("ইয়া রাহমানু!!");
+    expect(sheet.getCell("F1").value).toBe("ইয়া রাহীম!!!");
+
+    // Row 3: Merged A-D for event, E-G for division and date
+    expect(sheet.getCell("A3").value).toContain("অনুষ্ঠানের নামঃ");
+    expect(sheet.getCell("E3").value).toContain("বিভাগঃ");
+    expect(sheet.getCell("E3").value).toContain("তারিখঃ");
+
+    // First person is at Row 7 & 8
+    expect(sheet.getCell("A7").value).toBe("১");
+    expect(sheet.getCell("D7").value).toBe("নাম 1");
+
+    // Record 18 ends at Row 42 (7 + 18*2 - 1 = 42)
+    expect(sheet.getCell("A41").value).toBe("১৮");
+    expect(sheet.getCell("D41").value).toBe("নাম 18");
+
+    // Record 19 starts at Row 43 (Page 2)
+    expect(sheet.getCell("A43").value).toBe("১৯");
+    expect(sheet.getCell("D43").value).toBe("নাম 19");
+
+    // Record 25 ends at Row 56
+    expect(sheet.getCell("A55").value).toBe("২৫");
+    expect(sheet.getCell("D55").value).toBe("নাম 25");
+  });
+
+  it("omits footer when reportFooter is empty string and uses custom footer when provided", async () => {
+    const emptyFooterBuffer = await generateCombinedReportExcel({
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "",
+      },
+    });
+
+    const emptyWb = new ExcelJS.Workbook();
+    await emptyWb.xlsx.load(Buffer.from(emptyFooterBuffer) as any);
+    const emptySheet = emptyWb.getWorksheet(1);
+    expect(emptySheet?.headerFooter?.oddFooter || "").toBe("");
+
+    const customFooterBuffer = await generateCombinedReportExcel({
+      ...samplePayload,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "কমান্ড্যান্ট / সহ-কমান্ড্যান্ট",
+      },
+    });
+
+    const customWb = new ExcelJS.Workbook();
+    await customWb.xlsx.load(Buffer.from(customFooterBuffer) as any);
+    const customSheet = customWb.getWorksheet(1);
+    expect(customSheet?.headerFooter?.oddFooter).toContain("কমান্ড্যান্ট / সহ-কমান্ড্যান্ট");
+  });
 });

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useI18n } from "@/lib/i18n";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { Plus, Award, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +53,7 @@ export function DesignationsCatalogueClient({
   initialDesignations,
   canManageSettings,
 }: DesignationsCatalogueClientProps) {
+  const { t } = useI18n();
   const [designations, setDesignations] = useState<DesignationItem[]>(initialDesignations);
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -101,14 +104,14 @@ export function DesignationsCatalogueClient({
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              পদবি ক্যাটালগ ও ব্যাজ কনফিগারেশন
+              {t.designations.title}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              মোট পদবি: {designations.length}
+              {t.common.total}: {enToBnDigits(designations.length)}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            অফিসিয়াল সাংগঠনিক রিপোর্টের ক্রম ও ব্যাজের রঙের তালিকা।
+            {t.designations.description}
           </p>
         </div>
 
@@ -119,7 +122,7 @@ export function DesignationsCatalogueClient({
             className="gap-2"
           >
             <Plus className="h-4 w-4" />
-            {isPending ? "তৈরি হচ্ছে..." : "সহকারী উপ-প্রধান পদবি বৃদ্ধি করুন"}
+            {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
           </Button>
         )}
       </div>
@@ -141,10 +144,10 @@ export function DesignationsCatalogueClient({
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <Award className="h-4 w-4 text-primary" />
-            সম্মিলিত রিপোর্টের পদবি অনুক্রম
+            {t.designations.hierarchyTitle}
           </CardTitle>
           <CardDescription>
-            রিপোর্টে প্রথম ক্রমানুসারে উপ-প্রধান (সবুজ), পরবর্তীতে সহকারী উপ-প্রধানগণ পজিশন অনুসারে (হলুদ), গ্রুপ লিডারগণ (কমলা) এবং শেষে সকল সহকারী গ্রুপ লিডার ও গ্রুপ সদস্যগণ ব্যাজ নম্বর অনুসারে (লাল) প্রদর্শিত হন।
+            {t.designations.hierarchyDesc}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -152,12 +155,12 @@ export function DesignationsCatalogueClient({
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
-                  <TableHead className="w-20 text-center font-semibold">অগ্রাধিকার</TableHead>
-                  <TableHead className="w-24 text-center font-semibold">পজিশন ক্রম</TableHead>
-                  <TableHead className="min-w-48 font-semibold">পদবির নাম (বাংলা)</TableHead>
-                  <TableHead className="min-w-36 font-semibold">সিস্টেম কোড</TableHead>
-                  <TableHead className="w-32 text-center font-semibold">ব্যাজের ধরন</TableHead>
-                  <TableHead className="w-24 text-center font-semibold">অ্যাকশন</TableHead>
+                  <TableHead className="w-20 text-center font-semibold">{t.designations.priority}</TableHead>
+                  <TableHead className="w-24 text-center font-semibold">{t.designations.positionOrderCol}</TableHead>
+                  <TableHead className="min-w-48 font-semibold">{t.designations.name}</TableHead>
+                  <TableHead className="min-w-36 font-semibold">{t.designations.code}</TableHead>
+                  <TableHead className="w-32 text-center font-semibold">{t.designations.badgeType}</TableHead>
+                  <TableHead className="w-24 text-center font-semibold">{t.common.actions}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -165,8 +168,8 @@ export function DesignationsCatalogueClient({
                   <TableRow>
                     <TableCell colSpan={6} className="p-4 text-center">
                       <EmptyState
-                        title="কোনো পদবি ক্যাটালগ পাওয়া যায়নি"
-                        description="সিস্টেমে এখনো কোনো পদবি নথিভুক্ত করা হয়নি।"
+                        title={t.designations.emptyCatalogTitle}
+                        description={t.designations.emptyCatalogDesc}
                         className="border-0 shadow-none py-8"
                       />
                     </TableCell>
@@ -175,10 +178,10 @@ export function DesignationsCatalogueClient({
                   designations.map((d) => (
                     <TableRow key={d.id}>
                       <TableCell className="text-center font-mono font-medium">
-                        {d.reportPriority}
+                        {enToBnDigits(d.reportPriority)}
                       </TableCell>
                       <TableCell className="text-center font-mono">
-                        {d.positionOrder !== null ? d.positionOrder : "—"}
+                        {d.positionOrder !== null ? enToBnDigits(d.positionOrder) : "—"}
                       </TableCell>
                       <TableCell className="font-semibold text-foreground">
                         {d.nameBn}
@@ -227,20 +230,19 @@ export function DesignationsCatalogueClient({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>পদবি মুছে ফেলার নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogTitle>{t.designations.deleteModalTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে অতিরিক্ত পদবি <strong>&ldquo;{deleteTarget?.nameBn}&rdquo;</strong> মুছে ফেলতে চান?
-              এই পদবিটি তালিকা থেকে স্থায়ীভাবে অপসারিত হবে।
+              {t.designations.deleteModalDesc.replace("{name}", deleteTarget?.nameBn || "")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2 sm:gap-2">
-            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel disabled={isPending}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={isPending}
               onClick={() => deleteTarget && handleDeleteAssistantDeputy(deleteTarget)}
             >
-              {isPending ? "মুছে ফেলা হচ্ছে..." : "মুছে ফেলুন"}
+              {isPending ? t.designations.deletingState : t.common.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

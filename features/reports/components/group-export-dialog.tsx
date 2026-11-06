@@ -26,6 +26,7 @@ import {
   defaultReportMetadata,
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
+import { useI18n } from "@/lib/i18n";
 
 interface GroupExportDialogProps {
   mode: "single" | "all";
@@ -45,6 +46,7 @@ export function GroupExportDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [loadingType, setLoadingType] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { t, locale } = useI18n();
 
   const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
     reportTitle: initialMetadata?.reportTitle || defaultReportMetadata.reportTitle,
@@ -146,7 +148,7 @@ export function GroupExportDialog({
             disabled={disabled}
           >
             <Download className="h-4 w-4" />
-            <span>{isSingle ? "গ্রুপ রিপোর্ট ডাউনলোড" : "সকল গ্রুপ রিপোর্ট ডাউনলোড"}</span>
+            <span>{isSingle ? t.reports.groupDownloadTitle : t.reports.allGroupsDownloadTitle}</span>
           </Button>
         }
       />
@@ -157,13 +159,17 @@ export function GroupExportDialog({
             <FileDown className="h-5 w-5 text-primary" />
             <span>
               {isSingle
-                ? `একক গ্রুপ রিপোর্ট ডাউনলোড (${exportSlug})`
-                : "সকল গ্রুপ সমন্বিত রিপোর্ট ডাউনলোড"}
+                ? `${t.reports.singleGroupExportTitle} (${exportSlug})`
+                : t.reports.allGroupsExportTitle}
             </span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {isSingle
-              ? "এই গ্রুপের আনসার তালিকা পিডিএফ অথবা এক্সেল হিসেবে ডাউনলোড করুন। ডাউনলোডের সাথে সাথে একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।"
+              ? locale === "en"
+                ? "Download this group's personnel roster as PDF or Excel. An archived copy is automatically saved to the system upon download."
+                : "এই গ্রুপের আনসার তালিকা পিডিএফ অথবা এক্সেল হিসেবে ডাউনলোড করুন। ডাউনলোডের সাথে সাথে একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।"
+              : locale === "en"
+              ? "Download all active groups as a consolidated Excel file, merged PDF book, or ZIP archive."
               : "সকল সক্রিয় গ্রুপের সমন্বিত এক্সেল, একত্রিত পিডিএফ বুক, অথবা জিপ ফাইল হিসেবে ডাউনলোড করুন।"}
           </DialogDescription>
         </DialogHeader>
@@ -178,13 +184,17 @@ export function GroupExportDialog({
         <div className="grid gap-3.5 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="reportTitle" className="text-xs font-semibold">
-              মূল শিরোনাম
+              {t.reports.reportTitle}
             </Label>
             <Input
               id="reportTitle"
               value={formData.reportTitle}
               onChange={(e) => setFormData((prev) => ({ ...prev, reportTitle: e.target.value }))}
-              placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              placeholder={
+                locale === "en"
+                  ? "e.g. Division Ansar Badge Distribution Roster"
+                  : "যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              }
               className="text-sm"
               disabled={isBusy}
             />
@@ -192,13 +202,13 @@ export function GroupExportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
-              অনুষ্ঠানের নাম
+              {t.reports.eventName}
             </Label>
             <Input
               id="eventName"
               value={formData.eventName}
               onChange={(e) => setFormData((prev) => ({ ...prev, eventName: e.target.value }))}
-              placeholder="বার্ষিক ওরস মোবারক ২০২৬"
+              placeholder={locale === "en" ? "Annual Oras Mubarak 2026" : "বার্ষিক ওরস মোবারক ২০২৬"}
               className="text-sm"
               disabled={isBusy}
             />
@@ -206,13 +216,13 @@ export function GroupExportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="divisionName" className="text-xs font-semibold">
-              বিভাগ
+              {t.reports.divisionName}
             </Label>
             <Input
               id="divisionName"
               value={formData.divisionName}
               onChange={(e) => setFormData((prev) => ({ ...prev, divisionName: e.target.value }))}
-              placeholder="শৃঙ্খলা ও আনসার বিভাগ"
+              placeholder={locale === "en" ? "Discipline and Ansar Division" : "শৃঙ্খলা ও আনসার বিভাগ"}
               className="text-sm"
               disabled={isBusy}
             />
@@ -220,7 +230,7 @@ export function GroupExportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="reportDate" className="text-xs font-semibold">
-              তারিখ (বাংলায়)
+              {t.reports.reportDate}
             </Label>
             <Input
               id="reportDate"
@@ -234,13 +244,13 @@ export function GroupExportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs font-semibold">
-              মন্তব্য / নোট (ঐচ্ছিক)
+              {t.reports.notesLabel}
             </Label>
             <Input
               id="notes"
               value={formData.notes || ""}
               onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
-              placeholder="উদাঃ ফিল্ড কপি ১"
+              placeholder={locale === "en" ? "e.g. Field Copy 1" : "উদাঃ ফিল্ড কপি ১"}
               className="text-sm"
               disabled={isBusy}
             />
@@ -263,7 +273,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
                 )}
-                <span>Excel ডাউনলোড</span>
+                <span>{t.reports.exportExcel}</span>
               </Button>
               <Button
                 type="button"
@@ -277,7 +287,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileDown className="h-3.5 w-3.5" />
                 )}
-                <span>PDF ডাউনলোড</span>
+                <span>{t.reports.exportPdf}</span>
               </Button>
             </div>
           ) : (
@@ -311,7 +321,7 @@ export function GroupExportDialog({
                 ) : (
                   <FileDown className="h-3.5 w-3.5 text-rose-600" />
                 )}
-                <span>PDF বুক</span>
+                <span>{locale === "en" ? "PDF Book" : "PDF বুক"}</span>
               </Button>
 
               <Button

@@ -6,6 +6,7 @@ import { SnapshotDetailView } from "@/features/reports/components/snapshot-detai
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { ShieldAlert } from "lucide-react";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
+import { getServerTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,17 @@ export default async function SnapshotDetailPage(props: SnapshotDetailPageProps)
     redirect("/login");
   }
 
+  const { t } = await getServerTranslation();
+
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
         <ShieldAlert className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
-          অনুমতি নেই (Access Denied — 403)
+          {t.reports.historyNoPermissionTitle}
         </AlertTitle>
         <AlertDescription className="text-xs mt-1">
-          প্রতিবেদন বিবরণী দেখার অনুমতি নেই।
+          {t.reports.historyNoPermissionDesc}
         </AlertDescription>
       </Alert>
     );
@@ -46,7 +49,7 @@ export default async function SnapshotDetailPage(props: SnapshotDetailPageProps)
 
   return (
     <>
-      <SetBreadcrumbTitle title="সংরক্ষিত কপি" segment={id} />
+      <SetBreadcrumbTitle title={t.reports.archivedCopy} segment={id} />
       <SnapshotDetailView
         detail={detail}
         canExport={canExport}

@@ -4,9 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShieldCheck, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface AdminTab {
   titleBn: string;
+  titleEn: string;
   href: string;
   icon: typeof ShieldCheck;
 }
@@ -14,16 +16,19 @@ interface AdminTab {
 const adminTabs: AdminTab[] = [
   {
     titleBn: "সিস্টেম সেটিংস",
+    titleEn: "System Settings",
     href: "/settings",
     icon: SlidersHorizontal,
   },
   {
     titleBn: "পদবি ক্যাটালগ",
+    titleEn: "Designations",
     href: "/designations",
     icon: ShieldCheck,
   },
   {
     titleBn: "ইম্পোর্ট হিস্টরি",
+    titleEn: "Import History",
     href: "/imports",
     icon: FileSpreadsheet,
   },
@@ -31,6 +36,7 @@ const adminTabs: AdminTab[] = [
 
 export function AdminSubNav() {
   const pathname = usePathname();
+  const { locale } = useI18n();
 
   return (
     <div className="border-b border-border mb-6">
@@ -39,6 +45,7 @@ export function AdminSubNav() {
           const isActive =
             pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
+          const title = locale === "en" ? tab.titleEn : tab.titleBn;
 
           return (
             <Link
@@ -53,7 +60,7 @@ export function AdminSubNav() {
               aria-current={isActive ? "page" : undefined}
             >
               <Icon className="size-3.5 sm:size-4 shrink-0" />
-              <span>{tab.titleBn}</span>
+              <span>{title}</span>
             </Link>
           );
         })}

@@ -151,7 +151,7 @@ describe("People Service", () => {
     expect(updated.ansarId).toBe(testAnsarId1);
   });
 
-  it("detects duplicate warnings for phone, code, and badge without blocking", async () => {
+  it("detects duplicate warnings for badge without blocking, while phone and code allow duplicates", async () => {
     await createPerson(
       {
         fullName: "Person Initial",
@@ -169,8 +169,8 @@ describe("People Service", () => {
       badgeNo: "১৬/২",
     });
 
-    expect(warnings.hasDuplicatePhone).toBe(true);
-    expect(warnings.hasDuplicateCodeNo).toBe(true);
+    expect(warnings.hasDuplicatePhone).toBe(false);
+    expect(warnings.hasDuplicateCodeNo).toBe(false);
     expect(warnings.hasDuplicateBadgeNo).toBe(true);
   });
 

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AlertTriangle } from "lucide-react";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 
 export interface MissingBadgeExportConfirmDialogProps {
   open: boolean;
@@ -26,6 +27,8 @@ export function MissingBadgeExportConfirmDialog({
   missingCount,
   onConfirm,
 }: MissingBadgeExportConfirmDialogProps) {
+  const { t, locale } = useI18n();
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="max-w-md">
@@ -33,24 +36,32 @@ export function MissingBadgeExportConfirmDialog({
           <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-500">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <AlertDialogTitle className="text-base sm:text-lg font-bold">
-              ব্যাজ নম্বর অনুপস্থিত রয়েছে
+              {t.reports.missingBadgeDialogTitle}
             </AlertDialogTitle>
           </div>
           <AlertDialogDescription className="text-xs sm:text-sm text-muted-foreground pt-1.5 leading-relaxed">
-            এই গ্রুপের <strong className="text-foreground font-mono font-bold">{enToBnDigits(missingCount)}</strong> জন আনসারের ব্যাজ নম্বর এখনও পূরণ করা হয়নি।
-            <br className="mb-1" />
-            খালি ব্যাজ রেখেই কি প্রতিবেদন (PDF/Excel) তৈরি বা প্রিন্ট করতে চান?
+            {locale === "en" ? (
+              <>
+                There are <strong className="text-foreground font-mono font-bold">{enToBnDigits(missingCount)}</strong> members in this group without assigned badges.
+                <br className="mb-1" />
+                Do you want to proceed with export/print leaving badges empty?
+              </>
+            ) : (
+              <>
+                {t.reports.missingBadgeDialogDesc1} <strong className="text-foreground font-mono font-bold">{enToBnDigits(missingCount)}</strong> {t.reports.missingBadgeDialogDesc2}
+              </>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-2 sm:gap-2 pt-2">
           <AlertDialogCancel className="h-9 text-xs sm:text-sm">
-            ফিরে যান ও ব্যাজ পূরণ করুন
+            {t.reports.missingBadgeCancel}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
             className="h-9 text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white"
           >
-            হ্যাঁ, ডাউনলোড করুন
+            {t.reports.missingBadgeConfirm}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

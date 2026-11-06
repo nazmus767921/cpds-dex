@@ -20,6 +20,7 @@ import {
 } from "../actions/group-actions";
 import type { GroupRosterMember } from "../services/group-service";
 import { toast } from "sonner";
+import { useI18n } from "@/lib/i18n";
 
 interface ChangeAssistantDialogProps {
   groupId: string;
@@ -40,6 +41,7 @@ export function ChangeAssistantDialog({
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { t, locale } = useI18n();
 
   const currentAssistant = rosterMembers.find(
     (m) => m.personId === currentAssistantPersonId
@@ -123,10 +125,10 @@ export function ChangeAssistantDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>সহকারী গ্রুপ লিডার পরিবর্তন</DialogTitle>
+          <DialogTitle>{t.groupDetails.changeAsstTitle}</DialogTitle>
           <DialogDescription>
-            গ্রুপের বর্তমান আনসার তালিকা থেকে একজনকে সহকারী গ্রুপ লিডার হিসেবে
-            নির্ধারণ করুন।
+            {t.groupDetails.changeAsstDesc}
+
           </DialogDescription>
         </DialogHeader>
 
@@ -144,7 +146,7 @@ export function ChangeAssistantDialog({
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="আনসারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+              placeholder={t.groupDetails.searchCandidatePlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9 text-xs sm:text-sm"
@@ -154,7 +156,7 @@ export function ChangeAssistantDialog({
           <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[240px]">
             {filteredCandidates.length === 0 ? (
               <div className="text-center py-8 text-sm text-muted-foreground">
-                কোনো আনসার পাওয়া যায়নি
+                {t.groupDetails.noCandidateFound}
               </div>
             ) : (
               <div className="space-y-1">
@@ -186,7 +188,7 @@ export function ChangeAssistantDialog({
                                   : "border-primary/40 text-primary"
                               }`}
                             >
-                              বর্তমান সহকারী
+                              {t.groupDetails.currentAssistantBadge}
                             </Badge>
                           )}
                         </div>
@@ -197,7 +199,7 @@ export function ChangeAssistantDialog({
                               : "text-muted-foreground"
                           }`}
                         >
-                          {candidate.ansarId ? `আইডি: ${candidate.ansarId}` : ""}
+                          {candidate.ansarId ? `${locale === "en" ? "ID: " : "আইডি: "}${candidate.ansarId}` : ""}
                           {candidate.phone ? ` • ${candidate.phone}` : ""}
                         </span>
                       </div>
@@ -226,7 +228,7 @@ export function ChangeAssistantDialog({
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
             >
-              বাতিল
+              {t.groupDetails.cancel}
             </Button>
             <Button
               type="submit"
@@ -234,7 +236,7 @@ export function ChangeAssistantDialog({
               className="gap-1.5"
             >
               <ShieldCheck className="h-4 w-4" />
-              <span>{isPending ? "নির্ধারণ হচ্ছে..." : "সহকারী নির্ধারণ করুন"}</span>
+              <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>
             </Button>
           </DialogFooter>
         </form>

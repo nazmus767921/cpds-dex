@@ -48,6 +48,7 @@ import {
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -805,6 +806,7 @@ export function PersonPanel({
   onNavigateNext,
 }: PersonPanelProps) {
   const [localPerson, setLocalPerson] = useState<PersonItem | null>(person);
+  const { t } = useI18n();
 
   // Centralized active inline field state for deterministic Tab / Shift+Tab cycling
   const [activeField, setActiveField] = useState<DossierFieldKey | null>(null);
@@ -1304,7 +1306,7 @@ export function PersonPanel({
                             e.stopPropagation();
                             if (editable) setActiveField("fullName");
                           }}
-                          aria-label={`নাম: ${localPerson.fullName} — সম্পাদনা করুন`}
+                          aria-label={`${t.people.colName}: ${localPerson.fullName} — ${t.dossier.editPrompt}`}
                           className={cn(
                             "flex-1 min-w-0 h-full flex items-center justify-between gap-2 text-left outline-none focus-visible:outline-none",
                             editable ? "cursor-text" : "cursor-default"
@@ -1328,10 +1330,10 @@ export function PersonPanel({
                     size="icon-xs"
                     className="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0"
                     onClick={() =>
-                      handleCopy(localPerson.fullName, "name", "নাম")
+                      handleCopy(localPerson.fullName, "name", t.people.colName)
                     }
-                    aria-label="নাম কপি করুন"
-                    title="নাম কপি করুন"
+                    aria-label={`${t.dossier.copy} ${t.people.colName}`}
+                    title={`${t.dossier.copy} ${t.people.colName}`}
                   >
                     {copiedKey === "name" ? (
                       <Check className="size-3.5 text-primary" />
@@ -1353,7 +1355,7 @@ export function PersonPanel({
                       variant="secondary"
                       className="font-mono tabular-nums text-xs px-2 py-0.5 rounded"
                     >
-                      {`ব্যাজ: ${localPerson.badgeNoOriginal}`}
+                      {`${t.dossier.badgeLabel}: ${localPerson.badgeNoOriginal}`}
                     </Badge>
                   )}
 
@@ -1362,13 +1364,13 @@ export function PersonPanel({
                       variant="secondary"
                       className="bg-muted text-muted-foreground text-xs px-2 py-0.5 rounded"
                     >
-                      আর্কাইভকৃত
+                      {t.dossier.archived}
                     </Badge>
                   )}
                 </div>
 
                 <DialogDescription className="sr-only">
-                  আনসার প্রোফাইল ও তাৎক্ষণিক সম্পাদনা মোডাল
+                  {t.dossier.srDesc}
                 </DialogDescription>
               </div>
 
@@ -1386,8 +1388,8 @@ export function PersonPanel({
                       size="icon-xs"
                       disabled={currentIndex <= 0}
                       onClick={onNavigatePrev}
-                      aria-label="পূর্ববর্তী আনসার"
-                      title="পূর্ববর্তী আনসার (Alt+←)"
+                      aria-label={t.dossier.prevPerson}
+                      title={t.dossier.prevPerson}
                       className="h-6 w-6"
                     >
                       <ChevronLeft className="size-3.5" />
@@ -1398,8 +1400,8 @@ export function PersonPanel({
                       size="icon-xs"
                       disabled={currentIndex >= totalItemsInList - 1}
                       onClick={onNavigateNext}
-                      aria-label="পরবর্তী আনসার"
-                      title="পরবর্তী আনসার (Alt+→)"
+                      aria-label={t.dossier.nextPerson}
+                      title={t.dossier.nextPerson}
                       className="h-6 w-6"
                     >
                       <ChevronRight className="size-3.5" />
@@ -1412,8 +1414,8 @@ export function PersonPanel({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => onOpenChange(false)}
-                  aria-label="মোডাল বন্ধ করুন"
-                  title="বন্ধ করুন (Esc)"
+                  aria-label={t.dossier.closeModal}
+                  title={t.dossier.closeModal}
                   className="h-8 w-8 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-4" />
@@ -1432,7 +1434,7 @@ export function PersonPanel({
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center justify-between px-0.5">
                     <span className="text-xs font-medium text-muted-foreground leading-[1.55]">
-                      পদবি ও স্তর
+                      {t.dossier.roleAndTier}
                     </span>
                   </div>
 
@@ -1443,16 +1445,16 @@ export function PersonPanel({
                       disabled={isSavingDesignation}
                     >
                       <SelectTrigger
-                        aria-label="পদবি ও স্তর নির্বাচন করুন"
+                        aria-label={t.dossier.selectRole}
                         className="w-full h-9 text-sm bg-background focus-visible:ring-0 focus-visible:border-primary"
                       >
-                        <SelectValue placeholder="পদবি নির্বাচন করুন">
+                        <SelectValue placeholder={t.dossier.selectRole}>
                           {(val: string) => {
                             if (!val || val === "none") {
                               return (
                                 <span className="flex items-center gap-2 truncate">
                                   <span className="truncate font-medium">
-                                    আনসার (পদবি নেই)
+                                    {t.dossier.noRole}
                                   </span>
                                   <TableMatchedBadgePill
                                     label="লাল"
@@ -1489,7 +1491,7 @@ export function PersonPanel({
                       <SelectContent className="border border-border shadow-lg">
                         <SelectItem value="none">
                           <div className="flex items-center justify-between w-full gap-3">
-                            <span>আনসার (পদবি নেই)</span>
+                            <span>{t.dossier.noRole}</span>
                             <TableMatchedBadgePill label="লাল" colorType="লাল" />
                           </div>
                         </SelectItem>
@@ -1558,14 +1560,14 @@ export function PersonPanel({
                   <div className="flex items-center justify-between px-0.5">
                     <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 leading-[1.55]">
                       <Users className="size-3.5 text-primary shrink-0" />
-                      <span>গ্রুপ অন্তর্ভুক্তি ও রস্টার দায়িত্ব</span>
+                      <span>{t.dossier.groupRoleHeading}</span>
                     </span>
                     {hasActiveGroup && localPerson.activeGroup && (
                       <Link
                         href={`/groups/${localPerson.activeGroup.groupId}`}
                         className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
                       >
-                        <span>গ্রুপ পাতা দেখুন</span>
+                        <span>{t.dossier.viewGroupPage}</span>
                         <ExternalLink className="size-3" />
                       </Link>
                     )}
@@ -1576,11 +1578,10 @@ export function PersonPanel({
                       <div className="flex items-center gap-2 font-medium text-foreground">
                         <UserCheck className="size-4 text-primary shrink-0" />
                         <span>
-                          ইনি এই গ্রুপের প্রধান (গ্রুপ লিডার{" "}
+                          {t.dossier.isGroupLeader}
                           {localPerson.badgeNoOriginal
-                            ? `· ব্যাজ ${localPerson.badgeNoOriginal}`
+                            ? ` (· ${t.dossier.badgeLabel} ${localPerson.badgeNoOriginal})`
                             : ""}
-                          )
                         </span>
                       </div>
                       {localPerson.activeGroup && (
@@ -1596,7 +1597,7 @@ export function PersonPanel({
                           className="shrink-0"
                         >
                           <ExternalLink className="size-3 mr-1" />
-                          গ্রুপ রস্টার
+                          {t.dossier.groupRoster}
                         </Button>
                       )}
                     </div>
@@ -1611,8 +1612,8 @@ export function PersonPanel({
                           disabled={isGroupMutating}
                           emptyLabel={
                             hasActiveGroup
-                              ? "গ্রুপ থেকে অপসারণ করুন..."
-                              : "গ্রুপ নির্বাচন করুন (তাৎক্ষণিক বণ্টন)..."
+                              ? t.dossier.removeFromGroup
+                              : t.dossier.selectGroupInstant
                           }
                           showEmptyOption={hasActiveGroup}
                         />
@@ -1627,17 +1628,17 @@ export function PersonPanel({
                             disabled={isRoleMutating || isGroupMutating}
                           >
                             <SelectTrigger
-                              aria-label="গ্রুপ রস্টার দায়িত্ব নির্বাচন করুন"
+                              aria-label={t.dossier.groupRoleHeading}
                               className="w-44 h-9 text-xs bg-background focus-visible:ring-0 focus-visible:border-primary"
                             >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="regular_member">
-                                আনসার (লাল)
+                                {t.dossier.regularMember}
                               </SelectItem>
                               <SelectItem value="assistant_group_leader">
-                                সহকারী গ্রুপ লিডার (লাল)
+                                {t.dossier.asstGroupLeader}
                               </SelectItem>
                             </SelectContent>
                           </Select>
@@ -1648,8 +1649,8 @@ export function PersonPanel({
                             size="icon-sm"
                             onClick={() => setRemoveDialogOpen(true)}
                             disabled={isGroupMutating}
-                            aria-label="গ্রুপ থেকে সরান"
-                            title="গ্রুপ থেকে সরান"
+                            aria-label={t.dossier.removeMember}
+                            title={t.dossier.removeMember}
                             className="h-9 w-9 text-destructive hover:bg-destructive/10 border-border shrink-0"
                           >
                             <UserX className="size-4" />
@@ -1660,20 +1661,20 @@ export function PersonPanel({
                   ) : hasActiveGroup && localPerson.activeGroup ? (
                     <div className="flex items-center justify-between gap-2 rounded-md border border-border/70 bg-background/60 px-3 py-2 text-xs">
                       <span className="font-medium text-foreground truncate">
-                        লিডার: {localPerson.activeGroup.leaderName}{" "}
+                        {t.dossier.leader}: {localPerson.activeGroup.leaderName}{" "}
                         {localPerson.activeGroup.leaderBadge
                           ? `(${localPerson.activeGroup.leaderBadge})`
                           : ""}
                       </span>
                       <Badge variant="secondary" className="text-xs font-normal">
                         {localPerson.activeGroup.role === "assistant_group_leader"
-                          ? "সহকারী গ্রুপ লিডার (লাল)"
-                          : "আনসার (লাল)"}
+                          ? t.dossier.asstGroupLeader
+                          : t.dossier.regularMember}
                       </Badge>
                     </div>
                   ) : (
                     <div className="flex items-center h-9 px-3 rounded-md border border-border/60 bg-muted/20 text-xs text-muted-foreground">
-                      — (বর্তমানে কোনো সক্রিয় গ্রুপে অন্তর্ভুক্ত নেই)
+                      {t.dossier.notInActiveGroup}
                     </div>
                   )}
                 </div>
@@ -1687,7 +1688,7 @@ export function PersonPanel({
                 <DossierInlineField
                   personId={localPerson.id}
                   field="ansarId"
-                  label="আনসার আইডি"
+                  label={t.dossier.ansarId}
                   value={localPerson.ansarId}
                   canEdit={editable}
                   isActive={activeField === "ansarId"}
@@ -1710,7 +1711,7 @@ export function PersonPanel({
                 <DossierInlineField
                   personId={localPerson.id}
                   field="codeNo"
-                  label="কার্ড / কোড নম্বর"
+                  label={t.dossier.codeNo}
                   value={localPerson.codeNo}
                   canEdit={editable}
                   isActive={activeField === "codeNo"}
@@ -1721,11 +1722,6 @@ export function PersonPanel({
                   onTabNavigate={(dir) => handleTabNavigate("codeNo", dir)}
                   mono
                   uppercase
-                  warningMessage={
-                    warnings.codeNo
-                      ? "এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
-                      : null
-                  }
                   copiedKey={copiedKey}
                   copyId="codeNo"
                   onCopy={handleCopy}
@@ -1738,7 +1734,7 @@ export function PersonPanel({
                 <DossierInlineField
                   personId={localPerson.id}
                   field="phone"
-                  label="মোবাইল নম্বর"
+                  label={t.dossier.phone}
                   value={localPerson.phone}
                   canEdit={editable}
                   isActive={activeField === "phone"}
@@ -1748,11 +1744,6 @@ export function PersonPanel({
                   }
                   onTabNavigate={(dir) => handleTabNavigate("phone", dir)}
                   isPhone
-                  warningMessage={
-                    warnings.phone
-                      ? "এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
-                      : null
-                  }
                   copiedKey={copiedKey}
                   copyId="phone"
                   onCopy={handleCopy}
@@ -1768,7 +1759,7 @@ export function PersonPanel({
                 <DossierInlineField
                   personId={localPerson.id}
                   field="motherName"
-                  label="মাতার নাম"
+                  label={t.dossier.motherName}
                   value={localPerson.motherName}
                   canEdit={editable}
                   isActive={activeField === "motherName"}
@@ -1791,7 +1782,7 @@ export function PersonPanel({
                 <DossierInlineField
                   personId={localPerson.id}
                   field="fatherName"
-                  label="পিতার নাম"
+                  label={t.dossier.fatherName}
                   value={localPerson.fatherName}
                   canEdit={editable}
                   isActive={activeField === "fatherName"}
@@ -1819,7 +1810,7 @@ export function PersonPanel({
             {/* Left: Quiet Registration & Update Timestamps (No copy button on registration date) */}
             <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground leading-[1.55]">
               <span>
-                নিবন্ধনের তারিখ:{" "}
+                {t.dossier.registeredAt}:{" "}
                 <strong className="font-medium tabular-nums text-foreground">
                   {new Date(localPerson.createdAt).toLocaleDateString("bn-BD", {
                     year: "numeric",
@@ -1832,7 +1823,7 @@ export function PersonPanel({
                 ·
               </span>
               <span>
-                সর্বশেষ পরিবর্তন:{" "}
+                {t.dossier.lastUpdatedAt}:{" "}
                 <strong className="font-medium tabular-nums text-foreground">
                   {new Date(localPerson.updatedAt).toLocaleDateString("bn-BD", {
                     year: "numeric",
@@ -1861,12 +1852,12 @@ export function PersonPanel({
                   {isArchived ? (
                     <>
                       <RefreshCw className="size-3.5" />
-                      সক্রিয় করুন
+                      {t.dossier.activate}
                     </>
                   ) : (
                     <>
                       <Archive className="size-3.5" />
-                      আর্কাইভ করুন
+                      {t.dossier.archive}
                     </>
                   )}
                 </Button>
@@ -1879,7 +1870,7 @@ export function PersonPanel({
                 onClick={() => onOpenChange(false)}
                 className="h-8 px-4 text-xs"
               >
-                বন্ধ করুন
+                {t.dossier.close}
               </Button>
             </div>
           </div>
@@ -1890,13 +1881,13 @@ export function PersonPanel({
       <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>আনসার অপসারণ নিশ্চিত করুন</AlertDialogTitle>
+            <AlertDialogTitle>{t.dossier.removeConfirmTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিতভাবে {localPerson.fullName}-কে বর্তমান গ্রুপ থেকে সরাতে চান?
+              {t.dossier.removeConfirmDesc}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isGroupMutating}>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel disabled={isGroupMutating}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -1905,7 +1896,7 @@ export function PersonPanel({
               disabled={isGroupMutating}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isGroupMutating ? "সরানো হচ্ছে..." : "গ্রুপ থেকে সরান"}
+              {isGroupMutating ? t.dossier.removing : t.dossier.removeAction}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1916,16 +1907,16 @@ export function PersonPanel({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {isArchived ? "আনসার সক্রিয় করুন" : "আনসার আর্কাইভ করুন"}
+              {isArchived ? t.dossier.restoreConfirmTitle : t.dossier.archiveConfirmTitle}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {isArchived
-                ? `আপনি কি '${localPerson.fullName}'-কে পুনরায় সক্রিয় তালিকায় ফিরিয়ে আনতে চান?`
-                : `আপনি কি '${localPerson.fullName}'-কে আর্কাইভ করতে চান? ইনি সক্রিয় তালিকা ও গ্রুপ থেকে সরানো হবে।`}
+                ? t.dossier.restoreConfirmDesc
+                : t.dossier.archiveConfirmDesc}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isArchiving}>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel disabled={isArchiving}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -1939,10 +1930,10 @@ export function PersonPanel({
               }
             >
               {isArchiving
-                ? "প্রক্রিয়াকরণ হচ্ছে..."
+                ? t.dossier.archiving
                 : isArchived
-                  ? "সক্রিয় করুন"
-                  : "আর্কাইভ করুন"}
+                  ? t.dossier.activate
+                  : t.dossier.archive}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/server/db";
 import { groups, groupMemberships, people, designations } from "@/server/db/schema";
 import {
@@ -209,7 +210,7 @@ export async function listGroups(filters?: {
 /**
  * Retrieves full group details including sorted roster.
  */
-export async function getGroupById(
+export const getGroupById = cache(async function getGroupById(
   id: string
 ): Promise<GroupDetailWithRoster | null> {
   const [groupRow] = await db
@@ -320,7 +321,7 @@ export async function getGroupById(
     computedExportSlug: computedSlug,
     rosterMembers: sortedRoster,
   };
-}
+});
 
 /**
  * Creates a new group with a designated group leader.
@@ -759,15 +760,28 @@ export async function addMembersToGroup(
       };
     }
 
-    // Inspect candidate designations to separate deputy heads
+    // 1. Fetch group
+    const [group] = await tx
+      .select()
+      .from(groups)
+      .where(and(eq(groups.id, groupId), eq(groups.status, "active")));
+
+    if (!group) {
+      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি বা সক্রিয় নয়।");
+    }
+
+    // 2. Inspect candidate designations to separate deputy heads
     const candidateRows = await tx
       .select({
         id: people.id,
+        fullName: people.fullName,
         designationCategory: designations.category,
       })
       .from(people)
       .leftJoin(designations, eq(people.designationId, designations.id))
-      .where(inArray(people.id, personIds));
+      .where(and(inArray(people.id, personIds), eq(people.status, "active")));
+
+    const candidateMap = new Map(candidateRows.map((c) => [c.id, c]));
 
     const deputyPersonIds = new Set(
       candidateRows
@@ -779,23 +793,115 @@ export async function addMembersToGroup(
         .map((c) => c.id)
     );
 
-    const eligiblePersonIds = personIds.filter((id) => !deputyPersonIds.has(id));
+    const eligiblePersonIds = personIds.filter(
+      (id) => candidateMap.has(id) && !deputyPersonIds.has(id)
+    );
 
-    const results = [];
-    for (const personId of eligiblePersonIds) {
-      const membership = await addMemberToGroup(
-        groupId,
-        personId,
-        "regular_member",
-        actor,
-        tx
-      );
-      results.push(membership);
+    if (eligiblePersonIds.length === 0) {
+      return {
+        addedCount: 0,
+        skippedDeputyCount: deputyPersonIds.size,
+        memberships: [],
+      };
     }
+
+    // 3. Fetch active leaders ONCE
+    const activeLeaderRows = await tx
+      .select({ leaderPersonId: groups.leaderPersonId })
+      .from(groups)
+      .where(eq(groups.status, "active"));
+    const activeLeaderIds = new Set(activeLeaderRows.map((r) => r.leaderPersonId));
+
+    // 4. Fetch any current active memberships for candidate IDs in ONE query
+    const activeMemberships = await tx
+      .select({
+        personId: groupMemberships.personId,
+        groupId: groupMemberships.groupId,
+      })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          inArray(groupMemberships.personId, eligiblePersonIds),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      );
+
+    const personGroupMap = new Map<string, string>();
+    for (const m of activeMemberships) {
+      personGroupMap.set(m.personId, m.groupId);
+    }
+
+    // 5. Get current max sort order for this group
+    const maxSortRow = await tx
+      .select({ maxSort: max(groupMemberships.sortOrder) })
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, groupId),
+          eq(groupMemberships.status, "active")
+        )
+      );
+    let nextSortOrder = (maxSortRow[0]?.maxSort ?? 0) + 1;
+
+    // Filter by domain eligibility
+    const validCandidateIds: string[] = [];
+    for (const personId of eligiblePersonIds) {
+      const candidate = candidateMap.get(personId);
+      const eligibility = validateMembershipEligibility(
+        personId,
+        group.leaderPersonId,
+        activeLeaderIds,
+        personGroupMap,
+        candidate?.designationCategory ?? null
+      );
+      if (eligibility.eligible) {
+        validCandidateIds.push(personId);
+      }
+    }
+
+    if (validCandidateIds.length === 0) {
+      return {
+        addedCount: 0,
+        skippedDeputyCount: deputyPersonIds.size,
+        memberships: [],
+      };
+    }
+
+    // 6. Bulk insert all new memberships
+    const valuesToInsert = validCandidateIds.map((personId) => ({
+      groupId,
+      personId,
+      membershipRole: "regular_member" as const,
+      sortOrder: nextSortOrder++,
+      status: "active" as const,
+      createdById: actor.id,
+      updatedById: actor.id,
+    }));
+
+    const insertedMemberships = await tx
+      .insert(groupMemberships)
+      .values(valuesToInsert)
+      .returning();
+
+    // Record audit event
+    await recordAuditEvent(tx, {
+      entityType: "group",
+      entityId: groupId,
+      action: "groups:assign_members",
+      actorUserId: actor.id,
+      afterState: {
+        groupId,
+        addedCount: insertedMemberships.length,
+        personIds: validCandidateIds,
+      },
+    });
+
     return {
-      addedCount: results.length,
+      addedCount: insertedMemberships.length,
       skippedDeputyCount: deputyPersonIds.size,
-      memberships: results,
+      memberships: insertedMemberships,
     };
   });
 }
@@ -1488,37 +1594,22 @@ export async function listEligibleMembers(
 
   const currentLeaderId = currentGroup?.leaderPersonId;
 
-  // Active leaders
-  const activeLeaders = await db
-    .select({ personId: groups.leaderPersonId })
-    .from(groups)
-    .where(eq(groups.status, "active"));
-  const busyPersonIds = new Set(activeLeaders.map((r) => r.personId));
-  if (currentLeaderId) {
-    busyPersonIds.add(currentLeaderId);
-  }
-
-  // Active members across all groups
-  const activeMembers = await db
-    .select({ personId: groupMemberships.personId })
-    .from(groupMemberships)
-    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
-    .where(
-      and(
-        eq(groupMemberships.status, "active"),
-        eq(groups.status, "active")
-      )
-    );
-  for (const m of activeMembers) {
-    busyPersonIds.add(m.personId);
-  }
-
   const conditions = [
     eq(people.status, "active"),
     sql`(${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM groups g
+      WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM group_memberships gm
+      JOIN groups g ON gm.group_id = g.id
+      WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+    )`,
   ];
-  if (busyPersonIds.size > 0) {
-    conditions.push(notInArray(people.id, Array.from(busyPersonIds)));
+
+  if (currentLeaderId) {
+    conditions.push(ne(people.id, currentLeaderId));
   }
 
   if (search && search.trim().length > 0) {
@@ -1555,5 +1646,5 @@ export async function listEligibleMembers(
     .orderBy(asc(people.fullName))
     .limit(limit);
 
-  return rows.filter((r) => !busyPersonIds.has(r.id));
+  return rows;
 }

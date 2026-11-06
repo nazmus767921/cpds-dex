@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/server/db";
 import { designations, groupMemberships, groups, people } from "@/server/db/schema";
 import {
@@ -272,7 +273,7 @@ export async function findPeople(rawParams: PeopleQueryParams) {
   };
 }
 
-export async function getPersonById(id: string) {
+export const getPersonById = cache(async function getPersonById(id: string) {
   const [person] = await db
     .select({
       id: people.id,
@@ -356,7 +357,7 @@ export async function getPersonById(id: string) {
         }
       : null,
   };
-}
+});
 
 export async function checkDuplicateAnsarId(
   ansarId: string,
@@ -385,52 +386,27 @@ export async function checkDuplicateWarnings(input: {
   phone?: string | null;
   codeNo?: string | null;
   badgeNo?: string | null;
+  ansarId?: string | null;
   excludePersonId?: string;
 }): Promise<{
   hasDuplicatePhone: boolean;
   hasDuplicateCodeNo: boolean;
   hasDuplicateBadgeNo: boolean;
+  hasDuplicateAnsarId: boolean;
 }> {
-  let hasDuplicatePhone = false;
-  let hasDuplicateCodeNo = false;
   let hasDuplicateBadgeNo = false;
+  let hasDuplicateAnsarId = false;
 
   const excludeCondition = input.excludePersonId
     ? ne(people.id, input.excludePersonId)
     : undefined;
 
-  if (input.phone && input.phone.trim().length > 0) {
-    const formattedPhone = formatBangladeshiPhone(input.phone);
-    const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(
-        and(
-          eq(people.phone, formattedPhone),
-          eq(people.status, "active"),
-          excludeCondition
-        )
-      )
-      .limit(1);
-    hasDuplicatePhone = Boolean(row);
+  // Live duplicate check for unique Ansar ID
+  if (input.ansarId && input.ansarId.trim().length > 0) {
+    hasDuplicateAnsarId = await checkDuplicateAnsarId(input.ansarId, input.excludePersonId);
   }
 
-  if (input.codeNo && input.codeNo.trim().length > 0) {
-    const upperCode = input.codeNo.trim().toUpperCase();
-    const [row] = await db
-      .select({ id: people.id })
-      .from(people)
-      .where(
-        and(
-          eq(people.codeNo, upperCode),
-          eq(people.status, "active"),
-          excludeCondition
-        )
-      )
-      .limit(1);
-    hasDuplicateCodeNo = Boolean(row);
-  }
-
+  // Duplicate check for active badge numbers
   if (input.badgeNo && input.badgeNo.trim().length > 0) {
     const [row] = await db
       .select({ id: people.id })
@@ -447,9 +423,10 @@ export async function checkDuplicateWarnings(input: {
   }
 
   return {
-    hasDuplicatePhone,
-    hasDuplicateCodeNo,
+    hasDuplicatePhone: false,
+    hasDuplicateCodeNo: false,
     hasDuplicateBadgeNo,
+    hasDuplicateAnsarId,
   };
 }
 

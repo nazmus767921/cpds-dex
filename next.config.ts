@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["@electric-sql/pglite"],
+  experimental: {
+    optimizePackageImports: ["lucide-react", "@base-ui/react", "date-fns"],
+  },
   outputFileTracingIncludes: {
     "/*": [
       "./drizzle/migrations/**/*",

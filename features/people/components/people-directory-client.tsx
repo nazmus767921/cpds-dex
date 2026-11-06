@@ -69,6 +69,7 @@ import {
 } from "../actions/people-actions";
 import { addMembersToGroupAction } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import type { PeopleFilterType } from "../schemas/people-schemas";
 
 interface PeopleDirectoryClientProps {
@@ -117,6 +118,7 @@ export function PeopleDirectoryClient({
   departmentPrefix = "১৬/",
 }: PeopleDirectoryClientProps) {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [items, setItems] = useState<PersonItem[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(initialPage);
@@ -420,45 +422,47 @@ export function PeopleDirectoryClient({
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4 relative">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
       {/* Header with Title, Actions */}
-      <div className="shrink-0 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              আনসার
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+              {locale === "en" ? "Personnel" : "আনসার"}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              মোট: {enToBnDigits(total)} জন
+              {locale === "en" ? `Total: ${enToBnDigits(total)} persons` : `মোট: ${enToBnDigits(total)} জন`}
             </Badge>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-            এখানে আনসার খুঁজুন, নতুন আনসার নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground text-pretty leading-relaxed">
+            {locale === "en"
+              ? "Search, register, and organize division personnel into groups."
+              : "এখানে আনসার খুঁজুন, নতুন আনসার নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।"}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="gap-1.5 text-xs sm:text-sm"
+            className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
             render={<Link href="/imports/new" />}
             nativeButton={false}
           >
             <FileSpreadsheet className="h-4 w-4" />
-            ফাইল থেকে আনুন
+            {locale === "en" ? "Import from File" : "ফাইল থেকে আনুন"}
           </Button>
 
           {canCreate && (
-            <Button onClick={handleCreateClick} className="gap-1.5 text-xs sm:text-sm">
+            <Button onClick={handleCreateClick} className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform">
               <Plus className="h-4 w-4" />
-              নতুন আনসার
+              {locale === "en" ? "New Ansar" : "নতুন আনসার"}
             </Button>
           )}
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="shrink-0 space-y-3">
+      <div className="shrink-0 space-y-2">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* Search box */}
           <div className="relative flex-1 sm:max-w-xs">
@@ -466,31 +470,46 @@ export function PeopleDirectoryClient({
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="নাম, আনসার আইডি, মোবাইল, ব্যাজ..."
+              placeholder={locale === "en" ? "Search by name, ID, phone, badge..." : "নাম, আনসার আইডি, মোবাইল, ব্যাজ..."}
               className="pl-9 h-9 text-xs sm:text-sm"
             />
           </div>
 
           {/* Quick Filter Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {FILTER_CHIPS.map((chip) => (
-              <Button
-                key={chip.key}
-                variant={filterChip === chip.key ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setFilterChip(chip.key);
-                  setPage(1);
-                }}
-                className={`h-8 text-xs whitespace-nowrap rounded-full px-3 ${
-                  filterChip === chip.key
-                    ? ""
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {chip.label}
-              </Button>
-            ))}
+            {FILTER_CHIPS.map((chip) => {
+              const chipLabel =
+                locale === "en"
+                  ? chip.key === "all"
+                    ? "All"
+                    : chip.key === "unassigned"
+                    ? "Unassigned"
+                    : chip.key === "no-badge"
+                    ? "No Badge"
+                    : chip.key === "duplicate-badge"
+                    ? "Duplicate Badge"
+                    : "Archived"
+                  : chip.label;
+
+              return (
+                <Button
+                  key={chip.key}
+                  variant={filterChip === chip.key ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    setFilterChip(chip.key);
+                    setPage(1);
+                  }}
+                  className={`h-8 text-xs whitespace-nowrap rounded-md px-3 active:scale-[0.96] transition-transform ${
+                    filterChip === chip.key
+                      ? ""
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {chipLabel}
+                </Button>
+              );
+            })}
 
             {/* Designation filter popover ("আরও ফিল্টার") */}
             <Popover>
@@ -499,10 +518,10 @@ export function PeopleDirectoryClient({
                   <Button
                     variant={designationFilter !== "all" ? "secondary" : "outline"}
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-full px-3 whitespace-nowrap"
+                    className="h-8 text-xs gap-1.5 rounded-md px-3 whitespace-nowrap active:scale-[0.96] transition-transform"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
-                    আরও ফিল্টার
+                    {locale === "en" ? "More Filters" : "আরও ফিল্টার"}
                     {designationFilter !== "all" && (
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     )}
@@ -512,7 +531,7 @@ export function PeopleDirectoryClient({
               <PopoverContent align="end" className="w-64 p-3 space-y-3">
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium text-foreground">
-                    পদবি অনুযায়ী ফিল্টার:
+                    {locale === "en" ? "Filter by Designation:" : "পদবি অনুযায়ী ফিল্টার:"}
                   </div>
                   <Select
                     value={designationFilter}
@@ -522,11 +541,11 @@ export function PeopleDirectoryClient({
                     }}
                   >
                     <SelectTrigger className="w-full text-xs h-8">
-                      <SelectValue placeholder="সকল পদবি" />
+                      <SelectValue placeholder={locale === "en" ? "All Designations" : "সকল পদবি"} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">সকল পদবি</SelectItem>
-                      <SelectItem value="none">আনসার (পদবি নেই)</SelectItem>
+                      <SelectItem value="all">{locale === "en" ? "All Designations" : "সকল পদবি"}</SelectItem>
+                      <SelectItem value="none">{locale === "en" ? "Ansar (No designation)" : "আনসার (পদবি নেই)"}</SelectItem>
                       {designations.map((d) => (
                         <SelectItem key={d.id} value={d.id}>
                           {d.nameBn}
@@ -545,7 +564,7 @@ export function PeopleDirectoryClient({
                       setPage(1);
                     }}
                   >
-                    ফিল্টার রিসেট
+                    {locale === "en" ? "Reset Filter" : "ফিল্টার রিসেট"}
                   </Button>
                 )}
               </PopoverContent>
@@ -558,8 +577,8 @@ export function PeopleDirectoryClient({
                 loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize)
               }
               disabled={isPending}
-              title="রিফ্রেশ করুন"
-              className="h-8 w-8 rounded-full shrink-0"
+              title={locale === "en" ? "Refresh list" : "রিফ্রেশ করুন"}
+              className="h-8 w-8 rounded-md shrink-0 active:scale-[0.96] transition-transform"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
               <span className="sr-only">রিফ্রেশ</span>
@@ -589,18 +608,18 @@ export function PeopleDirectoryClient({
 
         {/* Floating Bulk Action Bar (Docked just above the pinned pagination bar) */}
         {selectedIds.length > 0 && (
-          <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card/95 p-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/85 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-md animate-in fade-in slide-in-from-bottom-2 duration-150">
             <div className="flex items-center gap-2">
               <Badge variant="default" className="text-xs tabular-nums">
-                {enToBnDigits(selectedIds.length)} জন নির্বাচিত
+                {locale === "en" ? `${enToBnDigits(selectedIds.length)} selected` : `${enToBnDigits(selectedIds.length)} জন নির্বাচিত`}
               </Badge>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedIds([])}
-                className="text-xs text-muted-foreground h-7"
+                className="text-xs text-muted-foreground h-7 active:scale-[0.96] transition-transform"
               >
-                নির্বাচন বাতিল
+                {locale === "en" ? "Clear selection" : "নির্বাচন বাতিল"}
               </Button>
             </div>
 
@@ -609,16 +628,16 @@ export function PeopleDirectoryClient({
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
-                      <Button size="sm" className="h-8 text-xs gap-1.5">
+                      <Button size="sm" className="h-8 text-xs gap-1.5 active:scale-[0.96] transition-transform">
                         <Users className="h-3.5 w-3.5" />
-                        গ্রুপে দিন
+                        {locale === "en" ? "Assign to Group" : "গ্রুপে দিন"}
                       </Button>
                     }
                   />
                   <DropdownMenuContent align="end" className="w-60 max-h-64 overflow-y-auto">
                     <DropdownMenuGroup>
                       <DropdownMenuLabel className="text-xs text-muted-foreground">
-                        গ্রুপ নির্বাচন করুন
+                        {locale === "en" ? "Select Group" : "গ্রুপ নির্বাচন করুন"}
                       </DropdownMenuLabel>
                       {activeGroups.map((g) => (
                         <DropdownMenuItem
@@ -626,7 +645,7 @@ export function PeopleDirectoryClient({
                           onClick={() => handleBulkAssign(g.id, g.leaderName)}
                           className="text-xs"
                         >
-                          লিডার: {g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
+                          {locale === "en" ? "Leader: " : "লিডার: "}{g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
                         </DropdownMenuItem>
                       ))}
                     </DropdownMenuGroup>
@@ -639,10 +658,10 @@ export function PeopleDirectoryClient({
                   variant="outline"
                   size="sm"
                   onClick={() => setBulkClearBadgesOpen(true)}
-                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 active:scale-[0.96] transition-transform"
                 >
                   <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  ব্যাজ মুছুন
+                  {locale === "en" ? "Clear Badges" : "ব্যাজ মুছুন"}
                 </Button>
               )}
 
@@ -651,10 +670,10 @@ export function PeopleDirectoryClient({
                   variant="outline"
                   size="sm"
                   onClick={() => setBulkArchiveOpen(true)}
-                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30"
+                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 active:scale-[0.96] transition-transform"
                 >
                   <Archive className="h-3.5 w-3.5 mr-1.5" />
-                  আর্কাইভ
+                  {locale === "en" ? "Archive" : "আর্কাইভ"}
                 </Button>
               )}
             </div>
@@ -664,16 +683,26 @@ export function PeopleDirectoryClient({
 
       {/* Pinned Pagination Bar & Page Size Control */}
       {total > 0 && (
-        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-3 mt-auto bg-card/40 rounded-b-md px-3 py-2.5">
+        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-1.5 px-3 bg-card/40 rounded-b-md mt-0.5">
           <div className="flex items-center gap-4 flex-wrap">
             <div className="text-sm text-muted-foreground">
-              পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
-              <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
-              <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> জন)
+              {locale === "en" ? (
+                <>
+                  Page <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> of{" "}
+                  <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (Total{" "}
+                  <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> persons)
+                </>
+              ) : (
+                <>
+                  পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
+                  <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
+                  <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> জন)
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">প্রতি পেজে:</span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">{locale === "en" ? "Per page:" : "প্রতি পেজে:"}</span>
               <div className="w-28">
                 <Select
                   value={String(pageSize)}
@@ -686,14 +715,14 @@ export function PeopleDirectoryClient({
                   disabled={isPending}
                 >
                   <SelectTrigger className="h-8 w-full">
-                    <SelectValue placeholder={pageSize >= 5000 ? "সবগুলো" : String(pageSize)} />
+                    <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : String(pageSize)} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="25">২৫</SelectItem>
                     <SelectItem value="50">৫০</SelectItem>
                     <SelectItem value="100">১০০</SelectItem>
                     <SelectItem value="200">২০০</SelectItem>
-                    <SelectItem value="5000">সবগুলো</SelectItem>
+                    <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -709,7 +738,7 @@ export function PeopleDirectoryClient({
               }}
               disabled={page <= 1 || isPending}
             >
-              <ChevronLeft className="h-4 w-4 mr-1" /> পূর্ববর্তী
+              <ChevronLeft className="h-4 w-4 mr-1" /> {locale === "en" ? "Previous" : "পূর্ববর্তী"}
             </Button>
             <Button
               variant="outline"
@@ -719,7 +748,7 @@ export function PeopleDirectoryClient({
               }}
               disabled={page >= totalPages || isPending}
             >
-              পরবর্তী <ChevronRight className="h-4 w-4 ml-1" />
+              {locale === "en" ? "Next" : "পরবর্তী"} <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
         </div>

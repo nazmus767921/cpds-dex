@@ -2,6 +2,7 @@
 
 import { useState, useRef, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ export function ExpressCheckinBar({
   onMemberAdded,
 }: ExpressCheckinBarProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [ansarId, setAnsarId] = useState("");
   const [isPending, startTransition] = useTransition();
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
@@ -77,14 +79,14 @@ export function ExpressCheckinBar({
         >
           <div className="flex items-center gap-2 px-2 text-xs font-semibold text-primary shrink-0">
             <ScanLine className="h-4 w-4" />
-            <span className="hidden md:inline">দ্রুত অন্তর্ভুক্তি:</span>
+            <span className="hidden md:inline">{t.groupDetails.expressCheckin}</span>
           </div>
 
           <div className="relative flex-1">
             <Input
               ref={inputRef}
               type="text"
-              placeholder="আনসার আইডি লিখে Enter চাপুন..."
+              placeholder={t.groupDetails.expressCheckinPlaceholder}
               value={ansarId}
               onChange={(e) => setAnsarId(e.target.value)}
               disabled={isPending}
@@ -106,12 +108,12 @@ export function ExpressCheckinBar({
               {isPending ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  যাচাই হচ্ছে...
+                  {t.groupDetails.expressCheckinChecking}
                 </>
               ) : (
                 <>
                   <UserCheck className="h-3.5 w-3.5" />
-                  গ্রুপে যুক্ত করুন
+                  {t.groupDetails.expressCheckinAdd}
                 </>
               )}
             </Button>
@@ -125,10 +127,10 @@ export function ExpressCheckinBar({
               }}
               disabled={isPending}
               className="h-9 px-2.5 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground"
-              title="নতুন আনসার তৈরি ও গ্রুপে যুক্ত করুন"
+              title={t.groupDetails.expressCheckinNew}
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">নতুন আনসার</span>
+              <span className="hidden sm:inline">{t.groupDetails.expressCheckinNew}</span>
             </Button>
           </div>
         </form>

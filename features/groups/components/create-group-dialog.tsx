@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import {
   createGroupAction,
   createBulkGroupsAction,
@@ -54,6 +55,7 @@ export function CreateGroupDialog({
   defaultOpen = false,
 }: CreateGroupDialogProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [open, setOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState<"single" | "bulk">("single");
 
@@ -208,21 +210,20 @@ export function CreateGroupDialog({
     <>
       <Button
         onClick={() => handleOpenChange(true)}
-        className="gap-2 shrink-0"
+        className="gap-2 shrink-0 active:scale-[0.96] transition-transform"
       >
         <Plus className="h-4 w-4" />
-        <span>নতুন গ্রুপ তৈরি</span>
+        <span>{t.groups.newGroup}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-xl max-h-[90vh] flex flex-col p-6 gap-5">
           <DialogHeader className="gap-1.5 pb-2 border-b border-border">
             <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
-              নতুন গ্রুপ গঠন
+              {t.groupDetails.newGroupTitle}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              গ্রুপের জন্য লিডার নির্বাচন করুন। গ্রুপ গঠনের পর বিস্তারিত পাতা থেকে
-              সহকারী লিডার ও আনসার বণ্টন পরিচালনা করা যাবে।
+              {t.groupDetails.newGroupDesc}
             </DialogDescription>
           </DialogHeader>
 
@@ -249,14 +250,14 @@ export function CreateGroupDialog({
                 className="gap-2 text-xs font-medium py-1.5 rounded-sm"
               >
                 <User className="h-3.5 w-3.5" />
-                <span>একক গ্রুপ</span>
+                <span>{t.groupDetails.singleGroupTab}</span>
               </TabsTrigger>
               <TabsTrigger
                 value="bulk"
                 className="gap-2 text-xs font-medium py-1.5 rounded-sm"
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>একাধিক গ্রুপ (বাল্ক)</span>
+                <span>{t.groupDetails.bulkGroupTab}</span>
                 {selectedBulkIds.length > 0 && (
                   <span className="ml-1 px-1.5 py-0.2 bg-primary text-primary-foreground rounded-full text-[10px] font-mono tabular-nums">
                     {enToBnDigits(selectedBulkIds.length)}
@@ -280,7 +281,7 @@ export function CreateGroupDialog({
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="text-xs text-muted-foreground font-medium mb-1">
-                          নির্বাচিত গ্রুপ লিডার:
+                          {t.groupDetails.selectedLeader}
                         </div>
                         <div className="text-base font-semibold text-foreground leading-snug">
                           {selectedLeader.fullName}
@@ -293,19 +294,19 @@ export function CreateGroupDialog({
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-border/60 text-xs text-muted-foreground">
                       <div>
-                        ব্যাজ নম্বর:{" "}
+                        {t.groupDetails.badge}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
                           {selectedLeader.badgeNoOriginal || "—"}
                         </span>
                       </div>
                       <div>
-                        আইডি:{" "}
+                        {t.common.id}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
                           {selectedLeader.ansarId || "—"}
                         </span>
                       </div>
                       <div>
-                        মোবাইল:{" "}
+                        {t.dossier.phone}:{" "}
                         <span className="font-mono tabular-nums text-foreground font-medium">
                           {selectedLeader.phone || "—"}
                         </span>
@@ -320,7 +321,7 @@ export function CreateGroupDialog({
                         onClick={() => setSelectedLeaderId(null)}
                         className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
                       >
-                        অন্য লিডার নির্বাচন করুন
+                        {t.groupDetails.chooseOtherLeader}
                       </Button>
                     </div>
                   </div>
@@ -333,10 +334,10 @@ export function CreateGroupDialog({
                           htmlFor="leader-search"
                           className="text-xs font-medium text-foreground"
                         >
-                          গ্রুপ লিডার খুঁজুন
+                          {t.groupDetails.searchLeader}
                         </Label>
                         <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-                          মোট যোগ্য প্রার্থী: {enToBnDigits(eligibleLeaders.length)} জন
+                          {t.groupDetails.totalEligible} {enToBnDigits(eligibleLeaders.length)} {t.common.personCount}
                         </span>
                       </div>
                       <div className="relative">
@@ -344,7 +345,7 @@ export function CreateGroupDialog({
                         <Input
                           id="leader-search"
                           autoFocus
-                          placeholder="নাম, ব্যাজ নম্বর, আনসার আইডি বা মোবাইল..."
+                          placeholder={t.groupDetails.searchLeaderPlaceholder}
                           className="pl-9 pr-9 text-base sm:text-sm h-9"
                           value={search}
                           onChange={(e) => setSearch(e.target.value)}
@@ -354,7 +355,7 @@ export function CreateGroupDialog({
                             type="button"
                             onClick={() => setSearch("")}
                             className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
-                            aria-label="অনুসন্ধান মুছুন"
+                            aria-label={t.common.clear}
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -369,13 +370,11 @@ export function CreateGroupDialog({
                     >
                       {eligibleLeaders.length === 0 ? (
                         <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                          বর্তমানে কোনো যোগ্য গ্রুপ লিডার পাওয়া যায়নি। সকল সক্রিয় আনসার
-                          ইতিমধ্যে দায়িত্বপ্রাপ্ত রয়েছেন অথবা নতুন আনসার নিবন্ধন প্রয়োজন।
+                          {t.groupDetails.allLeadersAssigned}
                         </div>
                       ) : filteredCandidates.length === 0 ? (
                         <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                          &quot;{search}&quot; দিয়ে কোনো প্রার্থী পাওয়া যায়নি। অন্য নাম বা
-                          নম্বর দিয়ে চেষ্টা করুন।
+                          &quot;{search}&quot; {t.groupDetails.tryOtherSearchTerm}
                         </div>
                       ) : (
                         filteredCandidates.map((c) => (
@@ -393,14 +392,14 @@ export function CreateGroupDialog({
                               </div>
                               <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 mt-1 font-mono tabular-nums">
                                 {c.badgeNoOriginal && (
-                                  <span>ব্যাজ: {c.badgeNoOriginal}</span>
+                                  <span>{t.groupDetails.badge}: {c.badgeNoOriginal}</span>
                                 )}
-                                {c.ansarId && <span>আইডি: {c.ansarId}</span>}
-                                {c.phone && <span>মোবাইল: {c.phone}</span>}
+                                {c.ansarId && <span>{t.common.id}: {c.ansarId}</span>}
+                                {c.phone && <span>{t.dossier.phone}: {c.phone}</span>}
                               </div>
                             </div>
                             <span className="text-xs text-muted-foreground shrink-0 font-normal">
-                              নির্বাচন করুন →
+                              {t.groupDetails.selectCandidate} →
                             </span>
                           </button>
                         ))
@@ -417,7 +416,7 @@ export function CreateGroupDialog({
                     disabled={isPending}
                     className="text-xs h-9"
                   >
-                    বাতিল
+                    {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
@@ -425,10 +424,10 @@ export function CreateGroupDialog({
                     className="gap-2 text-xs h-9"
                   >
                     {isPending ? (
-                      "গ্রুপ তৈরি হচ্ছে..."
+                      t.groupDetails.creatingGroup
                     ) : (
                       <>
-                        <span>গ্রুপ সংরক্ষণ ও অগ্রসর</span>
+                        <span>{t.groupDetails.saveAndProceed}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </>
                     )}
@@ -453,18 +452,18 @@ export function CreateGroupDialog({
                         htmlFor="bulk-leader-search"
                         className="text-xs font-medium text-foreground"
                       >
-                        প্রার্থী ফিল্টার করুন
+                        {t.groupDetails.filterCandidates}
                       </Label>
                       <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
-                        নির্বাচিত: {enToBnDigits(selectedBulkIds.length)} /{" "}
-                        {enToBnDigits(eligibleLeaders.length)} জন
+                        {t.groupDetails.selected}: {enToBnDigits(selectedBulkIds.length)} /{" "}
+                        {enToBnDigits(eligibleLeaders.length)} {t.common.personCount}
                       </span>
                     </div>
                     <div className="relative">
                       <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                       <Input
                         id="bulk-leader-search"
-                        placeholder="নাম, ব্যাজ নম্বর বা আইডি দিয়ে ফিল্টার..."
+                        placeholder={t.groupDetails.bulkFilterPlaceholder}
                         className="pl-9 pr-9 text-base sm:text-sm h-9"
                         value={bulkSearch}
                         onChange={(e) => setBulkSearch(e.target.value)}
@@ -474,7 +473,7 @@ export function CreateGroupDialog({
                           type="button"
                           onClick={() => setBulkSearch("")}
                           className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
-                          aria-label="ফিল্টার মুছুন"
+                          aria-label={t.common.clear}
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -491,7 +490,7 @@ export function CreateGroupDialog({
                         disabled={filteredBulkCandidates.length === 0}
                         aria-label="তালিকার সবগুলো নির্বাচন করুন"
                       />
-                      <span>সবগুলো নির্বাচন করুন</span>
+                      <span>{t.groupDetails.selectAll}</span>
                     </label>
                     {selectedBulkIds.length > 0 && (
                       <button
@@ -499,7 +498,7 @@ export function CreateGroupDialog({
                         onClick={() => setSelectedBulkIds([])}
                         className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted"
                       >
-                        নির্বাচন বাতিল
+                        {t.groupDetails.deselectAll}
                       </button>
                     )}
                   </div>
@@ -512,11 +511,11 @@ export function CreateGroupDialog({
                   >
                     {eligibleLeaders.length === 0 ? (
                       <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                        বর্তমানে কোনো যোগ্য গ্রুপ লিডার পাওয়া যায়নি।
+                        {t.groupDetails.noEligibleLeaders}
                       </div>
                     ) : filteredBulkCandidates.length === 0 ? (
                       <div className="p-6 text-center text-xs text-muted-foreground leading-relaxed">
-                        &quot;{bulkSearch}&quot; দিয়ে কোনো প্রার্থী পাওয়া যায়নি।
+                        &quot;{bulkSearch}&quot; {t.groupDetails.tryOtherSearchTerm}
                       </div>
                     ) : (
                       filteredBulkCandidates.map((c) => {
@@ -536,7 +535,7 @@ export function CreateGroupDialog({
                                 checked={isChecked}
                                 onCheckedChange={() => handleToggleBulk(c.id)}
                                 onClick={(e) => e.stopPropagation()}
-                                aria-label={`${c.fullName} নির্বাচন করুন`}
+                                aria-label={`${t.common.select} ${c.fullName}`}
                               />
                               <div className="min-w-0">
                                 <div className="font-medium text-sm text-foreground truncate leading-tight">
@@ -544,10 +543,10 @@ export function CreateGroupDialog({
                                 </div>
                                 <div className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 mt-0.5 font-mono tabular-nums">
                                   {c.badgeNoOriginal && (
-                                    <span>ব্যাজ: {c.badgeNoOriginal}</span>
+                                    <span>{t.groupDetails.badge}: {c.badgeNoOriginal}</span>
                                   )}
-                                  {c.ansarId && <span>আইডি: {c.ansarId}</span>}
-                                  {c.phone && <span>মোবাইল: {c.phone}</span>}
+                                  {c.ansarId && <span>{t.common.id}: {c.ansarId}</span>}
+                                  {c.phone && <span>{t.dossier.phone}: {c.phone}</span>}
                                 </div>
                               </div>
                             </div>
@@ -557,7 +556,7 @@ export function CreateGroupDialog({
                                 variant="outline"
                                 className="bg-primary/10 text-primary border-primary/20 text-[11px] shrink-0 font-normal"
                               >
-                                নির্বাচিত
+                                {t.groupDetails.selected}
                               </Badge>
                             )}
                           </div>
@@ -575,7 +574,7 @@ export function CreateGroupDialog({
                     disabled={isPending}
                     className="text-xs h-9"
                   >
-                    বাতিল
+                    {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
@@ -583,14 +582,14 @@ export function CreateGroupDialog({
                     className="gap-2 text-xs h-9"
                   >
                     {isPending ? (
-                      "গ্রুপ তৈরি হচ্ছে..."
+                      t.groupDetails.creatingGroup
                     ) : (
                       <>
                         <Users className="h-3.5 w-3.5" />
                         <span>
                           {selectedBulkIds.length > 0
-                            ? `${enToBnDigits(selectedBulkIds.length)}টি গ্রুপ তৈরি করুন`
-                            : "গ্রুপ তৈরি করুন"}
+                            ? `${enToBnDigits(selectedBulkIds.length)} ${t.groupDetails.createGroupsCount}`
+                            : t.groups.newGroup}
                         </span>
                       </>
                     )}

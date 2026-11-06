@@ -124,11 +124,15 @@ function buildGroupPagesHtml(
         </table>
       </main>
 
-      <footer class="report-footer">
+      ${
+        (meta.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান").trim()
+          ? `<footer class="report-footer">
         <div class="signature-box">
-          <div class="signature-designation">উপ-প্রধান/সহকারী উপ-প্রধান</div>
+          <div class="signature-designation">${escapeHtml((meta.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান").trim())}</div>
         </div>
-      </footer>
+      </footer>`
+          : ""
+      }
     </div>`;
   });
 }

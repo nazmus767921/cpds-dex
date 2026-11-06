@@ -38,6 +38,8 @@ import type {
   GroupReportPayload,
   AllGroupsReportPayload,
 } from "@/domain/reports/types";
+import { useI18n } from "@/lib/i18n";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 
 interface SnapshotDetailViewProps {
   detail: ReportRunDetail;
@@ -68,6 +70,7 @@ export function SnapshotDetailView({
   detail,
   canExport,
 }: SnapshotDetailViewProps) {
+  const { t, locale } = useI18n();
   // Extract rows depending on payload structure
   let rows: SnapshotDisplayRow[] = [];
   if (detail.reportType === "combined") {
@@ -111,7 +114,7 @@ export function SnapshotDetailView({
           className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 gap-1 text-xs" })}
         >
           <ArrowLeft className="size-3.5" />
-          <span>প্রতিবেদন ইতিহাসে ফিরুন</span>
+          <span>{t.reports.backToReportHistory}</span>
         </Link>
       </div>
 
@@ -126,10 +129,10 @@ export function SnapshotDetailView({
                 </CardTitle>
                 <Badge variant="outline" className="text-xs">
                   {detail.reportType === "combined"
-                    ? "সম্মিলিত প্রতিবেদন"
+                    ? locale === "en" ? "Combined Report" : "সম্মিলিত প্রতিবেদন"
                     : detail.reportType === "group_single"
-                    ? "একক গ্রুপ প্রতিবেদন"
-                    : "সকল গ্রুপ প্রতিবেদন"}
+                    ? locale === "en" ? "Single Group Report" : "একক গ্রুপ প্রতিবেদন"
+                    : locale === "en" ? "All Groups Report" : "সকল গ্রুপ প্রতিবেদন"}
                 </Badge>
                 {detail.notes && (
                   <Badge variant="secondary" className="text-xs font-normal">
@@ -167,7 +170,7 @@ export function SnapshotDetailView({
                   className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
                 >
                   <FileText className="size-3.5 text-rose-600" />
-                  <span>PDF ডাউনলোড</span>
+                  <span>{t.reports.exportPdf}</span>
                 </a>
                 <a
                   href={`/api/reports/history/${detail.id}/download?format=xlsx`}
@@ -175,7 +178,7 @@ export function SnapshotDetailView({
                   className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
                 >
                   <FileSpreadsheet className="size-3.5 text-emerald-600" />
-                  <span>Excel ডাউনলোড</span>
+                  <span>{t.reports.exportExcel}</span>
                 </a>
                 {detail.reportType === "group_all" && (
                   <a
@@ -184,7 +187,7 @@ export function SnapshotDetailView({
                     className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
                   >
                     <Archive className="size-3.5 text-purple-600" />
-                    <span>ZIP ডাউনলোড</span>
+                    <span>{locale === "en" ? "Download ZIP" : "ZIP ডাউনলোড"}</span>
                   </a>
                 )}
               </div>
@@ -197,11 +200,13 @@ export function SnapshotDetailView({
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
               <span>
-                অপরিবর্তনীয় স্ন্যাপশট রেকর্ড (মোট {rows.length} জন অন্তর্ভুক্ত)
+                {locale === "en"
+                  ? `Immutable snapshot record (Total ${enToBnDigits(rows.length)} personnel included)`
+                  : `অপরিবর্তনীয় স্ন্যাপশট রেকর্ড (মোট ${enToBnDigits(rows.length)} জন অন্তর্ভুক্ত)`}
               </span>
             </span>
             <span className="font-mono text-[11px]">
-              আইডি: {detail.snapshot.id}
+              {locale === "en" ? "ID: " : "আইডি: "}{detail.snapshot.id}
             </span>
           </div>
 
@@ -210,28 +215,28 @@ export function SnapshotDetailView({
               <TableHeader>
                 <TableRow className="bg-muted/40 text-xs">
                   <TableHead className="px-4 py-2.5 text-center font-medium text-muted-foreground w-14">
-                    ক্র. নং
+                    {t.groupDetails.tableColSerial}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    ব্যাজ নং
+                    {t.groupDetails.tableColBadge}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    ধরন (রং)
+                    {locale === "en" ? "Tier (Badge)" : "ধরন (রং)"}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    নাম ও পরিচয়
+                    {locale === "en" ? "Name & Identity" : "নাম ও পরিচয়"}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    আইডি ও কার্ড
+                    {locale === "en" ? "ID & Code" : "আইডি ও কোড"}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    মোবাইল নং
+                    {t.groupDetails.tableColPhone}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    পিতা ও মাতা
+                    {locale === "en" ? "Father & Mother" : "পিতা ও মাতা"}
                   </TableHead>
                   <TableHead className="px-4 py-2.5 font-medium text-muted-foreground">
-                    পদবি / ভূমিকা
+                    {locale === "en" ? "Role / Designation" : "পদবি / ভূমিকা"}
                   </TableHead>
                 </TableRow>
               </TableHeader>

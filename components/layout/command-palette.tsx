@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useI18n } from "@/lib/i18n";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import {
   UserPlus,
   UsersRound,
@@ -38,6 +40,7 @@ export interface CommandPaletteProps {
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [peopleResults, setPeopleResults] = useState<GlobalSearchPersonResult[]>(
@@ -123,12 +126,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     <CommandDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="কমান্ড প্যালেট ও দ্রুত অনুসন্ধান"
-      description="আনসার, গ্রুপ বা দ্রুত কার্যক্রমে যেতে অনুসন্ধান করুন"
+      title={t.command.title}
+      description={t.command.desc}
     >
       <Command shouldFilter={false} className="rounded-lg">
         <CommandInput
-          placeholder="অনুসন্ধান করুন... (আনসারের নাম, ব্যাজ, আইডি বা গ্রুপ)"
+          placeholder={t.command.placeholder}
           value={query}
           onValueChange={setQuery}
         />
@@ -136,21 +139,21 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           {isSearching && (
             <div className="flex items-center justify-center p-4 text-xs text-muted-foreground gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <span>অনুসন্ধান করা হচ্ছে...</span>
+              <span>{t.command.searching}</span>
             </div>
           )}
 
           {!isSearching && hasSearchQuery && !hasResults && (
             <CommandEmpty>
               {searchError
-                ? "অনুসন্ধানে ত্রুটি হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
-                : "কোনো ফলাফল পাওয়া যায়নি।"}
+                ? t.command.error
+                : t.command.notFound}
             </CommandEmpty>
           )}
 
           {/* People Section */}
           {displayPeople.length > 0 && (
-            <CommandGroup heading={`আনসার (${displayPeople.length})`}>
+            <CommandGroup heading={`${t.command.peopleHeading} (${enToBnDigits(displayPeople.length)})`}>
               {displayPeople.map((person) => (
                 <CommandItem
                   key={person.id}
@@ -165,7 +168,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     </span>
                     {person.badgeNoOriginal && (
                       <Badge variant="outline" className="text-xs px-1.5 py-0 font-mono">
-                        ব্যাজ {person.badgeNoOriginal}
+                        {t.dossier.badgeLabel} {person.badgeNoOriginal}
                       </Badge>
                     )}
                     <span className="text-xs text-muted-foreground font-mono">
@@ -180,7 +183,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
           {/* Groups Section */}
           {displayGroups.length > 0 && (
-            <CommandGroup heading={`গ্রুপ (${displayGroups.length})`}>
+            <CommandGroup heading={`${t.command.groupHeading} (${enToBnDigits(displayGroups.length)})`}>
               {displayGroups.map((grp) => (
                 <CommandItem
                   key={grp.id}
@@ -191,11 +194,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   <div className="flex items-center gap-2 min-w-0">
                     <Layers className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="font-medium text-foreground truncate">
-                      লিডার: {grp.leaderName}
+                      {t.dossier.leader}: {grp.leaderName}
                     </span>
                     {grp.leaderBadge && (
                       <Badge variant="outline" className="text-xs px-1.5 py-0 font-mono">
-                        ব্যাজ {grp.leaderBadge}
+                        {t.dossier.badgeLabel} {grp.leaderBadge}
                       </Badge>
                     )}
                   </div>
@@ -208,14 +211,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           {(!hasSearchQuery || hasResults) && <CommandSeparator />}
 
           {/* Actions Section */}
-          <CommandGroup heading="কাজ (দ্রুত লিঙ্ক)">
+          <CommandGroup heading={t.command.actionsHeading}>
             <CommandItem
               value="action-new-person"
               onSelect={() => navigateTo("/people?action=new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <UserPlus className="h-4 w-4 text-primary" />
-              <span>নতুন আনসার নিবন্ধন</span>
+              <span>{t.command.actionNewPerson}</span>
             </CommandItem>
             <CommandItem
               value="action-new-group"
@@ -223,7 +226,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <UsersRound className="h-4 w-4 text-primary" />
-              <span>নতুন গ্রুপ তৈরি</span>
+              <span>{t.command.actionNewGroup}</span>
             </CommandItem>
             <CommandItem
               value="action-import"
@@ -231,7 +234,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4 text-primary" />
-              <span>ফাইল থেকে তালিকা আনুন</span>
+              <span>{t.command.actionImport}</span>
             </CommandItem>
             <CommandItem
               value="action-reports"
@@ -239,7 +242,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <FileText className="h-4 w-4 text-primary" />
-              <span>রিপোর্ট সেন্টার ও ডাউনলোড</span>
+              <span>{t.command.actionReports}</span>
             </CommandItem>
             <CommandItem
               value="action-people"
@@ -247,7 +250,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <Users className="h-4 w-4 text-muted-foreground" />
-              <span>আনসার তালিকা দেখুন</span>
+              <span>{t.command.actionPeopleList}</span>
             </CommandItem>
             <CommandItem
               value="action-groups"
@@ -255,7 +258,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <Layers className="h-4 w-4 text-muted-foreground" />
-              <span>গ্রুপ তালিকা দেখুন</span>
+              <span>{t.command.actionGroupList}</span>
             </CommandItem>
             <CommandItem
               value="action-history"
@@ -263,7 +266,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <History className="h-4 w-4 text-muted-foreground" />
-              <span>সংরক্ষিত রিপোর্টসমূহ</span>
+              <span>{t.command.actionHistory}</span>
             </CommandItem>
           </CommandGroup>
         </CommandList>

@@ -64,6 +64,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { reorderGroupsAction } from "../actions/group-actions";
 import type { GroupListItem } from "../services/group-service";
+import { useI18n } from "@/lib/i18n";
 
 export interface GroupDirectoryTableProps {
   groups: GroupListItem[];
@@ -77,8 +78,8 @@ const FILTER_CHIPS = [
   { key: "empty", label: "আনসার নেই" },
 ] as const;
 
-const ROW_HEIGHT = 60;
-const HEADER_HEIGHT = 48;
+const ROW_HEIGHT = 52;
+const HEADER_HEIGHT = 44;
 
 interface SortableGroupRowProps {
   group: GroupListItem;
@@ -132,14 +133,14 @@ function SortableGroupRow({
           onNavigate(group.id);
         }
       }}
-      className={`group transition-colors cursor-pointer select-none h-[60px] max-h-[60px] box-border ${
+      className={`group transition-colors cursor-pointer select-none h-[52px] max-h-[52px] box-border ${
         isDragging
           ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary shadow-lg font-medium opacity-95"
           : "hover:bg-muted/50"
       }`}
     >
       {/* 1. Drag Grip + Serial No. */}
-      <TableCell className="w-14 text-center px-2 py-2 h-[60px]">
+      <TableCell className="w-14 text-center px-2 py-1.5 h-[52px]">
         <div className="flex items-center justify-center gap-1.5">
           {canManage && (
             <>
@@ -180,7 +181,7 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 2. Group Leader Info */}
-      <TableCell className="py-2 h-[60px]">
+      <TableCell className="py-1.5 h-[52px]">
         <div className="flex flex-col gap-0.5 leading-tight">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
@@ -214,7 +215,7 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 3. Assistant Leader Info */}
-      <TableCell className="py-2 h-[60px]">
+      <TableCell className="py-1.5 h-[52px]">
         {hasAssistant && group.assistantLeader ? (
           <div className="flex flex-col gap-0.5 leading-tight">
             <div className="flex items-center gap-2">
@@ -237,14 +238,14 @@ function SortableGroupRow({
             )}
           </div>
         ) : (
-          <span className="inline-flex items-center text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+          <span className="inline-flex items-center text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
             নিযুক্ত নেই
           </span>
         )}
       </TableCell>
 
       {/* 4. Members Count & Missing Badges Metric */}
-      <TableCell className="text-center py-2 h-[60px]">
+      <TableCell className="text-center py-1.5 h-[52px]">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <Badge
             variant={group.memberCount === 0 ? "secondary" : "outline"}
@@ -261,7 +262,7 @@ function SortableGroupRow({
       </TableCell>
 
       {/* 5. Navigation Affordance Chevron */}
-      <TableCell className="w-10 text-right pr-4 py-2 h-[60px]">
+      <TableCell className="w-10 text-right pr-4 py-1.5 h-[52px]">
         <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-all inline-block" />
       </TableCell>
     </TableRow>
@@ -274,6 +275,7 @@ export function GroupDirectoryTable({
   canManage = true,
 }: GroupDirectoryTableProps) {
   const router = useRouter();
+  const { locale, t } = useI18n();
   const [, startTransition] = useTransition();
 
   const [tableGroups, setTableGroups] = useState<GroupListItem[]>(groups);
@@ -455,14 +457,14 @@ export function GroupDirectoryTable({
 
   return (
     <TooltipProvider delay={200}>
-      <div className="flex-1 flex flex-col min-h-0 md:h-full gap-3 sm:gap-4 relative">
+      <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
         {/* Streamlined Toolbar: Search & Unified Metric Filter Tabs */}
-        <div className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="shrink-0 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           {/* Search Input with Clear Button */}
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."
+              placeholder={locale === "en" ? "Search by leader, assistant, or badge..." : "লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."}
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="pl-9 pr-8 h-9 text-xs sm:text-sm"
@@ -472,7 +474,7 @@ export function GroupDirectoryTable({
                 type="button"
                 onClick={() => handleSearchChange("")}
                 className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5"
-                aria-label="সার্চ ফিল্টার মুছে ফেলুন"
+                aria-label={locale === "en" ? "Clear search" : "সার্চ ফিল্টার মুছে ফেলুন"}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -490,6 +492,14 @@ export function GroupDirectoryTable({
                   : emptyCount;
 
               const isSelected = filterChip === chip.key;
+              const chipTitle =
+                locale === "en"
+                  ? chip.key === "all"
+                    ? "All"
+                    : chip.key === "needs-assistant"
+                    ? "Needs Asst."
+                    : "Empty"
+                  : chip.label;
 
               return (
                 <Button
@@ -497,15 +507,15 @@ export function GroupDirectoryTable({
                   variant={isSelected ? "default" : "outline"}
                   size="sm"
                   onClick={() => handleFilterChange(chip.key)}
-                  className={`h-8 text-xs whitespace-nowrap rounded-full px-3.5 gap-1.5 transition-all ${
+                  className={`h-8 text-xs whitespace-nowrap rounded-md px-3 gap-1.5 active:scale-[0.96] transition-transform ${
                     isSelected
-                      ? "shadow-xs font-semibold"
+                      ? "shadow-none font-semibold"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span>{chip.label}</span>
+                  <span>{chipTitle}</span>
                   <span
-                    className={`font-mono tabular-nums text-[11px] px-1.5 py-0.2 rounded-full ${
+                    className={`font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-md ${
                       isSelected
                         ? "bg-primary-foreground/20 text-primary-foreground font-bold"
                         : chip.key === "needs-assistant" && count > 0
@@ -524,7 +534,7 @@ export function GroupDirectoryTable({
         </div>
 
         {/* Directory Table Card with Virtual Scrolling */}
-        <Card className="border shadow-xs overflow-hidden flex-1 min-h-0 flex flex-col bg-card">
+        <Card className="border border-border shadow-none overflow-hidden flex-1 min-h-[440px] md:min-h-[540px] flex flex-col bg-card">
           <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
             <div
               ref={parentRef}
@@ -537,6 +547,7 @@ export function GroupDirectoryTable({
               className="flex-1 min-h-0 overflow-auto relative"
             >
               <DndContext
+                id="group-directory-dnd"
                 sensors={sensors}
                 collisionDetection={closestCenter}
                 modifiers={[restrictToVerticalAxis, restrictToWindowEdges]}
@@ -544,21 +555,21 @@ export function GroupDirectoryTable({
               >
                 <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
                   <TableHeader className="sticky top-0 z-20 bg-card">
-                    <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
+                    <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
                       <TableHead className={`w-14 text-center text-xs font-bold ${stickyHeaderCellClass}`}>
-                        ক্র.
+                        {locale === "en" ? "Sl." : "ক্র."}
                       </TableHead>
                       <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
-                        গ্রুপ লিডার
+                        {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
                       </TableHead>
                       <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
-                        সহকারী লিডার
+                        {locale === "en" ? "Asst. Leader" : "সহকারী লিডার"}
                       </TableHead>
                       <TableHead className={`text-center text-xs font-bold ${stickyHeaderCellClass}`}>
-                        আনসার সংখ্যা
+                        {locale === "en" ? "Member Count" : "আনসার সংখ্যা"}
                       </TableHead>
                       <TableHead className={`w-10 pr-4 text-right ${stickyHeaderCellClass}`}>
-                        <span className="sr-only">বিস্তারিত</span>
+                        <span className="sr-only">{locale === "en" ? "Details" : "বিস্তারিত"}</span>
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -571,21 +582,25 @@ export function GroupDirectoryTable({
                         >
                           <EmptyState
                             icon={Layers}
-                            title="কোনো গ্রুপ পাওয়া যায়নি"
+                            title={locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
                             description={
                               filterChip === "all" && !searchTerm
-                                ? "এখনো কোনো গ্রুপ তৈরি করা হয়নি। প্রথম গ্রুপ তৈরি করুন।"
+                                ? locale === "en"
+                                  ? "No groups have been created yet. Create the first group."
+                                  : "এখনো কোনো গ্রুপ তৈরি করা হয়নি। প্রথম গ্রুপ তৈরি করুন।"
+                                : locale === "en"
+                                ? "No groups matched your search or filters."
                                 : "নির্বাচিত অনুসন্ধানে কোনো গ্রুপ পাওয়া যায়নি।"
                             }
                             action={{
-                              label: "নতুন গ্রুপ তৈরি করুন",
+                              label: locale === "en" ? "Create New Group" : "নতুন গ্রুপ তৈরি করুন",
                               href: "/groups?action=new",
                               icon: Plus,
                             }}
                             secondaryAction={
                               isFilterActive
                                 ? {
-                                    label: "ফিল্টার মুছে ফেলুন",
+                                    label: locale === "en" ? "Clear Filters" : "ফিল্টার মুছে ফেলুন",
                                     onClick: () => {
                                       setFilterChip("all");
                                       setSearchTerm("");
@@ -654,17 +669,25 @@ export function GroupDirectoryTable({
 
         {/* Pinned Pagination Bar & Page Size Control */}
         {total > 0 && (
-          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-border pt-3 mt-auto bg-card/40 rounded-b-md px-3 py-2.5">
+          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-1.5 px-3 mt-0.5 bg-card/60">
             <div className="flex items-center gap-4 flex-wrap">
-              <div className="text-sm text-muted-foreground">
-                পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
-                <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
-                <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> টি গ্রুপ)
+              <div className="text-xs sm:text-sm text-muted-foreground">
+                {locale === "en" ? "Page " : "পৃষ্ঠা "}
+                <span className="font-medium tabular-nums text-foreground">{enToBnDigits(page)}</span>
+                {locale === "en" ? " of " : " / "}
+                <span className="font-medium tabular-nums text-foreground">{enToBnDigits(Math.max(1, totalPages))}</span>
+                {locale === "en" ? (
+                  <> (Total <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> groups)</>
+                ) : (
+                  <> (মোট <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> টি গ্রুপ)</>
+                )}
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground whitespace-nowrap">প্রতি পেজে:</span>
-                <div className="w-28">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+                  {locale === "en" ? "Per page:" : "প্রতি পেজে:"}
+                </span>
+                <div className="w-24">
                   <Select
                     value={String(pageSize)}
                     onValueChange={(val) => {
@@ -674,14 +697,14 @@ export function GroupDirectoryTable({
                       setPage(1);
                     }}
                   >
-                    <SelectTrigger className="h-8 w-full">
-                      <SelectValue placeholder={pageSize >= 5000 ? "সবগুলো" : String(pageSize)} />
+                    <SelectTrigger className="h-7 text-xs w-full">
+                      <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : enToBnDigits(pageSize)} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="25">২৫</SelectItem>
-                      <SelectItem value="50">৫০</SelectItem>
-                      <SelectItem value="100">১০০</SelectItem>
-                      <SelectItem value="5000">সবগুলো</SelectItem>
+                      <SelectItem value="25">{enToBnDigits(25)}</SelectItem>
+                      <SelectItem value="50">{enToBnDigits(50)}</SelectItem>
+                      <SelectItem value="100">{enToBnDigits(100)}</SelectItem>
+                      <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -692,22 +715,26 @@ export function GroupDirectoryTable({
               <Button
                 variant="outline"
                 size="sm"
+                className="h-7 text-xs px-2.5 active:scale-[0.96] transition-transform"
                 onClick={() => {
                   setPage((prev) => Math.max(1, prev - 1));
                 }}
                 disabled={page <= 1}
               >
-                <ChevronLeft className="h-4 w-4 mr-1" /> পূর্ববর্তী
+                <ChevronLeft className="h-3.5 w-3.5 mr-1" />
+                {locale === "en" ? "Previous" : "পূর্ববর্তী"}
               </Button>
               <Button
                 variant="outline"
                 size="sm"
+                className="h-7 text-xs px-2.5 active:scale-[0.96] transition-transform"
                 onClick={() => {
                   setPage((prev) => Math.min(totalPages, prev + 1));
                 }}
                 disabled={page >= totalPages}
               >
-                পরবর্তী <ChevronRight className="h-4 w-4 ml-1" />
+                {locale === "en" ? "Next" : "পরবর্তী"}
+                <ChevronRight className="h-3.5 w-3.5 ml-1" />
               </Button>
             </div>
           </div>

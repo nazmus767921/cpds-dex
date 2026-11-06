@@ -41,8 +41,8 @@ export const TARGET_FIELD_DEFINITIONS: TargetFieldDefinition[] = [
   },
   {
     field: "code_no",
-    label_bn: "কার্ড নং / কোড নং",
-    label_en: "Code / Card No",
+    label_bn: "কোড নং",
+    label_en: "Code No",
     required: false,
     synonyms: [
       /^(কার্ড\s*নং|কোড\s*নং|কোড|কার্ড)$/i,

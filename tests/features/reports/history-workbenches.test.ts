@@ -98,7 +98,7 @@ describe("report history workbenches", () => {
     expect(html).toContain("মো: কামরুল হাসান");
     expect(html).toContain("১৬/১");
     expect(html).toContain("সবুজ");
-    expect(html).toContain("PDF ডাউনলোড");
-    expect(html).toContain("Excel ডাউনলোড");
+    expect(html).toContain("পিডিএফ ডাউনলোড");
+    expect(html).toContain("এক্সেল ডাউনলোড");
   });
 });

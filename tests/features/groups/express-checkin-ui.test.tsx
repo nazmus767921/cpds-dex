@@ -50,8 +50,8 @@ describe("Express Check-In UI Components", () => {
     );
 
     expect(html).toContain("নতুন আনসার নিবন্ধন");
-    expect(html).toContain("পূর্ণ নাম");
-    expect(html).toContain("আনসার আইডি নং");
+    expect(html).toContain("নাম");
+    expect(html).toContain("আনসার আইডি");
     expect(html).toContain("কোড নং");
     expect(html).toContain("মোবাইল নম্বর");
     expect(html).toContain("পিতার নাম");

@@ -181,6 +181,9 @@ export async function validateStagedBatch(
 
   // 5. Update rows and batch inside transaction
   await db.transaction(async (tx) => {
+    const CHUNK_SIZE = 50;
+    const updateTasks: (() => Promise<unknown>)[] = [];
+
     for (const vRow of validationResult.rows) {
       const dbRow = batchRows[vRow.rowNumber - 1];
       if (!dbRow) continue;
@@ -190,19 +193,25 @@ export async function validateStagedBatch(
           ? "insert"
           : "skip";
 
-      await tx
-        .update(importRows)
-        .set({
-          mappedPayload: {
-            ...vRow.mappedPayload,
-            resolvedDesignationId: vRow.resolvedDesignationId,
-            badgeSortKey: vRow.badgeSortKey,
-          },
-          validationState: vRow.validationState,
-          issues: vRow.issues,
-          resolutionAction,
-        })
-        .where(eq(importRows.id, dbRow.id));
+      updateTasks.push(() =>
+        tx
+          .update(importRows)
+          .set({
+            mappedPayload: {
+              ...vRow.mappedPayload,
+              resolvedDesignationId: vRow.resolvedDesignationId,
+              badgeSortKey: vRow.badgeSortKey,
+            },
+            validationState: vRow.validationState,
+            issues: vRow.issues,
+            resolutionAction,
+          })
+          .where(eq(importRows.id, dbRow.id))
+      );
+    }
+
+    for (let i = 0; i < updateTasks.length; i += CHUNK_SIZE) {
+      await Promise.all(updateTasks.slice(i, i + CHUNK_SIZE).map((fn) => fn()));
     }
 
     await tx
@@ -273,21 +282,22 @@ export async function commitImportBatch(
       .orderBy(importRows.rowNumber);
 
     let committedCount = 0;
+    const CHUNK_SIZE = 100;
 
-    for (const row of rowsToCommit) {
-      const payload = (row.mappedPayload || {}) as MappedPersonPayload & {
-        resolvedDesignationId?: string | null;
-        badgeSortKey?: string | null;
-      };
+    for (let i = 0; i < rowsToCommit.length; i += CHUNK_SIZE) {
+      const chunk = rowsToCommit.slice(i, i + CHUNK_SIZE);
+      const valuesToInsert = chunk.map((row) => {
+        const payload = (row.mappedPayload || {}) as MappedPersonPayload & {
+          resolvedDesignationId?: string | null;
+          badgeSortKey?: string | null;
+        };
 
-      const badgeNoOriginal = payload.badge_no_original?.trim() || null;
-      const badgeSortKey = badgeNoOriginal
-        ? computeBadgeSortKey(badgeNoOriginal)
-        : null;
+        const badgeNoOriginal = payload.badge_no_original?.trim() || null;
+        const badgeSortKey = badgeNoOriginal
+          ? computeBadgeSortKey(badgeNoOriginal)
+          : null;
 
-      const [person] = await tx
-        .insert(people)
-        .values({
+        return {
           fullName: payload.name.trim(),
           ansarId: payload.ansar_id.trim().toUpperCase(),
           codeNo: payload.code_no?.trim() ? payload.code_no.trim().toUpperCase() : null,
@@ -297,20 +307,30 @@ export async function commitImportBatch(
           fatherName: payload.father_name?.trim() || null,
           motherName: payload.mother_name?.trim() || null,
           designationId: payload.resolvedDesignationId || null,
-          status: "active",
+          status: "active" as const,
           createdById: actor.id,
           updatedById: actor.id,
-        })
-        .returning();
+        };
+      });
 
-      await tx
-        .update(importRows)
-        .set({
-          committedPersonId: person.id,
-        })
-        .where(eq(importRows.id, row.id));
+      const insertedPeople = await tx
+        .insert(people)
+        .values(valuesToInsert)
+        .returning({ id: people.id });
 
-      committedCount++;
+      const updatePromises = chunk.map((row, idx) => {
+        const person = insertedPeople[idx];
+        if (!person) return Promise.resolve();
+        return tx
+          .update(importRows)
+          .set({
+            committedPersonId: person.id,
+          })
+          .where(eq(importRows.id, row.id));
+      });
+
+      await Promise.all(updatePromises);
+      committedCount += insertedPeople.length;
     }
 
     await tx

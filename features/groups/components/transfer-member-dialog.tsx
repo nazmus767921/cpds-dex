@@ -28,6 +28,7 @@ import {
 import { transferMemberAction } from "../actions/group-actions";
 import type { GroupListItem } from "../services/group-service";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 
 interface TransferMemberDialogProps {
   currentGroupId: string;
@@ -53,6 +54,7 @@ export function TransferMemberDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const { t, locale } = useI18n();
 
   // All available groups except the current one (not restricted)
   const destinationGroups = useMemo(
@@ -133,10 +135,10 @@ export function TransferMemberDialog({
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <ArrowRightLeft className="h-4 w-4" />
                 </span>
-                <span>আনসার অন্য গ্রুপে স্থানান্তর</span>
+                <span>{t.groupDetails.transferTitle}</span>
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground flex items-center gap-1.5 pt-0.5 flex-wrap">
-                <span>স্থানান্তর প্রার্থী:</span>
+                <span>{t.groupDetails.transferCandidateLabel}</span>
                 <span className="font-semibold text-foreground">
                   {personName}
                 </span>
@@ -145,7 +147,7 @@ export function TransferMemberDialog({
                     variant="outline"
                     className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-4.5 bg-background font-medium"
                   >
-                    ব্যাজ {personBadgeNo}
+                    {locale === "en" ? `Badge ${personBadgeNo}` : `ব্যাজ ${personBadgeNo}`}
                   </Badge>
                 )}
               </DialogDescription>
@@ -158,7 +160,7 @@ export function TransferMemberDialog({
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="লিডারের নাম, ব্যাজ বা আইডি দিয়ে খুঁজুন..."
+              placeholder={t.groupDetails.transferSearchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-muted/30 focus-visible:bg-background"
@@ -169,7 +171,7 @@ export function TransferMemberDialog({
                 type="button"
                 onClick={() => setSearchQuery("")}
                 className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-                aria-label="অনুসন্ধান মুছুন"
+                aria-label={locale === "en" ? "Clear search" : "অনুসন্ধান মুছুন"}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -192,10 +194,14 @@ export function TransferMemberDialog({
           {filteredGroups.length === 0 ? (
             <div className="py-10 text-center text-xs text-muted-foreground space-y-1">
               <Users className="h-8 w-8 mx-auto text-muted-foreground/40 stroke-[1.5]" />
-              <p className="font-medium text-foreground">কোনো গ্রুপ পাওয়া যায়নি</p>
+              <p className="font-medium text-foreground">{locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}</p>
               <p className="text-[11px]">
                 {searchQuery.trim()
-                  ? `"${searchQuery}" এর সাথে মিলে এমন কোনো সক্রিয় লিডার নেই।`
+                  ? locale === "en"
+                    ? `No active leader matches "${searchQuery}".`
+                    : `"${searchQuery}" এর সাথে মিলে এমন কোনো সক্রিয় লিডার নেই।`
+                  : locale === "en"
+                  ? "No active groups available for transfer."
                   : "স্থানান্তরের জন্য কোনো সক্রিয় গ্রুপ বিদ্যমান নেই।"}
               </p>
             </div>
@@ -274,7 +280,7 @@ export function TransferMemberDialog({
                       variant={isSelected ? "default" : "secondary"}
                       className="font-mono tabular-nums text-[11px] px-2 py-0.5"
                     >
-                      {enToBnDigits(g.memberCount)} জন আনসার
+                      {locale === "en" ? `${enToBnDigits(g.memberCount)} members` : `${enToBnDigits(g.memberCount)} জন আনসার`}
                     </Badge>
                   </div>
                 </div>
@@ -289,12 +295,12 @@ export function TransferMemberDialog({
             <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px] shadow-2xs">
               Esc
             </kbd>
-            <span>বাতিল</span>
+            <span>{t.groupDetails.cancel}</span>
             <span className="text-muted-foreground/40">•</span>
             <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px] shadow-2xs">
               ↵
             </kbd>
-            <span>স্থানান্তর</span>
+            <span>{locale === "en" ? "Transfer" : "স্থানান্তর"}</span>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -305,7 +311,7 @@ export function TransferMemberDialog({
               onClick={() => handleClose(false)}
               disabled={isPending}
             >
-              বাতিল
+              {t.groupDetails.cancel}
             </Button>
             <Button
               type="button"
@@ -317,15 +323,17 @@ export function TransferMemberDialog({
               {isPending ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>স্থানান্তর হচ্ছে...</span>
+                  <span>{t.groupDetails.transferring}</span>
                 </>
               ) : (
                 <>
                   <ArrowRightLeft className="h-3.5 w-3.5" />
                   <span>
                     {selectedGroup
-                      ? `${selectedGroup.leader.fullName}-এর গ্রুপে স্থানান্তর`
-                      : "স্থানান্তর নিশ্চিত করুন"}
+                      ? locale === "en"
+                        ? `Transfer to ${selectedGroup.leader.fullName}'s group`
+                        : `${selectedGroup.leader.fullName}-এর গ্রুপে স্থানান্তর`
+                      : t.groupDetails.transferConfirmButton}
                   </span>
                 </>
               )}

@@ -77,7 +77,7 @@ export function AppShell({ children, actor }: AppShellProps) {
             collapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapse}
           />
-          <main className="relative flex-1 overflow-y-auto p-4 sm:p-6 scroll-pt-16 bg-background flex flex-col min-h-0">
+          <main className="relative flex-1 overflow-y-auto px-4 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4 scroll-pt-16 bg-background flex flex-col min-h-0">
             <div className="mx-auto max-w-7xl w-full flex-1 flex flex-col min-h-0">{children}</div>
           </main>
         </div>

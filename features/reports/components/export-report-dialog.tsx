@@ -25,6 +25,7 @@ import {
   defaultReportMetadata,
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
+import { useI18n } from "@/lib/i18n";
 
 interface ExportReportDialogProps {
   initialMetadata?: Partial<ReportExportInput>;
@@ -39,6 +40,7 @@ export function ExportReportDialog({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { t, locale } = useI18n();
 
   const [formData, setFormData] = useState<ReportExportInput & { notes?: string }>({
     reportTitle: initialMetadata?.reportTitle || defaultReportMetadata.reportTitle,
@@ -105,7 +107,7 @@ export function ExportReportDialog({
             disabled={disabled}
           >
             <Download className="h-4 w-4" />
-            <span>রিপোর্ট ডাউনলোড</span>
+            <span>{t.reports.downloadReport}</span>
           </Button>
         }
       />
@@ -114,11 +116,10 @@ export function ExportReportDialog({
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
             <FileDown className="h-5 w-5 text-primary" />
-            <span>সম্মিলিত রিপোর্ট ডাউনলোড</span>
+            <span>{t.reports.combinedDownloadTitle}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            পিডিএফ বা এক্সেল ফাইল ডাউনলোডের পূর্বে অনুষ্ঠানের বিবরণ ও শিরোনাম যাচাই
-            বা পরিবর্তন করুন। ডাউনলোডের সাথে সাথেই একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।
+            {t.reports.downloadDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,7 +133,7 @@ export function ExportReportDialog({
         <div className="grid gap-3.5 py-2">
           <div className="space-y-1.5">
             <Label htmlFor="reportTitle" className="text-xs font-semibold">
-              মূল শিরোনাম
+              {t.reports.reportTitle}
             </Label>
             <Input
               id="reportTitle"
@@ -140,7 +141,11 @@ export function ExportReportDialog({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, reportTitle: e.target.value }))
               }
-              placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              placeholder={
+                locale === "en"
+                  ? "e.g. Division Ansar Badge Distribution Roster"
+                  : "যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+              }
               className="text-sm"
               disabled={isBusy}
             />
@@ -148,7 +153,7 @@ export function ExportReportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="eventName" className="text-xs font-semibold">
-              অনুষ্ঠানের নাম
+              {t.reports.eventName}
             </Label>
             <Input
               id="eventName"
@@ -156,7 +161,7 @@ export function ExportReportDialog({
               onChange={(e) =>
                 setFormData((prev) => ({ ...prev, eventName: e.target.value }))
               }
-              placeholder="অনুষ্ঠানের নাম"
+              placeholder={locale === "en" ? "Event Name" : "অনুষ্ঠানের নাম"}
               className="text-sm"
               disabled={isBusy}
             />
@@ -164,7 +169,7 @@ export function ExportReportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="divisionName" className="text-xs font-semibold">
-              বিভাগের নাম
+              {t.reports.divisionName}
             </Label>
             <Input
               id="divisionName"
@@ -175,7 +180,7 @@ export function ExportReportDialog({
                   divisionName: e.target.value,
                 }))
               }
-              placeholder="বিভাগের নাম"
+              placeholder={locale === "en" ? "Division Name" : "বিভাগের নাম"}
               className="text-sm"
               disabled={isBusy}
             />
@@ -183,7 +188,7 @@ export function ExportReportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="reportDate" className="text-xs font-semibold">
-              প্রতিবেদনের তারিখ
+              {t.reports.reportDate}
             </Label>
             <Input
               id="reportDate"
@@ -199,7 +204,7 @@ export function ExportReportDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="notes" className="text-xs font-semibold">
-              মন্তব্য / নোট (ঐচ্ছিক)
+              {t.reports.notesLabel}
             </Label>
             <Input
               id="notes"
@@ -210,7 +215,7 @@ export function ExportReportDialog({
                   notes: e.target.value,
                 }))
               }
-              placeholder="উদাঃ চূড়ান্ত অনুমোদিত তালিকা"
+              placeholder={t.reports.notesPlaceholder}
               className="text-sm"
               disabled={isBusy}
             />
@@ -231,7 +236,7 @@ export function ExportReportDialog({
             ) : (
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
             )}
-            <span>Excel ডাউনলোড</span>
+            <span>{t.reports.exportExcel}</span>
           </Button>
 
           <Button
@@ -246,7 +251,7 @@ export function ExportReportDialog({
             ) : (
               <FileDown className="h-3.5 w-3.5" />
             )}
-            <span>PDF ডাউনলোড</span>
+            <span>{t.reports.exportPdf}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

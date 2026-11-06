@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import {
   AlertCircle,
   Check,
   ChevronsUpDown,
+  Loader2,
   Users,
 } from "lucide-react";
 import {
@@ -109,7 +111,7 @@ export function GroupComboboxSelector({
             aria-expanded={open}
             aria-label="গ্রুপ নির্বাচন করুন"
             disabled={disabled}
-            className="w-full justify-between h-9 px-3 text-base sm:text-sm font-normal text-left bg-background hover:bg-muted/30 focus-visible:ring-1 min-w-0"
+            className="w-full justify-between h-9 px-3 text-base sm:text-sm font-normal text-left bg-background hover:bg-muted/30 active:scale-[0.98] transition-transform focus-visible:ring-2 focus-visible:ring-ring min-w-0"
           >
             {value !== "none" && selectedGroup ? (
               <span className="flex items-center gap-2 truncate min-w-0">
@@ -215,6 +217,7 @@ function PersonFormInner({
   departmentPrefix = "১৬/",
 }: FormInnerProps) {
   const isEditing = Boolean(person);
+  const { t } = useI18n();
 
   // Identity block state
   const [fullName, setFullName] = useState(person?.fullName ?? "");
@@ -234,8 +237,7 @@ function PersonFormInner({
 
   // Non-blocking duplicate warnings state
   const [warnings, setWarnings] = useState<{
-    phone?: boolean;
-    codeNo?: boolean;
+    ansarId?: boolean;
     badgeNo?: boolean;
   }>({});
 
@@ -260,14 +262,12 @@ function PersonFormInner({
   async function triggerWarningCheck() {
     try {
       const res = await getDuplicateWarningsAction({
-        phone: phone.trim() || undefined,
-        codeNo: codeNo.trim() || undefined,
+        ansarId: ansarId.trim() || undefined,
         badgeNo: badgeNoOriginal.trim() || undefined,
         excludePersonId: person?.id,
       });
       setWarnings({
-        phone: res.hasDuplicatePhone,
-        codeNo: res.hasDuplicateCodeNo,
+        ansarId: res.hasDuplicateAnsarId,
         badgeNo: res.hasDuplicateBadgeNo,
       });
     } catch {
@@ -345,17 +345,17 @@ function PersonFormInner({
           {/* Priority 1: Full Name (Spans full width for prominence) */}
           <div className="space-y-1.5">
             <Label htmlFor="fullName" className="text-xs sm:text-sm font-semibold">
-              নাম <span className="text-destructive">*</span>
+              {t.personForm.nameLabel} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="যেমন: মোঃ রফিকুল ইসলাম"
+              placeholder={t.personForm.namePlaceholder}
               required
               autoFocus
               disabled={loading}
-              className="h-9 text-xs sm:text-sm"
+              className="h-9 text-base sm:text-sm"
               autoComplete="name"
             />
           </div>
@@ -364,45 +364,45 @@ function PersonFormInner({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="ansarId" className="text-xs sm:text-sm font-semibold">
-                আনসার আইডি <span className="text-destructive">*</span>
+                {t.personForm.ansarIdLabel} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="ansarId"
                 value={ansarId}
                 onChange={(e) => setAnsarId(e.target.value.toUpperCase())}
-                placeholder="যেমন: ARFD12345"
-                className="h-9 uppercase tabular-nums font-mono text-xs sm:text-sm"
+                onBlur={triggerWarningCheck}
+                placeholder={t.personForm.ansarIdPlaceholder}
+                className="h-9 uppercase tabular-nums font-sans text-base sm:text-sm"
                 required
                 disabled={loading}
                 autoCapitalize="characters"
                 spellCheck={false}
               />
+              {warnings.ansarId && (
+                <p
+                  className="text-xs text-destructive flex items-center gap-1 leading-relaxed mt-1"
+                  aria-live="polite"
+                >
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>এই আনসার আইডিটি ইতিমধ্যে নিবন্ধিত রয়েছে।</span>
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="codeNo" className="text-xs sm:text-sm font-semibold">
-                কোড নং
+                {t.personForm.codeNoLabel}
               </Label>
               <Input
                 id="codeNo"
                 value={codeNo}
                 onChange={(e) => setCodeNo(e.target.value.toUpperCase())}
-                onBlur={triggerWarningCheck}
-                placeholder="যেমন: 0987"
-                className="h-9 uppercase tabular-nums font-mono text-xs sm:text-sm"
+                placeholder={t.personForm.codeNoPlaceholder}
+                className="h-9 uppercase tabular-nums font-sans text-base sm:text-sm"
                 disabled={loading}
                 autoCapitalize="characters"
                 spellCheck={false}
               />
-              {warnings.codeNo && (
-                <p
-                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
-                  aria-live="polite"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই কোড নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
-                </p>
-              )}
             </div>
           </div>
 
@@ -410,7 +410,7 @@ function PersonFormInner({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="phone" className="text-xs sm:text-sm font-semibold">
-                মোবাইল নম্বর
+                {t.personForm.phoneLabel}
               </Label>
               <Input
                 id="phone"
@@ -418,21 +418,11 @@ function PersonFormInner({
                 inputMode="tel"
                 value={phone}
                 onChange={(e) => setPhone(formatBangladeshiPhone(e.target.value))}
-                onBlur={triggerWarningCheck}
-                placeholder="যেমন: 01794-799 114"
-                className="h-9 tabular-nums text-xs sm:text-sm"
+                placeholder={t.personForm.phonePlaceholder}
+                className="h-9 tabular-nums text-base sm:text-sm"
                 disabled={loading}
                 autoComplete="tel"
               />
-              {warnings.phone && (
-                <p
-                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
-                  aria-live="polite"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই মোবাইল নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
-                </p>
-              )}
             </div>
           </div>
 
@@ -440,29 +430,29 @@ function PersonFormInner({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="motherName" className="text-xs sm:text-sm font-semibold">
-                মাতার নাম
+                {t.personForm.motherNameLabel}
               </Label>
               <Input
                 id="motherName"
                 value={motherName}
                 onChange={(e) => setMotherName(e.target.value)}
-                placeholder="মাতার নাম লিখুন"
+                placeholder={t.personForm.motherNamePlaceholder}
                 disabled={loading}
-                className="h-9 text-xs sm:text-sm"
+                className="h-9 text-base sm:text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="fatherName" className="text-xs sm:text-sm font-semibold">
-                পিতার নাম
+                {t.personForm.fatherNameLabel}
               </Label>
               <Input
                 id="fatherName"
                 value={fatherName}
                 onChange={(e) => setFatherName(e.target.value)}
-                placeholder="পিতার নাম লিখুন"
+                placeholder={t.personForm.fatherNamePlaceholder}
                 disabled={loading}
-                className="h-9 text-xs sm:text-sm"
+                className="h-9 text-base sm:text-sm"
               />
             </div>
           </div>
@@ -471,27 +461,27 @@ function PersonFormInner({
         {/* --- SECTION 2: ADMINISTRATIVE PLACEMENT & GROUP ASSIGNMENT --- */}
         <div className="pt-3 border-t border-border space-y-3.5">
           <div className="text-xs font-semibold text-muted-foreground">
-            দাপ্তরিক পদায়ন ও গ্রুপ বণ্টন
+            {t.personForm.orgSection}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {/* Designation */}
             <div className="space-y-1.5">
               <Label htmlFor="designation" className="text-xs sm:text-sm font-semibold">
-                পদবি (ঐচ্ছিক)
+                {t.personForm.designationOptional}
               </Label>
               <Select
                 value={designationId}
                 onValueChange={handleDesignationChange}
                 disabled={loading}
               >
-                <SelectTrigger id="designation" className="w-full h-9 text-xs sm:text-sm">
-                  <SelectValue placeholder="পদবি নির্বাচন করুন">
+                <SelectTrigger id="designation" className="w-full h-9 text-base sm:text-sm">
+                  <SelectValue placeholder={t.dossier.selectRole}>
                     {(val: string) => {
                       if (!val || val === "none") {
                         return (
                           <span className="flex items-center gap-2">
-                            <span>আনসার (পদবি নেই)</span>
+                            <span>{t.dossier.noRole}</span>
                             <span
                               className={cn(
                                 "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
@@ -504,7 +494,7 @@ function PersonFormInner({
                         );
                       }
                       const found = designations.find((d) => d.id === val);
-                      if (!found) return "পদবি নির্বাচন করুন";
+                      if (!found) return t.dossier.selectRole;
                       return (
                         <span className="flex items-center gap-2">
                           <span>{found.nameBn}</span>
@@ -524,7 +514,7 @@ function PersonFormInner({
                 <SelectContent className="border border-border shadow-lg">
                   <SelectItem value="none">
                     <div className="flex items-center justify-between w-full gap-3">
-                      <span>আনসার (পদবি নেই)</span>
+                      <span>{t.dossier.noRole}</span>
                       <span
                         className={cn(
                           "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
@@ -557,7 +547,7 @@ function PersonFormInner({
             {/* Badge Number */}
             <div className="space-y-1.5">
               <Label htmlFor="badgeNo" className="text-xs sm:text-sm font-semibold">
-                ব্যাজ নম্বর (ম্যানুয়াল এন্ট্রি)
+                {t.personForm.badgeNoManual}
               </Label>
               <PrefixedBadgeInput
                 id="badgeNo"
@@ -574,7 +564,7 @@ function PersonFormInner({
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।</span>
+                  <span>{t.people.badgeWarning}</span>
                 </p>
               )}
             </div>
@@ -584,7 +574,7 @@ function PersonFormInner({
           {!isEditing && !isTopRole && activeGroups && activeGroups.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="groupId" className="text-xs sm:text-sm font-semibold">
-                গ্রুপ নির্ধারণ (ঐচ্ছিক)
+                {t.personForm.groupOptional}
               </Label>
               <GroupComboboxSelector
                 value={groupId}
@@ -592,8 +582,8 @@ function PersonFormInner({
                 groups={activeGroups}
                 disabled={loading}
               />
-              <p className="text-[11px] text-muted-foreground leading-normal">
-                আনসারকে তৈরি করার সাথে সাথেই একটি সক্রিয় গ্রুপে যুক্ত করতে পারেন।
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                {t.personForm.groupOptionalHelp}
               </p>
             </div>
           )}
@@ -607,16 +597,25 @@ function PersonFormInner({
           variant="outline"
           onClick={onCancel}
           disabled={loading}
-          className="min-w-24 text-xs sm:text-sm"
+          className="min-w-24 text-xs sm:text-sm active:scale-[0.96] transition-transform"
         >
-          বাতিল
+          {t.personForm.cancel}
         </Button>
         <Button
           type="submit"
           disabled={loading}
-          className="min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90"
+          className="min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
         >
-          {loading ? "সংরক্ষণ হচ্ছে..." : isEditing ? "তথ্য আপডেট করুন" : "যোগ করুন"}
+          {loading ? (
+            <span className="flex items-center gap-1.5">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {t.personForm.saving}
+            </span>
+          ) : isEditing ? (
+            t.personForm.updateButton
+          ) : (
+            t.personForm.addButton
+          )}
         </Button>
       </div>
     </form>
@@ -640,6 +639,7 @@ export function PersonSheetForm({
   departmentPrefix = "১৬/",
 }: PersonSheetFormProps) {
   const isEditing = Boolean(person);
+  const { t } = useI18n();
 
   return (
     <Dialog
@@ -655,14 +655,14 @@ export function PersonSheetForm({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-xl"
+        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-lg sm:rounded-xl"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">
-            {isEditing ? "ব্যক্তির তথ্য সম্পাদনা" : "নতুন আনসার নিবন্ধন"}
+            {isEditing ? t.personForm.titleEdit : t.personForm.titleAdd}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-            সকল ফিল্ড বাংলায় অথবা ইংরেজিতে পূরণ করতে পারেন। আনসার আইডি অনন্য (Unique) হতে হবে।
+            {t.personForm.desc}
           </DialogDescription>
         </DialogHeader>
 

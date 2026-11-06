@@ -30,9 +30,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useI18n } from "@/lib/i18n";
 
 interface NavItem {
   titleBn: string;
+  titleEn: string;
   href: string;
   icon: typeof LayoutDashboard;
   requiredPermission?: Permission;
@@ -41,23 +43,27 @@ interface NavItem {
 const mainNavItems: NavItem[] = [
   {
     titleBn: "হোম",
+    titleEn: "Home",
     href: "/dashboard",
     icon: LayoutDashboard,
   },
   {
     titleBn: "আনসার",
+    titleEn: "Personnel",
     href: "/people",
     icon: Users,
     requiredPermission: "people:view",
   },
   {
     titleBn: "গ্রুপ",
+    titleEn: "Groups",
     href: "/groups",
     icon: UsersRound,
     requiredPermission: "groups:view",
   },
   {
     titleBn: "রিপোর্ট",
+    titleEn: "Reports",
     href: "/reports",
     icon: FileText,
     requiredPermission: "reports:view",
@@ -67,6 +73,7 @@ const mainNavItems: NavItem[] = [
 const adminNavItems: NavItem[] = [
   {
     titleBn: "সেটিংস ও প্রশাসন",
+    titleEn: "Settings & Admin",
     href: "/settings",
     icon: ShieldCheck,
     requiredPermission: "settings:manage",
@@ -90,6 +97,7 @@ export function AppSidebar({
   collapsed = false,
 }: AppSidebarProps) {
   const pathname = usePathname();
+  const { locale } = useI18n();
 
   useEffect(() => {
     if (mobileOpen && onCloseMobile) {
@@ -134,6 +142,7 @@ export function AppSidebar({
         {items.map((item) => {
           const isActive = isItemActive(item.href);
           const Icon = item.icon;
+          const title = locale === "en" ? item.titleEn : item.titleBn;
 
           const linkNode = (
             <Link
@@ -171,7 +180,7 @@ export function AppSidebar({
 
               {!isRail && (
                 <span className="flex-1 truncate tracking-normal">
-                  {item.titleBn}
+                  {title}
                 </span>
               )}
             </Link>
@@ -182,7 +191,7 @@ export function AppSidebar({
               <Tooltip key={item.href}>
                 <TooltipTrigger render={linkNode} />
                 <TooltipContent side="right" sideOffset={12} className="font-medium">
-                  {item.titleBn}
+                  {title}
                 </TooltipContent>
               </Tooltip>
             );
@@ -225,7 +234,7 @@ export function AppSidebar({
                   </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground mt-1 truncate leading-[1.55]">
-                  চন্দ্রপাড়া পাক দরবার শরীফ
+                  {locale === "en" ? "Chandrapara Pak Darbar Sharif" : "চন্দ্রপাড়া পাক দরবার শরীফ"}
                 </span>
               </div>
             )}
@@ -248,7 +257,7 @@ export function AppSidebar({
       {!collapsed && (
         <div className="p-3 border-t border-sidebar-border/50">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="truncate">সংস্করণ {APP_VERSION}</span>
+            <span className="truncate">{locale === "en" ? `Version ${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}</span>
           </div>
         </div>
       )}
@@ -301,7 +310,7 @@ export function AppSidebar({
       </div>
 
       <div className="border-t border-sidebar-border p-4 text-xs text-muted-foreground">
-        <div>সংস্করণ {APP_VERSION}</div>
+        <div>{locale === "en" ? `Version ${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}</div>
       </div>
     </div>
   );

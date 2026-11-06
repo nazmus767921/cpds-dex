@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { archivePersonAction, restorePersonAction } from "../actions/people-actions";
+import { useI18n } from "@/lib/i18n";
 import type { PersonItem } from "./person-details-dialog";
 
 interface PersonArchiveDialogProps {
@@ -33,6 +34,7 @@ export function PersonArchiveDialog({
   if (!person) return null;
 
   const isArchived = person.status === "archived";
+  const { t, locale } = useI18n();
 
   async function handleConfirm() {
     if (!person) return;
@@ -58,12 +60,12 @@ export function PersonArchiveDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-foreground">
-            {isArchived ? "রেকর্ড পুনর্বহাল নিশ্চিত করুন" : "রেকর্ড আর্কাইভ নিশ্চিত করুন"}
+            {isArchived ? (locale === "en" ? "Confirm Record Restoration" : "রেকর্ড পুনর্বহাল নিশ্চিত করুন") : (locale === "en" ? "Confirm Record Archive" : "রেকর্ড আর্কাইভ নিশ্চিত করুন")}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
             {isArchived
-              ? `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড পুনরায় সক্রিয় করতে চান?`
-              : `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড আর্কাইভ করতে চান? আর্কাইভ করা হলেও অতীতের অডিট এবং রিপোর্ট সংক্রান্ত তথ্য অপরিবর্তিত থাকবে।`}
+              ? (locale === "en" ? `Are you sure you want to restore "${person.fullName}" to active status?` : `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড পুনরায় সক্রিয় করতে চান?`)
+              : (locale === "en" ? `Are you sure you want to archive "${person.fullName}"? Historical audit logs and generated reports will remain intact.` : `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড আর্কাইভ করতে চান? আর্কাইভ করা হলেও অতীতের অডিট এবং রিপোর্ট সংক্রান্ত তথ্য অপরিবর্তিত থাকবে।`)}
           </DialogDescription>
         </DialogHeader>
 
@@ -79,14 +81,14 @@ export function PersonArchiveDialog({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            বাতিল
+            {t.personForm.cancel}
           </Button>
           <Button
             variant={isArchived ? "default" : "destructive"}
             onClick={handleConfirm}
             disabled={loading}
           >
-            {loading ? "প্রক্রিয়াধীন..." : isArchived ? "সক্রিয় করুন" : "আর্কাইভ করুন"}
+            {loading ? (locale === "en" ? "Processing..." : "প্রক্রিয়াধীন...") : isArchived ? (locale === "en" ? "Restore" : "সক্রিয় করুন") : (locale === "en" ? "Archive" : "আর্কাইভ করুন")}
           </Button>
         </DialogFooter>
       </DialogContent>

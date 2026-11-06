@@ -32,6 +32,7 @@ export const groups = pgTable(
     index("groups_leader_person_id_idx").on(table.leaderPersonId),
     index("groups_status_idx").on(table.status),
     index("groups_sort_order_idx").on(table.sortOrder),
+    index("groups_status_sort_order_idx").on(table.status, table.sortOrder, table.createdAt),
   ]
 );
 
@@ -68,5 +69,6 @@ export const groupMemberships = pgTable(
   (table) => [
     index("group_memberships_group_id_idx").on(table.groupId, table.status),
     index("group_memberships_person_id_idx").on(table.personId, table.status),
+    index("group_memberships_group_status_sort_idx").on(table.groupId, table.status, table.sortOrder),
   ]
 );

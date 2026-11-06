@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { updateGroupLeaderAction } from "../actions/group-actions";
+import { useI18n } from "@/lib/i18n";
 import type { CandidateLeader } from "./create-group-dialog";
 
 interface EditLeaderDialogProps {
@@ -40,6 +41,7 @@ export function EditLeaderDialog({
   trigger,
 }: EditLeaderDialogProps) {
   const [internalOpen, setInternalOpen] = useState(false);
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [selectedLeaderId, setSelectedLeaderId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,17 +120,17 @@ export function EditLeaderDialog({
           className="gap-1.5"
         >
           <UserCog className="h-4 w-4" />
-          <span>লিডার পরিবর্তন</span>
+          <span>{t.groupDetails.changeLeader}</span>
         </Button>
       )}
 
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>গ্রুপ লিডার পরিবর্তন</DialogTitle>
+            <DialogTitle>{t.groupDetails.changeLeader}</DialogTitle>
             <DialogDescription>
-              বর্তমান লিডার: <strong>{currentLeaderName}</strong>। নতুন লিডার
-              নির্বাচন করলে পূর্বের লিডার পদবীন আনসার তালিকায় ফেরত যাবে।
+              {t.groupDetails.changeLeaderDesc.replace("{name}", currentLeaderName)}
+
             </DialogDescription>
           </DialogHeader>
 
@@ -144,12 +146,12 @@ export function EditLeaderDialog({
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="leader-search">নতুন লিডার খুঁজুন</Label>
+              <Label htmlFor="leader-search">{t.groupDetails.searchLeader}</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="leader-search"
-                  placeholder="নাম, আনসার আইডি, ব্যাজ বা ফোন নম্বর দিয়ে খুঁজুন..."
+                  placeholder={t.groupDetails.searchLeaderPlaceholder}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-9"
@@ -161,14 +163,14 @@ export function EditLeaderDialog({
               <div className="p-3 bg-primary/5 rounded-md border border-primary/20 flex items-center justify-between">
                 <div>
                   <span className="text-xs font-semibold text-primary block">
-                    নির্বাচিত নতুন লিডার
+                    {t.groupDetails.selectedNewLeader}
                   </span>
                   <div className="text-sm font-bold text-foreground">
                     {selectedCandidate.fullName}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {selectedCandidate.ansarId
-                      ? `আইডি: ${selectedCandidate.ansarId}`
+                      ? `${t.common.id}: ${selectedCandidate.ansarId}`
                       : ""}
                     {selectedCandidate.phone
                       ? ` • ${selectedCandidate.phone}`
@@ -186,7 +188,7 @@ export function EditLeaderDialog({
             <div className="flex-1 overflow-y-auto border rounded-md p-1 min-h-[160px] max-h-[220px]">
               {filteredCandidates.length === 0 ? (
                 <div className="text-center py-8 text-sm text-muted-foreground">
-                  কোনো উপযুক্ত প্রার্থী পাওয়া যায়নি
+                  {t.groupDetails.noEligibleCandidates}
                 </div>
               ) : (
                 <div className="space-y-1">
@@ -214,7 +216,7 @@ export function EditLeaderDialog({
                                 : "text-muted-foreground"
                             }`}
                           >
-                            {candidate.ansarId ? `আইডি: ${candidate.ansarId}` : ""}
+                            {candidate.ansarId ? `${t.common.id}: ${candidate.ansarId}` : ""}
                             {candidate.phone ? ` • ${candidate.phone}` : ""}
                           </span>
                         </div>
@@ -243,13 +245,13 @@ export function EditLeaderDialog({
                 onClick={() => handleOpenChange(false)}
                 disabled={isPending}
               >
-                বাতিল
+                {t.common.cancel}
               </Button>
               <Button
                 type="submit"
                 disabled={isPending || !selectedLeaderId}
               >
-                {isPending ? "হালনাগাদ হচ্ছে..." : "লিডার পরিবর্তন করুন"}
+                {isPending ? t.common.saving : t.groupDetails.changeLeader}
               </Button>
             </DialogFooter>
           </form>

@@ -85,6 +85,7 @@ import { clearGroupBadgesAction } from "@/features/groups/actions/express-checki
 import type { GroupListItem } from "@/features/groups/services/group-service";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import { InlineEditableCell } from "./inline-editable-cell";
 import type { GroupReportRow } from "@/domain/reports/types";
 
@@ -143,6 +144,7 @@ function SortableReportRow({
   onRemove,
 }: SortableReportRowProps) {
   const rowId = getRowId(row);
+  const { t } = useI18n();
   const {
     attributes,
     listeners,
@@ -334,7 +336,7 @@ function SortableReportRow({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-label="আরও অপশন"
+                  aria-label={t.groupDetails.moreOptions}
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
@@ -349,7 +351,7 @@ function SortableReportRow({
                     className="cursor-pointer"
                   >
                     <ShieldCheck className="h-4 w-4 mr-2 text-primary" />
-                    <span>১ম ক্রমিকে নিন (সহকারী লিডার)</span>
+                    <span>{t.groupDetails.promoteToFirst}</span>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -364,7 +366,7 @@ function SortableReportRow({
                   className="cursor-pointer"
                 >
                   <ArrowRightLeft className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <span>অন্য গ্রুপে স্থানান্তর করুন</span>
+                  <span>{t.groupDetails.transferToOtherGroup}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -384,7 +386,7 @@ function SortableReportRow({
                   className="text-destructive focus:text-destructive cursor-pointer"
                 >
                   <UserMinus className="h-4 w-4 mr-2 text-destructive" />
-                  <span>গ্রুপ থেকে অপসারণ করুন</span>
+                  <span>{t.groupDetails.removeFromGroupAction}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
             </DropdownMenuContent>
@@ -405,6 +407,7 @@ export function GroupReportPreviewTable({
   onRowUpdated,
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const { t } = useI18n();
   const [tableRows, setTableRows] = useState<GroupReportRow[]>(rows);
   const [isPending, startTransition] = useTransition();
 
@@ -642,6 +645,14 @@ export function GroupReportPreviewTable({
     );
   });
 
+  const originalIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (let i = 0; i < tableRows.length; i++) {
+      map.set(getRowId(tableRows[i]), i);
+    }
+    return map;
+  }, [tableRows]);
+
   const totalColumns = 9 + (canManage ? 2 : 0);
 
   return (
@@ -652,7 +663,7 @@ export function GroupReportPreviewTable({
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="নাম, ব্যাজ, আইডি বা কোড দিয়ে খুঁজুন..."
+              placeholder={t.people.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9 text-base sm:text-sm h-9"
@@ -668,13 +679,13 @@ export function GroupReportPreviewTable({
                   ? "bg-amber-600 text-white border-amber-700 shadow-sm"
                   : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
               }`}
-              title="শুধুমাত্র ব্যাজবিহীন আনসারদের তালিকা দেখতে ক্লিক করুন"
+              title={t.groupDetails.missingBadgeAlert}
             >
               <AlertCircle className="h-3.5 w-3.5" />
-              <span>{enToBnDigits(missingBadgeCount)} জনের ব্যাজ বাকি</span>
+              <span>{enToBnDigits(missingBadgeCount)} {t.groupDetails.missingBadgeAlert}</span>
               {showMissingBadgeOnly && (
                 <span className="text-[10px] bg-black/20 px-1 py-0.2 rounded font-mono">
-                  ফিল্টার সক্রিয়
+                  {t.groupDetails.missingBadgeActive}
                 </span>
               )}
             </button>
@@ -683,11 +694,11 @@ export function GroupReportPreviewTable({
 
         <div className="flex items-center justify-between sm:justify-end gap-3 text-sm text-muted-foreground font-medium shrink-0">
           <span>
-            মোট আনসারঃ{" "}
+            {t.groupDetails.totalAnsars}{" "}
             <span className="font-mono font-bold text-foreground tabular-nums">
               {enToBnDigits(tableRows.length)}
             </span>{" "}
-            জন
+            {t.common.personCount}
           </span>
 
           {canManage && groupId && (
@@ -700,10 +711,10 @@ export function GroupReportPreviewTable({
                 className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50"
               >
                 <IdCard className="h-3.5 w-3.5" />
-                <span>ব্যাজ বরাদ্দ</span>
+                <span>{t.groupDetails.assignBadge}</span>
                 {missingBadgeCount > 0 && (
                   <span className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                    {enToBnDigits(missingBadgeCount)} বাকি
+                    {enToBnDigits(missingBadgeCount)}
                   </span>
                 )}
               </Button>
@@ -715,10 +726,10 @@ export function GroupReportPreviewTable({
                       variant="outline"
                       size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                      title="ব্যাজ সম্পর্কিত অ্যাকশন"
+                      title={t.groupDetails.assignBadge}
                     >
                       <MoreHorizontal className="h-3.5 w-3.5" />
-                      <span className="sr-only">ব্যাজ সম্পর্কিত অ্যাকশন মেনু</span>
+                      <span className="sr-only">{t.groupDetails.moreOptions}</span>
                     </Button>
                   }
                 />
@@ -729,14 +740,14 @@ export function GroupReportPreviewTable({
                       className="text-xs gap-2"
                     >
                       <IdCard className="h-3.5 w-3.5 text-primary" />
-                      <span>ব্যাজ বরাদ্দ</span>
+                      <span>{t.groupDetails.assignBadge}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setClearGroupBadgesOpen(true)}
                       className="text-xs gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>সকল ব্যাজ মুছুন</span>
+                      <span>{t.groupDetails.clearAllBadges}</span>
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
                 </DropdownMenuContent>
@@ -764,21 +775,21 @@ export function GroupReportPreviewTable({
                 <TableRow>
                   {canManage && (
                     <TableHead className="w-10 text-center px-1">
-                      <span className="sr-only">ক্রম পরিবর্তন</span>
+                      <span className="sr-only">{t.groups.dragDropTip}</span>
                     </TableHead>
                   )}
-                  <TableHead className="w-16 text-center">ক্র. নং</TableHead>
-                  <TableHead className="w-28 text-center">ব্যাজ নং</TableHead>
-                  <TableHead className="w-24 text-center">ধরন</TableHead>
-                  <TableHead className="w-32 text-center">আইডি নং</TableHead>
-                  <TableHead className="w-28 text-center">কোড নং</TableHead>
-                  <TableHead className="w-48 text-left">নাম ও ভূমিকা</TableHead>
-                  <TableHead className="w-36 text-center">মোবাইল নং</TableHead>
-                  <TableHead className="w-36 text-left">পিতা</TableHead>
-                  <TableHead className="w-36 text-left">মাতা</TableHead>
+                  <TableHead className="w-16 text-center">{t.groupDetails.tableColSerial}</TableHead>
+                  <TableHead className="w-28 text-center">{t.groupDetails.tableColBadge}</TableHead>
+                  <TableHead className="w-24 text-center">{t.designations.badgeType}</TableHead>
+                  <TableHead className="w-32 text-center">{t.groupDetails.tableColAnsarId}</TableHead>
+                  <TableHead className="w-28 text-center">{t.groupDetails.tableColCode}</TableHead>
+                  <TableHead className="w-48 text-left">{t.groupDetails.tableColName}</TableHead>
+                  <TableHead className="w-36 text-center">{t.groupDetails.tableColPhone}</TableHead>
+                  <TableHead className="w-36 text-left">{t.groupDetails.tableColFather}</TableHead>
+                  <TableHead className="w-36 text-left">{t.groupDetails.tableColMother}</TableHead>
                   {canManage && (
                     <TableHead className="w-14 text-center">
-                      <span className="sr-only">অ্যাকশন</span>
+                      <span className="sr-only">{t.common.actions}</span>
                     </TableHead>
                   )}
                 </TableRow>
@@ -794,18 +805,18 @@ export function GroupReportPreviewTable({
                         icon={searchQuery.trim() ? Search : Users}
                         title={
                           searchQuery.trim()
-                            ? "কোনো আনসার পাওয়া যায়নি"
-                            : "গ্রুপে এখনো কোনো আনসার অন্তর্ভুক্ত হয়নি"
+                            ? t.command.notFound
+                            : t.groupDetails.emptyGroupMembers
                         }
                         description={
                           searchQuery.trim()
-                            ? `"${searchQuery}" এর সাথে মিলে এমন কোনো আনসারের তথ্য মেলেনি।`
-                            : "এক্সপ্রেস চেক-ইন বারে আনসার আইডি স্ক্যান বা টাইপ করে অথবা আনসার যোগ করার মাধ্যমে তালিকায় আনসার আনুন।"
+                            ? `"${searchQuery}" ${t.groupDetails.noAnsarsFoundForQuery}`
+                            : t.groupDetails.emptyGroupMembersDesc
                         }
                         action={
                           searchQuery.trim()
                             ? {
-                                label: "অনুসন্ধান রিসেট করুন",
+                                label: t.groupDetails.resetSearch,
                                 onClick: () => setSearchQuery(""),
                               }
                             : undefined
@@ -817,9 +828,7 @@ export function GroupReportPreviewTable({
                 ) : (
                   filteredRows.map((row, index) => {
                     const rowId = getRowId(row);
-                    const originalIndex = tableRows.findIndex(
-                      (r) => getRowId(r) === rowId
-                    );
+                    const originalIndex = originalIndexMap.get(rowId) ?? index;
                     return (
                       <SortableReportRow
                         key={rowId}
@@ -877,24 +886,19 @@ export function GroupReportPreviewTable({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>আনসার অপসারণ নিশ্চিতকরণ</AlertDialogTitle>
+            <AlertDialogTitle>{t.groupDetails.removeMemberModalTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিত যে{" "}
-              <strong className="text-foreground">
-                {memberToRemove?.name}
-              </strong>
-              -কে এই গ্রুপ থেকে অপসারণ করতে চান? অপসারণের পর পরবর্তী আনসার
-              স্বয়ংক্রিয়ভাবে সহকারী পদে পদোন্নতি পাবেন।
+              {t.groupDetails.removeMemberModalDesc.replace("{name}", memberToRemove?.name || "")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>বাতিল</AlertDialogCancel>
+            <AlertDialogCancel disabled={isPending}>{t.common.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRemoveMemberConfirm}
               disabled={isPending}
               className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
-              অপসারণ করুন
+              {t.groupDetails.removeActionBtn}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -909,15 +913,11 @@ export function GroupReportPreviewTable({
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle className="text-base sm:text-lg">
-                গ্রুপের ব্যাজ নম্বর মুছবেন?
+                {t.groupDetails.clearBadgesModalTitle}
               </AlertDialogTitle>
               <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
                 <span>
-                  এই গ্রুপের আনসারদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট{" "}
-                  <strong className="font-semibold tabular-nums text-foreground">
-                    {enToBnDigits(currentlyAssignedCount)}
-                  </strong>{" "}
-                  জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+                  {t.groupDetails.clearBadgesModalDesc.replace("{count}", enToBnDigits(currentlyAssignedCount))}
                 </span>
                 <span className="pt-2 flex items-center gap-2">
                   <Checkbox
@@ -931,14 +931,14 @@ export function GroupReportPreviewTable({
                     htmlFor="table-include-leader-badge"
                     className="text-xs font-normal text-foreground cursor-pointer select-none"
                   >
-                    লিডার ও সহকারী লিডারের ব্যাজ নম্বরও মুছুন
+                    {t.groupDetails.includeLeaderAndAsst}
                   </Label>
                 </span>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={isClearingGroupBadges}>
-                বাতিল
+                {t.common.cancel}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={(e) => {
@@ -951,10 +951,10 @@ export function GroupReportPreviewTable({
                 {isClearingGroupBadges ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    মুছা হচ্ছে...
+                    {t.groupDetails.clearingState}
                   </>
                 ) : (
-                  "হ্যাঁ, ব্যাজ মুছুন"
+                  t.groupDetails.confirmClearBadges
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>

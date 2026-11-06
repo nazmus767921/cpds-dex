@@ -40,9 +40,12 @@ export const people = pgTable(
       .where(sql`${table.ansarId} IS NOT NULL AND ${table.ansarId} != ''`),
     index("people_ansar_id_idx").on(table.ansarId),
     index("people_phone_idx").on(table.phone),
+    index("people_code_no_idx").on(table.codeNo),
     index("people_badge_sort_key_idx").on(table.badgeSortKey),
     index("people_designation_id_idx").on(table.designationId),
     index("people_status_idx").on(table.status),
+    index("people_status_badge_sort_key_idx").on(table.status, table.badgeSortKey),
+    index("people_status_designation_id_idx").on(table.status, table.designationId),
     index("people_full_name_idx").on(table.fullName),
   ]
 );

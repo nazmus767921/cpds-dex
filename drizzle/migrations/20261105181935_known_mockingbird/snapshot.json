@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "92b5b105-58a9-4845-a03d-62db3cdcc830",
+  "prevIds": [
+    "79ecc7ea-2eef-42f6-b78e-cb6d3fea1ce3"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "report_event_settings",
+        "report_footer"
+      ],
+      "writes": [
+        "s|col|public.report_event_settings.report_footer",
+        "n|col|public.report_event_settings.report_footer",
+        "e|col|public.report_event_settings.report_footer"
+      ],
+      "reads": [
+        "n|tbl|public.report_event_settings",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "report_event_settings",
+        "name": "report_footer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'উপ-প্রধান/সহকারী উপ-প্রধান'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

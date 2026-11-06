@@ -3,6 +3,7 @@
 import React, { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { format } from "date-fns";
 import {
   SlidersHorizontal,
   Building2,
@@ -12,7 +13,11 @@ import {
   Download,
   Upload,
   Trash2,
+  CalendarIcon,
+  Globe,
+  Check,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import {
   Card,
   CardHeader,
@@ -32,6 +37,12 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   updateSystemSettingsAction,
@@ -41,7 +52,10 @@ import {
   startNewCycleAction,
 } from "../actions/system-settings-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
-import type { CurrentReportEvent } from "@/features/reports/schemas/report-export-schema";
+import {
+  formatIsoToBnDate,
+  type CurrentReportEvent,
+} from "@/features/reports/schemas/report-export-schema";
 
 export interface SystemSettingsClientProps {
   initialSettings: CurrentReportEvent;
@@ -53,6 +67,7 @@ export function SystemSettingsClient({
   memberCountWithPrefix: initialCount,
 }: SystemSettingsClientProps) {
   const router = useRouter();
+  const { locale, setLocale, t } = useI18n();
   const [, setSettings] = useState(initialSettings);
   const [savedPrefix, setSavedPrefix] = useState(
     initialSettings.departmentBadgePrefix || "১৬/"
@@ -71,11 +86,38 @@ export function SystemSettingsClient({
     initialSettings.divisionName
   );
   const [reportDate, setReportDate] = useState(initialSettings.reportDate);
+  const [reportFooter, setReportFooter] = useState(
+    initialSettings.reportFooter !== undefined
+      ? initialSettings.reportFooter
+      : "উপ-প্রধান/সহকারী উপ-প্রধান"
+  );
   const [notes, setNotes] = useState(initialSettings.notes || "");
 
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [isSaving, startSaveTransition] = useTransition();
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
   const [isSyncing, startSyncTransition] = useTransition();
+
+  // Parse current reportDate into a Date object for the Calendar
+  const selectedDate = (() => {
+    try {
+      if (reportDate) {
+        const d = new Date(reportDate);
+        if (!isNaN(d.getTime())) return d;
+      }
+    } catch {
+      // fallback
+    }
+    return new Date();
+  })();
+
+  const handleDateSelect = (date: Date | undefined) => {
+    if (date) {
+      const isoStr = format(date, "yyyy-MM-dd");
+      setReportDate(isoStr);
+      setCalendarOpen(false);
+    }
+  };
 
   // Data management state
   const restoreInputRef = useRef<HTMLInputElement>(null);
@@ -100,14 +142,20 @@ export function SystemSettingsClient({
       toast.error("মূল শিরোনাম খালি রাখা যাবে না");
       return;
     }
+    const cleanDate = reportDate.trim();
+    if (!cleanDate) {
+      toast.error("তারিখ খালি রাখা যাবে না");
+      return;
+    }
 
     startSaveTransition(async () => {
       const res = await updateSystemSettingsAction({
         reportTitle: cleanTitle,
         eventName: eventName.trim(),
         divisionName: divisionName.trim(),
-        reportDate: reportDate.trim(),
+        reportDate: cleanDate,
         departmentBadgePrefix: cleanPrefix,
+        reportFooter: reportFooter.trim(),
         notes: notes.trim() || null,
       });
 
@@ -165,7 +213,7 @@ export function SystemSettingsClient({
       setPendingBackupFile({ name: file.name, content });
       setRestoreDialogOpen(true);
     } catch {
-      toast.error("ব্যাকআপ ফাইলটি পড়া যায়নি");
+      toast.error(locale === "en" ? "Failed to read backup file." : "ব্যাকআপ ফাইলটি পড়া যায়নি");
     }
   };
 
@@ -176,7 +224,9 @@ export function SystemSettingsClient({
       const res = await restoreDatabaseBackupAction(pendingBackupFile.content);
       if (res.success) {
         toast.success(
-          `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
+          locale === "en"
+            ? `Backup restored successfully: ${enToBnDigits(res.data.restoredPeople)} personnel and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
+            : `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`
         );
         setRestoreDialogOpen(false);
         setPendingBackupFile(null);
@@ -192,7 +242,9 @@ export function SystemSettingsClient({
       const res = await startNewCycleAction();
       if (res.success) {
         toast.success(
-          "নতুন সাইকেল প্রস্তুত। আগের তথ্যের একটি ব্যাকআপ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে।"
+          locale === "en"
+            ? "New cycle ready. An automatic backup of previous data was saved."
+            : "নতুন সাইকেল প্রস্তুত। আগের তথ্যের একটি ব্যাকআপ স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়েছে।"
         );
         setResetDialogOpen(false);
         setMemberCount(0);
@@ -211,12 +263,65 @@ export function SystemSettingsClient({
     <div className="space-y-6 max-w-4xl pb-12 font-sans">
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading">
-          সিস্টেম সেটিংস ও ডেটা ব্যবস্থাপনা
+          {t.settings.title}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-          প্রতিষ্ঠান বা বিভাগের সাধারণ তথ্য, ব্যাজ নম্বর প্রিফিক্স এবং অফলাইন ডেটা ব্যাকআপ নিয়ন্ত্রণ করুন।
+          {t.settings.description}
         </p>
       </div>
+
+      {/* Language Preference Card */}
+      <Card className="shadow-none">
+        <CardHeader className="border-b border-border/60 pb-4">
+          <div className="flex items-center gap-2">
+            <Globe className="size-4 text-muted-foreground shrink-0" />
+            <CardTitle className="text-base font-semibold text-foreground">
+              {t.settings.languageTitle}
+            </CardTitle>
+          </div>
+          <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            {t.settings.languageDesc}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+            <button
+              type="button"
+              onClick={() => setLocale("bn")}
+              className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all ${
+                locale === "bn"
+                  ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
+                  : "border-border hover:bg-muted/40 text-muted-foreground"
+              }`}
+            >
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">বাংলা (Bengali)</span>
+                <span className="text-xs text-muted-foreground">
+                  {locale === "en" ? "Default interface language" : "ডিফল্ট ইন্টারফেস ভাষা"}
+                </span>
+              </div>
+              {locale === "bn" && <Check className="size-4 text-primary shrink-0" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLocale("en")}
+              className={`flex items-center justify-between p-3 rounded-lg border text-left transition-all ${
+                locale === "en"
+                  ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
+                  : "border-border hover:bg-muted/40 text-muted-foreground"
+              }`}
+            >
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">English</span>
+                <span className="text-xs text-muted-foreground">
+                  {locale === "en" ? "Application UI in English" : "ইংরেজিতে অ্যাপ্লিকেশন ইউআই"}
+                </span>
+              </div>
+              {locale === "en" && <Check className="size-4 text-primary shrink-0" />}
+            </button>
+          </div>
+        </CardContent>
+      </Card>
 
       <form onSubmit={handleSave} className="space-y-6">
         <Card className="shadow-none">
@@ -224,12 +329,11 @@ export function SystemSettingsClient({
             <div className="flex items-center gap-2">
               <SlidersHorizontal className="size-4 text-muted-foreground shrink-0" />
               <CardTitle className="text-base font-semibold text-foreground">
-                বিভাগীয় ব্যাজ প্রিফিক্স
+                {t.settings.prefixTitle}
               </CardTitle>
             </div>
             <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              আনসার নিবন্ধন ও ব্যাজ বণ্টনের সময় এই প্রিফিক্সটি স্বয়ংক্রিয়ভাবে
-              যুক্ত হবে। ব্যবহারকারী কেবল নম্বর অংশটি ইনপুট করবেন।
+              {t.settings.prefixDesc}
             </CardDescription>
           </CardHeader>
 
@@ -239,7 +343,7 @@ export function SystemSettingsClient({
                 htmlFor="badgePrefix"
                 className="text-xs sm:text-sm font-medium"
               >
-                বিভাগীয় প্রিফিক্স <span className="text-destructive">*</span>
+                {t.settings.prefixLabel} <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="badgePrefix"
@@ -250,7 +354,7 @@ export function SystemSettingsClient({
                 required
               />
               <p className="text-[11px] sm:text-xs text-muted-foreground">
-                সাধারণত বিভাগের নম্বর ও স্ল্যাশ (যেমন: ১৬/ বা 16/) ব্যবহৃত হয়।
+                {t.settings.prefixHelp}
               </p>
             </div>
 
@@ -271,21 +375,40 @@ export function SystemSettingsClient({
                     }`}
                   />
                   <span className="text-xs sm:text-sm font-semibold text-foreground">
-                    বিদ্যমান ব্যাজ নম্বর সিঙ্ক
+                    {t.settings.syncBadgeTitle}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  বর্তমানে{" "}
-                  <span className="font-semibold text-foreground tabular-nums">
-                    {enToBnDigits(memberCount)}
-                  </span>{" "}
-                  জন সক্রিয় আনসারের ব্যাজ নম্বরে &apos;{savedPrefix}&apos; প্রিফিক্স
-                  রয়েছে।
+                  {locale === "en" ? (
+                    <>
+                      Currently{" "}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {enToBnDigits(memberCount)}
+                      </span>{" "}
+                      active personnel have &apos;{savedPrefix}&apos; as their badge prefix.
+                    </>
+                  ) : (
+                    <>
+                      বর্তমানে{" "}
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {enToBnDigits(memberCount)}
+                      </span>{" "}
+                      জন সক্রিয় আনসারের ব্যাজ নম্বরে &apos;{savedPrefix}&apos; প্রিফিক্স রয়েছে।
+                    </>
+                  )}
                   {prefixChanged && (
                     <span className="block text-amber-700 dark:text-amber-300 font-medium mt-0.5">
-                      আপনি প্রিফিক্স পরিবর্তন করেছেন (&apos;{savedPrefix}&apos; →
-                      &apos;{departmentBadgePrefix.trim()}&apos;)। চাইলে বিদ্যমান
-                      আনসারদের ব্যাজগুলো নতুন প্রিফিক্সে রূপান্তর করতে পারেন।
+                      {locale === "en" ? (
+                        <>
+                          You changed the prefix (&apos;{savedPrefix}&apos; → &apos;{departmentBadgePrefix.trim()}&apos;). You can batch convert existing badges to the new prefix.
+                        </>
+                      ) : (
+                        <>
+                          আপনি প্রিফিক্স পরিবর্তন করেছেন (&apos;{savedPrefix}&apos; →
+                          &apos;{departmentBadgePrefix.trim()}&apos;)। চাইলে বিদ্যমান
+                          আনসারদের ব্যাজগুলো নতুন প্রিফিক্সে রূপান্তর করতে পারেন।
+                        </>
+                      )}
                     </span>
                   )}
                 </p>
@@ -302,7 +425,7 @@ export function SystemSettingsClient({
                 <RefreshCw
                   className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`}
                 />
-                <span>বিদ্যমান ব্যাজ নম্বর সিঙ্ক</span>
+                <span>{t.settings.syncButton}</span>
               </Button>
             </div>
           </CardContent>
@@ -313,12 +436,11 @@ export function SystemSettingsClient({
             <div className="flex items-center gap-2">
               <Building2 className="size-4 text-muted-foreground shrink-0" />
               <CardTitle className="text-base font-semibold text-foreground">
-                সাধারণ ইভেন্ট ও প্রতিষ্ঠানের তথ্য
+                {t.settings.eventInfoTitle}
               </CardTitle>
             </div>
             <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              প্রতিবেদনের হেডারে এবং প্রাতিষ্ঠানিক ডকুমেন্টে এই তথ্যগুলো
-              স্বয়ংক্রিয়ভাবে যুক্ত হবে।
+              {t.settings.eventInfoDesc}
             </CardDescription>
           </CardHeader>
 
@@ -326,13 +448,17 @@ export function SystemSettingsClient({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               <div className="space-y-1.5 md:col-span-2">
                 <Label htmlFor="reportTitle" className="text-xs sm:text-sm font-medium">
-                  মূল শিরোনাম <span className="text-destructive">*</span>
+                  {t.settings.reportTitleLabel} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="reportTitle"
                   value={reportTitle}
                   onChange={(e) => setReportTitle(e.target.value)}
-                  placeholder="যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+                  placeholder={
+                    locale === "en"
+                      ? "e.g. Division Ansar Badge Distribution Roster"
+                      : "যেমন: বিভাগীয় আনসার ডিভিশনের ব্যাজ বিতরণের নামীয় তালিকা"
+                  }
                   className="h-9 text-base sm:text-sm"
                   required
                 />
@@ -340,7 +466,7 @@ export function SystemSettingsClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="eventName" className="text-xs sm:text-sm font-medium">
-                  অনুষ্ঠানের নাম <span className="text-destructive">*</span>
+                  {t.settings.eventNameLabel} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="eventName"
@@ -353,7 +479,7 @@ export function SystemSettingsClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="divisionName" className="text-xs sm:text-sm font-medium">
-                  বিভাগ / ডিউটি পোস্টের নাম{" "}
+                  {t.settings.divisionNameLabel}{" "}
                   <span className="text-destructive">*</span>
                 </Label>
                 <Input
@@ -367,23 +493,78 @@ export function SystemSettingsClient({
 
               <div className="space-y-1.5">
                 <Label htmlFor="reportDate" className="text-xs sm:text-sm font-medium">
-                  তারিখ <span className="text-destructive">*</span>
+                  {t.settings.reportDateLabel} <span className="text-destructive">*</span>
                 </Label>
+                <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        id="reportDate"
+                        type="button"
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal h-9 text-base sm:text-sm"
+                      />
+                    }
+                  >
+                    <CalendarIcon className="mr-2 size-4 text-muted-foreground shrink-0" />
+                    <span className="font-mono tabular-nums">
+                      {formatIsoToBnDate(reportDate) ||
+                        (locale === "en" ? "Select date" : "তারিখ নির্বাচন করুন")}
+                    </span>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={handleDateSelect}
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="reportFooter" className="text-xs sm:text-sm font-medium">
+                    {t.settings.reportFooterLabel}
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setReportFooter("উপ-প্রধান/সহকারী উপ-প্রধান")}
+                    >
+                      {t.common.default}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
+                      onClick={() => setReportFooter("")}
+                    >
+                      {t.common.clear}
+                    </Button>
+                  </div>
+                </div>
                 <Input
-                  id="reportDate"
-                  value={reportDate}
-                  onChange={(e) => setReportDate(e.target.value)}
-                  placeholder="যেমন: ২০২৬-১১-০১ বা 2026-11-01"
+                  id="reportFooter"
+                  value={reportFooter}
+                  onChange={(e) => setReportFooter(e.target.value)}
+                  placeholder={t.reports.reportFooterPlaceholder}
                   className="h-9 text-base sm:text-sm"
-                  required
                 />
+                <p className="text-[11px] sm:text-xs text-muted-foreground">
+                  {t.settings.reportFooterHelp}
+                </p>
               </div>
             </div>
           </CardContent>
 
           <CardFooter className="border-t border-border/60 bg-muted/15 px-6 py-3.5 flex items-center justify-between">
             <p className="text-xs text-muted-foreground hidden sm:block">
-              তথ্য পরিবর্তনের পর অবশ্যই সংরক্ষণ বাটনে ক্লিক করুন।
+              {t.settings.saveNotice}
             </p>
             <Button
               type="submit"
@@ -393,10 +574,10 @@ export function SystemSettingsClient({
               {isSaving ? (
                 <>
                   <RefreshCw className="size-4 animate-spin" />
-                  <span>সংরক্ষণ হচ্ছে...</span>
+                  <span>{t.common.saving}</span>
                 </>
               ) : (
-                <span>সেটিংস সংরক্ষণ করুন</span>
+                <span>{t.settings.saveSettings}</span>
               )}
             </Button>
           </CardFooter>
@@ -409,11 +590,11 @@ export function SystemSettingsClient({
           <div className="flex items-center gap-2">
             <Database className="size-4 text-muted-foreground shrink-0" />
             <CardTitle className="text-base font-semibold text-foreground">
-              ডেটা ব্যাকআপ ও নতুন সাইকেল ব্যবস্থাপনা
+              {t.settings.backupTitle}
             </CardTitle>
           </div>
           <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            সব তথ্য একটি ফাইলে সংরক্ষণ (ব্যাকআপ) করুন, আগের ব্যাকআপ থেকে তথ্য ফিরিয়ে আনুন অথবা পরবর্তী পর্বের জন্য নতুন সাইকেল শুরু করুন।
+            {t.settings.backupDesc}
           </CardDescription>
         </CardHeader>
 
@@ -425,7 +606,7 @@ export function SystemSettingsClient({
             onChange={handleSelectBackupFile}
             className="hidden"
             tabIndex={-1}
-            aria-label="ব্যাকআপ ফাইল নির্বাচন করুন"
+            aria-label={t.settings.restoreBackup}
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -437,7 +618,7 @@ export function SystemSettingsClient({
               className="gap-1.5 text-xs"
             >
               <Download className="size-3.5" />
-              <span>ব্যাকআপ ফাইল সংরক্ষণ করুন</span>
+              <span>{t.settings.downloadBackup}</span>
             </Button>
 
             <Button
@@ -449,7 +630,7 @@ export function SystemSettingsClient({
               className="gap-1.5 text-xs"
             >
               <Upload className="size-3.5" />
-              <span>ব্যাকআপ থেকে পুনরুদ্ধার করুন</span>
+              <span>{t.settings.restoreBackup}</span>
             </Button>
 
             <Button
@@ -461,12 +642,20 @@ export function SystemSettingsClient({
               className="gap-1.5 text-xs sm:ml-auto"
             >
               <Trash2 className="size-3.5" />
-              <span>নতুন সাইকেল শুরু (তথ্য মুছুন)</span>
+              <span>{t.settings.startNewCycle}</span>
             </Button>
           </div>
 
           <p className="text-xs text-muted-foreground leading-relaxed">
-            ব্যাকআপ পুনরুদ্ধার বা নতুন সাইকেল শুরু করার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় কপি আপনার কম্পিউটারের <code className="font-mono text-[11px]">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হয়।
+            {locale === "en" ? (
+              <>
+                An automatic backup copy of current data is saved to your computer&apos;s <code className="font-mono text-[11px]">Documents/CPDS Backups</code> folder before restoring or starting a new cycle.
+              </>
+            ) : (
+              <>
+                ব্যাকআপ পুনরুদ্ধার বা নতুন সাইকেল শুরু করার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় কপি আপনার কম্পিউটারের <code className="font-mono text-[11px]">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হয়।
+              </>
+            )}
           </p>
         </CardContent>
       </Card>
@@ -477,37 +666,36 @@ export function SystemSettingsClient({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
               <AlertTriangle className="size-5 text-amber-500" />
-              <span>ব্যাজ নম্বর ব্যাচ রূপান্তর নিশ্চিতকরণ</span>
+              <span>{t.settings.batchSyncTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              এই প্রক্রিয়াটি ডাটাবেজে সংরক্ষিত সমস্ত আনসারের ব্যাজ নম্বর নতুন
-              প্রিফিক্সে স্থানান্তর করবে।
+              {t.settings.batchSyncDesc}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-2 text-sm">
             <div className="rounded-md border bg-muted/40 p-3 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">বর্তমান প্রিফিক্স:</span>
+                <span className="text-muted-foreground">{t.settings.currentPrefixLabel}</span>
                 <span className="font-mono font-semibold">{savedPrefix}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">নতুন প্রিফিক্স:</span>
+                <span className="text-muted-foreground">{t.settings.newPrefixLabel}</span>
                 <span className="font-mono font-semibold text-primary">
                   {departmentBadgePrefix.trim()}
                 </span>
               </div>
               <div className="flex justify-between border-t pt-1.5">
-                <span className="text-muted-foreground">রূপান্তরিত আনসার সংখ্যা:</span>
+                <span className="text-muted-foreground">{t.settings.migratedPersonnelCountLabel}</span>
                 <span className="font-semibold tabular-nums">
-                  {enToBnDigits(memberCount)} জন
+                  {enToBnDigits(memberCount)} {locale === "en" ? "personnel" : "জন"}
                 </span>
               </div>
             </div>
 
             <Alert variant="destructive" className="py-2.5">
               <AlertDescription className="text-xs leading-relaxed">
-                এটি নিশ্চিত করার পর সমস্ত সক্রিয় রেকর্ডের ব্যাজ নম্বর পরিবর্তিত হবে।
+                {t.settings.batchSyncWarning}
               </AlertDescription>
             </Alert>
           </div>
@@ -520,7 +708,7 @@ export function SystemSettingsClient({
               onClick={() => setSyncDialogOpen(false)}
               disabled={isSyncing}
             >
-              বাতিল
+              {t.common.cancel}
             </Button>
             <Button
               type="button"
@@ -530,7 +718,7 @@ export function SystemSettingsClient({
               className="gap-1.5"
             >
               {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
-              <span>হ্যাঁ, রূপান্তর করুন</span>
+              <span>{t.settings.batchSyncConfirmBtn}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -542,16 +730,32 @@ export function SystemSettingsClient({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
               <AlertTriangle className="size-5 text-amber-500" />
-              <span>ব্যাকআপ পুনরুদ্ধার নিশ্চিতকরণ</span>
+              <span>{t.settings.restoreBackupTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              নির্বাচিত ব্যাকআপ ফাইল (<span className="font-mono">{pendingBackupFile?.name}</span>) থেকে তথ্য লোড করলে বর্তমান তথ্য প্রতিস্থাপিত হবে।
+              {locale === "en" ? (
+                <>
+                  Loading data from selected backup file (<span className="font-mono">{pendingBackupFile?.name}</span>) will replace all current data.
+                </>
+              ) : (
+                <>
+                  নির্বাচিত ব্যাকআপ ফাইল (<span className="font-mono">{pendingBackupFile?.name}</span>) থেকে তথ্য লোড করলে বর্তমান তথ্য প্রতিস্থাপিত হবে।
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
 
           <Alert variant="destructive" className="py-2.5">
             <AlertDescription className="text-xs leading-relaxed">
-              বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ আগে <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+              {locale === "en" ? (
+                <>
+                  An automatic backup of current data will first be saved to <code className="font-mono">Documents/CPDS Backups</code>.
+                </>
+              ) : (
+                <>
+                  বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ আগে <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+                </>
+              )}
             </AlertDescription>
           </Alert>
 
@@ -566,7 +770,7 @@ export function SystemSettingsClient({
               }}
               disabled={isDataPending}
             >
-              বাতিল
+              {t.common.cancel}
             </Button>
             <Button
               type="button"
@@ -576,7 +780,7 @@ export function SystemSettingsClient({
               className="gap-1.5"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
-              <span>হ্যাঁ, পুনরুদ্ধার করুন</span>
+              <span>{t.settings.restoreBackupConfirmBtn}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -588,16 +792,24 @@ export function SystemSettingsClient({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
               <AlertTriangle className="size-5 text-destructive" />
-              <span>নতুন সাইকেল শুরু নিশ্চিতকরণ</span>
+              <span>{t.settings.newCycleModalTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              এই কাজটি বর্তমান সব আনসার, গ্রুপ, ইম্পোর্ট হিস্টরি এবং সংরক্ষিত রিপোর্ট মুছে ফেলবে। পদবি ক্যাটালগ ও সিস্টেম সেটিংস অপরিবর্তিত থাকবে।
+              {t.settings.newCycleModalDesc}
             </DialogDescription>
           </DialogHeader>
 
           <Alert variant="destructive" className="py-2.5">
             <AlertDescription className="text-xs leading-relaxed">
-              মুছে ফেলার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+              {locale === "en" ? (
+                <>
+                  An automatic backup of current data will be saved to <code className="font-mono">Documents/CPDS Backups</code> before clearing data.
+                </>
+              ) : (
+                <>
+                  মুছে ফেলার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় ব্যাকআপ <code className="font-mono">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হবে।
+                </>
+              )}
             </AlertDescription>
           </Alert>
 
@@ -609,7 +821,7 @@ export function SystemSettingsClient({
               onClick={() => setResetDialogOpen(false)}
               disabled={isDataPending}
             >
-              বাতিল
+              {t.common.cancel}
             </Button>
             <Button
               type="button"
@@ -620,7 +832,7 @@ export function SystemSettingsClient({
               className="gap-1.5"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
-              <span>হ্যাঁ, সব তথ্য মুছে নতুন সাইকেল শুরু করুন</span>
+              <span>{t.settings.newCycleModalConfirmBtn}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -29,6 +29,7 @@ import {
 } from "../actions/group-actions";
 import type { CandidateLeader } from "./create-group-dialog";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { useI18n } from "@/lib/i18n";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 
 interface AddMemberDialogProps {
@@ -45,6 +46,7 @@ export function AddMemberDialog({
   onOpenChange,
 }: AddMemberDialogProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [selectedPersons, setSelectedPersons] = useState<CandidateLeader[]>([]);
   const [isPending, startTransition] = useTransition();
 
@@ -164,10 +166,10 @@ export function AddMemberDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <UserPlus className="h-5 w-5 text-primary" />
-            <span>গ্রুপে নতুন আনসার যোগ করুন</span>
+            <span>{t.groupDetails.addAnsar}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            অন্যাসাইনড সক্রিয় আনসারদের মধ্য থেকে নাম, ব্যাজ বা আইডি দিয়ে খুঁজে নির্বাচন করুন।
+            {t.groups.unassignedMembers}
           </DialogDescription>
         </DialogHeader>
 
@@ -176,7 +178,7 @@ export function AddMemberDialog({
           <div className="relative">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="নাম, ব্যাজ বা আইডি লিখে খুঁজুন..."
+              placeholder={t.people.searchPlaceholder}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="pl-9 h-9 text-xs sm:text-sm"
@@ -206,7 +208,7 @@ export function AddMemberDialog({
                     type="button"
                     onClick={() => removeCandidate(p.id)}
                     className="hover:text-destructive focus:outline-none ml-0.5 rounded-full"
-                    aria-label={`মুছুন ${p.fullName}`}
+                    aria-label={`${t.common.delete} ${p.fullName}`}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -222,13 +224,11 @@ export function AddMemberDialog({
                 {isSearching ? (
                   <div className="flex items-center justify-center p-4 text-xs text-muted-foreground gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                    <span>অনুসন্ধান করা হচ্ছে...</span>
+                    <span>{t.command.searching}</span>
                   </div>
                 ) : candidates.length === 0 ? (
                   <CommandEmpty className="p-4 text-center text-xs text-muted-foreground">
-                    {query.trim()
-                      ? "কোনো আনসার পাওয়া যায়নি।"
-                      : "কোনো অন্যাসাইনড আনসার পাওয়া যায়নি।"}
+                    {t.command.notFound}
                   </CommandEmpty>
                 ) : (
                   <CommandGroup>
@@ -279,7 +279,7 @@ export function AddMemberDialog({
                               {c.ansarId && (
                                 <>
                                   <span className="text-muted-foreground/30">•</span>
-                                  <span>আইডি: {c.ansarId}</span>
+                                  <span>{t.common.id}: {c.ansarId}</span>
                                 </>
                               )}
                             </div>
@@ -302,7 +302,7 @@ export function AddMemberDialog({
             onClick={() => handleClose(false)}
             disabled={isPending}
           >
-            বাতিল
+            {t.common.cancel}
           </Button>
           <Button
             type="button"
@@ -318,8 +318,8 @@ export function AddMemberDialog({
             )}
             <span>
               {selectedPersons.length > 0
-                ? `${enToBnDigits(selectedPersons.length)} জন যুক্ত করুন`
-                : "যুক্ত করুন"}
+                ? `${enToBnDigits(selectedPersons.length)} ${t.common.personCount} ${t.common.add}`
+                : t.common.add}
             </span>
           </Button>
         </DialogFooter>

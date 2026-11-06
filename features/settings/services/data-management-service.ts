@@ -61,6 +61,9 @@ function migrateLegacyReportEventRow<T extends Record<string, unknown>>(
     clone.divisionName = clone.locationName;
   }
   delete clone.locationName;
+  if (clone.reportFooter === undefined) {
+    clone.reportFooter = "উপ-প্রধান/সহকারী উপ-প্রধান";
+  }
   return clone as T;
 }
 

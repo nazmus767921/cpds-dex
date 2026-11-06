@@ -43,6 +43,8 @@ import {
 import { type Role, hasPermission } from "@/domain/authorization";
 import { useBreadcrumb } from "./breadcrumb-context";
 import { CommandPalette } from "./command-palette";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { useI18n } from "@/lib/i18n";
 
 const isIdLike = (segment: string) => {
   return (
@@ -69,7 +71,7 @@ export interface AppHeaderProps {
   onToggleCollapse?: () => void;
 }
 
-const ROUTE_LABELS: Record<string, string> = {
+const ROUTE_LABELS_BN: Record<string, string> = {
   dashboard: "হোম",
   people: "আনসার",
   groups: "গ্রুপ",
@@ -83,6 +85,20 @@ const ROUTE_LABELS: Record<string, string> = {
   designations: "পদবি ক্যাটালগ",
 };
 
+const ROUTE_LABELS_EN: Record<string, string> = {
+  dashboard: "Home",
+  people: "Personnel",
+  groups: "Groups",
+  reports: "Reports",
+  combined: "Combined Report",
+  history: "History",
+  imports: "Imports",
+  new: "New",
+  admin: "Admin",
+  settings: "Settings",
+  designations: "Designations",
+};
+
 export function AppHeader({
   actor,
   onToggleMobileNav,
@@ -93,6 +109,7 @@ export function AppHeader({
   const pathname = usePathname();
   const { titles } = useBreadcrumb();
   const { theme, setTheme } = useTheme();
+  const { locale, t } = useI18n();
   const [dbStatus, setDbStatus] = useState<
     "checking" | "connected" | "disconnected"
   >("checking");
@@ -102,6 +119,10 @@ export function AppHeader({
     () => true,
     () => false
   );
+
+  const routeLabels = locale === "en" ? ROUTE_LABELS_EN : ROUTE_LABELS_BN;
+  const isDashboard = pathname === "/dashboard";
+  const homeLabel = routeLabels.dashboard || (locale === "en" ? "Home" : "হোম");
 
   useEffect(() => {
     let active = true;
@@ -130,22 +151,26 @@ export function AppHeader({
 
   const breadcrumbs = useMemo(() => {
     const segments = pathname.split("/").filter(Boolean);
+    // If the path starts with /dashboard, omit the dashboard segment because
+    // the root Home breadcrumb already links to /dashboard.
+    const effectiveSegments =
+      segments[0] === "dashboard" ? segments.slice(1) : segments;
     const crumbs: { href: string; label: string; isLast: boolean }[] = [];
 
-    let currentHref = "";
-    for (let i = 0; i < segments.length; i++) {
-      const seg = segments[i];
+    let currentHref = segments[0] === "dashboard" ? "/dashboard" : "";
+    for (let i = 0; i < effectiveSegments.length; i++) {
+      const seg = effectiveSegments[i];
       currentHref += `/${seg}`;
-      const isLast = i === segments.length - 1;
+      const isLast = i === effectiveSegments.length - 1;
       const customTitle = titles[seg] || titles[currentHref];
       const label =
         customTitle ||
-        ROUTE_LABELS[seg] ||
-        (isIdLike(seg) ? "বিস্তারিত" : decodeURIComponent(seg));
+        routeLabels[seg] ||
+        (isIdLike(seg) ? (locale === "en" ? "Details" : "বিস্তারিত") : decodeURIComponent(seg));
       crumbs.push({ href: currentHref, label, isLast });
     }
     return crumbs;
-  }, [pathname, titles]);
+  }, [pathname, titles, routeLabels, locale]);
 
   const canCreateContent =
     actor?.role &&
@@ -196,13 +221,19 @@ export function AppHeader({
           <Breadcrumb className="truncate">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink
-                  render={
-                    <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
-                      হোম
-                    </Link>
-                  }
-                />
+                {breadcrumbs.length === 0 ? (
+                  <BreadcrumbPage className="font-semibold text-foreground truncate max-w-[140px] sm:max-w-none">
+                    {homeLabel}
+                  </BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink
+                    render={
+                      <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+                        {homeLabel}
+                      </Link>
+                    }
+                  />
+                )}
               </BreadcrumbItem>
 
               {breadcrumbs.map((crumb) => (
@@ -229,16 +260,16 @@ export function AppHeader({
           </Breadcrumb>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="কমান্ড প্যালেট ও দ্রুত অনুসন্ধান (Ctrl+K)"
+            aria-label={t("nav.commandPalette", "কমান্ড প্যালেট ও দ্রুত অনুসন্ধান (Ctrl+K)")}
             className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md bg-muted/40 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground"
           >
             <Search className="mr-2 size-3.5 shrink-0" />
-            <span className="truncate">খুঁজুন...</span>
+            <span className="truncate">{t("common.searchPlaceholder", "খুঁজুন...")}</span>
             <kbd className="pointer-events-none absolute right-1.5 top-1.5 hidden h-5 select-none items-center gap-0.5 rounded border border-border/60 bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:inline-flex">
               Ctrl+K
             </kbd>
@@ -248,7 +279,7 @@ export function AppHeader({
             variant="ghost"
             size="icon-xs"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label="অনুসন্ধান করুন"
+            aria-label={t("common.search", "অনুসন্ধান করুন")}
             className="sm:hidden text-muted-foreground hover:text-foreground"
           >
             <Search className="size-4" />
@@ -260,7 +291,7 @@ export function AppHeader({
                 render={
                   <Button size="xs" className="gap-1.5 font-medium">
                     <Plus className="size-3.5" />
-                    <span className="hidden sm:inline">নতুন</span>
+                    <span className="hidden sm:inline">{t("nav.newAction", "নতুন")}</span>
                     <ChevronDown className="size-3 opacity-70" />
                   </Button>
                 }
@@ -268,7 +299,7 @@ export function AppHeader({
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel className="text-xs font-semibold">
-                    দ্রুত অ্যাকশন
+                    {t("nav.quickActions", "দ্রুত অ্যাকশন")}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {hasPermission(actor?.role ?? "viewer", "people:create") && (
@@ -276,7 +307,7 @@ export function AppHeader({
                       render={
                         <Link href="/people?action=new" className="flex items-center gap-2 cursor-pointer">
                           <UserPlus className="size-4 text-primary" />
-                          <span>নতুন আনসার নিবন্ধন</span>
+                          <span>{t("nav.registerAnsar", "নতুন আনসার নিবন্ধন")}</span>
                         </Link>
                       }
                     />
@@ -286,7 +317,7 @@ export function AppHeader({
                       render={
                         <Link href="/groups?action=new" className="flex items-center gap-2 cursor-pointer">
                           <UsersRound className="size-4 text-primary" />
-                          <span>নতুন গ্রুপ তৈরি</span>
+                          <span>{t("nav.createGroup", "নতুন গ্রুপ তৈরি")}</span>
                         </Link>
                       }
                     />
@@ -296,7 +327,7 @@ export function AppHeader({
                       render={
                         <Link href="/imports/new" className="flex items-center gap-2 cursor-pointer">
                           <FileSpreadsheet className="size-4 text-primary" />
-                          <span>ফাইল থেকে আনুন</span>
+                          <span>{t("nav.importFromFile", "ফাইল থেকে আনুন")}</span>
                         </Link>
                       }
                     />
@@ -306,6 +337,8 @@ export function AppHeader({
             </DropdownMenu>
           )}
 
+          <LanguageSwitcher />
+
           {mounted && (
             <Tooltip>
               <TooltipTrigger
@@ -314,7 +347,7 @@ export function AppHeader({
                     variant="ghost"
                     size="icon-xs"
                     onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                    aria-label={theme === "dark" ? "হালকা থিম চালু করুন" : "অন্ধকার থিম চালু করুন"}
+                    aria-label={theme === "dark" ? t("nav.themeLight", "হালকা থিম") : t("nav.themeDark", "অন্ধকার থিম")}
                     className="text-muted-foreground hover:text-foreground"
                   >
                     {theme === "dark" ? (
@@ -326,7 +359,7 @@ export function AppHeader({
                 }
               />
               <TooltipContent side="bottom" className="text-xs">
-                {theme === "dark" ? "হালকা থিম" : "অন্ধকার থিম"}
+                {theme === "dark" ? t("nav.themeLight", "হালকা থিম") : t("nav.themeDark", "অন্ধকার থিম")}
               </TooltipContent>
             </Tooltip>
           )}
