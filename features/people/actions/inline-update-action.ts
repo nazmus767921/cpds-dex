@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { designations, groupMemberships, groups, people } from "@/server/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, count, eq, max } from "drizzle-orm";
 import { getCurrentActor } from "@/server/auth";
 import {
   assertAuthenticatedActor,
@@ -145,6 +145,18 @@ export async function updatePersonInlineFieldAction(
         throw new Error("ব্যক্তি রেকর্ডটি খুঁজে পাওয়া যায়নি।");
       }
 
+      let beforeCategory: string | null = null;
+      if (beforeState.designationId) {
+        const [beforeDes] = await tx
+          .select({ category: designations.category })
+          .from(designations)
+          .where(eq(designations.id, beforeState.designationId))
+          .limit(1);
+        beforeCategory = beforeDes?.category ?? null;
+      }
+
+      let newCategory: string | null = null;
+
       if (field === "designationId") {
         if (sanitizedValue) {
           const [des] = await tx
@@ -161,6 +173,8 @@ export async function updatePersonInlineFieldAction(
           if (!des) {
             throw new Error("নির্বাচিত পদবি খুঁজে পাওয়া যায়নি।");
           }
+
+          newCategory = des.category;
 
           if (
             des.category === "deputy_head" ||
@@ -195,6 +209,26 @@ export async function updatePersonInlineFieldAction(
                 "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে গ্রুপ থেকে অপসারণ করুন।"
               );
             }
+          } else if (des.category === "group_leader") {
+            // Check if person is active member of any group roster
+            const [activeMembership] = await tx
+              .select({ id: groupMemberships.id })
+              .from(groupMemberships)
+              .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+              .where(
+                and(
+                  eq(groupMemberships.personId, personId),
+                  eq(groupMemberships.status, "active"),
+                  eq(groups.status, "active")
+                )
+              )
+              .limit(1);
+
+            if (activeMembership) {
+              throw new Error(
+                "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপের রোস্টারে সদস্য হিসেবে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে রোস্টার থেকে অপসারণ করুন।"
+              );
+            }
           }
 
           resolvedDesignationMeta = {
@@ -204,12 +238,65 @@ export async function updatePersonInlineFieldAction(
             badgeTypeLabel: (des.badgeTypeLabel as "সবুজ" | "হলুদ" | "কমলা" | "লাল") ?? "লাল",
           };
         } else {
+          newCategory = null;
           resolvedDesignationMeta = {
             designationId: null,
             designationNameBn: null,
             designationCategory: null,
             badgeTypeLabel: "লাল",
           };
+        }
+
+        // De-designation guard: if changing FROM group_leader to another role or none
+        if (beforeCategory === "group_leader" && newCategory !== "group_leader") {
+          const [activeGroup] = await tx
+            .select({ id: groups.id })
+            .from(groups)
+            .where(
+              and(
+                eq(groups.leaderPersonId, personId),
+                eq(groups.status, "active")
+              )
+            )
+            .limit(1);
+
+          if (activeGroup) {
+            const [memberCountRow] = await tx
+              .select({ count: count() })
+              .from(groupMemberships)
+              .where(
+                and(
+                  eq(groupMemberships.groupId, activeGroup.id),
+                  eq(groupMemberships.status, "active")
+                )
+              );
+            const memberCount = Number(memberCountRow?.count ?? 0);
+
+            if (memberCount > 0) {
+              throw new Error(
+                "এই ব্যক্তি গ্রুপ লিডার হিসেবে দায়িত্বপ্রাপ্ত এবং তার গ্রুপে সক্রিয় সদস্য রয়েছে। পদবি পরিবর্তনের পূর্বে গ্রুপের সদস্যদের অন্য গ্রুপে স্থানান্তর বা অপসারণ করুন।"
+              );
+            }
+
+            // Auto-archive the empty group
+            await tx
+              .update(groups)
+              .set({
+                status: "archived",
+                updatedAt: new Date(),
+                updatedById: verifiedActor.id,
+              })
+              .where(eq(groups.id, activeGroup.id));
+
+            await recordAuditEvent(tx, {
+              actorUserId: verifiedActor.id,
+              action: "group.archived",
+              entityType: "group",
+              entityId: activeGroup.id,
+              beforeState: { status: "active", reason: "leader_dedesignated" },
+              afterState: { status: "archived" },
+            });
+          }
         }
       }
 
@@ -228,6 +315,54 @@ export async function updatePersonInlineFieldAction(
         .set(updateData)
         .where(eq(people.id, personId))
         .returning();
+
+      // If new designation is group_leader, ensure an active group exists for this person
+      if (field === "designationId" && newCategory === "group_leader") {
+        const [existingGroup] = await tx
+          .select({ id: groups.id })
+          .from(groups)
+          .where(
+            and(
+              eq(groups.leaderPersonId, personId),
+              eq(groups.status, "active")
+            )
+          )
+          .limit(1);
+
+        if (!existingGroup) {
+          const [maxOrderRow] = await tx
+            .select({ maxOrder: max(groups.sortOrder) })
+            .from(groups)
+            .where(eq(groups.status, "active"));
+          const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+
+          const [newGroup] = await tx
+            .insert(groups)
+            .values({
+              leaderPersonId: personId,
+              exportSlugOverride: null,
+              sortOrder: nextSortOrder,
+              status: "active",
+              createdById: verifiedActor.id,
+              updatedById: verifiedActor.id,
+            })
+            .returning();
+
+          await recordAuditEvent(tx, {
+            actorUserId: verifiedActor.id,
+            action: "group.created",
+            entityType: "group",
+            entityId: newGroup.id,
+            afterState: {
+              id: newGroup.id,
+              leaderPersonId: personId,
+              leaderName: afterState.fullName,
+              status: newGroup.status,
+              autoCreatedOnDesignation: true,
+            },
+          });
+        }
+      }
 
       await recordAuditEvent(tx, {
         actorUserId: verifiedActor.id,

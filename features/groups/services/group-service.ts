@@ -28,6 +28,7 @@ import {
 } from "@/domain/groups/roster-engine";
 import { bnToEnDigits } from "@/domain/people/badge-sorter";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { LOCAL_OWNER } from "@/server/db/bootstrap";
 import type {
   GroupMembershipRole,
   RecordStatus,
@@ -97,6 +98,139 @@ export class GroupDomainError extends Error {
   }
 }
 
+export type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Reconciles and ensures that every active person with the "group_leader" designation
+ * has an active group record, ordered naturally by badge number.
+ */
+export async function reconcileGroupLeaderGroups(
+  actor?: AuthenticatedActor,
+  externalTx?: DbOrTx
+): Promise<{ createdCount: number; groupIds: string[] }> {
+  const runner = async (tx: DbOrTx) => {
+    // 1. Fetch all active people with designation category 'group_leader'
+    const leaderCandidates = await tx
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        badgeNoOriginal: people.badgeNoOriginal,
+        badgeSortKey: people.badgeSortKey,
+      })
+      .from(people)
+      .innerJoin(designations, eq(people.designationId, designations.id))
+      .where(
+        and(
+          eq(people.status, "active"),
+          eq(designations.category, "group_leader")
+        )
+      );
+
+    if (leaderCandidates.length === 0) {
+      return { createdCount: 0, groupIds: [] };
+    }
+
+    // 2. Fetch all active groups to see who already leads a group
+    const activeGroups = await tx
+      .select({
+        id: groups.id,
+        leaderPersonId: groups.leaderPersonId,
+        sortOrder: groups.sortOrder,
+      })
+      .from(groups)
+      .where(eq(groups.status, "active"));
+
+    const assignedLeaderIds = new Set(activeGroups.map((g) => g.leaderPersonId));
+
+    // 3. Filter to leaders who do not have an active group
+    const unassignedLeaders = leaderCandidates.filter(
+      (l) => !assignedLeaderIds.has(l.id)
+    );
+
+    if (unassignedLeaders.length === 0) {
+      return { createdCount: 0, groupIds: [] };
+    }
+
+    // 4. Sort unassigned leaders by badgeSortKey (natural badge ordering)
+    unassignedLeaders.sort((a, b) => {
+      if (a.badgeSortKey && b.badgeSortKey) {
+        return a.badgeSortKey.localeCompare(b.badgeSortKey);
+      }
+      if (a.badgeSortKey) return -1;
+      if (b.badgeSortKey) return 1;
+      return a.fullName.localeCompare(b.fullName, "bn");
+    });
+
+    const maxSortOrder = activeGroups.reduce(
+      (acc, g) => Math.max(acc, g.sortOrder),
+      -1
+    );
+    let nextSortOrder = maxSortOrder + 1;
+
+    const createdGroupIds: string[] = [];
+    const actorId = actor?.id ?? LOCAL_OWNER.id;
+
+    for (const leader of unassignedLeaders) {
+      // Invariant safeguard: candidate cannot be an active roster member in another active group
+      const [existingMembership] = await tx
+        .select({ id: groupMemberships.id })
+        .from(groupMemberships)
+        .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+        .where(
+          and(
+            eq(groupMemberships.personId, leader.id),
+            eq(groupMemberships.status, "active"),
+            eq(groups.status, "active")
+          )
+        )
+        .limit(1);
+
+      if (existingMembership) {
+        // Skip auto-creation if they are in another group's roster
+        continue;
+      }
+
+      const [newGroup] = await tx
+        .insert(groups)
+        .values({
+          leaderPersonId: leader.id,
+          exportSlugOverride: null,
+          sortOrder: nextSortOrder++,
+          status: "active",
+          createdById: actorId,
+          updatedById: actorId,
+        })
+        .returning();
+
+      createdGroupIds.push(newGroup.id);
+
+      await recordAuditEvent(tx, {
+        actorUserId: actorId,
+        action: "group.created",
+        entityType: "group",
+        entityId: newGroup.id,
+        afterState: {
+          id: newGroup.id,
+          leaderPersonId: newGroup.leaderPersonId,
+          leaderName: leader.fullName,
+          status: newGroup.status,
+          autoReconciled: true,
+        },
+      });
+    }
+
+    return {
+      createdCount: createdGroupIds.length,
+      groupIds: createdGroupIds,
+    };
+  };
+
+  if (externalTx) {
+    return await runner(externalTx);
+  }
+  return await db.transaction(runner);
+}
+
 /**
  * Lists all groups with their leader, assistant leader (if designated),
  * member counts, and computed export slugs.
@@ -105,6 +239,11 @@ export async function listGroups(filters?: {
   status?: RecordStatus;
 }): Promise<GroupListItem[]> {
   const targetStatus: RecordStatus = filters?.status ?? "active";
+
+  if (targetStatus === "active") {
+    // Transparently reconcile any unassigned group leaders into groups
+    await reconcileGroupLeaderGroups();
+  }
 
   const groupRows = await db
     .select({
@@ -336,92 +475,114 @@ export async function createGroup(
 ) {
   assertPermission(actor, "groups:create");
 
-  // Validate leader exists and is active
-  const [candidate] = await db
-    .select({
-      id: people.id,
-      fullName: people.fullName,
-      designationCategory: designations.category,
-    })
-    .from(people)
-    .leftJoin(designations, eq(people.designationId, designations.id))
-    .where(and(eq(people.id, input.leaderPersonId), eq(people.status, "active")));
+  return await db.transaction(async (tx) => {
+    // Validate leader exists and is active
+    const [candidate] = await tx
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        designationCategory: designations.category,
+      })
+      .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
+      .where(and(eq(people.id, input.leaderPersonId), eq(people.status, "active")));
 
-  if (!candidate) {
-    throw new GroupDomainError("মনোনীত গ্রুপ লিডার ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
-  }
+    if (!candidate) {
+      throw new GroupDomainError("মনোনীত গ্রুপ লিডার ব্যক্তি সক্রিয় রেকর্ড তালিকায় পাওয়া যায়নি।");
+    }
 
-  if (
-    candidate.designationCategory === "deputy_head" ||
-    candidate.designationCategory === "assistant_deputy_head"
-  ) {
-    throw new GroupDomainError("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না।");
-  }
+    if (
+      candidate.designationCategory === "deputy_head" ||
+      candidate.designationCategory === "assistant_deputy_head"
+    ) {
+      throw new GroupDomainError("উপ-প্রধান বা সহকারী উপ-প্রধান কোনো গ্রুপের লিডার হতে পারেন না।");
+    }
 
-  // Invariant: candidate cannot already be leader of an active group
-  const [existingLeaderGroup] = await db
-    .select({ id: groups.id })
-    .from(groups)
-    .where(
-      and(
-        eq(groups.leaderPersonId, input.leaderPersonId),
-        eq(groups.status, "active")
-      )
-    );
+    // Invariant: candidate cannot already be leader of an active group
+    const [existingLeaderGroup] = await tx
+      .select({ id: groups.id })
+      .from(groups)
+      .where(
+        and(
+          eq(groups.leaderPersonId, input.leaderPersonId),
+          eq(groups.status, "active")
+        )
+      );
 
-  if (existingLeaderGroup) {
-    throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপের গ্রুপ লিডার হিসেবে দায়িত্বপ্রাপ্ত রয়েছেন।");
-  }
+    if (existingLeaderGroup) {
+      throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপের গ্রুপ লিডার হিসেবে দায়িত্বপ্রাপ্ত রয়েছেন।");
+    }
 
-  // Invariant: candidate cannot be active member in any active group roster
-  const [existingMembership] = await db
-    .select({ id: groupMemberships.id })
-    .from(groupMemberships)
-    .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
-    .where(
-      and(
-        eq(groupMemberships.personId, input.leaderPersonId),
-        eq(groupMemberships.status, "active"),
-        eq(groups.status, "active")
-      )
-    );
+    // Invariant: candidate cannot be active member in any active group roster
+    const [existingMembership] = await tx
+      .select({ id: groupMemberships.id })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          eq(groupMemberships.personId, input.leaderPersonId),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      );
 
-  if (existingMembership) {
-    throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন, তাই লিডার করা যাবে না।");
-  }
+    if (existingMembership) {
+      throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি সক্রিয় গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন, তাই লিডার করা যাবে না।");
+    }
 
-  const [maxOrderRow] = await db
-    .select({ maxOrder: max(groups.sortOrder) })
-    .from(groups)
-    .where(eq(groups.status, "active"));
-  const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+    // Two-way sync: Ensure candidate has designation category 'group_leader'
+    if (candidate.designationCategory !== "group_leader") {
+      const [glDesignation] = await tx
+        .select({ id: designations.id })
+        .from(designations)
+        .where(eq(designations.category, "group_leader"))
+        .limit(1);
 
-  const [newGroup] = await db
-    .insert(groups)
-    .values({
-      leaderPersonId: input.leaderPersonId,
-      exportSlugOverride: input.exportSlugOverride?.trim() || null,
-      sortOrder: nextSortOrder,
-      status: "active",
-      createdById: actor.id,
-      updatedById: actor.id,
-    })
-    .returning();
+      if (glDesignation) {
+        await tx
+          .update(people)
+          .set({
+            designationId: glDesignation.id,
+            updatedAt: new Date(),
+            updatedById: actor.id,
+          })
+          .where(eq(people.id, input.leaderPersonId));
+      }
+    }
 
-  await recordAuditEvent(db, {
-    actorUserId: actor.id,
-    action: "group.created",
-    entityType: "group",
-    entityId: newGroup.id,
-    afterState: {
-      id: newGroup.id,
-      leaderPersonId: newGroup.leaderPersonId,
-      leaderName: candidate.fullName,
-      status: newGroup.status,
-    },
+    const [maxOrderRow] = await tx
+      .select({ maxOrder: max(groups.sortOrder) })
+      .from(groups)
+      .where(eq(groups.status, "active"));
+    const nextSortOrder = (maxOrderRow?.maxOrder ?? -1) + 1;
+
+    const [newGroup] = await tx
+      .insert(groups)
+      .values({
+        leaderPersonId: input.leaderPersonId,
+        exportSlugOverride: input.exportSlugOverride?.trim() || null,
+        sortOrder: nextSortOrder,
+        status: "active",
+        createdById: actor.id,
+        updatedById: actor.id,
+      })
+      .returning();
+
+    await recordAuditEvent(tx, {
+      actorUserId: actor.id,
+      action: "group.created",
+      entityType: "group",
+      entityId: newGroup.id,
+      afterState: {
+        id: newGroup.id,
+        leaderPersonId: newGroup.leaderPersonId,
+        leaderName: candidate.fullName,
+        status: newGroup.status,
+      },
+    });
+
+    return newGroup;
   });
-
-  return newGroup;
 }
 
 /**
@@ -499,6 +660,24 @@ export async function createBulkGroups(
       throw new GroupDomainError("নির্বাচিত এক বা একাধিক ব্যক্তি ইতিমধ্যে কোনো সক্রিয় গ্রুপের রোস্টারে সদস্য হিসেবে রয়েছেন।");
     }
 
+    // Two-way sync: Ensure all candidates have designation category 'group_leader'
+    const [glDesignation] = await tx
+      .select({ id: designations.id })
+      .from(designations)
+      .where(eq(designations.category, "group_leader"))
+      .limit(1);
+
+    if (glDesignation) {
+      await tx
+        .update(people)
+        .set({
+          designationId: glDesignation.id,
+          updatedAt: new Date(),
+          updatedById: actor.id,
+        })
+        .where(inArray(people.id, uniqueLeaderIds));
+    }
+
     const [maxOrderRow] = await tx
       .select({ maxOrder: max(groups.sortOrder) })
       .from(groups)
@@ -545,8 +724,6 @@ export async function createBulkGroups(
     };
   });
 }
-
-type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Adds an eligible person to a group roster.
@@ -1398,6 +1575,34 @@ export async function updateGroupLeader(
     if (existingMember) {
       throw new GroupDomainError("এই ব্যক্তি ইতিমধ্যে একটি গ্রুপ রোস্টারে সদস্য হিসেবে রয়েছেন।");
     }
+
+    // Two-way sync: Ensure new leader has designation category 'group_leader'
+    const [glDesignation] = await tx
+      .select({ id: designations.id })
+      .from(designations)
+      .where(eq(designations.category, "group_leader"))
+      .limit(1);
+
+    if (glDesignation) {
+      await tx
+        .update(people)
+        .set({
+          designationId: glDesignation.id,
+          updatedAt: new Date(),
+          updatedById: actor.id,
+        })
+        .where(eq(people.id, newLeaderPersonId));
+    }
+
+    // Two-way sync: Revert previous leader's designation to regular (null)
+    await tx
+      .update(people)
+      .set({
+        designationId: null,
+        updatedAt: new Date(),
+        updatedById: actor.id,
+      })
+      .where(eq(people.id, group.leaderPersonId));
 
     const [updated] = await tx
       .update(groups)

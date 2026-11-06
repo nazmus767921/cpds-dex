@@ -137,6 +137,8 @@ export async function commitBatchAction(batchId: string) {
   try {
     const result = await commitImportBatch(batchId, verifiedActor);
     revalidatePath("/people");
+    revalidatePath("/groups");
+    revalidatePath("/reports");
     revalidatePath("/imports");
     return {
       success: true,
@@ -180,6 +182,8 @@ export async function cancelBatchAction(batchId: string) {
 
   try {
     await cancelImportBatch(batchId, verifiedActor);
+    revalidatePath("/groups");
+    revalidatePath("/reports");
     revalidatePath("/imports");
     return { success: true };
   } catch (error) {

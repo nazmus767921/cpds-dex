@@ -3,7 +3,7 @@
 **Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UX & Tactility Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  
 **Last Updated:** 2026-11-06  
-**Quality Gates:** 68/68 test suites passing (309/309 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized  
+**Quality Gates:** 70/70 test suites passing (314/314 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized (1063 nodes, 3176 edges)  
 
 ---
 
@@ -38,6 +38,7 @@
 
 ### B. Group Administration & Roster Workspace (`/groups`, `/groups/[id]`)
 - **Groups Directory (`/groups`):** Compact summary ledger, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation.
+- **Automatic Group Creation & Two-Way Sync:** Whenever personnel receive the `group_leader` designation (via single creation, inline edit, full edit, or Excel/CSV import), an active group is automatically created and sequenced by leader `badgeSortKey`. Self-healing reconciliation in `listGroups` ensures unassigned leaders in the DB have groups created on load. Bidirectional sync ensures creating groups or transferring leaders updates personnel designations, while de-designation/archival safeguards block changes if roster members exist or cleanly archive empty groups.
 - **Form New Group Modal:** Single Group mode (with debounced as-you-type server search, unbound leader selection, and orange leader badge preview) and Bulk Mode (multi-select candidate checklist with persistent selection across search queries).
 - **Consolidated Group Workspace (`/groups/[id]`):** Unified single-page roster ledger. Includes leader details, export slug configuration, missing badge warnings, and direct PDF/Excel export menu.
 - **On-Site Express Check-In Queue:** Instant Ansar ID entry input above the roster for rapid event enrollment. Unknown Ansar IDs launch a prefilled 6-field quick registration modal (`<QuickCreateMemberDialog>`).

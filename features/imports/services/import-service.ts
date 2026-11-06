@@ -20,6 +20,7 @@ import {
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import { reconcileGroupLeaderGroups } from "@/features/groups/services/group-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
 export interface CreateBatchInput {
@@ -332,6 +333,9 @@ export async function commitImportBatch(
       await Promise.all(updatePromises);
       committedCount += insertedPeople.length;
     }
+
+    // Auto-create groups for any newly committed group leaders
+    await reconcileGroupLeaderGroups(actor, tx);
 
     await tx
       .update(importBatches)
