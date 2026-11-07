@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useTransition, useMemo } from "react";
+import { useState, useEffect, useTransition, useMemo, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
 import {
   MoreHorizontal,
@@ -728,10 +729,34 @@ export function GroupReportPreviewTable({
 
   const totalColumns = 9 + (canManage ? 2 : 0);
 
+  const parentRef = useRef<HTMLDivElement>(null);
+  const ROW_HEIGHT = 48;
+
+  const rowVirtualizer = useVirtualizer({
+    count: filteredRows.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 8,
+    initialRect: { width: 1000, height: 800 },
+  });
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalSize = rowVirtualizer.getTotalSize();
+
+  const paddingTop =
+    virtualRows.length > 0 ? virtualRows[0]?.start ?? 0 : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? Math.max(
+          0,
+          totalSize - (virtualRows[virtualRows.length - 1]?.end ?? 0)
+        )
+      : 0;
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col h-full min-h-0 gap-3">
       {/* Search Bar & Total Members Count */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -830,8 +855,11 @@ export function GroupReportPreviewTable({
         </div>
       </div>
 
-      {/* Table */}
-      <div className="rounded-md border bg-card overflow-x-auto">
+      {/* Virtualized Table Container */}
+      <div
+        ref={parentRef}
+        className="flex-1 min-h-0 rounded-md border bg-card overflow-auto relative"
+      >
         <DndContext
           id={groupId ? `group-report-dnd-${groupId}` : "group-report-dnd"}
           sensors={sensors}
@@ -844,7 +872,7 @@ export function GroupReportPreviewTable({
             strategy={verticalListSortingStrategy}
           >
             <Table className="table-fixed min-w-[1050px] w-full">
-              <TableHeader className="bg-muted/50">
+              <TableHeader className="sticky top-0 z-20 bg-muted/95 border-b border-border shadow-2xs backdrop-blur-none">
                 <TableRow>
                   {canManage && (
                     <TableHead className="w-10 text-center px-1">
@@ -899,31 +927,58 @@ export function GroupReportPreviewTable({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredRows.map((row, index) => {
-                    const rowId = getRowId(row);
-                    const originalIndex = originalIndexMap.get(rowId) ?? index;
-                    return (
-                      <SortableReportRow
-                        key={rowId}
-                        row={row}
-                        originalIndex={
-                          originalIndex !== -1 ? originalIndex : index
-                        }
-                        totalRows={tableRows.length}
-                        canEdit={canEdit}
-                        canManage={canManage}
-                        departmentBadgePrefix={departmentBadgePrefix}
-                        isSearching={isSearching}
-                        isPending={isPending}
-                        isHighlighted={row.personId === highlightedPersonId}
-                        onCellUpdated={handleCellUpdated}
-                        onPromoteToTop={handlePromoteToTop}
-                        onMoveStep={handleMoveStep}
-                        onTransfer={setTransferCandidate}
-                        onRemove={setMemberToRemove}
-                      />
-                    );
-                  })
+                  <>
+                    {paddingTop > 0 && (
+                      <TableRow className="border-0 hover:bg-transparent">
+                        <TableCell
+                          style={{ height: `${paddingTop}px` }}
+                          colSpan={totalColumns}
+                          className="p-0 border-0"
+                        />
+                      </TableRow>
+                    )}
+                    {virtualRows.map((virtualRow) => {
+                      const row = filteredRows[virtualRow.index];
+                      if (!row) return null;
+                      const rowId = getRowId(row);
+                      const originalIndex =
+                        originalIndexMap.get(rowId) ?? virtualRow.index;
+                      return (
+                        <SortableReportRow
+                          key={rowId}
+                          row={row}
+                          originalIndex={
+                            originalIndex !== -1
+                              ? originalIndex
+                              : virtualRow.index
+                          }
+                          totalRows={tableRows.length}
+                          canEdit={canEdit}
+                          canManage={canManage}
+                          departmentBadgePrefix={departmentBadgePrefix}
+                          isSearching={isSearching}
+                          isPending={isPending}
+                          isHighlighted={
+                            row.personId === highlightedPersonId
+                          }
+                          onCellUpdated={handleCellUpdated}
+                          onPromoteToTop={handlePromoteToTop}
+                          onMoveStep={handleMoveStep}
+                          onTransfer={setTransferCandidate}
+                          onRemove={setMemberToRemove}
+                        />
+                      );
+                    })}
+                    {paddingBottom > 0 && (
+                      <TableRow className="border-0 hover:bg-transparent">
+                        <TableCell
+                          style={{ height: `${paddingBottom}px` }}
+                          colSpan={totalColumns}
+                          className="p-0 border-0"
+                        />
+                      </TableRow>
+                    )}
+                  </>
                 )}
               </TableBody>
             </Table>

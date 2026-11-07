@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import { getReportRunById } from "@/features/reports/services/snapshot-service";
@@ -7,14 +9,32 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { ShieldAlert } from "lucide-react";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { getServerTranslation } from "@/lib/i18n/server";
-
-export const dynamic = "force-dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface SnapshotDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function SnapshotDetailPage(props: SnapshotDetailPageProps) {
+function SnapshotDetailSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="স্ন্যাপশট লোড হচ্ছে">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-64" />
+        <Skeleton className="h-4 w-40" />
+      </div>
+      <Card className="bg-card border-border shadow-none">
+        <CardContent className="p-6 space-y-4">
+          <Skeleton className="h-6 w-36" />
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function SnapshotDetailLoader({ params }: SnapshotDetailPageProps) {
+  await connection();
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -36,7 +56,7 @@ export default async function SnapshotDetailPage(props: SnapshotDetailPageProps)
     );
   }
 
-  const { id } = await props.params;
+  const { id } = await params;
 
   let detail;
   try {
@@ -55,5 +75,13 @@ export default async function SnapshotDetailPage(props: SnapshotDetailPageProps)
         canExport={canExport}
       />
     </>
+  );
+}
+
+export default function SnapshotDetailPage(props: SnapshotDetailPageProps) {
+  return (
+    <Suspense fallback={<SnapshotDetailSkeleton />}>
+      <SnapshotDetailLoader {...props} />
+    </Suspense>
   );
 }

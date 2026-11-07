@@ -11,8 +11,8 @@ import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 import { buildContentDisposition } from "@/lib/content-disposition";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function POST(
   req: NextRequest,

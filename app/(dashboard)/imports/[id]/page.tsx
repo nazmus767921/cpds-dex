@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor } from "@/server/authorization";
 import { getImportBatch } from "@/features/imports/services/import-service";
@@ -18,7 +21,38 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function ImportBatchDetailPage({ params }: PageProps) {
+function ImportBatchDetailSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="ইম্পোর্ট বিবরণ লোড হচ্ছে">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-9 rounded-md" />
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-32" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <Card key={i} className="bg-card border-border shadow-none">
+            <CardContent className="p-4 space-y-2">
+              <Skeleton className="h-4 w-16" />
+              <Skeleton className="h-7 w-12" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card className="bg-card border-border shadow-none">
+        <CardContent className="p-6 space-y-4">
+          <Skeleton className="h-6 w-36" />
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+async function ImportBatchDetailLoader({ params }: PageProps) {
+  await connection();
   const actor = await getCurrentActor();
   assertAuthenticatedActor(actor);
 
@@ -200,5 +234,13 @@ export default async function ImportBatchDetailPage({ params }: PageProps) {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function ImportBatchDetailPage(props: PageProps) {
+  return (
+    <Suspense fallback={<ImportBatchDetailSkeleton />}>
+      <ImportBatchDetailLoader {...props} />
+    </Suspense>
   );
 }

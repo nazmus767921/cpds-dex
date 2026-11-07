@@ -9,8 +9,8 @@ import {
 import { generateAllGroupsExcel } from "@/features/reports/generators/group-excel-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function POST(req: NextRequest) {
   try {

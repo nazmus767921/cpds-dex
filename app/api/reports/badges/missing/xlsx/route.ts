@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
 import { generateMissingBadgesExcel } from "@/features/reports/generators/missing-badges-excel-generator";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function GET(req: NextRequest) {
   return handleMissingBadgesExport(req);

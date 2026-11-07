@@ -65,12 +65,15 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { reorderGroupsAction } from "../actions/group-actions";
 import type { GroupListItem } from "../services/group-service";
 import { useI18n } from "@/lib/i18n";
+import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
 
 export interface GroupDirectoryTableProps {
   groups: GroupListItem[];
   initialFilter?: string;
   canManage?: boolean;
   canCreate?: boolean;
+  canEditBadge?: boolean;
+  departmentBadgePrefix?: string;
 }
 
 const FILTER_CHIPS = [
@@ -86,16 +89,22 @@ interface SortableGroupRowProps {
   group: GroupListItem;
   index: number;
   canManage: boolean;
+  canEditBadge?: boolean;
+  departmentBadgePrefix?: string;
   isReorderActive: boolean;
   onNavigate: (groupId: string) => void;
+  onBadgeUpdated?: (leaderId: string, newBadge: string | null) => void;
 }
 
 function SortableGroupRow({
   group,
   index,
   canManage,
+  canEditBadge = false,
+  departmentBadgePrefix,
   isReorderActive,
   onNavigate,
+  onBadgeUpdated,
 }: SortableGroupRowProps) {
   const {
     attributes,
@@ -184,23 +193,9 @@ function SortableGroupRow({
       {/* 2. Group Leader Info */}
       <TableCell className="py-1.5 h-[52px]">
         <div className="flex flex-col gap-0.5 leading-tight">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
-              {group.leader.fullName}
-            </span>
-            {group.leader.badgeNoOriginal ? (
-              <Badge
-                variant="outline"
-                className="font-mono text-[11px] px-1.5 py-0 border-primary/30 text-primary bg-primary/5 shrink-0"
-              >
-                {group.leader.badgeNoOriginal}
-              </Badge>
-            ) : (
-              <span className="text-[10px] text-muted-foreground italic shrink-0">
-                (ব্যাজ নেই)
-              </span>
-            )}
-          </div>
+          <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
+            {group.leader.fullName}
+          </span>
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
             {group.leader.phone && (
               <span>{group.leader.phone}</span>
@@ -215,7 +210,24 @@ function SortableGroupRow({
         </div>
       </TableCell>
 
-      {/* 3. Assistant Leader Info */}
+      {/* 3. Group Leader Badge Number */}
+      <TableCell
+        className="w-28 sm:w-32 text-center font-mono font-semibold p-1 h-[52px]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <InlineEditableCell
+          personId={group.leader.id}
+          field="badgeNoOriginal"
+          value={group.leader.badgeNoOriginal}
+          canEdit={canEditBadge}
+          align="center"
+          placeholder="—"
+          badgePrefix={departmentBadgePrefix}
+          onSuccess={(newVal) => onBadgeUpdated?.(group.leader.id, newVal)}
+        />
+      </TableCell>
+
+      {/* 4. Assistant Leader Info */}
       <TableCell className="py-1.5 h-[52px]">
         {hasAssistant && group.assistantLeader ? (
           <div className="flex flex-col gap-0.5 leading-tight">
@@ -275,6 +287,8 @@ export function GroupDirectoryTable({
   initialFilter = "all",
   canManage = true,
   canCreate = true,
+  canEditBadge = false,
+  departmentBadgePrefix = "১৬/",
 }: GroupDirectoryTableProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -285,6 +299,26 @@ export function GroupDirectoryTable({
   const [searchTerm, setSearchTerm] = useState("");
   const [filterChip, setFilterChip] = useState<string>(
     FILTER_CHIPS.some((c) => c.key === initialFilter) ? initialFilter : "all"
+  );
+
+  const handleBadgeUpdated = useCallback(
+    (leaderId: string, newBadge: string | null) => {
+      setTableGroups((prev) =>
+        prev.map((g) => {
+          if (g.leader.id === leaderId) {
+            return {
+              ...g,
+              leader: {
+                ...g.leader,
+                badgeNoOriginal: newBadge,
+              },
+            };
+          }
+          return g;
+        })
+      );
+    },
+    []
   );
 
   // Client-side pagination state
@@ -567,6 +601,9 @@ export function GroupDirectoryTable({
                       <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
                       </TableHead>
+                      <TableHead className={`w-28 sm:w-32 text-center text-xs font-bold ${stickyHeaderCellClass}`}>
+                        {locale === "en" ? "Badge No." : "ব্যাজ নং"}
+                      </TableHead>
                       <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Asst. Leader" : "সহকারী লিডার"}
                       </TableHead>
@@ -582,7 +619,7 @@ export function GroupDirectoryTable({
                     {filteredGroups.length === 0 ? (
                       <TableRow>
                         <TableCell
-                          colSpan={5}
+                          colSpan={6}
                           className="p-4 text-center text-muted-foreground"
                         >
                           <EmptyState
@@ -632,7 +669,7 @@ export function GroupDirectoryTable({
                         {paddingTop > 0 && (
                           <tr aria-hidden="true">
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               style={{
                                 height: `${paddingTop}px`,
                                 padding: 0,
@@ -652,15 +689,18 @@ export function GroupDirectoryTable({
                               group={group}
                               index={globalIndex}
                               canManage={canManage}
+                              canEditBadge={canEditBadge}
+                              departmentBadgePrefix={departmentBadgePrefix}
                               isReorderActive={isReorderActive}
                               onNavigate={handleNavigate}
+                              onBadgeUpdated={handleBadgeUpdated}
                             />
                           );
                         })}
                         {paddingBottom > 0 && (
                           <tr aria-hidden="true">
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               style={{
                                 height: `${paddingBottom}px`,
                                 padding: 0,

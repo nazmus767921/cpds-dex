@@ -5,8 +5,8 @@ import { reportExportSchema } from "@/features/reports/schemas/report-export-sch
 import { generateCombinedReportExcel } from "@/features/reports/generators/excel-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function POST(req: NextRequest) {
   try {

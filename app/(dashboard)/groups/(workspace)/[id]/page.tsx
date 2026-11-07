@@ -1,17 +1,20 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
 import {
   getGroupById,
-  listEligibleMembers,
   listEligibleLeaders,
+  listEligibleMembers,
   listGroups,
 } from "@/features/groups/services/group-service";
 import { GroupDetailWorkspace } from "@/features/groups/components/group-detail-workspace";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { buildGroupReportPayload } from "@/domain/reports/group-engine";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
+import GroupDetailLoading from "@/app/(dashboard)/groups/[id]/loading";
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -19,6 +22,7 @@ interface GroupDetailPageProps {
 }
 
 export async function generateMetadata({ params }: GroupDetailPageProps) {
+  await connection();
   const { id } = await params;
   const group = await getGroupById(id);
   if (!group) return { title: "গ্রুপ পাওয়া যায়নি | CPDS DEX" };
@@ -28,10 +32,8 @@ export async function generateMetadata({ params }: GroupDetailPageProps) {
   };
 }
 
-export default async function GroupDetailPage({
-  params,
-  searchParams,
-}: GroupDetailPageProps) {
+async function GroupDetailLoader({ params, searchParams }: GroupDetailPageProps) {
+  await connection();
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -57,36 +59,34 @@ export default async function GroupDetailPage({
   ]);
 
   // Compute report payload, issues, and preview rows using the pure domain report engine
-  const reportPayload = buildGroupReportPayload(
-    {
-      id: group.id,
+  const reportPayload = buildGroupReportPayload({
+    id: group.id,
+    name: group.leader.fullName,
+    leader: {
+      id: group.leader.id,
       name: group.leader.fullName,
-      leader: {
-        id: group.leader.id,
-        name: group.leader.fullName,
-        badgeNo: group.leader.badgeNoOriginal,
-        phone: group.leader.phone,
-        ansarId: group.leader.ansarId,
-      },
-      exportSlugOverride: group.exportSlugOverride,
-      members: group.rosterMembers.map((m) => ({
-        id: m.id,
-        personId: m.personId,
-        name: m.name,
-        badgeNo: m.badgeNo,
-        ansarId: m.ansarId,
-        codeNo: m.codeNo,
-        phone: m.phone,
-        fatherName: m.fatherName,
-        motherName: m.motherName,
-        membershipRole: m.membershipRole,
-        sortOrder: m.sortOrder,
-      })),
-    }
-  );
+      badgeNo: group.leader.badgeNoOriginal,
+      phone: group.leader.phone,
+      ansarId: group.leader.ansarId,
+    },
+    exportSlugOverride: group.exportSlugOverride,
+    members: group.rosterMembers.map((m) => ({
+      id: m.id,
+      personId: m.personId,
+      name: m.name,
+      badgeNo: m.badgeNo,
+      ansarId: m.ansarId,
+      codeNo: m.codeNo,
+      phone: m.phone,
+      fatherName: m.fatherName,
+      motherName: m.motherName,
+      membershipRole: m.membershipRole,
+      sortOrder: m.sortOrder,
+    })),
+  });
 
   return (
-    <div className="space-y-6 pb-12 sm:pb-16">
+    <div className="flex-1 flex flex-col min-h-0 h-full">
       <SetBreadcrumbTitle title={group.leader.fullName} segment={id} />
 
       <GroupDetailWorkspace
@@ -101,5 +101,13 @@ export default async function GroupDetailPage({
         departmentBadgePrefix={reportEvent.departmentBadgePrefix}
       />
     </div>
+  );
+}
+
+export default function GroupDetailPage(props: GroupDetailPageProps) {
+  return (
+    <Suspense fallback={<GroupDetailLoading />}>
+      <GroupDetailLoader {...props} />
+    </Suspense>
   );
 }

@@ -151,4 +151,54 @@ describe("GroupDirectoryTable UI Component", () => {
     expect(html).toContain("কোনো গ্রুপ পাওয়া যায়নি");
     expect(html).not.toContain("নতুন গ্রুপ তৈরি করুন");
   });
+
+  it("renders dedicated 'ব্যাজ নং' column with inline editable cell for leader's badge", () => {
+    const groupsWithMissingBadge: GroupListItem[] = [
+      ...mockGroups,
+      {
+        id: "g-3",
+        leaderPersonId: "p-4",
+        exportSlugOverride: null,
+        sortOrder: 2,
+        status: "active",
+        createdAt: new Date("2026-01-03"),
+        updatedAt: new Date("2026-01-03"),
+        leader: {
+          id: "p-4",
+          fullName: "শাহ আলম",
+          ansarId: "ANS-1004",
+          phone: null,
+          badgeNoOriginal: null,
+          badgeSortKey: null,
+        },
+        assistantLeader: null,
+        memberCount: 5,
+        missingBadgeCount: 1,
+        computedExportSlug: "shah-alam",
+      },
+    ];
+
+    const html = renderToString(
+      React.createElement(GroupDirectoryTable, {
+        groups: groupsWithMissingBadge,
+        initialFilter: "all",
+        canManage: true,
+        canEditBadge: true,
+        departmentBadgePrefix: "১৬/",
+      })
+    );
+
+    // Verify column header
+    expect(html).toContain("ব্যাজ নং");
+
+    // Verify existing badge is rendered in cell
+    expect(html).toContain("১৬/১");
+    expect(html).toContain("১৬/৩");
+
+    // Verify missing badge renders em-dash placeholder "—"
+    expect(html).toContain("—");
+
+    // Verify leader cell no longer has the redundant pill
+    expect(html).not.toContain("(ব্যাজ নেই)");
+  });
 });

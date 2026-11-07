@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkDatabaseHealth } from "@/server/db";
 import { env } from "@/lib/env";
 
-export const dynamic = "force-dynamic";
+
 
 export async function GET() {
   const dbHealth = await checkDatabaseHealth();

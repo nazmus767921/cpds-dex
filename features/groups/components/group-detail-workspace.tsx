@@ -6,6 +6,8 @@ import { GroupHeaderCard } from "./group-header-card";
 import { GroupReportPreviewTable } from "@/features/reports/components/group-report-preview-table";
 import { AddMemberDialog } from "./add-member-dialog";
 import { ExpressCheckinBar } from "./express-checkin-bar";
+import { GroupLeadersMobileDrawer } from "./group-leaders-nav";
+import { extractBadgeSuffix } from "@/domain/groups/group-badge-helpers";
 import { getGroupReportPreviewRowsAction } from "@/features/groups/actions/group-actions";
 import type {
   GroupDetailWithRoster,
@@ -69,36 +71,56 @@ export function GroupDetailWorkspace({
     [group.id]
   );
 
+  const currentBadgeSuffix = extractBadgeSuffix(group.leader.badgeNoOriginal);
+
   return (
-    <div className="space-y-5 pb-10 sm:pb-14">
-      {/* Top Header Card (Leader info, Readiness chip, Download/Print menu, ⋯ options, Add member button, Readiness warning, Assistant summary) */}
-      <GroupHeaderCard
-        group={group}
-        eligibleLeaders={eligibleLeaders}
-        canManage={canManage}
-        canUpdate={canUpdate}
-        readinessIssues={currentIssues}
-        previewRows={currentRows}
-        onAddMember={canManage ? () => setAddMemberOpen(true) : undefined}
-      />
-
-      {/* Main Full-Width Ledger Table */}
-      <div className="space-y-3">
-        <ExpressCheckinBar
-          groupId={group.id}
-          canManage={canManage}
-          onMemberAdded={handleRefreshRoster}
+    <div className="flex-1 flex flex-col min-h-0 h-full">
+      {/* Mobile Drawer Navigation Trigger */}
+      <div className="mb-3 lg:hidden shrink-0">
+        <GroupLeadersMobileDrawer
+          groups={allGroups}
+          activeGroupId={group.id}
+          currentLeaderName={group.leader.fullName}
+          currentBadgeSuffix={currentBadgeSuffix}
         />
+      </div>
 
-        <GroupReportPreviewTable
-          groupId={group.id}
-          rows={currentRows}
-          canEdit={canManage || canUpdate}
-          canManage={canManage}
-          allGroups={allGroups}
-          departmentBadgePrefix={departmentBadgePrefix}
-          highlightedPersonId={highlightedPersonId}
-        />
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 w-full flex flex-col gap-3 h-full min-h-0">
+        {/* Top Header Card (Leader info, Readiness chip, Download/Print menu, ⋯ options, Add member button, Readiness warning, Assistant summary) */}
+        <div className="shrink-0">
+          <GroupHeaderCard
+            group={group}
+            eligibleLeaders={eligibleLeaders}
+            canManage={canManage}
+            canUpdate={canUpdate}
+            readinessIssues={currentIssues}
+            previewRows={currentRows}
+            onAddMember={canManage ? () => setAddMemberOpen(true) : undefined}
+          />
+        </div>
+
+        {/* On-Site Express Check-In Queue */}
+        <div className="shrink-0">
+          <ExpressCheckinBar
+            groupId={group.id}
+            canManage={canManage}
+            onMemberAdded={handleRefreshRoster}
+          />
+        </div>
+
+        {/* Main Full-Width Virtualized Ledger Table */}
+        <div className="flex-1 min-h-0 flex flex-col">
+          <GroupReportPreviewTable
+            groupId={group.id}
+            rows={currentRows}
+            canEdit={canManage || canUpdate}
+            canManage={canManage}
+            allGroups={allGroups}
+            departmentBadgePrefix={departmentBadgePrefix}
+            highlightedPersonId={highlightedPersonId}
+          />
+        </div>
       </div>
 
       {/* Add Member Modal Dialog */}

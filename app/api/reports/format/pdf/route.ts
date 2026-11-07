@@ -9,8 +9,8 @@ import {
 } from "@/features/reports/services/blank-format-service";
 import type { CurrentReportEvent } from "@/features/reports/schemas/report-export-schema";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 async function handleFormatPdfRequest(req: NextRequest) {
   const actor = await requirePermission("reports:export");

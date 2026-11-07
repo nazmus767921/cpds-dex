@@ -6,8 +6,8 @@ import { generateCombinedReportHtml } from "@/features/reports/generators/combin
 import { renderHtmlToPdf } from "@/features/reports/generators/pdf-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function POST(req: NextRequest) {
   try {

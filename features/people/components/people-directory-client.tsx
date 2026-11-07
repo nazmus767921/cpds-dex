@@ -241,6 +241,7 @@ export function PeopleDirectoryClient({
     targetPageSize = pageSize
   ) {
     startTransition(async () => {
+      window.dispatchEvent(new CustomEvent("top-bar-start"));
       try {
         const res = await getPeopleAction({
           page: targetPage,
@@ -259,6 +260,8 @@ export function PeopleDirectoryClient({
       } catch (err) {
         console.error("Failed to load people:", err);
         toast.error("আনসার তালিকা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+      } finally {
+        window.dispatchEvent(new CustomEvent("top-bar-done"));
       }
     });
   }

@@ -22,6 +22,8 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
+
+
 export const metadata: Metadata = {
   title: {
     default: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",

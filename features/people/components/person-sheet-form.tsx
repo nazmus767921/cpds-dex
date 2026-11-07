@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   Dialog,
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertCircle,
@@ -54,6 +55,7 @@ import {
 } from "@/domain/people/code-formatter";
 import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
 import { getBadgeColorClass } from "@/lib/badge-colors";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { cn } from "@/lib/utils";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 
@@ -81,6 +83,8 @@ interface FormInnerProps {
   onCancel: () => void;
   onSuccess: () => void;
   departmentPrefix?: string;
+  sessionAddedCount?: number;
+  onIncrementSessionCount?: () => void;
 }
 
 /**
@@ -219,9 +223,15 @@ function PersonFormInner({
   onCancel,
   onSuccess,
   departmentPrefix = "১৬/",
+  sessionAddedCount = 0,
+  onIncrementSessionCount,
 }: FormInnerProps) {
   const isEditing = Boolean(person);
   const { t } = useI18n();
+
+  // Continuous / Bulk entry state
+  const [keepOpen, setKeepOpen] = useState(false);
+  const fullNameInputRef = useRef<HTMLInputElement>(null);
 
   // Identity block state
   const [fullName, setFullName] = useState(person?.fullName ?? "");
@@ -313,15 +323,38 @@ function PersonFormInner({
           id: person.id,
         });
         toast.success("আনসারের তথ্য সফলভাবে আপডেট করা হয়েছে");
+        onSuccess();
+        onCancel();
       } else {
         await createPersonAction({
           ...payload,
           groupId: isTopRole || groupId === "none" ? null : groupId,
         });
         toast.success("নতুন আনসার সফলভাবে নিবন্ধিত হয়েছে");
-      }
 
-      onSuccess();
+        if (keepOpen) {
+          onSuccess();
+          onIncrementSessionCount?.();
+          // Reset personal identity fields while preserving role/group deployment context
+          setFullName("");
+          setAnsarId("");
+          setCodeNo("");
+          setPhone("");
+          setFatherName("");
+          setMotherName("");
+          setBadgeNoOriginal("");
+          setServerError(null);
+          setWarnings({});
+
+          // Focus back on Full Name for seamless keyboard-only bulk entry
+          setTimeout(() => {
+            fullNameInputRef.current?.focus();
+          }, 50);
+        } else {
+          onSuccess();
+          onCancel();
+        }
+      }
     } catch (err: unknown) {
       setServerError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -352,6 +385,7 @@ function PersonFormInner({
               {t.personForm.nameLabel} <span className="text-destructive">*</span>
             </Label>
             <Input
+              ref={fullNameInputRef}
               id="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -595,32 +629,55 @@ function PersonFormInner({
       </div>
 
       {/* --- STICKY FOOTER: EXPLICIT ACTIONS --- */}
-      <div className="shrink-0 px-6 py-3 border-t border-border bg-muted/20 flex items-center justify-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-          disabled={loading}
-          className="min-w-24 text-xs sm:text-sm active:scale-[0.96] transition-transform"
-        >
-          {t.personForm.cancel}
-        </Button>
-        <Button
-          type="submit"
-          disabled={loading}
-          className="min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
-        >
-          {loading ? (
-            <span className="flex items-center gap-1.5">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {t.personForm.saving}
-            </span>
-          ) : isEditing ? (
-            t.personForm.updateButton
-          ) : (
-            t.personForm.addButton
-          )}
-        </Button>
+      <div className="shrink-0 px-4 sm:px-6 py-3 border-t border-border bg-muted/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        {!isEditing ? (
+          <div className="flex items-center gap-2 select-none">
+            <Switch
+              id="continuous-entry-mode"
+              checked={keepOpen}
+              onCheckedChange={setKeepOpen}
+              disabled={loading}
+              size="sm"
+            />
+            <Label
+              htmlFor="continuous-entry-mode"
+              className="text-xs font-medium cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+            >
+              সংরক্ষণের পর আরেকটি যোগ করুন
+            </Label>
+          </div>
+        ) : (
+          <div />
+        )}
+        <div className="flex items-center justify-end gap-2 sm:gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={loading}
+            className="flex-1 sm:flex-initial sm:min-w-24 text-xs sm:text-sm active:scale-[0.96] transition-transform"
+          >
+            {sessionAddedCount > 0 ? "সম্পন্ন" : t.personForm.cancel}
+          </Button>
+          <Button
+            type="submit"
+            disabled={loading}
+            className="flex-1 sm:flex-initial sm:min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
+          >
+            {loading ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                {t.personForm.saving}
+              </span>
+            ) : isEditing ? (
+              t.personForm.updateButton
+            ) : keepOpen ? (
+              "সংরক্ষণ ও পরবর্তী"
+            ) : (
+              t.personForm.addButton
+            )}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -644,6 +701,13 @@ export function PersonSheetForm({
 }: PersonSheetFormProps) {
   const isEditing = Boolean(person);
   const { t } = useI18n();
+  const [sessionAddedCount, setSessionAddedCount] = useState(0);
+
+  useEffect(() => {
+    if (!open) {
+      setSessionAddedCount(0);
+    }
+  }, [open]);
 
   return (
     <Dialog
@@ -662,9 +726,19 @@ export function PersonSheetForm({
         className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-lg sm:rounded-xl"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
-          <DialogTitle className="text-lg font-bold text-foreground font-heading">
-            {isEditing ? t.personForm.titleEdit : t.personForm.titleAdd}
-          </DialogTitle>
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle className="text-lg font-bold text-foreground font-heading">
+              {isEditing ? t.personForm.titleEdit : t.personForm.titleAdd}
+            </DialogTitle>
+            {!isEditing && sessionAddedCount > 0 && (
+              <Badge
+                variant="secondary"
+                className="text-xs font-mono tabular-nums px-2.5 py-0.5 border border-primary/20 bg-primary/10 text-primary shrink-0"
+              >
+                এই সেশনে যোগ হয়েছে: {enToBnDigits(sessionAddedCount)} জন
+              </Badge>
+            )}
+          </div>
           <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
             {t.personForm.desc}
           </DialogDescription>
@@ -677,11 +751,10 @@ export function PersonSheetForm({
             designations={designations}
             activeGroups={activeGroups}
             departmentPrefix={departmentPrefix}
+            sessionAddedCount={sessionAddedCount}
+            onIncrementSessionCount={() => setSessionAddedCount((c) => c + 1)}
             onCancel={() => onOpenChange(false)}
-            onSuccess={() => {
-              onSuccess();
-              onOpenChange(false);
-            }}
+            onSuccess={onSuccess}
           />
         )}
       </DialogContent>

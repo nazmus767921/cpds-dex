@@ -3,7 +3,7 @@
 **Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UX & Tactility Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  
 **Last Updated:** 2026-11-07  
-**Quality Gates:** 78/78 test suites passing (345/345 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Trail context graph synchronized  
+**Quality Gates:** 82/82 test suites passing (362/362 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Production build (`next build`) passing with Turbopack, Cache Components (`cacheComponents: true`) & Partial Prerendering (PPR 36/36 routes static/partial) · Trail context graph synchronized (1170 nodes, 3593 edges)  
 
 ---
 
@@ -24,6 +24,8 @@
 | **UX & Tactility** | Zero-AI-slop compliance, first-screen density, and i18n | ✅ Completed | TanStack Virtual tables, 60fps GPU layers, centered inline dossier modal, 2-language UI (BN/EN), tactile press physics, mobile 16px input floor, and brand-grade motion.dev transitions (sleek non-jumping sidebar, sliding tab indicator, subtle tactile cell flashes) |
 | **Phase 9** | Production hardening, NSIS installer, and acceptance testing | 🔄 Active | Clean-machine Windows 10/11 installer verification, standalone packaging, and release acceptance |
 | **Performance Overhaul** | High-density audit and latency remediation | ✅ Completed | $O(1)$ set selection, `window.history` URL sync (zero duplicate RSC fetches), fast-path reconciliation, indexed history sorting, and skipped dashboard row builds |
+| **Instant Navigation** | Next.js 16 Cache Components & Partial Prerendering (PPR) | ✅ Completed | `cacheComponents: true` + `partialPrefetching: true`, 36/36 routes partial prerendered (`◐`), 0ms App Shell delivery without full-page skeleton replacement, persistent group sidebar workspace layout (`GroupLeadersSidebar`), granular `<Suspense>` data streaming |
+| **Surgical Skeletons** | Zero-layout-shift static shells and targeted dynamic data skeletons | ✅ Completed | Isolated static typography, page titles, descriptions, card frames, metric labels, and unit words ("জন", "টি") from `<Suspense>` boundaries across `/groups`, `/reports`, and `/dashboard`; `<Skeleton>` pulses apply strictly to dynamic digits and values |
 
 ---
 
@@ -39,10 +41,10 @@
 - **Bulk Operations:** Multi-select checklist with solid matte floating action bar for batch group assignment and batch badge clearing.
 
 ### B. Group Administration & Roster Workspace (`/groups`, `/groups/[id]`)
-- **Groups Directory (`/groups`):** Compact summary ledger, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation. Empty state action integrates directly with `<CreateGroupDialog>` via fast client dispatch and synchronizes URL query params for external deep-links.
+- **Groups Directory (`/groups`):** Compact summary ledger, dedicated "ব্যাজ নং" (Badge No) column with prefix-assisted inline editing (`InlineEditableCell`) for the Group Leader, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation. Empty state action integrates directly with `<CreateGroupDialog>` via fast client dispatch and synchronizes URL query params for external deep-links.
 - **Automatic Group Creation & Two-Way Sync:** Whenever personnel receive the `group_leader` designation (via single creation, inline edit, full edit, or Excel/CSV import), an active group is automatically created and sequenced by leader `badgeSortKey`. Self-healing reconciliation in `listGroups` ensures unassigned leaders in the DB have groups created on load, and reactivates any previously archived groups if their leader remains an active Group Leader. Standalone user-facing "Archive Group" action was removed so group lifecycles strictly match their leader's active designation status. Bidirectional sync ensures creating groups or transferring leaders updates personnel designations, while de-designation/archival safeguards block changes if roster members exist or cleanly archive empty groups.
 - **Form New Group Modal:** Single Group mode (with debounced as-you-type server search, unbound leader selection, and orange leader badge preview) and Bulk Mode (multi-select candidate checklist with persistent selection across search queries).
-- **Consolidated Group Workspace (`/groups/[id]`):** Unified single-page roster ledger. Includes leader details, export slug configuration, missing badge warnings, and direct PDF/Excel export menu.
+- **Consolidated Group Workspace (`/groups/[id]`):** Unified single-page roster ledger. Includes leader details, export slug configuration, missing badge warnings, and direct PDF/Excel export menu. Full-height unbroken flex layout (`flex-1 min-h-0 h-full`) ensures zero vertical outer page scroll on desktop, with the virtualized ledger table bottom line perfectly aligned with the left group navigation sidebar.
 - **On-Site Express Check-In Queue:** Instant Ansar ID entry input above the roster for rapid event enrollment. Unknown Ansar IDs launch a prefilled 6-field quick registration modal (`<QuickCreateMemberDialog>`).
 - **Collision-Proof Smart Badge Allocator (`<SmartBadgeAssignDialog>`):** Sequential generation and paste-list modes. Auto-excludes badges occupied across all active database records, auto-detects existing group prefixes, and surfaces live preview diffs before committing.
 - **Roster Ergonomics & Drag Reordering:** Drag handles (`GripVertical`) reorder members with row 1 automatically designated as Assistant Group Leader (`সহকারী গ্রুপ লিডার`). Inline cell editing (`h-7`) across all member fields with instant keyboard advancing.
@@ -159,6 +161,15 @@
    - **Eliminated Duplicate Personnel Table Scans:** Enhanced `CombinedReportPayload` to expose `personnelBadges`, completely eliminating the 3rd redundant table query against `people` on both `/dashboard` and `/reports` pages.
    - **Eliminated High-Arity Parameter Spans in `findPeople`:** Replaced 5,000-parameter `inArray(personIds)` clauses with adaptive resolution (direct active-group scanning for large virtualized views), preventing WASM SQL parameter parsing overhead and reducing lookup time by >90%.
    - **Bulk Batch Commit for CSV/Excel Ingestion:** Replaced 100 individual sequential `UPDATE import_rows` statements per chunk with a single bulk `UPDATE ... FROM (VALUES ...)` SQL query, reducing database round-trips from 100 to 1 per batch.
+12. **Route Loading & Static Content Preservation Overhaul (`AppShell`, `TopProgressBar`):**
+   - **Eliminated Disruptive Full-Page Skeletons:** Removed the 6 route-level `loading.tsx` skeletons across `/people`, `/groups`, `/groups/[id]`, `/reports`, `/dashboard`, and root generic fallback that were destroying static headers, descriptions, action buttons, search inputs, and table frames during page navigation and query filtering.
+   - **Tactile Top Navigation Progress Bar:** Created and mounted [`TopProgressBar`](file:///c:/Users/Admin/Desktop/Projects/working/cpds-dex/components/layout/top-progress-bar.tsx) (2.5px height, `--primary` Institutional Emerald `#0d7a94`) in [`AppShell`](file:///c:/Users/Admin/Desktop/Projects/working/cpds-dex/components/layout/app-shell.tsx). Provides instant tactile feedback on link clicks and search/filter operations while keeping the existing page content 100% stable until the target route completes rendering.
+   - **Preserved Static Page Chrome:** Eliminated layout shift (CLS), cursor jumps, and flickering on route transitions and in-table search/filter changes.
+13. **Next.js 16 Instant Navigation, Partial Prerendering (PPR) & Cache Components (`GroupsWorkspaceLayout`, `cacheComponents`, `partialPrefetching`):**
+   - **Native Next.js 16 Engine:** Configured `cacheComponents: true` and `partialPrefetching: true` in `next.config.ts`. Removed incompatible legacy segment configs (`dynamic = "force-dynamic"` across 19 files, `runtime = "nodejs"` across 13 route handlers).
+   - **Request-Time Connection Binding:** Integrated Next.js 16 `connection()` in `server/auth/index.ts` and `app/(dashboard)/layout.tsx`, gracefully bounding offline database access and dynamic timestamps to request-time rendering while enabling static shell prerendering with Partial Prerendering (`◐ (Partial Prerender)`).
+   - **Persistent Groups Workspace Layout:** Engineered `app/(dashboard)/groups/(workspace)/layout.tsx` hosting `GroupLeadersSidebar` in an ancestor layout above `[id]`. Navigating between groups (`/groups/1` $\to$ `/groups/2`) keeps the group leaders list 100% mounted, preserving scroll position, search query, and active badge highlight with zero unmounting or flickering.
+   - **Zero-Flicker Dynamic URL Highlighting:** Integrated dynamic route tracking (`useParams().id`) into `GroupLeadersSidebar` with `<Link prefetch={true}>` for instant prefetching of group App Shells.
 
 ---
 

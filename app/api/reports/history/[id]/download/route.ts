@@ -10,8 +10,8 @@ import {
 } from "@/server/storage/report-storage";
 import { buildContentDisposition } from "@/lib/content-disposition";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+
+
 
 export async function GET(
   req: NextRequest,
