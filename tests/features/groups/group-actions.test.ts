@@ -6,7 +6,6 @@ import {
   addMemberToGroupAction,
   addMembersToGroupAction,
   transferMemberAction,
-  archiveGroupAction,
   reorderGroupMembersAction,
   reorderGroupsAction,
   searchEligibleMembersAction,
@@ -36,7 +35,6 @@ vi.mock("@/features/groups/services/group-service", () => ({
   setAssistantGroupLeader: vi.fn().mockResolvedValue(undefined),
   removeMemberFromGroup: vi.fn().mockResolvedValue(undefined),
   transferMember: vi.fn().mockResolvedValue(undefined),
-  archiveGroup: vi.fn().mockResolvedValue(undefined),
   reorderGroupMembers: vi.fn().mockResolvedValue(undefined),
   reorderGroups: vi.fn().mockResolvedValue(undefined),
   listEligibleMembers: vi.fn().mockResolvedValue([{ id: "p1", fullName: "Test Person" }]),
@@ -206,16 +204,6 @@ describe("Group Server Actions RBAC and Validation", () => {
     if (!result.success) {
       expect(result.error).toContain("অনুমতি");
     }
-  });
-
-  it("allows archiveGroupAction for admin and editor", async () => {
-    vi.mocked(auth.getCurrentActor).mockResolvedValue(adminActor);
-
-    const result = await archiveGroupAction({
-      groupId: validUuid1,
-    });
-
-    expect(result.success).toBe(true);
   });
 
   it("denies addMembersToGroupAction for viewer", async () => {

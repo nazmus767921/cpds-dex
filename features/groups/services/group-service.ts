@@ -210,6 +210,59 @@ export async function reconcileGroupLeaderGroups(
         continue;
       }
 
+      // If leader already has an archived group, reactivate it and restore its memberships
+      const [archivedGroup] = await tx
+        .select({ id: groups.id })
+        .from(groups)
+        .where(
+          and(
+            eq(groups.leaderPersonId, leader.id),
+            eq(groups.status, "archived")
+          )
+        )
+        .limit(1);
+
+      if (archivedGroup) {
+        await tx
+          .update(groups)
+          .set({
+            status: "active",
+            sortOrder: nextSortOrder++,
+            updatedById: actorId,
+            updatedAt: new Date(),
+          })
+          .where(eq(groups.id, archivedGroup.id));
+
+        await tx
+          .update(groupMemberships)
+          .set({
+            status: "active",
+            leftAt: null,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(groupMemberships.groupId, archivedGroup.id),
+              eq(groupMemberships.status, "inactive")
+            )
+          );
+
+        createdGroupIds.push(archivedGroup.id);
+
+        await recordAuditEvent(tx, {
+          actorUserId: actorId,
+          action: "group.reactivated",
+          entityType: "group",
+          entityId: archivedGroup.id,
+          afterState: {
+            id: archivedGroup.id,
+            leaderPersonId: leader.id,
+            status: "active",
+          },
+        });
+        continue;
+      }
+
       const [newGroup] = await tx
         .insert(groups)
         .values({
@@ -1688,56 +1741,6 @@ export async function updateGroupExportSlug(
   });
 
   return updated;
-}
-
-/**
- * Archives a group and deactivates all active memberships.
- */
-export async function archiveGroup(groupId: string, actor: AuthenticatedActor) {
-  assertPermission(actor, "groups:update");
-
-  await db.transaction(async (tx) => {
-    const [group] = await tx
-      .select()
-      .from(groups)
-      .where(eq(groups.id, groupId));
-
-    if (!group) {
-      throw new GroupDomainError("গ্রুপটি পাওয়া যায়নি।");
-    }
-
-    await tx
-      .update(groups)
-      .set({
-        status: "archived",
-        updatedById: actor.id,
-        updatedAt: new Date(),
-      })
-      .where(eq(groups.id, groupId));
-
-    await tx
-      .update(groupMemberships)
-      .set({
-        status: "inactive",
-        leftAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(groupMemberships.groupId, groupId),
-          eq(groupMemberships.status, "active")
-        )
-      );
-
-    await recordAuditEvent(tx, {
-      actorUserId: actor.id,
-      action: "group.archived",
-      entityType: "group",
-      entityId: groupId,
-      beforeState: { status: group.status },
-      afterState: { status: "archived" },
-    });
-  });
 }
 
 /**

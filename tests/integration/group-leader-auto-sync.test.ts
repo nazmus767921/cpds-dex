@@ -246,4 +246,69 @@ describe("Group Leader Auto-Sync & Two-Way Lifecycle Integration", () => {
       .where(eq(groups.id, activeGroup.id));
     expect(archivedGroup.status).toBe("archived");
   });
+
+  it("reactivates an archived group and restores its inactive memberships when leader has group_leader designation", async () => {
+    const suffix = Date.now().toString().slice(-6);
+
+    const leader = await createPerson(
+      {
+        fullName: `Reactivate Leader ${suffix}`,
+        ansarId: `ANS-RL-${suffix}`,
+        badgeNoOriginal: "৮৮",
+        designationId: groupLeaderDesId,
+      },
+      adminActor
+    );
+
+    const [activeGroup] = await db
+      .select()
+      .from(groups)
+      .where(and(eq(groups.leaderPersonId, leader.id), eq(groups.status, "active")));
+
+    const member = await createPerson(
+      {
+        fullName: `Member RL ${suffix}`,
+        ansarId: `ANS-MRL-${suffix}`,
+      },
+      adminActor
+    );
+
+    await addMemberToGroup(activeGroup.id, member.id, "regular_member", adminActor);
+
+    // Manually archive the group and inactivate memberships (simulating previously archived group)
+    await db
+      .update(groups)
+      .set({ status: "archived" })
+      .where(eq(groups.id, activeGroup.id));
+
+    await db
+      .update(groupMemberships)
+      .set({ status: "inactive" })
+      .where(eq(groupMemberships.groupId, activeGroup.id));
+
+    // Reconcile runs
+    await reconcileGroupLeaderGroups(adminActor);
+
+    // Verify the existing group was reactivated rather than duplicated
+    const matchingGroups = await db
+      .select()
+      .from(groups)
+      .where(eq(groups.leaderPersonId, leader.id));
+
+    expect(matchingGroups.length).toBe(1);
+    expect(matchingGroups[0].id).toBe(activeGroup.id);
+    expect(matchingGroups[0].status).toBe("active");
+
+    // Verify memberships were also reactivated
+    const [membership] = await db
+      .select()
+      .from(groupMemberships)
+      .where(
+        and(
+          eq(groupMemberships.groupId, activeGroup.id),
+          eq(groupMemberships.personId, member.id)
+        )
+      );
+    expect(membership.status).toBe("active");
+  });
 });

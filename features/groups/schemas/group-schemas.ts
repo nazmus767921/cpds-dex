@@ -83,12 +83,6 @@ export const transferMemberSchema = z.object({
 
 export type TransferMemberInput = z.infer<typeof transferMemberSchema>;
 
-export const archiveGroupSchema = z.object({
-  groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
-});
-
-export type ArchiveGroupInput = z.infer<typeof archiveGroupSchema>;
-
 export const reorderGroupMembersSchema = z.object({
   groupId: z.string().uuid("অবৈধ গ্রুপ আইডি।"),
   orderedMemberIds: z

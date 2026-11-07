@@ -40,7 +40,7 @@
 
 ### B. Group Administration & Roster Workspace (`/groups`, `/groups/[id]`)
 - **Groups Directory (`/groups`):** Compact summary ledger, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation.
-- **Automatic Group Creation & Two-Way Sync:** Whenever personnel receive the `group_leader` designation (via single creation, inline edit, full edit, or Excel/CSV import), an active group is automatically created and sequenced by leader `badgeSortKey`. Self-healing reconciliation in `listGroups` ensures unassigned leaders in the DB have groups created on load. Bidirectional sync ensures creating groups or transferring leaders updates personnel designations, while de-designation/archival safeguards block changes if roster members exist or cleanly archive empty groups.
+- **Automatic Group Creation & Two-Way Sync:** Whenever personnel receive the `group_leader` designation (via single creation, inline edit, full edit, or Excel/CSV import), an active group is automatically created and sequenced by leader `badgeSortKey`. Self-healing reconciliation in `listGroups` ensures unassigned leaders in the DB have groups created on load, and reactivates any previously archived groups if their leader remains an active Group Leader. Standalone user-facing "Archive Group" action was removed so group lifecycles strictly match their leader's active designation status. Bidirectional sync ensures creating groups or transferring leaders updates personnel designations, while de-designation/archival safeguards block changes if roster members exist or cleanly archive empty groups.
 - **Form New Group Modal:** Single Group mode (with debounced as-you-type server search, unbound leader selection, and orange leader badge preview) and Bulk Mode (multi-select candidate checklist with persistent selection across search queries).
 - **Consolidated Group Workspace (`/groups/[id]`):** Unified single-page roster ledger. Includes leader details, export slug configuration, missing badge warnings, and direct PDF/Excel export menu.
 - **On-Site Express Check-In Queue:** Instant Ansar ID entry input above the roster for rapid event enrollment. Unknown Ansar IDs launch a prefilled 6-field quick registration modal (`<QuickCreateMemberDialog>`).
@@ -82,6 +82,10 @@
   - First-screen quick action toolbar dropdown on Dashboard (`.rounded-lg > .p-5 > .flex > .flex`) next to Report Centre.
   - Generates 1-page A4 PDF and matching Excel format with 18 pre-numbered blank rows (১–১৮) populated with active event metadata, ready for field manual entry and physical printing.
   - Direct downloads with sonner toast feedback and event-slugged filenames.
+- **Dedicated Dashboard Backup & Restore Dropdown (`<BackupRestoreDropdown>`):**
+  - Replaced the top header "ইম্পোর্ট" button on the Dashboard with a dedicated `BackupRestoreDropdown` menu.
+  - Allows 1-click download of the complete offline `.cpds-backup.json` export (`/api/backup/export`) and safe file restoration with destructive alert modal, automated safety backup in `Documents/CPDS Backups`, and page state synchronization.
+  - Added bottom padding (`pb-8`) to `/reports` and `/dashboard` view containers for comfortable scrolling clearance.
 
 ### D. System Settings & Master Data (`/settings`, `/designations`, `/imports`)
 - **Unified Admin Settings (`/settings`):**

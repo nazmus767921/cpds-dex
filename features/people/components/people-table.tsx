@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useEffect, useState, useMemo } from "react";
+import { useRef, useCallback, useState, useMemo } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
@@ -93,6 +93,8 @@ export function PeopleTable({
     initialRect: { width: 1000, height: 800 },
   });
 
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
   if (items.length === 0) {
     return (
       <EmptyState
@@ -117,7 +119,6 @@ export function PeopleTable({
   }
 
   const showStatusColumn = filter === "archived" || filter === "all";
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const allSelected =
     items.length > 0 &&
     selectedIds.length >= items.length &&

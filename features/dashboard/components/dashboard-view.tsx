@@ -25,6 +25,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { FormatDownloadDropdown } from "./format-download-dropdown";
+import { BackupRestoreDropdown } from "./backup-restore-dropdown";
 import type { GroupedIssueItem } from "@/features/reports/lib/issue-fix-links";
 
 interface DashboardViewProps {
@@ -51,6 +52,7 @@ interface DashboardViewProps {
     canCreateGroup: boolean;
     canImport: boolean;
     canExportReport: boolean;
+    canManageSettings?: boolean;
   };
   missingBadgesCount?: number;
 }
@@ -108,10 +110,15 @@ export function DashboardView({
   const { locale } = useI18n();
   const isEn = locale === "en";
 
-  const { canCreatePeople, canCreateGroup, canImport, canExportReport } = permissions;
+  const {
+    canCreatePeople,
+    canCreateGroup,
+    canExportReport,
+    canManageSettings,
+  } = permissions;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-8">
       {/* Event Header & Command Card */}
       <Card className="bg-card border-border shadow-none">
         <CardContent className="p-5 sm:p-6 space-y-5">
@@ -163,19 +170,7 @@ export function DashboardView({
                 />
               )}
 
-              {canImport && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  nativeButton={false}
-                  render={
-                    <Link href="/imports/new">
-                      <FileSpreadsheet className="size-3.5 mr-1 text-primary" aria-hidden="true" />
-                      <span>{isEn ? "Import" : "ইম্পোর্ট"}</span>
-                    </Link>
-                  }
-                />
-              )}
+              <BackupRestoreDropdown canManageSettings={canManageSettings} />
 
               <Button
                 size="sm"

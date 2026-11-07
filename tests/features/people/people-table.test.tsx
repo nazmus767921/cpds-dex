@@ -103,4 +103,22 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     expect(html).toContain("১৬/২৫");
     expect(html).not.toContain("data-inline-editable");
   });
+
+  it("renders empty state without error when items array is empty", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("কোনো আনসার পাওয়া যায়নি");
+  });
 });

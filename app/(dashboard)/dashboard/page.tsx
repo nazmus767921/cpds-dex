@@ -78,6 +78,7 @@ export default async function DashboardPage() {
   const canCreateGroup = hasPermission(actor.role, "groups:create");
   const canImport = hasPermission(actor.role, "imports:manage");
   const canExportReport = hasPermission(actor.role, "reports:export");
+  const canManageSettings = hasPermission(actor.role, "settings:manage");
 
   return (
     <DashboardView
@@ -100,6 +101,7 @@ export default async function DashboardPage() {
         canCreateGroup,
         canImport,
         canExportReport,
+        canManageSettings,
       }}
       missingBadgesCount={badgeAudit.missingCount}
     />

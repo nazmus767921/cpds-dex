@@ -143,7 +143,7 @@ export function ReportCentreView({
   const selectedGroup = allGroups.find((g) => g.groupId === selectedGroupId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-8">
       {/* Top Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">

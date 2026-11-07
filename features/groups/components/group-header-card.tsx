@@ -1,9 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 import {
   ArrowLeft,
   Info,
@@ -12,7 +10,6 @@ import {
   MoreHorizontal,
   UserCog,
   FileSpreadsheet,
-  Archive,
   UserPlus,
   ShieldCheck,
   UserCheck,
@@ -30,24 +27,12 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { EditSlugDialog } from "./edit-slug-dialog";
 import { EditLeaderDialog } from "./edit-leader-dialog";
 import { ChangeAssistantDialog } from "./change-assistant-dialog";
 import { GroupDownloadMenu } from "./group-download-menu";
-import { archiveGroupAction } from "../actions/group-actions";
 import type { GroupDetailWithRoster } from "../services/group-service";
 import type { CandidateLeader } from "./create-group-dialog";
 import type { GroupReadinessIssue, GroupReportRow } from "@/domain/reports/types";
@@ -73,30 +58,13 @@ export function GroupHeaderCard({
   previewRows,
   onAddMember,
 }: GroupHeaderCardProps) {
-  const router = useRouter();
   const { t } = useI18n();
-  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [editLeaderOpen, setEditLeaderOpen] = useState(false);
   const [editSlugOpen, setEditSlugOpen] = useState(false);
   const [changeAssistantOpen, setChangeAssistantOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
 
   const hasAssistant = Boolean(group.assistantLeader);
   const isReady = readinessIssues.length === 0;
-
-  const handleArchiveConfirm = () => {
-    startTransition(async () => {
-      const result = await archiveGroupAction({ groupId: group.id });
-      if (result.success) {
-        toast.success("গ্রুপটি সফলভাবে আর্কাইভ করা হয়েছে");
-        setArchiveDialogOpen(false);
-        router.push("/groups");
-      } else {
-        toast.error(result.error || "গ্রুপ আর্কাইভ করতে ব্যর্থ হয়েছে");
-        setArchiveDialogOpen(false);
-      }
-    });
-  };
 
   return (
     <div className="space-y-4">
@@ -277,15 +245,6 @@ export function GroupHeaderCard({
                     <FileSpreadsheet className="h-4 w-4" />
                     <span>{t.groupDetails.changeSlug}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setArchiveDialogOpen(true)}
-                    className="cursor-pointer gap-2"
-                  >
-                    <Archive className="h-4 w-4" />
-                    <span>{t.groupDetails.archiveGroup}</span>
-                  </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -386,28 +345,6 @@ export function GroupHeaderCard({
         open={changeAssistantOpen}
         onOpenChange={setChangeAssistantOpen}
       />
-
-      {/* Archive Group Confirmation Dialog */}
-      <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.groupDetails.archiveDialogTitle}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t.groupDetails.archiveDialogDesc}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>{t.common.cancel}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={handleArchiveConfirm}
-              disabled={isPending}
-            >
-              {isPending ? t.groupDetails.archivingState : t.groupDetails.archiveGroup}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
