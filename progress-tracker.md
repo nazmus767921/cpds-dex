@@ -39,7 +39,7 @@
 - **Bulk Operations:** Multi-select checklist with solid matte floating action bar for batch group assignment and batch badge clearing.
 
 ### B. Group Administration & Roster Workspace (`/groups`, `/groups/[id]`)
-- **Groups Directory (`/groups`):** Compact summary ledger, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation.
+- **Groups Directory (`/groups`):** Compact summary ledger, database-persisted drag-and-drop group reordering (`@dnd-kit`), filter tabs with live counters, and 1-click navigation. Empty state action integrates directly with `<CreateGroupDialog>` via fast client dispatch and synchronizes URL query params for external deep-links.
 - **Automatic Group Creation & Two-Way Sync:** Whenever personnel receive the `group_leader` designation (via single creation, inline edit, full edit, or Excel/CSV import), an active group is automatically created and sequenced by leader `badgeSortKey`. Self-healing reconciliation in `listGroups` ensures unassigned leaders in the DB have groups created on load, and reactivates any previously archived groups if their leader remains an active Group Leader. Standalone user-facing "Archive Group" action was removed so group lifecycles strictly match their leader's active designation status. Bidirectional sync ensures creating groups or transferring leaders updates personnel designations, while de-designation/archival safeguards block changes if roster members exist or cleanly archive empty groups.
 - **Form New Group Modal:** Single Group mode (with debounced as-you-type server search, unbound leader selection, and orange leader badge preview) and Bulk Mode (multi-select candidate checklist with persistent selection across search queries).
 - **Consolidated Group Workspace (`/groups/[id]`):** Unified single-page roster ledger. Includes leader details, export slug configuration, missing badge warnings, and direct PDF/Excel export menu.
@@ -231,6 +231,10 @@
 - Implemented deterministic report reproduction engine (`reproduceReportFromSnapshot`) from frozen JSON payloads.
 - Built private artifact storage layer (`storage/reports`) with path traversal guards.
 - Created `/reports/history` listing workbench, snapshot viewer, and visual audit diff viewer.
+
+### Report Footer Designation & Page Pagination Controls
+- **Root Cause Remediation:** Fixed metadata field dropping in `/api/reports/combined/pdf` & `/api/reports/combined/xlsx`, removed falsy `||` coercion on empty footer strings (`""`), and connected group report export routes to authoritative database event settings (`getCurrentReportEvent`).
+- **All-Page / Last-Page Footer Switch:** Added `footer_on_all_pages` boolean setting to `report_event_settings` table (Drizzle migration `20261107085606_watery_cardiac`), with shadcn `<Switch>` controls in both Edit Report Event modal and System Settings. When ON (default), the designation footer appears on all pages. When OFF, the designation footer appears exclusively on the final page of PDF exports. In Excel, native page setup oddFooter is kept across all pages when present, or cleanly omitted when empty.
 
 ### UX Simplification Workstreams (Phases A–G)
 - Streamlined 4-item core sidebar navigation and dynamic breadcrumb context without raw UUIDs.

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Popover,
   PopoverContent,
@@ -54,6 +55,8 @@ export function EditReportEventDialog({
       event.reportFooter !== undefined
         ? event.reportFooter
         : "উপ-প্রধান/সহকারী উপ-প্রধান",
+    footerOnAllPages:
+      event.footerOnAllPages !== undefined ? event.footerOnAllPages : true,
     notes: event.notes ?? "",
   });
 
@@ -267,6 +270,27 @@ export function EditReportEventDialog({
             <p className="text-[11px] text-muted-foreground">
               {t.reports.reportFooterHelp}
             </p>
+          </div>
+
+          <div className="flex items-center justify-between rounded-none border border-border p-2.5 bg-muted/20">
+            <div className="space-y-0.5">
+              <Label htmlFor="footerOnAllPages" className="text-xs font-semibold cursor-pointer">
+                {t.reports.footerOnAllPagesLabel}
+              </Label>
+              <p className="text-[11px] text-muted-foreground">
+                {t.reports.footerOnAllPagesHelp}
+              </p>
+            </div>
+            <Switch
+              id="footerOnAllPages"
+              checked={formData.footerOnAllPages ?? true}
+              onCheckedChange={(checked) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  footerOnAllPages: checked,
+                }))
+              }
+            />
           </div>
 
           <DialogFooter className="gap-2 sm:gap-2 mt-2">

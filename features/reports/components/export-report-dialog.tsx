@@ -48,6 +48,14 @@ export function ExportReportDialog({
     divisionName: initialMetadata?.divisionName || defaultReportMetadata.divisionName,
     reportDate: initialMetadata?.reportDate || defaultReportMetadata.reportDate,
     departmentBadgePrefix: initialMetadata?.departmentBadgePrefix || defaultReportMetadata.departmentBadgePrefix || "১৬/",
+    reportFooter:
+      initialMetadata?.reportFooter !== undefined
+        ? initialMetadata.reportFooter
+        : defaultReportMetadata.reportFooter,
+    footerOnAllPages:
+      initialMetadata?.footerOnAllPages !== undefined
+        ? initialMetadata.footerOnAllPages
+        : true,
     notes: "",
   });
 

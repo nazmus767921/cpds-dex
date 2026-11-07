@@ -33,7 +33,8 @@ export function createBlankCombinedReportPayload(
     divisionName: event?.divisionName || "",
     reportDate: event?.reportDate || new Date().toISOString().slice(0, 10),
     departmentBadgePrefix: event?.departmentBadgePrefix || "১৬/",
-    reportFooter: event?.reportFooter || DEFAULT_REPORT_FOOTER,
+    reportFooter: event?.reportFooter !== undefined ? event.reportFooter : DEFAULT_REPORT_FOOTER,
+    footerOnAllPages: event?.footerOnAllPages !== undefined ? event.footerOnAllPages : true,
     generatedAt: new Date().toISOString(),
   };
 

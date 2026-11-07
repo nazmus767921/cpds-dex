@@ -29,6 +29,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -90,6 +91,9 @@ export function SystemSettingsClient({
     initialSettings.reportFooter !== undefined
       ? initialSettings.reportFooter
       : "উপ-প্রধান/সহকারী উপ-প্রধান"
+  );
+  const [footerOnAllPages, setFooterOnAllPages] = useState(
+    initialSettings.footerOnAllPages ?? true
   );
   const [notes, setNotes] = useState(initialSettings.notes || "");
 
@@ -176,6 +180,7 @@ export function SystemSettingsClient({
         reportDate: cleanDate,
         departmentBadgePrefix: cleanPrefix,
         reportFooter: reportFooter.trim(),
+        footerOnAllPages,
         notes: notes.trim() || null,
       });
 
@@ -614,6 +619,22 @@ export function SystemSettingsClient({
                 <p className="text-[11px] sm:text-xs text-muted-foreground">
                   {t.settings.reportFooterHelp}
                 </p>
+              </div>
+
+              <div className="flex items-center justify-between rounded-none border border-border p-3 bg-muted/20">
+                <div className="space-y-0.5">
+                  <Label htmlFor="settingsFooterOnAllPages" className="text-xs sm:text-sm font-medium cursor-pointer">
+                    {t.settings.footerOnAllPagesLabel}
+                  </Label>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground">
+                    {t.settings.footerOnAllPagesHelp}
+                  </p>
+                </div>
+                <Switch
+                  id="settingsFooterOnAllPages"
+                  checked={footerOnAllPages}
+                  onCheckedChange={setFooterOnAllPages}
+                />
               </div>
             </div>
           </CardContent>

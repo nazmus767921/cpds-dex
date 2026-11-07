@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission, AppAuthError } from "@/server/authorization";
 import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
+import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { reportExportSchema } from "@/features/reports/schemas/report-export-schema";
 import { generateCombinedReportExcel } from "@/features/reports/generators/excel-generator";
 import { recordReportRunAndSnapshot } from "@/features/reports/services/snapshot-service";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const actor = await requirePermission("reports:export");
+    const currentEvent = await getCurrentReportEvent(actor);
 
     let rawBody = {};
     try {
@@ -19,7 +21,10 @@ export async function POST(req: NextRequest) {
       rawBody = {};
     }
 
-    const metadataInput = reportExportSchema.parse(rawBody);
+    const metadataInput = reportExportSchema.parse({
+      ...currentEvent,
+      ...rawBody,
+    });
 
     // Fetch live combined report data
     const payload = await getCombinedReportData(actor, metadataInput);
@@ -33,6 +38,9 @@ export async function POST(req: NextRequest) {
         eventName: metadataInput.eventName,
         divisionName: metadataInput.divisionName,
         reportDate: metadataInput.reportDate,
+        departmentBadgePrefix: metadataInput.departmentBadgePrefix,
+        reportFooter: metadataInput.reportFooter,
+        footerOnAllPages: metadataInput.footerOnAllPages,
       },
     };
 

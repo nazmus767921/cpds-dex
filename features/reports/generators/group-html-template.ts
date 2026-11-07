@@ -49,8 +49,11 @@ function buildGroupPagesHtml(
 
   const meta = metadata || payload.metadata || defaultMetadata;
   const formattedReportDate = formatIsoToBnDate(meta.reportDate);
+  const trimmedFooter = (meta.reportFooter !== undefined ? meta.reportFooter : "উপ-প্রধান/সহকারী উপ-প্রধান").trim();
+  const footerOnAllPages = meta.footerOnAllPages ?? true;
 
-  return pages.map((pageRows) => {
+  return pages.map((pageRows, pageIndex) => {
+    const isLastPage = pageIndex === pages.length - 1;
     const tableRowsHtml = pageRows
       .map((row) => {
         return `
@@ -125,10 +128,10 @@ function buildGroupPagesHtml(
       </main>
 
       ${
-        (meta.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান").trim()
+        (footerOnAllPages || isLastPage) && trimmedFooter
           ? `<footer class="report-footer">
         <div class="signature-box">
-          <div class="signature-designation">${escapeHtml((meta.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান").trim())}</div>
+          <div class="signature-designation">${escapeHtml(trimmedFooter)}</div>
         </div>
       </footer>`
           : ""

@@ -28,6 +28,9 @@ export interface CombinedReportQueryOptions {
   eventName?: string;
   divisionName?: string;
   reportDate?: string;
+  departmentBadgePrefix?: string;
+  reportFooter?: string;
+  footerOnAllPages?: boolean;
   includeRows?: boolean;
   onlyLeadership?: boolean;
 }
@@ -161,6 +164,9 @@ export async function getCombinedReportData(
       eventName: options?.eventName ?? "সাধারণ সমাবেশ ও সম্মিলিত দায়িত্ব বণ্টন",
       divisionName: options?.divisionName ?? "ঢাকা বিভাগীয় সদর দপ্তর",
       reportDate: options?.reportDate ?? todayStr,
+      departmentBadgePrefix: options?.departmentBadgePrefix,
+      reportFooter: options?.reportFooter,
+      footerOnAllPages: options?.footerOnAllPages,
       generatedAt: new Date().toISOString(),
     },
     readiness,

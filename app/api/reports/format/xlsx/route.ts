@@ -52,9 +52,13 @@ async function handleFormatXlsxRequest(req: NextRequest) {
         ? rawBody.reportTitle.trim()
         : currentEvent.reportTitle,
     reportFooter:
-      typeof rawBody.reportFooter === "string" && rawBody.reportFooter.trim()
+      typeof rawBody.reportFooter === "string"
         ? rawBody.reportFooter.trim()
         : currentEvent.reportFooter,
+    footerOnAllPages:
+      typeof rawBody.footerOnAllPages === "boolean"
+        ? rawBody.footerOnAllPages
+        : currentEvent.footerOnAllPages,
   };
 
   const payload = createBlankCombinedReportPayload(eventMetadata);

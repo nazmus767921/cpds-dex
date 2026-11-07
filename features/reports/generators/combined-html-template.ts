@@ -43,10 +43,11 @@ export function generateCombinedReportHtml(
     eventName,
     divisionName,
     reportDate,
-    reportFooter = "উপ-প্রধান/সহকারী উপ-প্রধান",
+    reportFooter,
+    footerOnAllPages = true,
   } = payload.metadata;
   const formattedReportDate = formatIsoToBnDate(reportDate);
-  const trimmedFooter = reportFooter?.trim() ?? "";
+  const trimmedFooter = (reportFooter !== undefined ? reportFooter : "উপ-প্রধান/সহকারী উপ-প্রধান").trim();
 
   const pageHtmls = pages.map((pageRows, pageIndex) => {
     const isLastPage = pageIndex === pages.length - 1;
@@ -125,7 +126,7 @@ export function generateCombinedReportHtml(
       </main>
 
       ${
-        trimmedFooter
+        (footerOnAllPages || isLastPage) && trimmedFooter
           ? `<footer class="report-footer">
         <div class="signature-box">
           <div class="signature-designation">${escapeHtml(trimmedFooter)}</div>

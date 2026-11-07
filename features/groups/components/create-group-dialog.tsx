@@ -82,9 +82,22 @@ export function CreateGroupDialog({
 
   useEffect(() => {
     if (defaultOpen) {
+      setOpen(true);
       router.replace("/groups", { scroll: false });
     }
   }, [defaultOpen, router]);
+
+  useEffect(() => {
+    const handleOpen = () => {
+      if (canCreate) {
+        setOpen(true);
+      }
+    };
+    window.addEventListener("open-create-group-dialog", handleOpen);
+    return () => {
+      window.removeEventListener("open-create-group-dialog", handleOpen);
+    };
+  }, [canCreate]);
 
   // Debounced search for single mode
   useEffect(() => {

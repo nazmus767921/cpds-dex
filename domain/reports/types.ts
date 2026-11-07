@@ -96,6 +96,7 @@ export interface ReportMetadata {
   reportDate: string;
   departmentBadgePrefix?: string;
   reportFooter?: string;
+  footerOnAllPages?: boolean;
   generatedAt?: string;
 }
 

@@ -160,6 +160,7 @@ export function PeopleDirectoryClient({
   // Clear ?action=new if present
   useEffect(() => {
     if (defaultOpenCreate) {
+      setSheetOpen(true);
       router.replace("/people", { scroll: false });
     }
   }, [defaultOpenCreate, router]);

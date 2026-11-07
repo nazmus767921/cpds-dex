@@ -123,4 +123,32 @@ describe("GroupDirectoryTable UI Component", () => {
     expect(html).not.toContain("<th class=\"text-center text-xs font-bold\">অবস্থা</th>");
     expect(html).not.toContain("প্রস্তুত");
   });
+
+  it("renders empty state with create new group action when groups is empty and canCreate is true", () => {
+    const html = renderToString(
+      React.createElement(GroupDirectoryTable, {
+        groups: [],
+        initialFilter: "all",
+        canManage: true,
+        canCreate: true,
+      })
+    );
+
+    expect(html).toContain("কোনো গ্রুপ পাওয়া যায়নি");
+    expect(html).toContain("নতুন গ্রুপ তৈরি করুন");
+  });
+
+  it("omits create new group action when canCreate is false", () => {
+    const html = renderToString(
+      React.createElement(GroupDirectoryTable, {
+        groups: [],
+        initialFilter: "all",
+        canManage: false,
+        canCreate: false,
+      })
+    );
+
+    expect(html).toContain("কোনো গ্রুপ পাওয়া যায়নি");
+    expect(html).not.toContain("নতুন গ্রুপ তৈরি করুন");
+  });
 });

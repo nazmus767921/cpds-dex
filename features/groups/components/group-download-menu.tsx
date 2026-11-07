@@ -50,7 +50,7 @@ export function GroupDownloadMenu({
       if (action === "print") {
         await printReportFile(
           `/api/reports/groups/${groupId}/pdf`,
-          defaultReportMetadata,
+          {},
           "PDF"
         );
         return;
@@ -58,7 +58,7 @@ export function GroupDownloadMenu({
 
       await downloadReportFile(
         `/api/reports/groups/${groupId}/${action}`,
-        defaultReportMetadata,
+        {},
         `${exportSlug}.${action}`,
         action === "pdf" ? "PDF" : "Excel"
       );

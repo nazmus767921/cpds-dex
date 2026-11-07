@@ -43,6 +43,7 @@ export const getCurrentReportEvent = cache(async function getCurrentReportEvent(
       reportDate: defaultReportMetadata.reportDate,
       departmentBadgePrefix: defaultReportMetadata.departmentBadgePrefix ?? "১৬/",
       reportFooter: defaultReportMetadata.reportFooter ?? "উপ-প্রধান/সহকারী উপ-প্রধান",
+      footerOnAllPages: defaultReportMetadata.footerOnAllPages ?? true,
       notes: null,
       updatedById: null,
       updatedAt: null,
@@ -56,6 +57,7 @@ export const getCurrentReportEvent = cache(async function getCurrentReportEvent(
     reportDate: existing.reportDate,
     departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
     reportFooter: existing.reportFooter ?? defaultReportMetadata.reportFooter,
+    footerOnAllPages: existing.footerOnAllPages ?? true,
     notes: existing.notes,
     updatedById: existing.updatedById,
     updatedAt: existing.updatedAt,
@@ -84,6 +86,7 @@ export async function updateCurrentReportEvent(
         reportDate: existing.reportDate,
         departmentBadgePrefix: existing.departmentBadgePrefix ?? "১৬/",
         reportFooter: existing.reportFooter ?? defaultReportMetadata.reportFooter,
+        footerOnAllPages: existing.footerOnAllPages ?? true,
         notes: existing.notes,
       }
     : null;
@@ -95,6 +98,7 @@ export async function updateCurrentReportEvent(
     reportDate: validated.reportDate,
     departmentBadgePrefix: validated.departmentBadgePrefix,
     reportFooter: validated.reportFooter,
+    footerOnAllPages: validated.footerOnAllPages,
     notes: validated.notes ?? null,
   };
 
@@ -110,6 +114,7 @@ export async function updateCurrentReportEvent(
       reportDate: validated.reportDate,
       departmentBadgePrefix: validated.departmentBadgePrefix,
       reportFooter: validated.reportFooter,
+      footerOnAllPages: validated.footerOnAllPages,
       notes: validated.notes ?? null,
       updatedById: actor.id,
       updatedAt: now,
@@ -123,6 +128,7 @@ export async function updateCurrentReportEvent(
         reportDate: validated.reportDate,
         departmentBadgePrefix: validated.departmentBadgePrefix,
         reportFooter: validated.reportFooter,
+        footerOnAllPages: validated.footerOnAllPages,
         notes: validated.notes ?? null,
         updatedById: actor.id,
         updatedAt: now,

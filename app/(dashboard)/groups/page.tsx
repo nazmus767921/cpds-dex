@@ -82,6 +82,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
         groups={allGroups}
         initialFilter={initialFilter}
         canManage={canManage}
+        canCreate={canCreate}
       />
     </div>
   );

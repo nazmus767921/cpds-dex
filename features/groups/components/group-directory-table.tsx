@@ -70,6 +70,7 @@ export interface GroupDirectoryTableProps {
   groups: GroupListItem[];
   initialFilter?: string;
   canManage?: boolean;
+  canCreate?: boolean;
 }
 
 const FILTER_CHIPS = [
@@ -273,6 +274,7 @@ export function GroupDirectoryTable({
   groups,
   initialFilter = "all",
   canManage = true,
+  canCreate = true,
 }: GroupDirectoryTableProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -595,11 +597,17 @@ export function GroupDirectoryTable({
                                 ? "No groups matched your search or filters."
                                 : "নির্বাচিত অনুসন্ধানে কোনো গ্রুপ পাওয়া যায়নি।"
                             }
-                            action={{
-                              label: locale === "en" ? "Create New Group" : "নতুন গ্রুপ তৈরি করুন",
-                              href: "/groups?action=new",
-                              icon: Plus,
-                            }}
+                            action={
+                              canCreate
+                                ? {
+                                    label: locale === "en" ? "Create New Group" : "নতুন গ্রুপ তৈরি করুন",
+                                    onClick: () => {
+                                      window.dispatchEvent(new CustomEvent("open-create-group-dialog"));
+                                    },
+                                    icon: Plus,
+                                  }
+                                : undefined
+                            }
                             secondaryAction={
                               isFilterActive
                                 ? {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requirePermission, AppAuthError } from "@/server/authorization";
 import { getGroupReportData } from "@/features/reports/services/group-report-service";
+import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import {
   defaultReportMetadata,
   reportExportSchema,
@@ -18,6 +19,7 @@ export async function POST(
 ) {
   try {
     const actor = await requirePermission("reports:export");
+    const currentEvent = await getCurrentReportEvent(actor);
     const { id } = await context.params;
 
     let rawBody = {};
@@ -28,7 +30,7 @@ export async function POST(
     }
 
     const metadataInput = reportExportSchema.parse({
-      ...defaultReportMetadata,
+      ...currentEvent,
       ...rawBody,
     });
 

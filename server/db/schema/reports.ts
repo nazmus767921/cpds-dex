@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -78,6 +79,7 @@ export const reportEventSettings = pgTable("report_event_settings", {
   reportDate: text("report_date").notNull(),
   departmentBadgePrefix: text("department_badge_prefix").notNull().default("১৬/"),
   reportFooter: text("report_footer").notNull().default("উপ-প্রধান/সহকারী উপ-প্রধান"),
+  footerOnAllPages: boolean("footer_on_all_pages").notNull().default(true),
   notes: text("notes"),
   updatedById: text("updated_by_id").references(() => user.id, {
     onDelete: "set null",

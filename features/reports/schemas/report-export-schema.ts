@@ -32,7 +32,8 @@ export const reportExportSchema = z.object({
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   reportFooter: z.string().trim().default(DEFAULT_REPORT_FOOTER),
-  notes: z.string().trim().optional(),
+  footerOnAllPages: z.boolean().default(true),
+  notes: z.string().trim().optional().nullable(),
 });
 
 export type ReportExportInput = z.input<typeof reportExportSchema>;
@@ -44,6 +45,7 @@ export const reportEventSettingsSchema = z.object({
   reportDate: z.string().trim().min(1, "তারিখ আবশ্যক"),
   departmentBadgePrefix: z.string().trim().min(1, "বিভাগের ব্যাজ প্রিফিক্স আবশ্যক").default("১৬/"),
   reportFooter: z.string().trim().default(DEFAULT_REPORT_FOOTER),
+  footerOnAllPages: z.boolean().default(true),
   notes: z.string().trim().optional().nullable(),
 });
 
@@ -56,6 +58,7 @@ export const defaultReportMetadata = {
   reportDate: getTodayIsoDate(),
   departmentBadgePrefix: "১৬/",
   reportFooter: DEFAULT_REPORT_FOOTER,
+  footerOnAllPages: true,
 } satisfies ReportExportInput;
 
 export interface CurrentReportEvent {
@@ -65,6 +68,7 @@ export interface CurrentReportEvent {
   reportDate: string;
   departmentBadgePrefix: string;
   reportFooter?: string;
+  footerOnAllPages?: boolean;
   notes?: string | null;
   updatedById?: string | null;
   updatedAt?: Date | null;
@@ -78,6 +82,7 @@ export function formatReportEventForExport(event: CurrentReportEvent) {
     reportDate: formatIsoToBnDate(event.reportDate),
     departmentBadgePrefix: event.departmentBadgePrefix ?? "১৬/",
     reportFooter: event.reportFooter !== undefined ? event.reportFooter : DEFAULT_REPORT_FOOTER,
+    footerOnAllPages: event.footerOnAllPages !== undefined ? event.footerOnAllPages : true,
     notes: event.notes ?? undefined,
   };
 }

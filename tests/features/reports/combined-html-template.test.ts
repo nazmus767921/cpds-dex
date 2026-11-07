@@ -195,4 +195,40 @@ describe("Combined Report HTML Template Generator", () => {
     expect(emptyHtml).not.toContain('<div class="signature-designation">');
     expect(emptyHtml).not.toContain('<footer class="report-footer">');
   });
+
+  it("respects footerOnAllPages switch across multi-page combined reports", () => {
+    // Generate 36 rows = 2 pages (18 rows per page)
+    const multiPageRows = Array.from({ length: 36 }, (_, i) => ({
+      ...samplePayload.rows[0],
+      serialNo: i + 1,
+      serialNoBn: `${i + 1}`,
+      name: `Person ${i + 1}`,
+    }));
+
+    // 1. footerOnAllPages = true (default) -> footer appears on all pages
+    const allPagesHtml = generateCombinedReportHtml({
+      ...samplePayload,
+      rows: multiPageRows,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "কমান্ড্যান্ট",
+        footerOnAllPages: true,
+      },
+    });
+    const matchesAll = allPagesHtml.match(/<footer class="report-footer">/g);
+    expect(matchesAll?.length).toBe(2);
+
+    // 2. footerOnAllPages = false -> footer appears ONLY on the last page
+    const lastPageOnlyHtml = generateCombinedReportHtml({
+      ...samplePayload,
+      rows: multiPageRows,
+      metadata: {
+        ...samplePayload.metadata,
+        reportFooter: "কমান্ড্যান্ট",
+        footerOnAllPages: false,
+      },
+    });
+    const matchesLast = lastPageOnlyHtml.match(/<footer class="report-footer">/g);
+    expect(matchesLast?.length).toBe(1);
+  });
 });
