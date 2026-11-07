@@ -203,30 +203,43 @@ export async function findPeople(rawParams: PeopleQueryParams) {
 
   if (personIds.length > 0) {
     // 1. Leader groups
-    const leaderRows = await db
-      .select({
-        groupId: groups.id,
-        leaderPersonId: groups.leaderPersonId,
-      })
-      .from(groups)
-      .where(
-        and(inArray(groups.leaderPersonId, personIds), eq(groups.status, "active"))
-      );
+    // If personIds is large (> 100, e.g. 5,000 for virtualized table views), query all active groups directly (typically ~36 rows)
+    // to avoid generating an SQL statement with thousands of parameter placeholders ($1..$5000) in PGlite.
+    const leaderRows =
+      personIds.length <= 100
+        ? await db
+            .select({
+              groupId: groups.id,
+              leaderPersonId: groups.leaderPersonId,
+            })
+            .from(groups)
+            .where(
+              and(inArray(groups.leaderPersonId, personIds), eq(groups.status, "active"))
+            )
+        : await db
+            .select({
+              groupId: groups.id,
+              leaderPersonId: groups.leaderPersonId,
+            })
+            .from(groups)
+            .where(eq(groups.status, "active"));
 
     for (const l of leaderRows) {
-      const person = rawItemMap.get(l.leaderPersonId);
-      activeGroupMap.set(l.leaderPersonId, {
-        groupId: l.groupId,
-        leaderName: person?.fullName ?? "",
-        leaderBadge: person?.badgeNoOriginal ?? null,
-        role: "leader",
-        isLeader: true,
-        membershipId: null,
-      });
+      if (rawItemMap.has(l.leaderPersonId)) {
+        const person = rawItemMap.get(l.leaderPersonId);
+        activeGroupMap.set(l.leaderPersonId, {
+          groupId: l.groupId,
+          leaderName: person?.fullName ?? "",
+          leaderBadge: person?.badgeNoOriginal ?? null,
+          role: "leader",
+          isLeader: true,
+          membershipId: null,
+        });
+      }
     }
 
     // 2. Member groups (for people who aren't already leader)
-    const memberRows = await db
+    const memberBaseQuery = db
       .select({
         membershipId: groupMemberships.id,
         personId: groupMemberships.personId,
@@ -240,16 +253,20 @@ export async function findPeople(rawParams: PeopleQueryParams) {
         groups,
         and(eq(groupMemberships.groupId, groups.id), eq(groups.status, "active"))
       )
-      .innerJoin(people, eq(groups.leaderPersonId, people.id))
-      .where(
-        and(
-          inArray(groupMemberships.personId, personIds),
-          eq(groupMemberships.status, "active")
-        )
-      );
+      .innerJoin(people, eq(groups.leaderPersonId, people.id));
+
+    const memberRows =
+      personIds.length <= 100
+        ? await memberBaseQuery.where(
+            and(
+              inArray(groupMemberships.personId, personIds),
+              eq(groupMemberships.status, "active")
+            )
+          )
+        : await memberBaseQuery.where(eq(groupMemberships.status, "active"));
 
     for (const m of memberRows) {
-      if (!activeGroupMap.has(m.personId)) {
+      if (rawItemMap.has(m.personId) && !activeGroupMap.has(m.personId)) {
         activeGroupMap.set(m.personId, {
           groupId: m.groupId,
           leaderName: m.leaderName,

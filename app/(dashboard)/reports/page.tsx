@@ -9,9 +9,6 @@ import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { ReportCentreView } from "@/features/reports/components/report-centre-view";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { ShieldAlert } from "lucide-react";
-import { db } from "@/server/db";
-import { people } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 
@@ -37,16 +34,12 @@ export default async function ReportsPage() {
 
   const canConfigure = hasPermission(actor.role, "reports:configure");
 
-  const [currentEvent, combinedPayload, allGroupsPayload, recentRunsResult, activeBadges] =
+  const [currentEvent, combinedPayload, allGroupsPayload, recentRunsResult] =
     await Promise.all([
       getCurrentReportEvent(actor),
       getCombinedReportData(actor, { includeRows: false }),
       getAllGroupsReportData(actor),
       listReportRuns({ page: 1, pageSize: 5 }, actor),
-      db
-        .select({ badgeNoOriginal: people.badgeNoOriginal })
-        .from(people)
-        .where(eq(people.status, "active")),
     ]);
 
   const groupIssuesList = allGroupsPayload.groups.map((g) => ({
@@ -68,7 +61,7 @@ export default async function ReportsPage() {
       allGroups={allGroupsPayload.groups}
       groupedIssues={groupedIssues}
       recentRuns={recentRunsResult.runs}
-      personnelBadges={activeBadges}
+      personnelBadges={combinedPayload.personnelBadges || []}
     />
   );
 }

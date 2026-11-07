@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, SlidersHorizontal } from "lucide-react";
+import { Loader2, Pencil, SlidersHorizontal, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
@@ -44,6 +44,7 @@ export function InlineEditableCell({
   renderValue,
 }: InlineEditableCellProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [currentVal, setCurrentVal] = useState<string>(value ?? "");
 
   const isBadgeField = field === "badgeNoOriginal" && Boolean(badgePrefix);
@@ -120,6 +121,8 @@ export function InlineEditableCell({
         if (res.success) {
           const savedVal = res.updatedValue ?? null;
           setCurrentVal(savedVal ?? "");
+          setJustSaved(true);
+          setTimeout(() => setJustSaved(false), 1400);
           if (isBadgeField && badgePrefix) {
             const decomposed = decomposeBadge(savedVal, badgePrefix);
             setSuffix(decomposed.suffix);
@@ -385,8 +388,11 @@ export function InlineEditableCell({
         }
       }}
       className={cn(
-        "group/inline-cell relative flex items-center h-7 w-full min-w-0 rounded border border-transparent px-2 text-xs cursor-pointer select-none transition-colors duration-150",
-        "hover:bg-muted/80 hover:border-border/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+        "group/inline-cell relative flex items-center h-7 w-full min-w-0 rounded border border-transparent px-2 text-xs cursor-pointer select-none transition-colors duration-250 ease-out",
+        justSaved
+          ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
+          : "hover:bg-muted/80 hover:border-border/80",
+        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
         align === "center" && "justify-center text-center",
         align === "right" && "justify-end text-right",
         align === "left" && "justify-start text-left",
@@ -404,6 +410,8 @@ export function InlineEditableCell({
       </span>
       {isPending ? (
         <Loader2 className="size-2.5 shrink-0 animate-spin text-primary ml-1.5" />
+      ) : justSaved ? (
+        <Check className="size-2.5 shrink-0 text-emerald-600 dark:text-emerald-400 ml-1.5" />
       ) : (
         <Pencil className="size-2.5 shrink-0 text-muted-foreground/0 group-hover/inline-cell:text-muted-foreground/60 transition-opacity ml-1.5" />
       )}

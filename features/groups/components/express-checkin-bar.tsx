@@ -10,6 +10,7 @@ import { UserCheck, Loader2, UserPlus, ScanLine } from "lucide-react";
 import { expressAddMemberAction } from "@/features/groups/actions/express-checkin-actions";
 import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
+import { motion, AnimatePresence } from "motion/react";
 
 export interface ExpressCheckinBarProps {
   groupId: string;
@@ -28,6 +29,7 @@ export function ExpressCheckinBar({
   const [isPending, startTransition] = useTransition();
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [searchedNotFoundId, setSearchedNotFoundId] = useState("");
+  const [lastCheckedIn, setLastCheckedIn] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const onMemberAddedRef = useRef(onMemberAdded);
@@ -54,6 +56,8 @@ export function ExpressCheckinBar({
         toast.success(
           `${res.data.fullName} (${res.data.ansarId || cleanId}) গ্রুপে যুক্ত হয়েছেন`
         );
+        setLastCheckedIn(res.data.fullName);
+        setTimeout(() => setLastCheckedIn(null), 3500);
         setAnsarId("");
         onMemberAddedRef.current?.(res.data);
         router.refresh();
@@ -135,6 +139,23 @@ export function ExpressCheckinBar({
             </Button>
           </div>
         </form>
+
+        <AnimatePresence>
+          {lastCheckedIn && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, y: -4 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={{ opacity: 0, height: 0, y: -4 }}
+              transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+              className="overflow-hidden mt-1.5"
+            >
+              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-md">
+                <UserCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span><strong>{lastCheckedIn}</strong> সফলভাবে গ্রুপে যুক্ত হয়েছেন</span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       <QuickCreateMemberDialog

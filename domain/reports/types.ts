@@ -86,6 +86,7 @@ export interface CombinedReportPayload {
   metadata: ReportMetadata;
   readiness: CombinedReportReadiness;
   rows: CombinedReportRow[];
+  personnelBadges?: Array<{ badgeNoOriginal: string | null }>;
 }
 
 export interface ReportMetadata {

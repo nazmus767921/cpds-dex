@@ -31,6 +31,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
+import { motion, useReducedMotion } from "motion/react";
 
 interface NavItem {
   titleBn: string;
@@ -98,6 +99,15 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { locale } = useI18n();
+  const shouldReduceMotion = useReducedMotion();
+
+  const sidebarTransition = shouldReduceMotion
+    ? { duration: 0 }
+    : { duration: 0.28, ease: [0.16, 1, 0.3, 1] as const };
+
+  const contentTransition = shouldReduceMotion
+    ? { duration: 0 }
+    : { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const };
 
   useEffect(() => {
     if (mobileOpen && onCloseMobile) {
@@ -135,8 +145,6 @@ export function AppSidebar({
   };
 
   const renderNavLinks = (items: NavItem[], isMobile = false) => {
-    const isRail = collapsed && !isMobile;
-
     return (
       <nav className="space-y-1">
         {items.map((item) => {
@@ -146,49 +154,60 @@ export function AppSidebar({
 
           const linkNode = (
             <Link
-              key={item.href}
               href={item.href}
               className={cn(
-                "group relative flex items-center gap-3 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring select-none",
-                isRail
-                  ? "size-10 justify-center p-0 mx-auto"
-                  : "px-3 py-2 text-sm font-medium",
+                "group relative flex h-10 w-full items-center rounded-md select-none transition-colors overflow-hidden",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 isActive
                   ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
                   : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
             >
+              {/* Stable Left-Edge Active Indicator */}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    "absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-sm bg-primary",
-                    isRail && "left-0 top-2 bottom-2"
-                  )}
+                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-sm bg-primary z-10"
                 />
               )}
 
-              <Icon
-                className={cn(
-                  "size-4 shrink-0 transition-colors",
-                  isActive
-                    ? "text-primary"
-                    : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
-                )}
-              />
+              {/* Fixed 40px Icon Slot - Naturally Centered in 40px slot */}
+              <div className="size-10 shrink-0 flex items-center justify-center">
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0 transition-colors",
+                    isActive
+                      ? "text-primary"
+                      : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
+                  )}
+                />
+              </div>
 
-              {!isRail && (
-                <span className="flex-1 truncate tracking-normal">
+              {/* Seamless Text Label with Fluid Opacity & Width */}
+              {!isMobile ? (
+                <motion.span
+                  initial={false}
+                  animate={{
+                    opacity: collapsed ? 0 : 1,
+                    width: collapsed ? 0 : "auto",
+                  }}
+                  transition={contentTransition}
+                  className="flex-1 truncate tracking-normal overflow-hidden whitespace-nowrap text-sm font-medium pr-3"
+                >
+                  {title}
+                </motion.span>
+              ) : (
+                <span className="flex-1 truncate tracking-normal text-sm font-medium pr-3">
                   {title}
                 </span>
               )}
             </Link>
           );
 
-          if (isRail) {
+          if (!isMobile) {
             return (
-              <Tooltip key={item.href}>
+              <Tooltip key={item.href} disabled={!collapsed}>
                 <TooltipTrigger render={linkNode} />
                 <TooltipContent side="right" sideOffset={12} className="font-medium">
                   {title}
@@ -197,51 +216,54 @@ export function AppSidebar({
             );
           }
 
-          return linkNode;
+          return <div key={item.href}>{linkNode}</div>;
         })}
       </nav>
     );
   };
 
   const desktopContent = (
-    <div className="flex h-full flex-col justify-between">
-      <div>
-        <div
-          className={cn(
-            "flex h-16 shrink-0 items-center border-b border-sidebar-border transition-all duration-200",
-            collapsed ? "justify-center px-2" : "px-4"
-          )}
-        >
+    <div className="flex h-full flex-col justify-between overflow-hidden">
+      <div className="flex flex-col min-w-0">
+        {/* Sleek Header with Fixed Icon Slot and Fading Title */}
+        <div className="flex h-16 shrink-0 items-center px-3 border-b border-sidebar-border overflow-hidden">
           <Link
             href="/dashboard"
-            className={cn(
-              "flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring rounded-md",
-              collapsed && "justify-center"
-            )}
+            className="flex items-center h-10 rounded-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring overflow-hidden"
             title="CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-64.png"
-              alt="CPDS DEX লোগো"
-              className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
-            />
-            {!collapsed && (
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-1.5 leading-none">
-                  <span className="font-bold text-sm tracking-tight text-foreground truncate">
-                    CPDS DEX
-                  </span>
-                </div>
-                <span className="text-[11px] text-muted-foreground mt-1 truncate leading-[1.55]">
-                  {locale === "en" ? "Chandrapara Pak Darbar Sharif" : "চন্দ্রপাড়া পাক দরবার শরীফ"}
+            <div className="size-10 shrink-0 flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-64.png"
+                alt="CPDS DEX লোগো"
+                className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
+              />
+            </div>
+
+            <motion.div
+              initial={false}
+              animate={{
+                opacity: collapsed ? 0 : 1,
+                width: collapsed ? 0 : "auto",
+              }}
+              transition={contentTransition}
+              className="flex flex-col min-w-0 overflow-hidden whitespace-nowrap pl-2 pr-2"
+            >
+              <div className="flex items-center gap-1.5 leading-none">
+                <span className="font-bold text-sm tracking-tight text-foreground truncate">
+                  CPDS DEX
                 </span>
               </div>
-            )}
+              <span className="text-[11px] text-muted-foreground mt-1 truncate leading-[1.55]">
+                {locale === "en" ? "Chandrapara Pak Darbar Sharif" : "চন্দ্রপাড়া পাক দরবার শরীফ"}
+              </span>
+            </motion.div>
           </Link>
         </div>
 
-        <div className={cn("overflow-y-auto py-3", collapsed ? "px-2" : "px-3")}>
+        {/* Navigation List - Constant px-3 Padding */}
+        <div className="overflow-y-auto px-3 py-3">
           <div className="space-y-4">
             <div>{renderNavLinks(visibleMainItems, false)}</div>
 
@@ -254,13 +276,20 @@ export function AppSidebar({
         </div>
       </div>
 
-      {!collapsed && (
-        <div className="p-3 border-t border-sidebar-border/50">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="truncate">{locale === "en" ? `Version ${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}</span>
-          </div>
+      {/* Version Footer with Smooth Height & Opacity Collapse */}
+      <motion.div
+        initial={false}
+        animate={{
+          opacity: collapsed ? 0 : 1,
+          height: collapsed ? 0 : 44,
+        }}
+        transition={contentTransition}
+        className="overflow-hidden border-t border-sidebar-border/50 px-4 flex items-center shrink-0"
+      >
+        <div className="text-xs text-muted-foreground truncate whitespace-nowrap">
+          {locale === "en" ? `Version ${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}
         </div>
-      )}
+      </motion.div>
     </div>
   );
 
@@ -317,15 +346,19 @@ export function AppSidebar({
 
   return (
     <>
-      <aside
+      <motion.aside
+        initial={false}
+        animate={{
+          width: collapsed ? 64 : 240,
+        }}
+        transition={sidebarTransition}
         className={cn(
-          "hidden md:flex h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0 transition-all duration-200 ease-in-out",
-          collapsed ? "w-16" : "w-60",
+          "hidden md:flex h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden will-change-[width]",
           className
         )}
       >
         {desktopContent}
-      </aside>
+      </motion.aside>
 
       <Sheet
         open={mobileOpen}

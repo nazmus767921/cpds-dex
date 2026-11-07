@@ -326,18 +326,24 @@ export async function commitImportBatch(
         .values(valuesToInsert)
         .returning({ id: people.id });
 
-      const updatePromises = chunk.map((row, idx) => {
-        const person = insertedPeople[idx];
-        if (!person) return Promise.resolve();
-        return tx
-          .update(importRows)
-          .set({
-            committedPersonId: person.id,
+      if (insertedPeople.length > 0) {
+        const pairs = chunk
+          .map((row, idx) => {
+            const person = insertedPeople[idx];
+            return person ? sql`(${row.id}::uuid, ${person.id}::uuid)` : null;
           })
-          .where(eq(importRows.id, row.id));
-      });
+          .filter((p): p is NonNullable<typeof p> => p !== null);
 
-      await Promise.all(updatePromises);
+        if (pairs.length > 0) {
+          await tx.execute(sql`
+            UPDATE import_rows AS ir
+            SET committed_person_id = v.person_id
+            FROM (VALUES ${sql.join(pairs, sql`, `)}) AS v(row_id, person_id)
+            WHERE ir.id = v.row_id
+          `);
+        }
+      }
+
       committedCount += insertedPeople.length;
     }
 

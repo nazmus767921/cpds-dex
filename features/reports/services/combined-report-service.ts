@@ -165,6 +165,9 @@ export async function getCombinedReportData(
     },
     readiness,
     rows,
+    personnelBadges: activePersonnel.map((p) => ({
+      badgeNoOriginal: p.badgeNoOriginal,
+    })),
   };
 }
 

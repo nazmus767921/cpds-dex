@@ -6,9 +6,6 @@ import { getAllGroupsReportData } from "@/features/reports/services/group-report
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
-import { db } from "@/server/db";
-import { people } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
 
 export const dynamic = "force-dynamic";
@@ -20,18 +17,14 @@ export default async function DashboardPage() {
   }
 
   // Fetch report data & group readiness using existing services (skip row compilation for dashboard metrics)
-  const [combinedPayload, allGroupsPayload, reportEvent, activeBadges] = await Promise.all([
+  const [combinedPayload, allGroupsPayload, reportEvent] = await Promise.all([
     getCombinedReportData(actor, { includeRows: false }),
     getAllGroupsReportData(actor),
     getCurrentReportEvent(actor),
-    db
-      .select({ badgeNoOriginal: people.badgeNoOriginal })
-      .from(people)
-      .where(eq(people.status, "active")),
   ]);
 
   const badgeAudit = computeBadgeAuditStats(
-    activeBadges,
+    combinedPayload.personnelBadges || [],
     reportEvent.departmentBadgePrefix || "১৬/"
   );
 
