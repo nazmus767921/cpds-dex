@@ -25,11 +25,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { MoreHorizontal, Eye, Edit, Archive, Users, UserPlus } from "lucide-react";
+import { MoreHorizontal, Eye, Edit, Archive, Users, UserPlus, Copy, Phone, Award } from "lucide-react";
+import { toast } from "sonner";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import type { PersonItem } from "./person-panel";
@@ -220,28 +231,32 @@ export function PeopleTable({
               person.designationCategory === "assistant_deputy_head";
 
             return (
-              <TableRow
-                key={person.id}
-                data-index={virtualRow.index}
-                onClick={() => onView(person)}
-                className={`cursor-pointer transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
-                  isArchived ? "opacity-60 bg-muted/20" : ""
-                } ${isSelected ? "bg-primary/5" : ""}`}
-              >
-                {onToggleSelect && (
-                  <TableCell
-                    className="w-10 p-0 text-center h-[50px]"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-center">
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => onToggleSelect(person.id)}
-                        aria-label={`${person.fullName} নির্বাচন করুন`}
-                      />
-                    </div>
-                  </TableCell>
-                )}
+              <ContextMenu key={person.id}>
+                <ContextMenuTrigger
+                  render={
+                    <TableRow
+                      data-index={virtualRow.index}
+                      onClick={() => onView(person)}
+                      className={`cursor-pointer transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
+                        isArchived ? "opacity-60 bg-muted/20" : ""
+                      } ${isSelected ? "bg-primary/5" : ""}`}
+                    />
+                  }
+                >
+                  {onToggleSelect && (
+                    <TableCell
+                      className="w-10 p-0 text-center h-[50px]"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="flex items-center justify-center">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => onToggleSelect(person.id)}
+                          aria-label={`${person.fullName} নির্বাচন করুন`}
+                        />
+                      </div>
+                    </TableCell>
+                  )}
 
                 <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-1.5 h-[50px]">
                   {enToBnDigits(serialNo)}
@@ -405,8 +420,115 @@ export function PeopleTable({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
-              </TableRow>
-            );
+              </ContextMenuTrigger>
+
+              <ContextMenuContent className="w-56 text-xs">
+                <ContextMenuGroup>
+                  <ContextMenuLabel className="truncate max-w-[200px]">
+                    {person.fullName}
+                  </ContextMenuLabel>
+                  <ContextMenuItem
+                    onClick={() => onView(person)}
+                    className="cursor-pointer gap-2"
+                  >
+                    <Eye className="size-3.5 text-muted-foreground" />
+                    <span>{t("common.viewDetails", "বিস্তারিত ডসিয়ার দেখুন")}</span>
+                    <ContextMenuShortcut>Enter</ContextMenuShortcut>
+                  </ContextMenuItem>
+
+                  {canEdit && !isArchived && (
+                    <ContextMenuItem
+                      onClick={() => onEdit(person)}
+                      className="cursor-pointer gap-2"
+                    >
+                      <Edit className="size-3.5 text-muted-foreground" />
+                      <span>{t("common.edit", "তথ্য সম্পাদনা করুন")}</span>
+                    </ContextMenuItem>
+                  )}
+                </ContextMenuGroup>
+
+                <ContextMenuSeparator />
+
+                <ContextMenuGroup>
+                  <ContextMenuItem
+                    onClick={() => {
+                      navigator.clipboard.writeText(person.ansarId);
+                      toast.success(`আইডি নং কপি করা হয়েছে (${person.ansarId})`);
+                    }}
+                    className="cursor-pointer gap-2"
+                  >
+                    <Copy className="size-3.5 text-muted-foreground" />
+                    <span>আইডি নম্বর কপি</span>
+                  </ContextMenuItem>
+
+                  {person.badgeNoOriginal && (
+                    <ContextMenuItem
+                      onClick={() => {
+                        navigator.clipboard.writeText(person.badgeNoOriginal!);
+                        toast.success(`ব্যাজ নং কপি করা হয়েছে (${person.badgeNoOriginal})`);
+                      }}
+                      className="cursor-pointer gap-2"
+                    >
+                      <Award className="size-3.5 text-muted-foreground" />
+                      <span>ব্যাজ নম্বর কপি</span>
+                    </ContextMenuItem>
+                  )}
+
+                  {person.phone && (
+                    <ContextMenuItem
+                      onClick={() => {
+                        navigator.clipboard.writeText(person.phone!);
+                        toast.success(`মোবাইল নম্বর কপি করা হয়েছে (${person.phone})`);
+                      }}
+                      className="cursor-pointer gap-2"
+                    >
+                      <Phone className="size-3.5 text-muted-foreground" />
+                      <span>মোবাইল নম্বর কপি</span>
+                    </ContextMenuItem>
+                  )}
+                </ContextMenuGroup>
+
+                {person.activeGroup && !person.activeGroup.isLeader && (
+                  <>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuItem
+                        render={
+                          <Link
+                            href={`/groups/${person.activeGroup.groupId}`}
+                            className="flex items-center gap-2 cursor-pointer w-full"
+                          />
+                        }
+                      >
+                        <Users className="size-3.5 text-muted-foreground shrink-0" />
+                        <span className="truncate">গ্রুপ রস্টার ({person.activeGroup.leaderName})</span>
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </>
+                )}
+
+                {canArchive && (
+                  <>
+                    <ContextMenuSeparator />
+                    <ContextMenuGroup>
+                      <ContextMenuItem
+                        variant="destructive"
+                        onClick={() => onArchive(person)}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Archive className="size-3.5" />
+                        <span>
+                          {isArchived
+                            ? t("common.restore", "পুনরুদ্ধার করুন")
+                            : t("common.archive", "আর্কাইভ করুন")}
+                        </span>
+                      </ContextMenuItem>
+                    </ContextMenuGroup>
+                  </>
+                )}
+              </ContextMenuContent>
+            </ContextMenu>
+          );
           })}
           {paddingBottom > 0 && (
             <tr aria-hidden="true">

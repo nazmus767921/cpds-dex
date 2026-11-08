@@ -180,8 +180,8 @@ export function AppHeader({
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none window-drag-region">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 window-no-drag">
           {onToggleMobileNav && (
             <Button
               variant="ghost"
@@ -260,7 +260,7 @@ export function AppHeader({
           </Breadcrumb>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 window-no-drag">
           <Button
             variant="outline"
             size="sm"

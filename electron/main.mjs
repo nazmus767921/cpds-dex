@@ -12,6 +12,9 @@ import {
   shell,
   utilityProcess,
   nativeTheme,
+  ipcMain,
+  screen,
+  Notification,
 } from "electron";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -25,9 +28,11 @@ let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
 let isQuitting = false;
 
-// Optimize Chromium performance for low-end Windows laptops
+// Optimize Chromium performance and typography for desktop Windows
 app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
-app.commandLine.appendSwitch("enable-low-end-device-mode");
+app.commandLine.appendSwitch("high-dpi-support", "1");
+app.commandLine.appendSwitch("force-color-profile", "srgb");
+app.commandLine.appendSwitch("enable-font-antialiasing");
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -667,6 +672,124 @@ function setupApplicationMenu(backupsDir) {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+const WINDOW_STATE_FILE = path.join(app.getPath("userData"), "window-state.json");
+
+function loadWindowState() {
+  const defaultState = { width: 1366, height: 860, isMaximized: false };
+  try {
+    if (fs.existsSync(WINDOW_STATE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WINDOW_STATE_FILE, "utf-8"));
+      if (typeof parsed === "object" && parsed !== null) {
+        const displays = screen.getAllDisplays();
+        const isVisible = displays.some((d) => {
+          return (
+            typeof parsed.x === "number" &&
+            typeof parsed.y === "number" &&
+            parsed.x >= d.bounds.x &&
+            parsed.x < d.bounds.x + d.bounds.width &&
+            parsed.y >= d.bounds.y &&
+            parsed.y < d.bounds.y + d.bounds.height
+          );
+        });
+        if (isVisible) {
+          return {
+            width: Number(parsed.width) || defaultState.width,
+            height: Number(parsed.height) || defaultState.height,
+            x: Number(parsed.x),
+            y: Number(parsed.y),
+            isMaximized: Boolean(parsed.isMaximized),
+          };
+        }
+      }
+    }
+  } catch {}
+  return defaultState;
+}
+
+function saveWindowState(win) {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const isMaximized = win.isMaximized();
+    const bounds = isMaximized ? win.getNormalBounds() : win.getBounds();
+    fs.writeFileSync(
+      WINDOW_STATE_FILE,
+      JSON.stringify({
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        isMaximized,
+      }),
+      "utf-8"
+    );
+  } catch {}
+}
+
+let ipcHandlersRegistered = false;
+function setupIpcHandlers(backupsDir) {
+  if (ipcHandlersRegistered) return;
+  ipcHandlersRegistered = true;
+
+  ipcMain.handle("desktop:open-path", async (_event, filePath) => {
+    try {
+      if (!filePath || typeof filePath !== "string") {
+        return { success: false, error: "অবৈধ ফাইল পাথ" };
+      }
+      const err = await shell.openPath(filePath);
+      return { success: !err, error: err || undefined };
+    } catch (err) {
+      return { success: false, error: String(err) };
+    }
+  });
+
+  ipcMain.handle("desktop:show-in-folder", async (_event, filePath) => {
+    try {
+      if (filePath && typeof filePath === "string") {
+        shell.showItemInFolder(filePath);
+      }
+    } catch {}
+  });
+
+  ipcMain.handle("desktop:save-dialog", async (_event, options) => {
+    if (!mainWindow) return { canceled: true };
+    return dialog.showSaveDialog(mainWindow, {
+      defaultPath: options?.defaultPath || backupsDir,
+      title: options?.title || "ফাইল সংরক্ষণ করুন",
+      filters: options?.filters,
+    });
+  });
+
+  ipcMain.handle("desktop:open-dialog", async (_event, options) => {
+    if (!mainWindow) return { canceled: true, filePaths: [] };
+    return dialog.showOpenDialog(mainWindow, {
+      defaultPath: options?.defaultPath,
+      title: options?.title || "ফাইল নির্বাচন করুন",
+      filters: options?.filters,
+      properties: options?.properties || ["openFile"],
+    });
+  });
+
+  ipcMain.handle("desktop:notify", async (_event, payload) => {
+    try {
+      if (Notification.isSupported() && payload?.title) {
+        const notif = new Notification({
+          title: payload.title,
+          body: payload.body || "",
+          silent: payload.silent ?? false,
+          icon: path.join(__dirname, "icon.png"),
+        });
+        notif.show();
+      }
+    } catch {}
+  });
+
+  ipcMain.handle("desktop:progress", async (_event, progress) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setProgressBar(typeof progress === "number" ? progress : -1);
+    }
+  });
+}
+
 async function createMainWindow() {
   await createSplashWindow();
 
@@ -680,25 +803,94 @@ async function createMainWindow() {
   await fs.promises.mkdir(backupsDir, { recursive: true });
 
   setupApplicationMenu(backupsDir);
+  setupIpcHandlers(backupsDir);
 
+  const windowState = loadWindowState();
   const windowIconPath = path.join(__dirname, "icon.ico");
 
   mainWindow = new BrowserWindow({
-    width: 1366,
-    height: 860,
+    width: windowState.width,
+    height: windowState.height,
+    x: windowState.x,
+    y: windowState.y,
     minWidth: 960,
     minHeight: 640,
     show: false,
     title: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",
     icon: fs.existsSync(windowIconPath) ? windowIconPath : undefined,
     backgroundColor: nativeTheme.shouldUseDarkColors ? "#141414" : "#fafafa",
+    autoHideMenuBar: true,
     webPreferences: {
-      sandbox: true,
+      preload: path.join(__dirname, "preload.mjs"),
+      sandbox: false,
       contextIsolation: true,
       nodeIntegration: false,
       spellcheck: false,
-      backgroundThrottling: true,
+      backgroundThrottling: false,
     },
+  });
+
+  if (windowState.isMaximized) {
+    mainWindow.maximize();
+  }
+
+  mainWindow.setAutoHideMenuBar(true);
+  mainWindow.setMenuBarVisibility(false);
+
+  mainWindow.on("close", () => {
+    saveWindowState(mainWindow);
+  });
+
+  // Native Context Menu for text selection & inputs
+  mainWindow.webContents.on("context-menu", (_event, params) => {
+    const { isEditable, selectionText } = params;
+    if (isEditable) {
+      const menu = Menu.buildFromTemplate([
+        { role: "undo", label: "পূর্বাবস্থায় ফেরান (Undo)" },
+        { role: "redo", label: "পুনরায় করুন (Redo)" },
+        { type: "separator" },
+        { role: "cut", label: "কাট (Cut)" },
+        { role: "copy", label: "কপি (Copy)" },
+        { role: "paste", label: "পেস্ট (Paste)" },
+        { type: "separator" },
+        { role: "selectAll", label: "সব নির্বাচন করুন (Select All)" },
+      ]);
+      menu.popup();
+    } else if (selectionText && selectionText.trim().length > 0) {
+      const menu = Menu.buildFromTemplate([
+        { role: "copy", label: "কপি (Copy)" },
+      ]);
+      menu.popup();
+    }
+  });
+
+  // Intercept downloads and notify renderer + OS notification
+  mainWindow.webContents.session.on("will-download", (_event, item) => {
+    const fileName = item.getFilename();
+    const targetPath = path.join(backupsDir, fileName);
+    item.setSavePath(targetPath);
+
+    item.once("done", (_e, state) => {
+      if (state === "completed" && mainWindow && !mainWindow.isDestroyed()) {
+        const savedPath = item.getSavePath();
+        mainWindow.webContents.send("desktop:download-completed", {
+          fileName,
+          savedPath,
+        });
+
+        if (Notification.isSupported()) {
+          const notif = new Notification({
+            title: "ফাইল ডাউনলোড সম্পন্ন",
+            body: `${fileName} সংরক্ষিত হয়েছে।`,
+            icon: fs.existsSync(windowIconPath) ? windowIconPath : undefined,
+          });
+          notif.on("click", () => {
+            shell.openPath(savedPath);
+          });
+          notif.show();
+        }
+      }
+    });
   });
 
   const ipcToken = randomBytes(24).toString("hex");

@@ -6,6 +6,8 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { LanguageProvider } from "@/lib/i18n"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
+import { DesktopDownloadListener } from "@/components/layout/download-toast-listener"
+import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone"
 import { cn } from "@/lib/utils";
 import { Agentation } from "agentation";
 
@@ -59,6 +61,8 @@ export default function RootLayout({
           <LanguageProvider>
             <TooltipProvider>
               {children}
+              <DesktopDownloadListener />
+              <GlobalFileDropzone />
               <Toaster richColors position="top-right" />
             </TooltipProvider>
           </LanguageProvider>

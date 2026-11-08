@@ -78,6 +78,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { Copy, Phone, Award } from "lucide-react";
+import {
   removeMemberFromGroupAction,
   addMemberToGroupAction,
   reorderGroupMembersAction,
@@ -180,20 +191,25 @@ function SortableReportRow({
   };
 
   return (
-    <TableRow
-      ref={setNodeRef}
-      style={style}
-      className={
-        isDragging
-          ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md"
-          : isHighlighted
-          ? "bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary font-medium transition-colors duration-1000"
-          : isAssistant
-          ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
-          : "hover:bg-muted/40 transition-colors"
-      }
-    >
-      {/* Drag handle column */}
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={
+          <TableRow
+            ref={setNodeRef}
+            style={style}
+            className={
+              isDragging
+                ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md"
+                : isHighlighted
+                ? "bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary font-medium transition-colors duration-1000"
+                : isAssistant
+                ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
+                : "hover:bg-muted/40 transition-colors"
+            }
+          />
+        }
+      >
+        {/* Drag handle column */}
       {canManage && (
         <TableCell className="w-10 text-center px-1">
           {isSearching ? (
@@ -429,7 +445,102 @@ function SortableReportRow({
           </DropdownMenu>
         </TableCell>
       )}
-    </TableRow>
+      </ContextMenuTrigger>
+
+      <ContextMenuContent className="w-56 text-xs">
+        <ContextMenuGroup>
+          <ContextMenuLabel className="truncate max-w-[200px]">
+            {row.name}
+          </ContextMenuLabel>
+          {!isAssistant && canManage && (
+            <ContextMenuItem
+              onClick={() => onPromoteToTop(rowId, row.name)}
+              disabled={isPending}
+              className="cursor-pointer gap-2"
+            >
+              <ShieldCheck className="size-3.5 text-primary" />
+              <span>{t.groupDetails.promoteToFirst}</span>
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuGroup>
+          <ContextMenuItem
+            onClick={() => {
+              navigator.clipboard.writeText(row.ansarId);
+              toast.success(`আইডি নং কপি করা হয়েছে (${row.ansarId})`);
+            }}
+            className="cursor-pointer gap-2"
+          >
+            <Copy className="size-3.5 text-muted-foreground" />
+            <span>আইডি নম্বর কপি</span>
+          </ContextMenuItem>
+
+          {row.badgeNo && (
+            <ContextMenuItem
+              onClick={() => {
+                navigator.clipboard.writeText(row.badgeNo);
+                toast.success(`ব্যাজ নং কপি করা হয়েছে (${row.badgeNo})`);
+              }}
+              className="cursor-pointer gap-2"
+            >
+              <Award className="size-3.5 text-muted-foreground" />
+              <span>ব্যাজ নম্বর কপি ({row.badgeNo})</span>
+            </ContextMenuItem>
+          )}
+
+          {row.phone && (
+            <ContextMenuItem
+              onClick={() => {
+                navigator.clipboard.writeText(row.phone);
+                toast.success(`মোবাইল নম্বর কপি করা হয়েছে (${row.phone})`);
+              }}
+              className="cursor-pointer gap-2"
+            >
+              <Phone className="size-3.5 text-muted-foreground" />
+              <span>মোবাইল নম্বর কপি</span>
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+
+        {canManage && (
+          <>
+            <ContextMenuSeparator />
+            <ContextMenuGroup>
+              <ContextMenuItem
+                onClick={() => onOpenTransfer(row.personId, row.name)}
+                disabled={isPending}
+                className="cursor-pointer gap-2"
+              >
+                <ArrowRightLeft className="size-3.5 text-muted-foreground" />
+                <span>{t.groupDetails.transferToOtherGroup}</span>
+              </ContextMenuItem>
+
+              <ContextMenuItem
+                onClick={() =>
+                  onRemove({
+                    id: rowId,
+                    personId: row.personId,
+                    name: row.name,
+                    role: isAssistant
+                      ? "assistant_group_leader"
+                      : "regular_member",
+                  })
+                }
+                disabled={isPending}
+                variant="destructive"
+                className="cursor-pointer gap-2"
+              >
+                <UserMinus className="size-3.5" />
+                <span>{t.groupDetails.removeFromGroupAction}</span>
+              </ContextMenuItem>
+            </ContextMenuGroup>
+          </>
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 

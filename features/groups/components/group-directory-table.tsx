@@ -42,6 +42,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { FileText, FileSpreadsheet, Copy, Phone, Users, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,25 +143,30 @@ function SortableGroupRow({
   const hasAssistant = Boolean(group.assistantLeader);
 
   return (
-    <TableRow
-      ref={setNodeRef}
-      style={style}
-      role="link"
-      tabIndex={0}
-      onClick={() => onNavigate(group.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onNavigate(group.id);
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={
+          <TableRow
+            ref={setNodeRef}
+            style={style}
+            role="link"
+            tabIndex={0}
+            onClick={() => onNavigate(group.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onNavigate(group.id);
+              }
+            }}
+            className={`group transition-colors cursor-pointer select-none h-[52px] max-h-[52px] box-border ${
+              isDragging
+                ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary shadow-lg font-medium opacity-95"
+                : "hover:bg-muted/50"
+            }`}
+          />
         }
-      }}
-      className={`group transition-colors cursor-pointer select-none h-[52px] max-h-[52px] box-border ${
-        isDragging
-          ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary shadow-lg font-medium opacity-95"
-          : "hover:bg-muted/50"
-      }`}
-    >
-      {/* 1. Drag Grip + Serial No. */}
+      >
+        {/* 1. Drag Grip + Serial No. */}
       <TableCell className="w-14 text-center px-2 py-1.5 h-[52px]">
         <div className="flex items-center justify-center gap-1.5">
           {canManage && (
@@ -278,7 +295,78 @@ function SortableGroupRow({
       <TableCell className="w-10 text-right pr-4 py-1.5 h-[52px]">
         <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-all inline-block" />
       </TableCell>
-    </TableRow>
+      </ContextMenuTrigger>
+
+      <ContextMenuContent className="w-56 text-xs">
+        <ContextMenuGroup>
+          <ContextMenuLabel className="truncate max-w-[200px]">
+            গ্রুপ: {group.leader.fullName}
+          </ContextMenuLabel>
+          <ContextMenuItem
+            onClick={() => onNavigate(group.id)}
+            className="cursor-pointer gap-2"
+          >
+            <Users className="size-3.5 text-muted-foreground" />
+            <span>গ্রুপের রস্টার খুলুন</span>
+            <ContextMenuShortcut>Enter</ContextMenuShortcut>
+          </ContextMenuItem>
+        </ContextMenuGroup>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuGroup>
+          <ContextMenuItem
+            onClick={() => {
+              window.open(`/api/reports/groups/${group.id}/pdf`, "_blank");
+            }}
+            className="cursor-pointer gap-2"
+          >
+            <FileText className="size-3.5 text-muted-foreground" />
+            <span>গ্রুপের পিডিএফ ডাউনলোড</span>
+          </ContextMenuItem>
+
+          <ContextMenuItem
+            onClick={() => {
+              window.open(`/api/reports/groups/${group.id}/xlsx`, "_blank");
+            }}
+            className="cursor-pointer gap-2"
+          >
+            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+            <span>গ্রুপের এক্সেল ডাউনলোড</span>
+          </ContextMenuItem>
+        </ContextMenuGroup>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuGroup>
+          {group.leader.ansarId && (
+            <ContextMenuItem
+              onClick={() => {
+                navigator.clipboard.writeText(group.leader.ansarId!);
+                toast.success(`লিডারের আইডি কপি করা হয়েছে (${group.leader.ansarId})`);
+              }}
+              className="cursor-pointer gap-2"
+            >
+              <Copy className="size-3.5 text-muted-foreground" />
+              <span>লিডারের আইডি কপি</span>
+            </ContextMenuItem>
+          )}
+
+          {group.leader.phone && (
+            <ContextMenuItem
+              onClick={() => {
+                navigator.clipboard.writeText(group.leader.phone!);
+                toast.success(`লিডারের মোবাইল কপি করা হয়েছে (${group.leader.phone})`);
+              }}
+              className="cursor-pointer gap-2"
+            >
+              <Phone className="size-3.5 text-muted-foreground" />
+              <span>লিডারের মোবাইল কপি</span>
+            </ContextMenuItem>
+          )}
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 

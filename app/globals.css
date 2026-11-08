@@ -150,12 +150,35 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   html {
     @apply font-sans;
     line-height: 1.55;
     -webkit-text-size-adjust: 100%;
   }
+
+  /* Prevent browser text selection across desktop chrome */
+  header, aside, nav, table thead, button, [role="tablist"], [data-slot="badge"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Keep cell text and form controls selectable */
+  table tbody td, input, textarea, [data-selectable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+.window-drag-region {
+  -webkit-app-region: drag;
+}
+
+.window-no-drag {
+  -webkit-app-region: no-drag;
 }
 
 @media (prefers-reduced-motion: reduce) {
