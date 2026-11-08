@@ -15,6 +15,7 @@ import {
   Archive,
   Trash2,
   Loader2,
+  Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +67,7 @@ import {
   getPersonAction,
   bulkArchivePeopleAction,
   bulkClearPeopleBadgesAction,
+  exportPeopleCsvAction,
 } from "../actions/people-actions";
 import { addMembersToGroupAction } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -156,6 +158,8 @@ export function PeopleDirectoryClient({
   // Bulk clear badges dialog
   const [bulkClearBadgesOpen, setBulkClearBadgesOpen] = useState(false);
   const [isBulkClearingBadges, setIsBulkClearingBadges] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isBulkExporting, setIsBulkExporting] = useState(false);
 
   // Clear ?action=new if present
   useEffect(() => {
@@ -433,6 +437,53 @@ export function PeopleDirectoryClient({
     }
   }
 
+  const handleExportCsv = async (selectedOnly = false) => {
+    try {
+      if (selectedOnly) {
+        setIsBulkExporting(true);
+      } else {
+        setIsExporting(true);
+      }
+
+      const res = await exportPeopleCsvAction({
+        search: debouncedSearch || undefined,
+        filter: filterChip,
+        designationId: designationFilter !== "all" ? designationFilter : undefined,
+        selectedIds: selectedOnly && selectedIds.length > 0 ? selectedIds : undefined,
+      });
+
+      if (!res.success || !res.csv) {
+        toast.error(res.error || (locale === "en" ? "Failed to export CSV" : "CSV রপ্তানি করতে ব্যর্থ হয়েছে"));
+        return;
+      }
+
+      const today = new Date().toISOString().split("T")[0];
+      const filename = `আনসার_তালিকা_${today}.csv`;
+      const blob = new Blob([res.csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success(
+        locale === "en" ? "CSV exported successfully" : "CSV ফাইল সফলভাবে ডাউনলোড হয়েছে"
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : (locale === "en" ? "An error occurred while exporting" : "রপ্তানি করার সময় একটি ত্রুটি ঘটেছে")
+      );
+    } finally {
+      setIsExporting(false);
+      setIsBulkExporting(false);
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
       {/* Header with Title, Actions */}
@@ -454,6 +505,20 @@ export function PeopleDirectoryClient({
         </div>
 
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => handleExportCsv(false)}
+            disabled={isExporting}
+            className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
+          >
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {locale === "en" ? "Export CSV" : "এক্সপোর্ট CSV"}
+          </Button>
+
           <Button
             variant="outline"
             className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
@@ -639,6 +704,21 @@ export function PeopleDirectoryClient({
             </div>
 
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleExportCsv(true)}
+                disabled={isBulkExporting}
+                className="h-8 text-xs active:scale-[0.96] transition-transform"
+              >
+                {isBulkExporting ? (
+                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 mr-1.5" />
+                )}
+                {locale === "en" ? "Export Selected" : "নির্বাচিত রপ্তানি"}
+              </Button>
+
               {canEdit && (
                 <DropdownMenu>
                   <DropdownMenuTrigger

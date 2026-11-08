@@ -27,6 +27,7 @@ let pdfServer = null;
 let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
 let isQuitting = false;
+let splashHandoffComplete = false;
 
 // Optimize Chromium performance and typography for desktop Windows
 app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
@@ -36,7 +37,7 @@ app.commandLine.appendSwitch("enable-font-antialiasing");
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
-  app.quit();
+  app.exit(0);
 } else {
   app.on("second-instance", () => {
     if (mainWindow && mainWindow.isVisible()) {
@@ -440,7 +441,7 @@ async function createSplashWindow() {
 
   splashWindow.on("closed", () => {
     splashWindow = null;
-    if (!mainWindow || !mainWindow.isVisible()) {
+    if (!splashHandoffComplete && (!mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible())) {
       app.quit();
     }
   });
@@ -830,10 +831,6 @@ async function createMainWindow() {
     },
   });
 
-  if (windowState.isMaximized) {
-    mainWindow.maximize();
-  }
-
   mainWindow.setAutoHideMenuBar(true);
   mainWindow.setMenuBarVisibility(false);
 
@@ -938,8 +935,24 @@ async function createMainWindow() {
   });
 
   let stderrLog = "";
+  nextProcess.stdout?.on("data", (chunk) => {
+    if (!app.isPackaged) {
+      process.stdout.write(chunk);
+    }
+  });
+
   nextProcess.stderr?.on("data", (chunk) => {
-    stderrLog += chunk.toString();
+    const text = chunk.toString();
+    stderrLog += text;
+    if (!app.isPackaged) {
+      process.stderr.write(text);
+    }
+  });
+
+  nextProcess.on("exit", (code) => {
+    if (!isQuitting) {
+      console.error(`Next.js process exited unexpectedly with code ${code}`);
+    }
   });
 
   try {
@@ -949,12 +962,19 @@ async function createMainWindow() {
       const revealMainWindow = () => {
         if (isShown || !mainWindow || mainWindow.isDestroyed()) return;
         isShown = true;
+        splashHandoffComplete = true;
+
+        mainWindow.show();
+        if (windowState.isMaximized) {
+          mainWindow.maximize();
+        }
+        mainWindow.focus();
+
         if (splashWindow && !splashWindow.isDestroyed()) {
+          splashWindow.removeAllListeners("closed");
           splashWindow.destroy();
           splashWindow = null;
         }
-        mainWindow.show();
-        mainWindow.focus();
       };
 
       mainWindow.once("ready-to-show", revealMainWindow);

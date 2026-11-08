@@ -17,6 +17,10 @@ import {
   restorePerson,
   updatePerson,
 } from "../services/people-service";
+import {
+  exportPeopleCsv,
+  type ExportPeopleCsvParams,
+} from "../services/people-export-service";
 import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
 import {
   createPersonSchema,
@@ -139,4 +143,20 @@ export async function getPeopleAction(params: PeopleQueryParams) {
 
   const validated = peopleQuerySchema.parse(params);
   return findPeople(validated);
+}
+
+export async function exportPeopleCsvAction(params: ExportPeopleCsvParams) {
+  const actor = await getCurrentActor();
+  const verifiedActor = assertAuthenticatedActor(actor);
+  assertPermission(verifiedActor, "people:view");
+
+  try {
+    const csv = await exportPeopleCsv(params);
+    return { success: true, csv };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "CSV রপ্তানি করতে ব্যর্থ হয়েছে",
+    };
+  }
 }

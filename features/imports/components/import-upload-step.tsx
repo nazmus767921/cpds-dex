@@ -66,9 +66,8 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
   };
 
   const downloadSampleCsv = () => {
-    const sample = `নাম,আইডি নং,কার্ড নং,মোবাইল নং,ব্যাজ নং,পিতার নাম,মাতার নাম,পদবি
-মোঃ রফিকুল ইসলাম,001234,045,01711223344,১৬/১,আব্দুল কাদের,ফাতেমা বেগম,উপ-প্রধান
-নাজমুল হক,001235,046,01822334455,১৬/২,মোহাম্মদ আলী,রোকেয়া খাতুন,সহকারী উপ-প্রধান - ১`;
+    const sample = `নাম,আইডি নং,কোড নং,মোবাইল নং,পিতার নাম,মাতার নাম
+নমুনা ব্যক্তি,ACFD0000M,BDGAZ000K,01790011224,পিতার নাম,মাতার নাম`;
 
     const blob = new Blob(["\uFEFF" + sample], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
