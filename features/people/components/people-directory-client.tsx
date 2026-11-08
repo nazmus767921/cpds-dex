@@ -616,6 +616,9 @@ export function PeopleDirectoryClient({
           onArchive={handleArchiveClick}
           departmentPrefix={departmentPrefix}
           onBadgeUpdated={handleBadgeUpdated}
+          designations={designations}
+          activeGroups={activeGroups}
+          onPersonUpdated={handlePersonFieldOptimisticUpdate}
         />
 
         {/* Floating Bulk Action Bar (Docked just above the pinned pagination bar) */}

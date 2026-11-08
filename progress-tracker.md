@@ -35,6 +35,8 @@
 
 ### A. Personnel Directory & Dossier Modal (`/people`)
 - **Virtual Table Performance:** `@tanstack/react-virtual` virtualization with fixed row geometry (`ROW_HEIGHT: 50px`), clamped scroll heights, and GPU compositor layers (`transform-gpu [contain:paint]`) supporting thousands of personnel at 60 FPS.
+- **10 Clean Columns with Full Inline Editing:** Checkbox, ক্র. নং, নাম, আইডি নং, ব্যাজ ধরন (Badge Type), ব্যাজ নং, গ্রুপ, মোবাইল নং, পিতার নাম, মাতার নাম. Status and Actions columns removed in favor of right-click Context Menu.
+- **Interactive Badge Color Selector:** The `ব্যাজ ধরন` (Badge Type) column displays strictly the official color pill (`সবুজ`, `হলুদ`, `কমলা`, `লাল`, defaulting to `লাল` for general personnel). Clicking opens a color dropdown to auto-assign executive roles (কমলা → গ্রুপ লিডার, সবুজ → উপ-প্রধান, হলুদ → সহকারী উপ-প্রধান with position submenus, লাল → সাধারণ আনসার) with active group constraint guards.
 - **Centered Spotlight Dossier Modal (`<Dialog>`):** Centered `sm:max-w-2xl` inspection window with a 2-column zero-scroll layout.
 - **Strict Alphanumeric Auto-Formatting (`[A-Z0-9]`):** Centralized `formatAlphanumericCode` domain normalizer converting Bengali numerals (`০-৯` → `0-9`), capitalizing English letters (`a-z` → `A-Z`), and stripping invalid characters/hyphens for Ansar ID and Code No across all real-time UI inputs (Person Sheet, Quick Create, Express Check-In, Inline Cells), Zod schemas, Server Actions, and CSV/Excel import pipelines.
 - **Zero-Layout-Shift Inline Editing (`h-9`):** Direct inline editing for Name, Designation, Department Badge Prefix (`১৬/`), Ansar ID, Code No, Mobile, and Parent Names. Auto-saves on `Enter`/`Blur`, supports `Tab`/`Shift+Tab` field cycling, and offers 1-tap copy/call shortcuts.

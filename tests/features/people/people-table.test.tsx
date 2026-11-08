@@ -28,6 +28,25 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     updatedAt: new Date(),
   };
 
+  it("renders badge type column showing strictly the badge color name with semantic color styling", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[samplePerson]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("ব্যাজ ধরন");
+    expect(html).toContain("লাল");
+  });
+
   it("renders badge column with inline editable cell when canEdit is true", () => {
     const html = renderToString(
       <PeopleTable

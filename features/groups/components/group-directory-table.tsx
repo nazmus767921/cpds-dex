@@ -117,6 +117,7 @@ function SortableGroupRow({
   onNavigate,
   onBadgeUpdated,
 }: SortableGroupRowProps) {
+  const { locale, t } = useI18n();
   const {
     attributes,
     listeners,
@@ -299,14 +300,14 @@ function SortableGroupRow({
       <ContextMenuContent className="w-56 text-xs">
         <ContextMenuGroup>
           <ContextMenuLabel className="truncate max-w-[200px]">
-            গ্রুপ: {group.leader.fullName}
+            {locale === "en" ? `Group: ${group.leader.fullName}` : `গ্রুপ: ${group.leader.fullName}`}
           </ContextMenuLabel>
           <ContextMenuItem
             onClick={() => onNavigate(group.id)}
             className="cursor-pointer gap-2"
           >
             <Users className="size-3.5 text-muted-foreground" />
-            <span>গ্রুপের রস্টার খুলুন</span>
+            <span>{locale === "en" ? "Open Group Roster" : "গ্রুপের রস্টার খুলুন"}</span>
             <ContextMenuShortcut>Enter</ContextMenuShortcut>
           </ContextMenuItem>
         </ContextMenuGroup>
@@ -320,8 +321,8 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileText className="size-3.5 text-muted-foreground" />
-            <span>গ্রুপের পিডিএফ ডাউনলোড</span>
+            <FileText className="size-3.5 text-rose-500 shrink-0" />
+            <span>{locale === "en" ? "Download Group PDF" : "গ্রুপের পিডিএফ ডাউনলোড"}</span>
           </ContextMenuItem>
 
           <ContextMenuItem
@@ -330,8 +331,8 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
-            <span>গ্রুপের এক্সেল ডাউনলোড</span>
+            <FileSpreadsheet className="size-3.5 text-emerald-600 shrink-0" />
+            <span>{locale === "en" ? "Download Group Excel" : "গ্রুপের এক্সেল ডাউনলোড"}</span>
           </ContextMenuItem>
         </ContextMenuGroup>
 
@@ -342,12 +343,16 @@ function SortableGroupRow({
             <ContextMenuItem
               onClick={() => {
                 navigator.clipboard.writeText(group.leader.ansarId!);
-                toast.success(`লিডারের আইডি কপি করা হয়েছে (${group.leader.ansarId})`);
+                toast.success(
+                  locale === "en"
+                    ? `Copied Leader ID (${group.leader.ansarId})`
+                    : `লিডারের আইডি কপি করা হয়েছে (${group.leader.ansarId})`
+                );
               }}
               className="cursor-pointer gap-2"
             >
               <Copy className="size-3.5 text-muted-foreground" />
-              <span>লিডারের আইডি কপি</span>
+              <span>{locale === "en" ? "Copy Leader Ansar ID" : "লিডারের আইডি কপি"}</span>
             </ContextMenuItem>
           )}
 
@@ -355,12 +360,16 @@ function SortableGroupRow({
             <ContextMenuItem
               onClick={() => {
                 navigator.clipboard.writeText(group.leader.phone!);
-                toast.success(`লিডারের মোবাইল কপি করা হয়েছে (${group.leader.phone})`);
+                toast.success(
+                  locale === "en"
+                    ? `Copied Leader Mobile (${group.leader.phone})`
+                    : `লিডারের মোবাইল কপি করা হয়েছে (${group.leader.phone})`
+                );
               }}
               className="cursor-pointer gap-2"
             >
               <Phone className="size-3.5 text-muted-foreground" />
-              <span>লিডারের মোবাইল কপি</span>
+              <span>{locale === "en" ? "Copy Leader Mobile" : "লিডারের মোবাইল কপি"}</span>
             </ContextMenuItem>
           )}
         </ContextMenuGroup>

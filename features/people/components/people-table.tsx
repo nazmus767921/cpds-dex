@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useState, useMemo } from "react";
+import { useRef, useCallback, useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
@@ -13,17 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -35,18 +25,44 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { MoreHorizontal, Eye, Edit, Archive, Users, UserPlus, Copy, Phone, Award } from "lucide-react";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Edit,
+  Archive,
+  Users,
+  UserPlus,
+  Copy,
+  Phone,
+  Award,
+} from "lucide-react";
 import { toast } from "sonner";
 import { getBadgeColorClass } from "@/lib/badge-colors";
-import { formatBangladeshiPhone } from "@/domain/people/phone";
-import type { PersonItem } from "./person-panel";
+import type { PersonItem, GroupOptionSummary } from "./person-panel";
+import type { DesignationOption } from "./person-sheet-form";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
+import { updatePersonInlineFieldAction } from "@/features/people/actions/inline-update-action";
+import {
+  addMemberToGroupAction,
+  transferMemberAction,
+  removeMemberFromGroupAction,
+} from "@/features/groups/actions/group-actions";
 import { useI18n } from "@/lib/i18n";
 
 export interface PeopleTableProps {
@@ -64,10 +80,377 @@ export interface PeopleTableProps {
   onArchive: (person: PersonItem) => void;
   departmentPrefix?: string;
   onBadgeUpdated?: (personId: string, newBadge: string | null) => void;
+  designations?: DesignationOption[];
+  activeGroups?: GroupOptionSummary[];
+  onPersonUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
 }
 
 const ROW_HEIGHT = 50;
 const HEADER_HEIGHT = 44;
+
+function InlineBadgeColorSelector({
+  person,
+  designations = [],
+  canEdit,
+  onUpdated,
+}: {
+  person: PersonItem;
+  designations?: DesignationOption[];
+  canEdit: boolean;
+  onUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const { locale } = useI18n();
+
+  const currentColor = person.badgeTypeLabel || "লাল";
+  const badgeColorClass = getBadgeColorClass(currentColor);
+
+  if (!canEdit || person.status === "archived") {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center justify-center font-bold text-xs px-2.5 py-0.5 rounded-full border shadow-none select-none",
+          badgeColorClass
+        )}
+      >
+        {currentColor}
+      </span>
+    );
+  }
+
+  const orangeDes = designations.find(
+    (d) => d.category === "group_leader" || d.badgeTypeLabel === "কমলা"
+  );
+  const greenDes = designations.find(
+    (d) => d.category === "deputy_head" || d.badgeTypeLabel === "সবুজ"
+  );
+  const yellowDesList = designations.filter(
+    (d) => d.category === "assistant_deputy_head" || d.badgeTypeLabel === "হলুদ"
+  );
+
+  const handleSelectColor = (
+    _color: "সবুজ" | "হলুদ" | "কমলা" | "লাল",
+    targetDesignationId: string | null
+  ) => {
+    if (isPending) return;
+    startTransition(async () => {
+      try {
+        const res = await updatePersonInlineFieldAction({
+          personId: person.id,
+          field: "designationId",
+          value: targetDesignationId,
+        });
+        if (res.success) {
+          onUpdated?.(person.id, {
+            designationId: res.designationMeta?.designationId ?? null,
+            designationNameBn: res.designationMeta?.designationNameBn ?? null,
+            designationCategory: res.designationMeta?.designationCategory ?? null,
+            badgeTypeLabel: res.designationMeta?.badgeTypeLabel ?? "লাল",
+          });
+          toast.success(
+            locale === "en"
+              ? "Badge color updated successfully"
+              : "ব্যাজের ধরন পরিবর্তন করা হয়েছে"
+          );
+        } else {
+          toast.error(res.error || "ব্যাজের ধরন পরিবর্তন করা যায়নি");
+        }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "ত্রুটি ঘটেছে");
+      }
+    });
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={isPending}
+        className={cn(
+          "inline-flex items-center justify-center font-bold text-xs px-2.5 py-0.5 rounded-full border shadow-none transition-all cursor-pointer hover:opacity-85 select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          badgeColorClass,
+          isPending && "opacity-50 pointer-events-none"
+        )}
+        aria-label={
+          locale === "en"
+            ? `Change badge color (${currentColor})`
+            : `ব্যাজের রঙ পরিবর্তন করুন (${currentColor})`
+        }
+      >
+        <span>{currentColor}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="center" className="min-w-28 p-1">
+        <DropdownMenuGroup>
+          {/* 1. কমলা (Group Leader) */}
+          <DropdownMenuItem
+            onClick={() => handleSelectColor("কমলা", orangeDes?.id ?? null)}
+            className="cursor-pointer justify-center py-1 rounded"
+          >
+            <span
+              className={cn(
+                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
+                getBadgeColorClass("কমলা")
+              )}
+            >
+              কমলা
+            </span>
+          </DropdownMenuItem>
+
+          {/* 2. সবুজ (Deputy Head) */}
+          <DropdownMenuItem
+            onClick={() => handleSelectColor("সবুজ", greenDes?.id ?? null)}
+            className="cursor-pointer justify-center py-1 rounded"
+          >
+            <span
+              className={cn(
+                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
+                getBadgeColorClass("সবুজ")
+              )}
+            >
+              সবুজ
+            </span>
+          </DropdownMenuItem>
+
+          {/* 3. হলুদ (Assistant Deputy Head) */}
+          {yellowDesList.length > 1 ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="py-1 justify-center rounded">
+                <span
+                  className={cn(
+                    "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
+                    getBadgeColorClass("হলুদ")
+                  )}
+                >
+                  হলুদ
+                </span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="min-w-36 p-1">
+                <DropdownMenuGroup>
+                  {yellowDesList.map((yd) => (
+                    <DropdownMenuItem
+                      key={yd.id}
+                      onClick={() => handleSelectColor("হলুদ", yd.id)}
+                      className="cursor-pointer text-xs py-1"
+                    >
+                      {yd.nameBn}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : (
+            <DropdownMenuItem
+              onClick={() => handleSelectColor("হলুদ", yellowDesList[0]?.id ?? null)}
+              className="cursor-pointer justify-center py-1 rounded"
+            >
+              <span
+                className={cn(
+                  "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
+                  getBadgeColorClass("হলুদ")
+                )}
+              >
+                হলুদ
+              </span>
+            </DropdownMenuItem>
+          )}
+
+          {/* 4. লাল (General Ansar) */}
+          <DropdownMenuItem
+            onClick={() => handleSelectColor("লাল", null)}
+            className="cursor-pointer justify-center py-1 rounded"
+          >
+            <span
+              className={cn(
+                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
+                getBadgeColorClass("লাল")
+              )}
+            >
+              লাল
+            </span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function InlineGroupSelect({
+  person,
+  activeGroups = [],
+  canEdit,
+  onUpdated,
+}: {
+  person: PersonItem;
+  activeGroups?: GroupOptionSummary[];
+  canEdit: boolean;
+  onUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
+}) {
+  const [isPending, startTransition] = useTransition();
+  const { locale } = useI18n();
+
+  const isLeader = person.activeGroup?.isLeader;
+  const isTopRole =
+    person.designationCategory === "deputy_head" ||
+    person.designationCategory === "assistant_deputy_head";
+
+  if (isLeader) {
+    return (
+      <Badge
+        variant="outline"
+        className="text-xs px-2 py-0.5 bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20 max-w-full truncate"
+      >
+        {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
+      </Badge>
+    );
+  }
+
+  if (isTopRole) {
+    return <span className="text-muted-foreground font-mono">—</span>;
+  }
+
+  if (!canEdit || person.status === "archived") {
+    if (person.activeGroup) {
+      return (
+        <Link
+          href={`/groups/${person.activeGroup.groupId}`}
+          className="inline-flex items-center gap-1.5 hover:underline text-xs text-foreground group max-w-full truncate"
+        >
+          <Users className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+          <span className="font-medium group-hover:text-primary truncate">
+            {person.activeGroup.leaderName}
+          </span>
+          {person.activeGroup.leaderBadge && (
+            <span className="font-mono text-xs text-muted-foreground shrink-0">
+              ({person.activeGroup.leaderBadge})
+            </span>
+          )}
+        </Link>
+      );
+    }
+    return (
+      <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
+        {locale === "en" ? "No group" : "গ্রুপ নেই"}
+      </span>
+    );
+  }
+
+  const currentValue = person.activeGroup?.groupId ?? "none";
+
+  return (
+    <Select
+      value={currentValue}
+      onValueChange={(val) => {
+        if (!val || val === currentValue) return;
+        startTransition(async () => {
+          try {
+            if (val === "none") {
+              if (person.activeGroup?.membershipId && person.activeGroup?.groupId) {
+                const res = await removeMemberFromGroupAction({
+                  groupId: person.activeGroup.groupId,
+                  membershipId: person.activeGroup.membershipId,
+                });
+                if (res.success) {
+                  onUpdated?.(person.id, { activeGroup: null });
+                  toast.success(
+                    locale === "en"
+                      ? "Removed from group"
+                      : "গ্রুপ থেকে সরানো হয়েছে"
+                  );
+                } else {
+                  toast.error(res.error || "গ্রুপ থেকে সরানো যায়নি");
+                }
+              }
+            } else if (!person.activeGroup) {
+              const res = await addMemberToGroupAction({
+                groupId: val,
+                personId: person.id,
+                membershipRole: "regular_member",
+              });
+              if (res.success) {
+                const target = activeGroups.find((g) => g.id === val);
+                onUpdated?.(person.id, {
+                  activeGroup: {
+                    groupId: val,
+                    leaderName: target?.leaderName ?? "",
+                    leaderBadge: target?.leaderBadge ?? null,
+                    role: "regular_member",
+                    isLeader: false,
+                    membershipId: res.data?.id ?? null,
+                  },
+                });
+                toast.success(
+                  locale === "en"
+                    ? "Assigned to group"
+                    : "গ্রুপে যুক্ত করা হয়েছে"
+                );
+              } else {
+                toast.error(res.error || "গ্রুপে যুক্ত করা যায়নি");
+              }
+            } else {
+              const res = await transferMemberAction({
+                sourceGroupId: person.activeGroup.groupId,
+                targetGroupId: val,
+                personId: person.id,
+              });
+              if (res.success) {
+                const target = activeGroups.find((g) => g.id === val);
+                onUpdated?.(person.id, {
+                  activeGroup: {
+                    ...person.activeGroup,
+                    groupId: val,
+                    leaderName: target?.leaderName ?? "",
+                    leaderBadge: target?.leaderBadge ?? null,
+                  },
+                });
+                toast.success(
+                  locale === "en"
+                    ? "Transferred group"
+                    : "গ্রুপ স্থানান্তর করা হয়েছে"
+                );
+              } else {
+                toast.error(res.error || "স্থানান্তর করা যায়নি");
+              }
+            }
+          } catch (e) {
+            toast.error(e instanceof Error ? e.message : "ত্রুটি ঘটেছে");
+          }
+        });
+      }}
+      disabled={isPending}
+    >
+      <SelectTrigger
+        className={cn(
+          "h-7 text-xs border border-transparent hover:border-border px-1.5 py-0.5 rounded transition-all max-w-full justify-between gap-1 shadow-none focus-visible:ring-1",
+          isPending && "opacity-50 pointer-events-none"
+        )}
+      >
+        <span className="truncate">
+          {person.activeGroup
+            ? `${person.activeGroup.leaderName} (${person.activeGroup.leaderBadge ?? "—"})`
+            : locale === "en"
+            ? "No group"
+            : "গ্রুপ নেই"}
+        </span>
+      </SelectTrigger>
+      <SelectContent align="start" className="min-w-48 max-h-60 text-xs">
+        <SelectItem value="none">
+          <span className="text-muted-foreground">
+            {locale === "en" ? "No group (Unassigned)" : "গ্রুপ নেই (গ্রুপহীন)"}
+          </span>
+        </SelectItem>
+        {activeGroups.map((g) => (
+          <SelectItem key={g.id} value={g.id}>
+            <span>{g.leaderName}</span>
+            {g.leaderBadge && (
+              <span className="ml-1 font-mono text-[11px] text-muted-foreground">
+                ({g.leaderBadge})
+              </span>
+            )}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
 
 export function PeopleTable({
   items,
@@ -79,11 +462,13 @@ export function PeopleTable({
   onToggleSelectAll,
   canEdit,
   canArchive,
-  onView,
   onEdit,
   onArchive,
   departmentPrefix,
   onBadgeUpdated,
+  designations = [],
+  activeGroups = [],
+  onPersonUpdated,
 }: PeopleTableProps) {
   const { locale, t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -101,7 +486,7 @@ export function PeopleTable({
     scrollMargin: HEADER_HEIGHT,
     overscan: 12,
     getItemKey,
-    initialRect: { width: 1000, height: 800 },
+    initialRect: { width: 1200, height: 800 },
   });
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -111,7 +496,11 @@ export function PeopleTable({
       <EmptyState
         icon={Users}
         title={t("common.empty", "কোনো আনসার পাওয়া যায়নি")}
-        description={locale === "en" ? "Change search filters or register a new Ansar." : "অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"}
+        description={
+          locale === "en"
+            ? "Change search filters or register a new Ansar."
+            : "অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"
+        }
         action={
           canEdit
             ? {
@@ -129,12 +518,13 @@ export function PeopleTable({
     );
   }
 
-  const showStatusColumn = filter === "archived" || filter === "all";
   const allSelected =
     items.length > 0 &&
     selectedIds.length >= items.length &&
     items.every((i) => selectedSet.has(i.id));
-  const totalColumns = (onToggleSelect ? 1 : 0) + 6 + (showStatusColumn ? 1 : 0) + 1;
+
+  // 1 (checkbox) + 9 content columns = 10 columns total
+  const totalColumns = (onToggleSelect ? 1 : 0) + 9;
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
@@ -146,7 +536,8 @@ export function PeopleTable({
     virtualRows.length > 0
       ? Math.max(
           0,
-          totalSize - ((virtualRows[virtualRows.length - 1]?.end ?? 0) - HEADER_HEIGHT)
+          totalSize -
+            ((virtualRows[virtualRows.length - 1]?.end ?? 0) - HEADER_HEIGHT)
         )
       : 0;
 
@@ -166,7 +557,7 @@ export function PeopleTable({
       }}
       className="flex-1 h-full min-h-[460px] md:min-h-[580px] overflow-auto rounded-md border border-border bg-card relative"
     >
-      <Table noContainer className="table-fixed min-w-[1000px] w-full border-collapse">
+      <Table noContainer className="table-fixed min-w-[1280px] w-full border-collapse">
         <TableHeader className="sticky top-0 z-20 bg-card">
           <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
             {onToggleSelect && (
@@ -183,28 +574,29 @@ export function PeopleTable({
             <TableHead className={`w-14 text-center font-semibold ${stickyHeaderCellClass}`}>
               {t("people.colSerial", "ক্র. নং")}
             </TableHead>
-            <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}>
               {t("people.colName", "নাম")}
             </TableHead>
+            <TableHead className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}>
+              {t("people.colAnsarId", "আইডি নং")}
+            </TableHead>
             <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
-              {t("designations.badgeType", "ব্যাজ")}
+              {locale === "en" ? "Batch Type" : "ব্যাজ ধরন"}
             </TableHead>
             <TableHead className={`w-28 text-center font-semibold ${stickyHeaderCellClass}`}>
               {t("people.colBadgeNo", "ব্যাজ নং")}
             </TableHead>
-            <TableHead className={`w-48 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}>
               {t("people.colGroup", "গ্রুপ")}
             </TableHead>
             <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
               {t("people.colPhone", "মোবাইল নং")}
             </TableHead>
-            {showStatusColumn && (
-              <TableHead className={`w-24 text-center font-semibold ${stickyHeaderCellClass}`}>
-                {t("common.status", "অবস্থা")}
-              </TableHead>
-            )}
-            <TableHead className={`w-16 text-center font-semibold ${stickyHeaderCellClass}`}>
-              <span className="sr-only">{locale === "en" ? "More options" : "আরও অপশন"}</span>
+            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
+              {locale === "en" ? "Father's Name" : "পিতার নাম"}
+            </TableHead>
+            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
+              {locale === "en" ? "Mother's Name" : "মাতার নাম"}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -226,9 +618,6 @@ export function PeopleTable({
               1;
             const isArchived = person.status === "archived";
             const isSelected = selectedSet.has(person.id);
-            const isTopRole =
-              person.designationCategory === "deputy_head" ||
-              person.designationCategory === "assistant_deputy_head";
 
             return (
               <ContextMenu key={person.id}>
@@ -236,8 +625,7 @@ export function PeopleTable({
                   render={
                     <TableRow
                       data-index={virtualRow.index}
-                      onClick={() => onView(person)}
-                      className={`cursor-pointer transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
+                      className={`transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
                         isArchived ? "opacity-60 bg-muted/20" : ""
                       } ${isSelected ? "bg-primary/5" : ""}`}
                     />
@@ -258,279 +646,271 @@ export function PeopleTable({
                     </TableCell>
                   )}
 
-                <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-1.5 h-[50px]">
-                  {enToBnDigits(serialNo)}
-                </TableCell>
-
-                <TableCell className="w-48 font-medium text-foreground py-1.5 h-[50px]">
-                  <div className="flex flex-col truncate leading-tight">
-                    <span className="truncate text-sm font-medium">{person.fullName}</span>
-                    {person.ansarId && (
-                      <span className="font-mono text-[11px] text-muted-foreground uppercase leading-none mt-0.5">
-                        {person.ansarId}
-                      </span>
-                    )}
-                  </div>
-                </TableCell>
-
-                <TableCell className="w-36 py-1.5 h-[50px] text-center">
-                  <div className="flex items-center justify-center">
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <span
-                            tabIndex={0}
-                            className={cn(
-                              "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold cursor-default select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                              getBadgeColorClass(person.badgeTypeLabel ?? "লাল")
-                            )}
-                          >
-                            {person.badgeTypeLabel ?? "লাল"}
-                          </span>
-                        }
-                      />
-                      <TooltipContent side="top" className="text-xs">
-                        {person.designationNameBn ?? "আনসার"}
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </TableCell>
-
-                <TableCell
-                  className="w-28 text-center font-mono font-semibold p-1 h-[50px]"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <InlineEditableCell
-                    personId={person.id}
-                    field="badgeNoOriginal"
-                    value={person.badgeNoOriginal}
-                    canEdit={canEdit && !isArchived}
-                    align="center"
-                    placeholder="—"
-                    badgePrefix={departmentPrefix}
-                    onSuccess={(newVal) => onBadgeUpdated?.(person.id, newVal)}
-                  />
-                </TableCell>
-
-                <TableCell className="w-48 py-1.5 h-[50px] truncate" onClick={(e) => e.stopPropagation()}>
-                  {person.activeGroup ? (
-                    person.activeGroup.isLeader ? (
-                      <span className="text-muted-foreground font-mono">—</span>
-                    ) : (
-                      <Link
-                        href={`/groups/${person.activeGroup.groupId}`}
-                        className="inline-flex items-center gap-1.5 hover:underline text-xs text-foreground group max-w-full truncate"
-                      >
-                        <Users className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
-                        <span className="font-medium group-hover:text-primary truncate">
-                          {person.activeGroup.leaderName}
-                        </span>
-                        {person.activeGroup.leaderBadge && (
-                          <span className="font-mono text-xs text-muted-foreground shrink-0">
-                            ({person.activeGroup.leaderBadge})
-                          </span>
-                        )}
-                        {person.activeGroup.role === "assistant_group_leader" && (
-                          <Badge variant="secondary" className="text-[10px] px-1 py-0 h-4 shrink-0">
-                            সহকারী
-                          </Badge>
-                        )}
-                      </Link>
-                    )
-                  ) : isTopRole ? (
-                    <span className="text-muted-foreground font-mono">—</span>
-                  ) : (
-                    <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
-                      {locale === "en" ? "No group" : "গ্রুপ নেই"}
-                    </span>
-                  )}
-                </TableCell>
-
-                <TableCell className="w-36 text-center font-mono tabular-nums text-sm text-foreground py-1.5 h-[50px]">
-                  {person.phone ? formatBangladeshiPhone(person.phone) : "—"}
-                </TableCell>
-
-                {showStatusColumn && (
-                  <TableCell className="w-24 text-center py-1.5 h-[50px]">
-                    <Badge
-                      variant={isArchived ? "secondary" : "default"}
-                      className={
-                        isArchived
-                          ? "bg-muted text-muted-foreground"
-                          : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                      }
-                    >
-                      {isArchived ? (locale === "en" ? "Archived" : "আর্কাইভ") : (locale === "en" ? "Active" : "সক্রিয়")}
-                    </Badge>
+                  {/* 1. ক্র. নং (Serial No) */}
+                  <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-1.5 h-[50px] select-none">
+                    {enToBnDigits(serialNo)}
                   </TableCell>
-                )}
 
-                <TableCell
-                  className="w-16 text-center py-1 h-[50px]"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          className="h-8 w-8 p-0"
-                          aria-label={locale === "en" ? "More options" : "আরও অপশন"}
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
+                  {/* 2. নাম (Full Name - Inline Editable) */}
+                  <TableCell
+                    className="w-44 font-medium text-foreground p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="fullName"
+                      value={person.fullName}
+                      canEdit={canEdit && !isArchived}
+                      placeholder={locale === "en" ? "Enter name" : "নাম লিখুন"}
+                      onSuccess={(newVal) =>
+                        onPersonUpdated?.(person.id, { fullName: newVal ?? "" })
                       }
                     />
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuGroup>
-                        <DropdownMenuLabel className="text-xs text-muted-foreground">
-                          {locale === "en" ? "Options" : "অপশন"}
-                        </DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => onView(person)}>
-                          {canEdit && !isArchived ? (
-                            <>
-                              <Edit className="h-4 w-4 mr-2" />
-                              {locale === "en" ? "Profile & Edit" : "প্রোফাইল ও সম্পাদনা"}
-                            </>
-                          ) : (
-                            <>
-                              <Eye className="h-4 w-4 mr-2" />
-                              {locale === "en" ? "View Details" : "বিস্তারিত দেখুন"}
-                            </>
-                          )}
-                        </DropdownMenuItem>
-                        {canArchive && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              onClick={() => onArchive(person)}
-                              className={
-                                isArchived
-                                  ? ""
-                                  : "text-destructive focus:text-destructive"
-                              }
-                            >
-                              <Archive className="h-4 w-4 mr-2" />
-                              {isArchived ? (locale === "en" ? "Restore" : "সক্রিয় করুন") : (locale === "en" ? "Archive" : "আর্কাইভ")}
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </ContextMenuTrigger>
+                  </TableCell>
 
-              <ContextMenuContent className="w-56 text-xs">
-                <ContextMenuGroup>
-                  <ContextMenuLabel className="truncate max-w-[200px]">
-                    {person.fullName}
-                  </ContextMenuLabel>
-                  <ContextMenuItem
-                    onClick={() => onView(person)}
-                    className="cursor-pointer gap-2"
+                  {/* 3. আইডি নং (Ansar ID - Inline Editable) */}
+                  <TableCell
+                    className="w-32 text-center font-mono text-sm uppercase p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <Eye className="size-3.5 text-muted-foreground" />
-                    <span>{t("common.viewDetails", "বিস্তারিত ডসিয়ার দেখুন")}</span>
-                    <ContextMenuShortcut>Enter</ContextMenuShortcut>
-                  </ContextMenuItem>
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="ansarId"
+                      value={person.ansarId}
+                      canEdit={canEdit && !isArchived}
+                      align="center"
+                      placeholder="—"
+                      onSuccess={(newVal) =>
+                        onPersonUpdated?.(person.id, { ansarId: newVal })
+                      }
+                    />
+                  </TableCell>
 
-                  {canEdit && !isArchived && (
-                    <ContextMenuItem
-                      onClick={() => onEdit(person)}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Edit className="size-3.5 text-muted-foreground" />
-                      <span>{t("common.edit", "তথ্য সম্পাদনা করুন")}</span>
-                    </ContextMenuItem>
-                  )}
-                </ContextMenuGroup>
+                  {/* 4. ব্যাজ ধরন (Badge Type - Inline Color Selector) */}
+                  <TableCell
+                    className="w-36 text-center p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineBadgeColorSelector
+                      person={person}
+                      designations={designations}
+                      canEdit={canEdit}
+                      onUpdated={onPersonUpdated}
+                    />
+                  </TableCell>
 
-                <ContextMenuSeparator />
+                  {/* 5. ব্যাজ নং (Batch Number - Inline Editable with Prefix) */}
+                  <TableCell
+                    className="w-28 text-center font-mono font-semibold p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="badgeNoOriginal"
+                      value={person.badgeNoOriginal}
+                      canEdit={canEdit && !isArchived}
+                      align="center"
+                      placeholder="—"
+                      badgePrefix={departmentPrefix}
+                      onSuccess={(newVal) => onBadgeUpdated?.(person.id, newVal)}
+                    />
+                  </TableCell>
 
-                <ContextMenuGroup>
-                  {person.ansarId && (
-                    <ContextMenuItem
-                      onClick={() => {
-                        navigator.clipboard.writeText(person.ansarId!);
-                        toast.success(`আইডি নং কপি করা হয়েছে (${person.ansarId})`);
-                      }}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Copy className="size-3.5 text-muted-foreground" />
-                      <span>আইডি নম্বর কপি</span>
-                    </ContextMenuItem>
-                  )}
+                  {/* 6. গ্রুপ (Group - Inline Select) */}
+                  <TableCell
+                    className="w-44 p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineGroupSelect
+                      person={person}
+                      activeGroups={activeGroups}
+                      canEdit={canEdit}
+                      onUpdated={onPersonUpdated}
+                    />
+                  </TableCell>
 
-                  {person.badgeNoOriginal && (
-                    <ContextMenuItem
-                      onClick={() => {
-                        navigator.clipboard.writeText(person.badgeNoOriginal!);
-                        toast.success(`ব্যাজ নং কপি করা হয়েছে (${person.badgeNoOriginal})`);
-                      }}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Award className="size-3.5 text-muted-foreground" />
-                      <span>ব্যাজ নম্বর কপি</span>
-                    </ContextMenuItem>
-                  )}
+                  {/* 7. মোবাইল নং (Mobile Number - Inline Editable) */}
+                  <TableCell
+                    className="w-36 text-center font-mono tabular-nums text-sm p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="phone"
+                      value={person.phone}
+                      canEdit={canEdit && !isArchived}
+                      align="center"
+                      placeholder="—"
+                      onSuccess={(newVal) =>
+                        onPersonUpdated?.(person.id, { phone: newVal })
+                      }
+                    />
+                  </TableCell>
 
-                  {person.phone && (
-                    <ContextMenuItem
-                      onClick={() => {
-                        navigator.clipboard.writeText(person.phone!);
-                        toast.success(`মোবাইল নম্বর কপি করা হয়েছে (${person.phone})`);
-                      }}
-                      className="cursor-pointer gap-2"
-                    >
-                      <Phone className="size-3.5 text-muted-foreground" />
-                      <span>মোবাইল নম্বর কপি</span>
-                    </ContextMenuItem>
-                  )}
-                </ContextMenuGroup>
+                  {/* 8. পিতার নাম (Father's Name - Inline Editable) */}
+                  <TableCell
+                    className="w-36 text-left text-sm p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="fatherName"
+                      value={person.fatherName}
+                      canEdit={canEdit && !isArchived}
+                      placeholder="—"
+                      onSuccess={(newVal) =>
+                        onPersonUpdated?.(person.id, { fatherName: newVal })
+                      }
+                    />
+                  </TableCell>
 
-                {person.activeGroup && !person.activeGroup.isLeader && (
-                  <>
-                    <ContextMenuSeparator />
-                    <ContextMenuGroup>
+                  {/* 9. মাতার নাম (Mother's Name - Inline Editable) */}
+                  <TableCell
+                    className="w-36 text-left text-sm p-1 h-[50px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <InlineEditableCell
+                      personId={person.id}
+                      field="motherName"
+                      value={person.motherName}
+                      canEdit={canEdit && !isArchived}
+                      placeholder="—"
+                      onSuccess={(newVal) =>
+                        onPersonUpdated?.(person.id, { motherName: newVal })
+                      }
+                    />
+                  </TableCell>
+                </ContextMenuTrigger>
+
+                <ContextMenuContent className="w-56 text-xs">
+                  <ContextMenuGroup>
+                    <ContextMenuLabel className="truncate max-w-[200px]">
+                      {person.fullName}
+                    </ContextMenuLabel>
+                    {canEdit && !isArchived && (
                       <ContextMenuItem
-                        render={
-                          <Link
-                            href={`/groups/${person.activeGroup.groupId}`}
-                            className="flex items-center gap-2 cursor-pointer w-full"
-                          />
-                        }
-                      >
-                        <Users className="size-3.5 text-muted-foreground shrink-0" />
-                        <span className="truncate">গ্রুপ রস্টার ({person.activeGroup.leaderName})</span>
-                      </ContextMenuItem>
-                    </ContextMenuGroup>
-                  </>
-                )}
-
-                {canArchive && (
-                  <>
-                    <ContextMenuSeparator />
-                    <ContextMenuGroup>
-                      <ContextMenuItem
-                        variant="destructive"
-                        onClick={() => onArchive(person)}
+                        onClick={() => onEdit(person)}
                         className="cursor-pointer gap-2"
                       >
-                        <Archive className="size-3.5" />
+                        <Edit className="size-3.5 text-muted-foreground" />
                         <span>
-                          {isArchived
-                            ? t("common.restore", "পুনরুদ্ধার করুন")
-                            : t("common.archive", "আর্কাইভ করুন")}
+                          {locale === "en" ? "Edit Profile" : "তথ্য সম্পাদনা করুন"}
+                        </span>
+                        <ContextMenuShortcut>Enter</ContextMenuShortcut>
+                      </ContextMenuItem>
+                    )}
+                  </ContextMenuGroup>
+
+                  <ContextMenuSeparator />
+
+                  <ContextMenuGroup>
+                    {person.ansarId && (
+                      <ContextMenuItem
+                        onClick={() => {
+                          navigator.clipboard.writeText(person.ansarId!);
+                          toast.success(
+                            locale === "en"
+                              ? `Copied Ansar ID (${person.ansarId})`
+                              : `আইডি নং কপি করা হয়েছে (${person.ansarId})`
+                          );
+                        }}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Copy className="size-3.5 text-muted-foreground" />
+                        <span>
+                          {locale === "en" ? "Copy Ansar ID" : "আইডি নম্বর কপি"}
                         </span>
                       </ContextMenuItem>
-                    </ContextMenuGroup>
-                  </>
-                )}
-              </ContextMenuContent>
-            </ContextMenu>
-          );
+                    )}
+
+                    {person.badgeNoOriginal && (
+                      <ContextMenuItem
+                        onClick={() => {
+                          navigator.clipboard.writeText(person.badgeNoOriginal!);
+                          toast.success(
+                            locale === "en"
+                              ? `Copied Badge No (${person.badgeNoOriginal})`
+                              : `ব্যাজ নং কপি করা হয়েছে (${person.badgeNoOriginal})`
+                          );
+                        }}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Award className="size-3.5 text-muted-foreground" />
+                        <span>
+                          {locale === "en" ? "Copy Badge No" : "ব্যাজ নম্বর কপি"}
+                        </span>
+                      </ContextMenuItem>
+                    )}
+
+                    {person.phone && (
+                      <ContextMenuItem
+                        onClick={() => {
+                          navigator.clipboard.writeText(person.phone!);
+                          toast.success(
+                            locale === "en"
+                              ? `Copied Mobile No (${person.phone})`
+                              : `মোবাইল নম্বর কপি করা হয়েছে (${person.phone})`
+                          );
+                        }}
+                        className="cursor-pointer gap-2"
+                      >
+                        <Phone className="size-3.5 text-muted-foreground" />
+                        <span>
+                          {locale === "en" ? "Copy Mobile No" : "মোবাইল নম্বর কপি"}
+                        </span>
+                      </ContextMenuItem>
+                    )}
+                  </ContextMenuGroup>
+
+                  {person.activeGroup && !person.activeGroup.isLeader && (
+                    <>
+                      <ContextMenuSeparator />
+                      <ContextMenuGroup>
+                        <ContextMenuItem
+                          render={
+                            <Link
+                              href={`/groups/${person.activeGroup.groupId}`}
+                              className="flex items-center gap-2 cursor-pointer w-full"
+                            />
+                          }
+                        >
+                          <Users className="size-3.5 text-muted-foreground shrink-0" />
+                          <span className="truncate">
+                            {locale === "en"
+                              ? `Go to Group Roster (${person.activeGroup.leaderName})`
+                              : `গ্রুপ রস্টারে যান (${person.activeGroup.leaderName})`}
+                          </span>
+                        </ContextMenuItem>
+                      </ContextMenuGroup>
+                    </>
+                  )}
+
+                  {canArchive && (
+                    <>
+                      <ContextMenuSeparator />
+                      <ContextMenuGroup>
+                        <ContextMenuItem
+                          variant="destructive"
+                          onClick={() => onArchive(person)}
+                          className="cursor-pointer gap-2"
+                        >
+                          <Archive className="size-3.5" />
+                          <span>
+                            {isArchived
+                              ? locale === "en"
+                                ? "Restore Record"
+                                : "পুনরুদ্ধার করুন"
+                              : locale === "en"
+                              ? "Archive Record"
+                              : "আর্কাইভ করুন"}
+                          </span>
+                        </ContextMenuItem>
+                      </ContextMenuGroup>
+                    </>
+                  )}
+                </ContextMenuContent>
+              </ContextMenu>
+            );
           })}
           {paddingBottom > 0 && (
             <tr aria-hidden="true">
