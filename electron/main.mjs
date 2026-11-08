@@ -11,10 +11,12 @@ import {
   dialog,
   shell,
   utilityProcess,
+  nativeTheme,
 } from "electron";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+let splashWindow = null;
 let mainWindow = null;
 let nextProcess = null;
 let nextBaseUrl = null;
@@ -32,9 +34,11 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    if (mainWindow) {
+    if (mainWindow && mainWindow.isVisible()) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
+    } else if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.focus();
     }
   });
 }
@@ -71,11 +75,20 @@ function getLogoDataUrl() {
   return null;
 }
 
-function buildLoadingDataUrl() {
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function buildSplashDataUrl() {
   const logoUrl = getLogoDataUrl();
   const badgeHtml = logoUrl
-    ? `<img src="${logoUrl}" alt="CPDS DEX" class="badge-img" />`
-    : `<div class="badge">CPDS</div>`;
+    ? `<img src="${logoUrl}" alt="CPDS DEX" class="logo-img" />`
+    : `<div class="fallback-logo">CPDS</div>`;
 
   const html = `<!doctype html>
 <html lang="bn">
@@ -83,76 +96,354 @@ function buildLoadingDataUrl() {
 <meta charset="utf-8" />
 <title>CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ</title>
 <style>
-  body {
+  :root {
+    --bg: #ffffff;
+    --border: #e5e7eb;
+    --text: #171717;
+    --text-muted: #525252;
+    --text-sub: #737373;
+    --primary: #059669;
+    --track: #f3f4f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414;
+      --border: #282828;
+      --text: #f5f5f5;
+      --text-muted: #a3a3a3;
+      --text-sub: #737373;
+      --primary: #10b981;
+      --track: #262626;
+    }
+  }
+  * {
+    box-sizing: border-box;
     margin: 0;
+    padding: 0;
+  }
+  body {
+    width: 100vw;
     height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans Bengali", "Segoe UI", "Nirmala UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-app-region: drag;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid var(--border);
+    padding: 24px 28px 20px 28px;
+  }
+  .content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .logo-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fafafa;
-    color: #171717;
-    font-family: "Segoe UI", "Nirmala UI", sans-serif;
-  }
-  .box {
-    border: 1px solid #e5e5e5;
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 28px 36px;
-    text-align: center;
-    max-width: 360px;
-  }
-  .badge {
-    width: 48px;
-    height: 48px;
-    border-radius: 8px;
-    background: #0d7a94;
-    color: #ffffff;
-    font-weight: 700;
-    font-size: 13px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   }
-  .badge-img {
-    width: 56px;
-    height: 56px;
-    border-radius: 8px;
-    border: 1px solid #e5e5e5;
+  .logo-img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    display: inline-block;
-    margin-bottom: 12px;
+    display: block;
+  }
+  .fallback-logo {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
   }
   h1 {
-    font-size: 16px;
-    margin: 0 0 4px 0;
-    line-height: 1.55;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    margin-bottom: 2px;
+    line-height: 1.3;
   }
-  .sub {
-    font-size: 13px;
+  .org-title {
+    font-size: 13.5px;
     font-weight: 600;
-    color: #0d7a94;
-    margin: 0 0 8px 0;
+    color: var(--primary);
     line-height: 1.55;
+    margin-bottom: 2px;
   }
-  p {
-    font-size: 13px;
-    color: #525252;
-    margin: 0;
+  .app-tag {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    line-height: 1.45;
+  }
+  .progress-wrap {
+    width: 100%;
+    margin-top: 18px;
+    margin-bottom: 8px;
+  }
+  .progress-track {
+    width: 100%;
+    height: 3.5px;
+    background: var(--track);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: var(--primary);
+    border-radius: 2px;
+    animation: indeterminate 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes indeterminate {
+    0% {
+      left: -40%;
+      width: 35%;
+    }
+    50% {
+      left: 30%;
+      width: 55%;
+    }
+    100% {
+      left: 100%;
+      width: 35%;
+    }
+  }
+  .status-text {
+    font-size: 12px;
+    color: var(--text-muted);
     line-height: 1.55;
+    text-align: center;
+    min-height: 20px;
+    transition: opacity 0.2s ease-in-out;
+  }
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-sub);
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    line-height: 1.4;
+  }
+  .badge-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--primary);
   }
 </style>
 </head>
 <body>
-  <div class="box">
-    ${badgeHtml}
+  <div class="content">
+    <div class="logo-wrap">
+      ${badgeHtml}
+    </div>
     <h1>CPDS DEX</h1>
-    <div class="sub">চন্দ্রপাড়া পাক দরবার শরীফ</div>
-    <p>অফলাইন ডাটাবেজ ও সিস্টেম প্রস্তুত হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...</p>
+    <div class="org-title">চন্দ্রপাড়া পাক দরবার শরীফ</div>
+    <div class="app-tag">অফলাইন রেকর্ড ও সাংগঠনিক রিপোর্টিং সিস্টেম</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar"></div>
+    </div>
+    <div class="status-text" id="status">ডাটাবেজ সার্ভিস শুরু হচ্ছে...</div>
+  </div>
+
+  <div class="footer">
+    <div class="badge-tag">
+      <span class="dot"></span>
+      <span>অফলাইন মোড (PGlite)</span>
+    </div>
+    <div>সংস্করণ ১.০.০</div>
+  </div>
+
+  <script>
+    (function() {
+      const messages = [
+        "ডাটাবেজ সার্ভিস শুরু হচ্ছে...",
+        "অফলাইন স্টোরেজ ও নিরাপত্তা যাচাই করা হচ্ছে...",
+        "সিস্টেম ইন্টারফেস লোড হচ্ছে...",
+        "ড্যাশবোর্ড প্রস্তুত..."
+      ];
+      let i = 0;
+      const el = document.getElementById("status");
+      if (!el) return;
+      setInterval(() => {
+        i = (i + 1) % messages.length;
+        el.style.opacity = "0";
+        setTimeout(() => {
+          el.textContent = messages[i];
+          el.style.opacity = "1";
+        }, 180);
+      }, 1900);
+    })();
+  </script>
+</body>
+</html>`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+function buildErrorDataUrl(errorMessage, stderrLog) {
+  const html = `<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<title>CPDS DEX — ত্রুটি</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --border: #fca5a5;
+    --text: #171717;
+    --text-muted: #525252;
+    --destructive: #dc2626;
+    --btn-bg: #f3f4f6;
+    --btn-hover: #e5e7eb;
+    --btn-border: #d1d5db;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414;
+      --border: #7f1d1d;
+      --text: #f5f5f5;
+      --text-muted: #a3a3a3;
+      --destructive: #ef4444;
+      --btn-bg: #262626;
+      --btn-hover: #333333;
+      --btn-border: #404040;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Sans Bengali", "Segoe UI", "Nirmala UI", sans-serif;
+    border: 1px solid var(--border);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .error-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--destructive);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .error-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .error-box {
+    background: rgba(0,0,0,0.04);
+    border: 1px solid rgba(0,0,0,0.1);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    max-height: 90px;
+    overflow-y: auto;
+    word-break: break-all;
+    color: var(--text-muted);
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    -webkit-app-region: no-drag;
+  }
+  button {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--text);
+  }
+  button:hover {
+    background: var(--btn-hover);
+  }
+</style>
+</head>
+<body>
+  <div>
+    <div class="error-title">CPDS DEX চালু হতে সমস্যা হয়েছে</div>
+    <div class="error-desc">${escapeHtml(errorMessage)}</div>
+    ${stderrLog ? `<div class="error-box">${escapeHtml(stderrLog.slice(-500))}</div>` : ""}
+  </div>
+  <div class="actions">
+    <button onclick="window.close()">অ্যাপ বন্ধ করুন</button>
   </div>
 </body>
 </html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
+}
+
+async function createSplashWindow() {
+  const windowIconPath = path.join(__dirname, "icon.ico");
+  splashWindow = new BrowserWindow({
+    width: 460,
+    height: 310,
+    resizable: false,
+    movable: true,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    frame: false,
+    alwaysOnTop: true,
+    center: true,
+    show: false,
+    title: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",
+    icon: fs.existsSync(windowIconPath) ? windowIconPath : undefined,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#141414" : "#ffffff",
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      spellcheck: false,
+    },
+  });
+
+  splashWindow.on("closed", () => {
+    splashWindow = null;
+    if (!mainWindow || !mainWindow.isVisible()) {
+      app.quit();
+    }
+  });
+
+  await splashWindow.loadURL(buildSplashDataUrl());
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.show();
+  }
 }
 
 function getOrCreatePdfWorker() {
@@ -377,6 +668,8 @@ function setupApplicationMenu(backupsDir) {
 }
 
 async function createMainWindow() {
+  await createSplashWindow();
+
   const userDataDir = app.getPath("userData");
   const dataDir = path.join(userDataDir, "pgdata");
   const reportsDir = path.join(userDataDir, "reports");
@@ -395,9 +688,10 @@ async function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
+    show: false,
     title: "CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ",
     icon: fs.existsSync(windowIconPath) ? windowIconPath : undefined,
-    backgroundColor: "#fafafa",
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#141414" : "#fafafa",
     webPreferences: {
       sandbox: true,
       contextIsolation: true,
@@ -406,8 +700,6 @@ async function createMainWindow() {
       backgroundThrottling: true,
     },
   });
-
-  await mainWindow.loadURL(buildLoadingDataUrl());
 
   const ipcToken = randomBytes(24).toString("hex");
   const [pdfPort, nextPort] = await Promise.all([
@@ -419,11 +711,17 @@ async function createMainWindow() {
   const serverEntry = path.join(standaloneDir, "server.js");
 
   if (!fs.existsSync(serverEntry)) {
-    dialog.showErrorBox(
-      "CPDS DEX চালু করা যায়নি",
-      `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
-    );
-    app.quit();
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      await splashWindow.loadURL(
+        buildErrorDataUrl("সার্ভার ফাইল পাওয়া যায়নি", serverEntry)
+      );
+    } else {
+      dialog.showErrorBox(
+        "CPDS DEX চালু করা যায়নি",
+        `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
+      );
+      app.quit();
+    }
     return;
   }
 
@@ -455,14 +753,37 @@ async function createMainWindow() {
   try {
     await waitForServer(nextBaseUrl, 45000);
     if (mainWindow && !mainWindow.isDestroyed()) {
+      let isShown = false;
+      const revealMainWindow = () => {
+        if (isShown || !mainWindow || mainWindow.isDestroyed()) return;
+        isShown = true;
+        if (splashWindow && !splashWindow.isDestroyed()) {
+          splashWindow.destroy();
+          splashWindow = null;
+        }
+        mainWindow.show();
+        mainWindow.focus();
+      };
+
+      mainWindow.once("ready-to-show", revealMainWindow);
       await mainWindow.loadURL(`${nextBaseUrl}/dashboard`);
+      setTimeout(revealMainWindow, 500);
     }
   } catch (err) {
-    dialog.showErrorBox(
-      "CPDS DEX চালু হতে ব্যর্থ হয়েছে",
-      `${err instanceof Error ? err.message : String(err)}\n\n${stderrLog.slice(-600)}`
-    );
-    app.quit();
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      await splashWindow.loadURL(
+        buildErrorDataUrl(
+          err instanceof Error ? err.message : String(err),
+          stderrLog
+        )
+      );
+    } else {
+      dialog.showErrorBox(
+        "CPDS DEX চালু হতে ব্যর্থ হয়েছে",
+        `${err instanceof Error ? err.message : String(err)}\n\n${stderrLog.slice(-600)}`
+      );
+      app.quit();
+    }
   }
 }
 
@@ -475,6 +796,11 @@ app.on("window-all-closed", () => {
 app.on("before-quit", (event) => {
   if (isQuitting) return;
   isQuitting = true;
+
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.destroy();
+    splashWindow = null;
+  }
 
   if (nextBaseUrl) {
     event.preventDefault();
