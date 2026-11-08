@@ -450,16 +450,18 @@ export function PeopleTable({
                 <ContextMenuSeparator />
 
                 <ContextMenuGroup>
-                  <ContextMenuItem
-                    onClick={() => {
-                      navigator.clipboard.writeText(person.ansarId);
-                      toast.success(`আইডি নং কপি করা হয়েছে (${person.ansarId})`);
-                    }}
-                    className="cursor-pointer gap-2"
-                  >
-                    <Copy className="size-3.5 text-muted-foreground" />
-                    <span>আইডি নম্বর কপি</span>
-                  </ContextMenuItem>
+                  {person.ansarId && (
+                    <ContextMenuItem
+                      onClick={() => {
+                        navigator.clipboard.writeText(person.ansarId!);
+                        toast.success(`আইডি নং কপি করা হয়েছে (${person.ansarId})`);
+                      }}
+                      className="cursor-pointer gap-2"
+                    >
+                      <Copy className="size-3.5 text-muted-foreground" />
+                      <span>আইডি নম্বর কপি</span>
+                    </ContextMenuItem>
+                  )}
 
                   {person.badgeNoOriginal && (
                     <ContextMenuItem

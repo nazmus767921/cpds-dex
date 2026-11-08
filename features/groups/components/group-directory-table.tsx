@@ -53,7 +53,6 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { FileText, FileSpreadsheet, Copy, Phone, Users, ExternalLink } from "lucide-react";
-import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

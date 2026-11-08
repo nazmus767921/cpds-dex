@@ -24,6 +24,10 @@ function ContextMenuTrigger({
 }
 
 function ContextMenuContent({
+  align = "start",
+  alignOffset = 0,
+  side = "bottom",
+  sideOffset = 4,
   className,
   ...props
 }: ContextMenuPrimitive.Popup.Props &
@@ -32,7 +36,10 @@ function ContextMenuContent({
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner
         className="isolate z-50 outline-none"
-        {...props}
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
       >
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"
@@ -127,6 +134,10 @@ function ContextMenuSubTrigger({
 }
 
 function ContextMenuSubContent({
+  align = "start",
+  alignOffset = 0,
+  side = "inline-end",
+  sideOffset = 4,
   className,
   ...props
 }: ContextMenuPrimitive.Popup.Props &
@@ -135,8 +146,10 @@ function ContextMenuSubContent({
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner
         className="isolate z-50 outline-none"
-        sideOffset={4}
-        {...props}
+        align={align}
+        alignOffset={alignOffset}
+        side={side}
+        sideOffset={sideOffset}
       >
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-sub-content"

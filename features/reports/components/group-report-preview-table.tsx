@@ -450,11 +450,11 @@ function SortableReportRow({
       <ContextMenuContent className="w-56 text-xs">
         <ContextMenuGroup>
           <ContextMenuLabel className="truncate max-w-[200px]">
-            {row.name}
+            {row.name || "সদস্য"}
           </ContextMenuLabel>
           {!isAssistant && canManage && (
             <ContextMenuItem
-              onClick={() => onPromoteToTop(rowId, row.name)}
+              onClick={() => onPromoteToTop(rowId, row.name || "")}
               disabled={isPending}
               className="cursor-pointer gap-2"
             >
@@ -467,21 +467,23 @@ function SortableReportRow({
         <ContextMenuSeparator />
 
         <ContextMenuGroup>
-          <ContextMenuItem
-            onClick={() => {
-              navigator.clipboard.writeText(row.ansarId);
-              toast.success(`আইডি নং কপি করা হয়েছে (${row.ansarId})`);
-            }}
-            className="cursor-pointer gap-2"
-          >
-            <Copy className="size-3.5 text-muted-foreground" />
-            <span>আইডি নম্বর কপি</span>
-          </ContextMenuItem>
+          {row.ansarId && (
+            <ContextMenuItem
+              onClick={() => {
+                navigator.clipboard.writeText(row.ansarId!);
+                toast.success(`আইডি নং কপি করা হয়েছে (${row.ansarId})`);
+              }}
+              className="cursor-pointer gap-2"
+            >
+              <Copy className="size-3.5 text-muted-foreground" />
+              <span>আইডি নম্বর কপি</span>
+            </ContextMenuItem>
+          )}
 
           {row.badgeNo && (
             <ContextMenuItem
               onClick={() => {
-                navigator.clipboard.writeText(row.badgeNo);
+                navigator.clipboard.writeText(row.badgeNo!);
                 toast.success(`ব্যাজ নং কপি করা হয়েছে (${row.badgeNo})`);
               }}
               className="cursor-pointer gap-2"
@@ -494,7 +496,7 @@ function SortableReportRow({
           {row.phone && (
             <ContextMenuItem
               onClick={() => {
-                navigator.clipboard.writeText(row.phone);
+                navigator.clipboard.writeText(row.phone!);
                 toast.success(`মোবাইল নম্বর কপি করা হয়েছে (${row.phone})`);
               }}
               className="cursor-pointer gap-2"
@@ -510,7 +512,13 @@ function SortableReportRow({
             <ContextMenuSeparator />
             <ContextMenuGroup>
               <ContextMenuItem
-                onClick={() => onOpenTransfer(row.personId, row.name)}
+                onClick={() =>
+                  onTransfer({
+                    id: row.personId,
+                    name: row.name || "",
+                    badgeNo: row.badgeNo,
+                  })
+                }
                 disabled={isPending}
                 className="cursor-pointer gap-2"
               >
@@ -523,7 +531,7 @@ function SortableReportRow({
                   onRemove({
                     id: rowId,
                     personId: row.personId,
-                    name: row.name,
+                    name: row.name || "",
                     role: isAssistant
                       ? "assistant_group_leader"
                       : "regular_member",
