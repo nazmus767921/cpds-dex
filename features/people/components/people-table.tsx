@@ -35,6 +35,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -49,12 +62,16 @@ import {
   Copy,
   Phone,
   Award,
+  ChevronsUpDown,
+  X,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 import type { DesignationOption } from "./person-sheet-form";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { bnToEnDigits } from "@/domain/people/badge-sorter";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
 import { updatePersonInlineFieldAction } from "@/features/people/actions/inline-update-action";
@@ -284,6 +301,7 @@ function InlineGroupSelect({
   canEdit: boolean;
   onUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const { locale } = useI18n();
 
@@ -296,7 +314,7 @@ function InlineGroupSelect({
     return (
       <Badge
         variant="outline"
-        className="text-xs px-2 py-0.5 bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20 max-w-full truncate"
+        className="text-xs px-2 py-0.5 bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20 max-w-full truncate font-medium select-none"
       >
         {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
       </Badge>
@@ -304,7 +322,7 @@ function InlineGroupSelect({
   }
 
   if (isTopRole) {
-    return <span className="text-muted-foreground font-mono">—</span>;
+    return <span className="text-muted-foreground font-mono select-none">—</span>;
   }
 
   if (!canEdit || person.status === "archived") {
@@ -323,132 +341,232 @@ function InlineGroupSelect({
               ({person.activeGroup.leaderBadge})
             </span>
           )}
+          {person.activeGroup.role === "assistant_group_leader" && (
+            <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold shrink-0">
+              ({locale === "en" ? "Assistant" : "সহকারী"})
+            </span>
+          )}
         </Link>
       );
     }
     return (
-      <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full">
+      <span className="inline-flex items-center text-xs text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full select-none">
         {locale === "en" ? "No group" : "গ্রুপ নেই"}
       </span>
     );
   }
 
-  const currentValue = person.activeGroup?.groupId ?? "none";
+  const handleSelectGroup = (targetGroupId: string) => {
+    setOpen(false);
+    if (targetGroupId === person.activeGroup?.groupId) return;
+
+    startTransition(async () => {
+      try {
+        if (!person.activeGroup) {
+          const res = await addMemberToGroupAction({
+            groupId: targetGroupId,
+            personId: person.id,
+            membershipRole: "regular_member",
+          });
+          if (res.success) {
+            const target = activeGroups.find((g) => g.id === targetGroupId);
+            onUpdated?.(person.id, {
+              activeGroup: {
+                groupId: targetGroupId,
+                leaderName: target?.leaderName ?? "",
+                leaderBadge: target?.leaderBadge ?? null,
+                role: "regular_member",
+                isLeader: false,
+                membershipId: res.data?.id ?? null,
+              },
+            });
+            toast.success(
+              locale === "en"
+                ? "Assigned to group successfully"
+                : "গ্রুপে যুক্ত করা হয়েছে"
+            );
+          } else {
+            toast.error(res.error || "গ্রুপে যুক্ত করা যায়নি");
+          }
+        } else {
+          const res = await transferMemberAction({
+            sourceGroupId: person.activeGroup.groupId,
+            targetGroupId,
+            personId: person.id,
+          });
+          if (res.success) {
+            const target = activeGroups.find((g) => g.id === targetGroupId);
+            onUpdated?.(person.id, {
+              activeGroup: {
+                ...person.activeGroup,
+                groupId: targetGroupId,
+                leaderName: target?.leaderName ?? "",
+                leaderBadge: target?.leaderBadge ?? null,
+              },
+            });
+            toast.success(
+              locale === "en"
+                ? "Transferred group successfully"
+                : "গ্রুপ স্থানান্তর করা হয়েছে"
+            );
+          } else {
+            toast.error(res.error || "স্থানান্তর করা যায়নি");
+          }
+        }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "ত্রুটি ঘটেছে");
+      }
+    });
+  };
+
+  const handleRemoveFromGroup = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!person.activeGroup?.membershipId || !person.activeGroup?.groupId || isPending) return;
+
+    startTransition(async () => {
+      try {
+        const res = await removeMemberFromGroupAction({
+          groupId: person.activeGroup!.groupId,
+          membershipId: person.activeGroup!.membershipId!,
+        });
+        if (res.success) {
+          onUpdated?.(person.id, { activeGroup: null });
+          toast.success(
+            locale === "en" ? "Removed from group" : "গ্রুপ থেকে সরানো হয়েছে"
+          );
+        } else {
+          toast.error(res.error || "গ্রুপ থেকে সরানো যায়নি");
+        }
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "ত্রুটি ঘটেছে");
+      }
+    });
+  };
 
   return (
-    <Select
-      value={currentValue}
-      onValueChange={(val) => {
-        if (!val || val === currentValue) return;
-        startTransition(async () => {
-          try {
-            if (val === "none") {
-              if (person.activeGroup?.membershipId && person.activeGroup?.groupId) {
-                const res = await removeMemberFromGroupAction({
-                  groupId: person.activeGroup.groupId,
-                  membershipId: person.activeGroup.membershipId,
-                });
-                if (res.success) {
-                  onUpdated?.(person.id, { activeGroup: null });
-                  toast.success(
-                    locale === "en"
-                      ? "Removed from group"
-                      : "গ্রুপ থেকে সরানো হয়েছে"
-                  );
-                } else {
-                  toast.error(res.error || "গ্রুপ থেকে সরানো যায়নি");
-                }
+    <Popover open={open} onOpenChange={setOpen}>
+      <div className="inline-flex items-center gap-1 max-w-full">
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              disabled={isPending}
+              className={cn(
+                "h-7 text-xs border border-transparent hover:border-border px-2 py-0.5 rounded transition-all flex items-center gap-1.5 max-w-full truncate bg-background hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring text-left cursor-pointer",
+                isPending && "opacity-50 pointer-events-none"
+              )}
+              aria-label={
+                person.activeGroup
+                  ? `গ্রুপ: ${person.activeGroup.leaderName}`
+                  : "গ্রুপ নির্বাচন করুন"
               }
-            } else if (!person.activeGroup) {
-              const res = await addMemberToGroupAction({
-                groupId: val,
-                personId: person.id,
-                membershipRole: "regular_member",
-              });
-              if (res.success) {
-                const target = activeGroups.find((g) => g.id === val);
-                onUpdated?.(person.id, {
-                  activeGroup: {
-                    groupId: val,
-                    leaderName: target?.leaderName ?? "",
-                    leaderBadge: target?.leaderBadge ?? null,
-                    role: "regular_member",
-                    isLeader: false,
-                    membershipId: res.data?.id ?? null,
-                  },
-                });
-                toast.success(
-                  locale === "en"
-                    ? "Assigned to group"
-                    : "গ্রুপে যুক্ত করা হয়েছে"
-                );
-              } else {
-                toast.error(res.error || "গ্রুপে যুক্ত করা যায়নি");
-              }
-            } else {
-              const res = await transferMemberAction({
-                sourceGroupId: person.activeGroup.groupId,
-                targetGroupId: val,
-                personId: person.id,
-              });
-              if (res.success) {
-                const target = activeGroups.find((g) => g.id === val);
-                onUpdated?.(person.id, {
-                  activeGroup: {
-                    ...person.activeGroup,
-                    groupId: val,
-                    leaderName: target?.leaderName ?? "",
-                    leaderBadge: target?.leaderBadge ?? null,
-                  },
-                });
-                toast.success(
-                  locale === "en"
-                    ? "Transferred group"
-                    : "গ্রুপ স্থানান্তর করা হয়েছে"
-                );
-              } else {
-                toast.error(res.error || "স্থানান্তর করা যায়নি");
-              }
-            }
-          } catch (e) {
-            toast.error(e instanceof Error ? e.message : "ত্রুটি ঘটেছে");
+            >
+              {person.activeGroup ? (
+                <span className="flex items-center gap-1 truncate min-w-0">
+                  <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="font-medium truncate">
+                    {person.activeGroup.leaderName}
+                  </span>
+                  {person.activeGroup.leaderBadge && (
+                    <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                      ({person.activeGroup.leaderBadge})
+                    </span>
+                  )}
+                  {person.activeGroup.role === "assistant_group_leader" && (
+                    <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold shrink-0">
+                      ({locale === "en" ? "Assistant" : "সহকারী"})
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  <span>{locale === "en" ? "No group" : "গ্রুপ নেই"}</span>
+                  <ChevronsUpDown className="h-3 w-3 opacity-50 shrink-0" />
+                </span>
+              )}
+            </button>
           }
-        });
-      }}
-      disabled={isPending}
-    >
-      <SelectTrigger
-        className={cn(
-          "h-7 text-xs border border-transparent hover:border-border px-1.5 py-0.5 rounded transition-all max-w-full justify-between gap-1 shadow-none focus-visible:ring-1",
-          isPending && "opacity-50 pointer-events-none"
+        />
+        {person.activeGroup && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleRemoveFromGroup}
+            title={locale === "en" ? "Remove from group" : "গ্রুপ থেকে অপসারণ করুন"}
+            aria-label={locale === "en" ? "Remove from group" : "গ্রুপ থেকে অপসারণ করুন"}
+            className="h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer"
+          >
+            <X className="h-3 w-3" />
+          </button>
         )}
+      </div>
+      <PopoverContent
+        align="start"
+        side="bottom"
+        sideOffset={4}
+        className="w-64 p-0 shadow-lg border border-border bg-popover"
       >
-        <span className="truncate">
-          {person.activeGroup
-            ? `${person.activeGroup.leaderName} (${person.activeGroup.leaderBadge ?? "—"})`
-            : locale === "en"
-            ? "No group"
-            : "গ্রুপ নেই"}
-        </span>
-      </SelectTrigger>
-      <SelectContent align="start" className="min-w-48 max-h-60 text-xs">
-        <SelectItem value="none">
-          <span className="text-muted-foreground">
-            {locale === "en" ? "No group (Unassigned)" : "গ্রুপ নেই (গ্রুপহীন)"}
-          </span>
-        </SelectItem>
-        {activeGroups.map((g) => (
-          <SelectItem key={g.id} value={g.id}>
-            <span>{g.leaderName}</span>
-            {g.leaderBadge && (
-              <span className="ml-1 font-mono text-[11px] text-muted-foreground">
-                ({g.leaderBadge})
-              </span>
-            )}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <Command
+          filter={(value, search) => {
+            const normalizedSearch = search.trim().toLowerCase();
+            if (!normalizedSearch) return 1;
+            const enDigitsSearch = bnToEnDigits(normalizedSearch);
+            const bnDigitsSearch = enToBnDigits(normalizedSearch);
+
+            const lowerValue = value.toLowerCase();
+            if (
+              lowerValue.includes(normalizedSearch) ||
+              lowerValue.includes(enDigitsSearch) ||
+              lowerValue.includes(bnDigitsSearch)
+            ) {
+              return 1;
+            }
+            return 0;
+          }}
+        >
+          <CommandInput
+            placeholder={
+              locale === "en"
+                ? "Search by leader name or badge..."
+                : "লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."
+            }
+            className="h-8 text-xs"
+          />
+          <CommandList className="max-h-56 p-1">
+            <CommandEmpty className="py-3 text-center text-xs text-muted-foreground">
+              {locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
+            </CommandEmpty>
+            <CommandGroup>
+              {activeGroups.map((g) => {
+                const isSelected = person.activeGroup?.groupId === g.id;
+                const searchValue = `${g.leaderName} ${g.leaderBadge ?? ""} ${bnToEnDigits(g.leaderBadge ?? "")} ${enToBnDigits(g.leaderBadge ?? "")}`;
+                return (
+                  <CommandItem
+                    key={g.id}
+                    value={searchValue}
+                    onSelect={() => handleSelectGroup(g.id)}
+                    className="flex items-center justify-between text-xs py-1.5 px-2 cursor-pointer rounded"
+                  >
+                    <div className="flex items-center gap-1.5 truncate min-w-0">
+                      <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <span className="font-medium truncate">{g.leaderName}</span>
+                      {g.leaderBadge && (
+                        <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                          ({g.leaderBadge})
+                        </span>
+                      )}
+                    </div>
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5 text-primary shrink-0 ml-1" />
+                    )}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 

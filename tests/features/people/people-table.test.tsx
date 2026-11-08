@@ -47,6 +47,51 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     expect(html).toContain("লাল");
   });
 
+  it("renders group column with unassigned label or leader details and direct clear action", () => {
+    const unassignedHtml = renderToString(
+      <PeopleTable
+        items={[samplePerson]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+    expect(unassignedHtml).toContain("গ্রুপ নেই");
+
+    const assignedPerson: PersonItem = {
+      ...samplePerson,
+      activeGroup: {
+        groupId: "group-1",
+        leaderName: "কবীর হোসেন",
+        leaderBadge: "১৬/১০",
+        role: "regular_member",
+        isLeader: false,
+        membershipId: "mem-1",
+      },
+    };
+    const assignedHtml = renderToString(
+      <PeopleTable
+        items={[assignedPerson]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+    expect(assignedHtml).toContain("কবীর হোসেন");
+    expect(assignedHtml).toContain("১৬/১০");
+    expect(assignedHtml).toContain("গ্রুপ থেকে অপসারণ করুন");
+  });
+
   it("renders badge column with inline editable cell when canEdit is true", () => {
     const html = renderToString(
       <PeopleTable
