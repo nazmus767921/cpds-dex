@@ -16,7 +16,7 @@ export default function RootNotFound() {
             <div className="font-mono text-xs font-semibold text-primary">
               ৪০৪ — পৃষ্ঠাটি খুঁজে পাওয়া যায়নি
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
+            <h1 className="text-xl font-semibold text-foreground">
               কাঙ্ক্ষিত ঠিকানাটি বিদ্যমান নেই
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">

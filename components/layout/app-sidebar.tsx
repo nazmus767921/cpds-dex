@@ -146,7 +146,7 @@ export function AppSidebar({
 
   const renderNavLinks = (items: NavItem[], isMobile = false) => {
     return (
-      <nav className="space-y-1">
+      <nav className="space-y-0.5">
         {items.map((item) => {
           const isActive = isItemActive(item.href);
           const Icon = item.icon;
@@ -156,30 +156,30 @@ export function AppSidebar({
             <Link
               href={item.href}
               className={cn(
-                "group relative flex h-10 w-full items-center rounded-md select-none transition-colors overflow-hidden",
+                "group relative flex h-9 w-full items-center rounded-md select-none transition-colors duration-150 overflow-hidden",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 isActive
-                  ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                   : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              {/* Stable Left-Edge Active Indicator */}
+              {/* Crisp 2px Institutional Emerald Left-Edge Active Indicator */}
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-sm bg-primary z-10"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary z-10"
                 />
               )}
 
-              {/* Fixed 40px Icon Slot - Naturally Centered in 40px slot */}
-              <div className="size-10 shrink-0 flex items-center justify-center">
+              {/* Fixed 40px Icon Slot */}
+              <div className="size-9 w-10 shrink-0 flex items-center justify-center">
                 <Icon
                   className={cn(
-                    "size-4 shrink-0 transition-colors",
+                    "size-4 shrink-0 stroke-[1.75] transition-colors",
                     isActive
                       ? "text-primary"
-                      : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
+                      : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground"
                   )}
                 />
               </div>
@@ -226,10 +226,10 @@ export function AppSidebar({
     <div className="flex h-full flex-col justify-between overflow-hidden">
       <div className="flex flex-col min-w-0">
         {/* Sleek Header with Fixed Icon Slot and Fading Title */}
-        <div className="flex h-16 shrink-0 items-center px-3 border-b border-sidebar-border overflow-hidden">
+        <div className="flex h-14 shrink-0 items-center px-3 border-b border-sidebar-border overflow-hidden">
           <Link
             href="/dashboard"
-            className="flex items-center h-10 rounded-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring overflow-hidden"
+            className="flex items-center h-9 rounded-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring overflow-hidden"
             title="CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ"
           >
             <div className="size-10 shrink-0 flex items-center justify-center">
@@ -237,7 +237,7 @@ export function AppSidebar({
               <img
                 src="/logo-64.png"
                 alt="CPDS DEX লোগো"
-                className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
+                className="size-7 shrink-0 rounded-md outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 object-cover"
               />
             </div>
 
@@ -248,14 +248,14 @@ export function AppSidebar({
                 width: collapsed ? 0 : "auto",
               }}
               transition={contentTransition}
-              className="flex flex-col min-w-0 overflow-hidden whitespace-nowrap pl-2 pr-2"
+              className="flex flex-col min-w-0 overflow-hidden whitespace-nowrap pl-1.5 pr-2"
             >
               <div className="flex items-center gap-1.5 leading-none">
-                <span className="font-bold text-sm tracking-tight text-foreground truncate">
+                <span className="font-semibold text-sm text-foreground truncate">
                   CPDS DEX
                 </span>
               </div>
-              <span className="text-[11px] text-muted-foreground mt-1 truncate leading-[1.55]">
+              <span className="text-[11px] text-muted-foreground mt-0.5 truncate leading-normal">
                 {locale === "en" ? "Chandrapara Pak Darbar Sharif" : "চন্দ্রপাড়া পাক দরবার শরীফ"}
               </span>
             </motion.div>
@@ -296,19 +296,19 @@ export function AppSidebar({
   const mobileContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
           <div className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/logo-64.png"
               alt="CPDS DEX লোগো"
-              className="size-8 shrink-0 rounded-md border border-border/80 object-cover"
+              className="size-7 shrink-0 rounded-md outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10 object-cover"
             />
             <div className="flex flex-col">
-              <span className="font-bold text-sm tracking-tight text-foreground">
+              <span className="font-semibold text-sm text-foreground">
                 CPDS DEX
               </span>
-              <span className="text-[11px] text-muted-foreground leading-[1.55]">
+              <span className="text-[11px] text-muted-foreground leading-normal">
                 চন্দ্রপাড়া পাক দরবার শরীফ
               </span>
             </div>
@@ -353,7 +353,7 @@ export function AppSidebar({
         }}
         transition={sidebarTransition}
         className={cn(
-          "hidden md:flex h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden will-change-[width]",
+          "hidden md:flex h-screen flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden",
           className
         )}
       >

@@ -66,10 +66,10 @@ export function GlobalFileDropzone() {
   if (!isDragging) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs border-2 border-dashed border-primary pointer-events-none select-none">
-      <div className="bg-card border border-border p-8 rounded-xl shadow-xl flex flex-col items-center gap-3 text-center max-w-sm">
-        <div className="size-14 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-          <UploadCloud className="size-8" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 border-2 border-dashed border-primary pointer-events-none select-none">
+      <div className="bg-card border border-border p-8 rounded-xl shadow-lg flex flex-col items-center gap-3 text-center max-w-sm">
+        <div className="size-11 rounded-lg bg-muted border border-border text-primary flex items-center justify-center">
+          <UploadCloud className="size-5" aria-hidden="true" />
         </div>
         <h3 className="font-semibold text-base text-foreground">
           ফাইল ড্রপ করে ইম্পোর্ট করুন

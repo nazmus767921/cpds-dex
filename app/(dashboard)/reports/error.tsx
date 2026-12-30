@@ -29,7 +29,7 @@ export default function ReportsError({
             <div className="font-mono text-xs font-semibold text-destructive">
               রিপোর্ট প্রসেসিং ত্রুটি
             </div>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+            <h1 className="text-lg sm:text-xl font-semibold text-foreground">
               প্রতিবেদন প্রস্তুত করা যায়নি
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">

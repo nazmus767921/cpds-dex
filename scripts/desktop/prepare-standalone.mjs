@@ -12,7 +12,7 @@ const standalone = path.join(root, ".next", "standalone");
 
 if (!fs.existsSync(path.join(standalone, "server.js"))) {
   throw new Error(
-    "`.next/standalone/server.js` not found. Run `pnpm build` first."
+    "`.next/standalone/server.js` not found. Run `bun run build` first."
   );
 }
 

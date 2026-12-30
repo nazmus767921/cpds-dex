@@ -333,9 +333,9 @@ export function CreateGroupDialog({
               <TabsTrigger
                 value="single"
                 className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
                   activeTab === "single"
-                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    ? "bg-card text-foreground font-semibold border border-border"
                     : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
                 )}
               >
@@ -350,9 +350,9 @@ export function CreateGroupDialog({
               <TabsTrigger
                 value="bulk"
                 className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
                   activeTab === "bulk"
-                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    ? "bg-card text-foreground font-semibold border border-border"
                     : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
                 )}
               >
@@ -553,7 +553,7 @@ export function CreateGroupDialog({
                             </div>
 
                             {/* Subtle Interactive Cue */}
-                            <div className="shrink-0 text-muted-foreground/40 group-hover:text-foreground group-hover:translate-x-0.5 transition-all">
+                            <div className="shrink-0 text-muted-foreground/40 group-hover:text-foreground group-hover:translate-x-0.5 transition-[color,transform] duration-150">
                               <ChevronRight className="h-4 w-4" />
                             </div>
                           </button>

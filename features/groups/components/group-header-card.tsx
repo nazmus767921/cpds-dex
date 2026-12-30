@@ -86,7 +86,7 @@ export function GroupHeaderCard({
           />
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-semibold text-foreground flex items-center gap-2">
                 <span>{t.groupDetails.groupLeader}: {group.leader.fullName}</span>
               </h1>
               {group.leader.badgeNoOriginal && (
@@ -198,7 +198,7 @@ export function GroupHeaderCard({
             <Button
               size="sm"
               onClick={onAddMember}
-              className="gap-1.5 font-semibold text-xs sm:text-sm h-9 shadow-xs active:scale-[0.96] transition-transform"
+              className="gap-1.5 font-medium text-xs sm:text-sm h-9"
             >
               <UserPlus className="h-4 w-4" />
               <span>{t.groupDetails.addAnsar}</span>

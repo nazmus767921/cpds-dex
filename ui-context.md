@@ -3,7 +3,7 @@
 **Version:** 2.0.0  
 **Status:** Active & Authoritative  
 **Target Platform:** Next.js 16 App Router, Tailwind CSS v4, shadcn/ui & Base UI primitives  
-**Typography Core:** Noto Sans Bengali (`--font-sans`), Geist Heading (`--font-heading`), Geist Mono (`--font-mono`)  
+**Typography Core:** Geist + Hind Siliguri (`--font-sans`, Latin + Bengali), Geist + Hind Siliguri (`--font-heading`), Geist Mono (`--font-mono`)  
 **Design Standards:** Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
 
 ---
@@ -107,9 +107,10 @@ Official reports and UI roster views require specific badge colors tied to roles
 ## 5. Typography & Bengali Invariants
 
 ### 5.1 Font Stack
-- **Body & Controls:** `Noto Sans Bengali` (Google font with `latin` and `bengali` subsets), with fallback to system sans-serif.
-- **Headings:** `Geist` heading variable for Latin numerals/titles, with `Noto Sans Bengali` fallback.
+- **Body & Controls:** `Geist` (Latin) + `Hind Siliguri` (Bengali subset, Google Font), with fallback to system sans-serif.
+- **Headings:** `Geist` (Latin) + `Hind Siliguri` (Bengali fallback) via `--font-heading`.
 - **Monospace & Code:** `Geist Mono` for IDs, Ansar IDs, timestamps, and numeric code alignment.
+- **Exported Reports (PDF/XLSX):** `Bornomala` (locally bundled TTFs), independent of the UI font stack.
 
 ### 5.2 Strict Rules for Bengali Typography
 - **Leading / Line-Height:** Enforce `line-height >= 1.55` globally. Never set line-height below `1.4` on containers rendering Bengali text to prevent vowel mark (matra/kar) clipping.
@@ -151,7 +152,7 @@ Any of the following triggers constitutes a **HIGH** severity finding that block
 
 > [!IMPORTANT]
 > **Mandatory Rule — shadcn/ui First for Everything:**
-> 1. **Always use shadcn/ui first:** All UI components, interfaces, forms, dialogs, dropdowns, tables, and controls MUST use shadcn/ui components (`components/ui/*`). Install required official shadcn components via CLI (`pnpm dlx shadcn@latest add <component>`) whenever an uninstalled primitive is needed. Never reinvent standard controls from scratch.
+> 1. **Always use shadcn/ui first:** All UI components, interfaces, forms, dialogs, dropdowns, tables, and controls MUST use shadcn/ui components (`components/ui/*`). Install required official shadcn components via CLI (`bunx shadcn@latest add <component>`) whenever an uninstalled primitive is needed. Never reinvent standard controls from scratch.
 > 2. **Compose new components from shadcn primitives:** When a new UI component, composite workflow, or complex pattern is required, compose it directly using shadcn primitives (e.g., `Dialog`, `Sheet`, `Table`, `Input`, `Select`, `DropdownMenu`, `Card`, `Badge`, `Tooltip`, `Form`) to build the custom component.
 > 3. **Custom code only as an absolute last resort:** Never write custom raw UI elements from scratch unless it is genuinely impossible to construct or compose them using shadcn primitives. Even then, adhere strictly to the project design tokens, OKLCH CSS variables, and WCAG 2.2 AA accessibility standards.
 > 4. **Base UI Primitives Rules:**
@@ -208,7 +209,7 @@ Any of the following triggers constitutes a **HIGH** severity finding that block
 
 ## 9. Verification & Maintenance
 
-- Run `pnpm typecheck` and relevant Vitest test suites after visual or structural modifications.
+- Run `bun run typecheck` and relevant Vitest test suites after visual or structural modifications.
 - Check rendered viewports at 1440px, 768px, and 390px (down to 320px) to verify zero clipping or layout collapse.
 - After code modifications, always run `trail build` to keep `.trail/cache/` synchronized.
 - Keep `DESIGN.md`, `ui-context.md`, and `progress-tracker.md` synchronized whenever interface patterns evolve.

@@ -18,19 +18,19 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col border-r border-border bg-card select-none shrink-0 transition-all duration-200",
-        collapsed ? "w-14" : "w-60"
+        "hidden lg:flex flex-col border-r border-sidebar-border bg-sidebar select-none shrink-0 transition-[width] duration-200",
+        collapsed ? "w-16" : "w-60"
       )}
       aria-busy="true"
       aria-label="নেভিগেশন লোড হচ্ছে"
     >
-      <div className="flex h-14 items-center gap-3 px-4 border-b border-border/70">
-        <div className="size-8 rounded-md bg-muted animate-pulse" />
-        {!collapsed && <div className="h-4 w-28 bg-muted animate-pulse rounded" />}
+      <div className="flex h-14 items-center gap-3 px-4 border-b border-sidebar-border">
+        <div className="size-8 rounded-md bg-muted motion-safe:animate-pulse" />
+        {!collapsed && <div className="h-4 w-28 bg-muted motion-safe:animate-pulse rounded" />}
       </div>
       <div className="flex-1 p-3 space-y-2">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-9 rounded-md bg-muted/60 animate-pulse" />
+          <div key={i} className="h-9 rounded-md bg-muted/60 motion-safe:animate-pulse" />
         ))}
       </div>
     </aside>
@@ -39,11 +39,11 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
 
 function AppHeaderFallback() {
   return (
-    <header className="h-14 border-b border-border bg-background/95 flex items-center justify-between px-4 sm:px-6 shrink-0">
-      <div className="h-4 w-40 bg-muted animate-pulse rounded" />
+    <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4 sm:px-6 shrink-0">
+      <div className="h-4 w-40 bg-muted motion-safe:animate-pulse rounded" />
       <div className="flex items-center gap-2">
-        <div className="h-8 w-24 bg-muted animate-pulse rounded" />
-        <div className="size-8 rounded-full bg-muted animate-pulse" />
+        <div className="h-8 w-24 bg-muted motion-safe:animate-pulse rounded" />
+        <div className="size-8 rounded-full bg-muted motion-safe:animate-pulse" />
       </div>
     </header>
   );
@@ -101,6 +101,12 @@ export function AppShell({ children, actor }: AppShellProps) {
       <Suspense fallback={null}>
         <TopProgressBar />
       </Suspense>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        মূল কনটেন্টে যান
+      </a>
       <div className="fixed inset-0 flex h-dvh w-full overflow-hidden bg-background">
         <Suspense fallback={<AppSidebarFallback collapsed={sidebarCollapsed} />}>
           <AppSidebar
@@ -121,8 +127,12 @@ export function AppShell({ children, actor }: AppShellProps) {
               onToggleCollapse={toggleSidebarCollapse}
             />
           </Suspense>
-          <main className="relative flex-1 overflow-y-auto px-4 pt-3 pb-3 sm:px-6 sm:pt-4 sm:pb-4 scroll-pt-16 bg-background flex flex-col min-h-0">
-            <div className="w-full flex-1 flex flex-col min-h-0">{children}</div>
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="relative flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 scroll-pt-16 bg-background flex flex-col min-h-0 outline-none"
+          >
+            <div className="w-full max-w-[1600px] mx-auto flex-1 flex flex-col min-h-0">{children}</div>
           </main>
         </div>
       </div>

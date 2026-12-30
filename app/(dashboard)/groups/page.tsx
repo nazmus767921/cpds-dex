@@ -45,7 +45,7 @@ function GroupDirectorySkeleton() {
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
               গ্রুপ
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
@@ -185,7 +185,7 @@ async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
               {t.groups.title}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">

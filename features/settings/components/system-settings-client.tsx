@@ -323,7 +323,7 @@ export function SystemSettingsClient({
   return (
     <div className="space-y-6 max-w-4xl pb-12 font-sans">
       <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-heading text-balance">
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground font-heading text-balance">
           {t.settings.title}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
@@ -349,7 +349,7 @@ export function SystemSettingsClient({
             <button
               type="button"
               onClick={() => setLocale("bn")}
-              className={`flex items-center justify-between p-3 rounded-md border text-left active:scale-[0.98] transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex items-center justify-between p-3 rounded-md border text-left transition-[color,background-color,border-color] duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 locale === "bn"
                   ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
                   : "border-border hover:bg-muted/40 text-muted-foreground"
@@ -366,7 +366,7 @@ export function SystemSettingsClient({
             <button
               type="button"
               onClick={() => setLocale("en")}
-              className={`flex items-center justify-between p-3 rounded-md border text-left active:scale-[0.98] transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`flex items-center justify-between p-3 rounded-md border text-left transition-[color,background-color,border-color] duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                 locale === "en"
                   ? "border-primary bg-primary/5 text-foreground font-semibold ring-1 ring-primary"
                   : "border-border hover:bg-muted/40 text-muted-foreground"

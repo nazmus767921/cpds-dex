@@ -133,7 +133,7 @@ function buildSplashDataUrl() {
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    font-family: "Noto Sans Bengali", "Segoe UI", "Nirmala UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Hind Siliguri", "Segoe UI", "Nirmala UI", -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-user-select: none;
     user-select: none;
     -webkit-app-region: drag;
@@ -346,7 +346,7 @@ function buildErrorDataUrl(errorMessage, stderrLog) {
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    font-family: "Noto Sans Bengali", "Segoe UI", "Nirmala UI", sans-serif;
+    font-family: "Hind Siliguri", "Segoe UI", "Nirmala UI", sans-serif;
     border: 1px solid var(--border);
     padding: 24px;
     display: flex;

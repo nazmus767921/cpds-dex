@@ -42,7 +42,7 @@ function ReportCentreSkeleton() {
     <div className="space-y-6 pb-8" aria-busy="true" aria-label="রিপোর্ট সেন্টার লোড হচ্ছে">
       {/* Top Header — Static typography rendered immediately during prerender / loading */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
           রিপোর্ট
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 text-pretty">

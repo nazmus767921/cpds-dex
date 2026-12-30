@@ -409,9 +409,9 @@ export function SmartBadgeAssignDialog({
               <TabsTrigger
                 value="sequence"
                 className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
                   activeTab === "sequence"
-                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    ? "bg-card text-foreground font-semibold border border-border"
                     : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
                 )}
               >
@@ -428,9 +428,9 @@ export function SmartBadgeAssignDialog({
               <TabsTrigger
                 value="paste"
                 className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-all normal-case tracking-normal inline-flex items-center justify-center",
+                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
                   activeTab === "paste"
-                    ? "bg-card text-foreground font-semibold shadow-xs border border-border"
+                    ? "bg-card text-foreground font-semibold border border-border"
                     : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
                 )}
               >

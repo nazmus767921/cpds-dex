@@ -175,6 +175,11 @@
    - **Request-Time Connection Binding:** Integrated Next.js 16 `connection()` in `server/auth/index.ts` and `app/(dashboard)/layout.tsx`, gracefully bounding offline database access and dynamic timestamps to request-time rendering while enabling static shell prerendering with Partial Prerendering (`◐ (Partial Prerender)`).
    - **Persistent Groups Workspace Layout:** Engineered `app/(dashboard)/groups/(workspace)/layout.tsx` hosting `GroupLeadersSidebar` in an ancestor layout above `[id]`. Navigating between groups (`/groups/1` $\to$ `/groups/2`) keeps the group leaders list 100% mounted, preserving scroll position, search query, and active badge highlight with zero unmounting or flickering.
    - **Zero-Flicker Dynamic URL Highlighting:** Integrated dynamic route tracking (`useParams().id`) into `GroupLeadersSidebar` with `<Link prefetch={true}>` for instant prefetching of group App Shells.
+14. **Full-Application Unslop & Better-Interface Overhaul (`globals.css`, `components/ui/*`, `components/layout/*`, all route views):**
+   - **Governed Color Ramp & Brand Alignment:** Restored Institutional Emerald (`oklch(0.495 0.118 164.5)` light / `oklch(0.65 0.135 164.5)` dark) as the sole brand accent in `app/globals.css`, introduced calm archival-paper light surface separation (`--background` vs `--card` vs `--sidebar`) and pure neutral graphite dark surfaces, and replaced hardcoded hex colors in `lib/badge-colors.ts` with semantic CSS variables.
+   - **Unified Control Geometry & Primitives:** Eliminated square-corner (`rounded-none`) mismatches across `Select`, `Popover`, `Command`, `Checkbox`, `Switch`, `Progress`, `DropdownMenu`, and `AlertDialog`; upgraded `SelectTrigger` to match bordered `Input` geometry; removed all `backdrop-blur` glassmorphism overlays; added `overscroll-contain` to all scrollable overlays; and removed resting shadows on buttons, inputs, badges, and tabs.
+   - **Bengali Typography & Zero AI Slop:** Removed Bengali-fracturing `uppercase` and `tracking-wider` from `TableHead`, `DropdownMenuLabel`, `ContextMenuLabel`, `SelectLabel`, `SheetTitle`, `PopoverTitle`, `ProgressLabel`, `CommandGroup`, and `LanguageSwitcher`; replaced `font-bold tracking-tight` page headings with clean `font-semibold`; upgraded `text-[10px]` micro-labels and mobile search inputs (`text-base sm:text-sm`); and eliminated all 16 occurrences of `transition-all`.
+   - **Accessibility & Shell Craft:** Added a keyboard "Skip to main content" link (`#main-content`) in `AppShell`, compacted header (`h-14`) and sidebar rows (`h-9`) with a 2px emerald edge indicator, removed `will-change-[width]`, and added a Retry recovery action to the database disconnection alert banner.
 
 ---
 
@@ -266,8 +271,8 @@
 
 The core application architecture, business logic, reporting engines, offline database, and UI workflows are fully implemented and passing all tests. Phase 9 focuses on final Windows desktop release verification:
 
-- [ ] **Desktop Standalone Build & Dereferencing:** Run `pnpm desktop:prepare` and verify that Next.js standalone server assets and node_modules symlinks are cleanly copied into the release staging folder.
-- [ ] **NSIS Installer Packaging:** Execute `pnpm desktop:dist` with `electron-builder` to produce the production Windows x64 per-user installer (`.exe`).
+- [ ] **Desktop Standalone Build & Dereferencing:** Run `bun run desktop:prepare` and verify that Next.js standalone server assets and node_modules symlinks are cleanly copied into the release staging folder.
+- [ ] **NSIS Installer Packaging:** Execute `bun run desktop:dist` with `electron-builder` to produce the production Windows x64 per-user installer (`.exe`).
 - [ ] **Clean-Machine Offline Acceptance Testing:**
   - [ ] Install on a fresh Windows 10/11 environment with no prior Node.js, Git, or PostgreSQL installations.
   - [ ] Verify automatic PGlite database initialization in `%APPDATA%/CPDS DEX/pgdata`.

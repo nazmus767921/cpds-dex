@@ -120,12 +120,12 @@ export function DashboardView({
   return (
     <div className="space-y-6 pb-8">
       {/* Event Header & Command Card */}
-      <Card className="bg-card border-border shadow-none">
-        <CardContent className="p-5 sm:p-6 space-y-5">
+      <Card>
+        <CardContent className="p-5 sm:p-6 space-y-6">
           {/* Top Row: Event Identification + First-Screen Quick Actions */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-border/60 pb-5">
-            <div className="space-y-1">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-border/70 pb-5">
+            <div className="space-y-1.5">
+              <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
                 {reportEvent.eventName}
               </h1>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -133,8 +133,8 @@ export function DashboardView({
                   {isEn ? "Division:" : "বিভাগ:"}
                 </span>
                 <span>{reportEvent.divisionName}</span>
-                <span className="text-muted-foreground/60">•</span>
-                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                <span className="text-border" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
                   <Calendar className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   {formatDisplayDate(reportEvent.reportDate, isEn)}
                 </span>
@@ -195,47 +195,47 @@ export function DashboardView({
           </div>
 
           {/* High-Density Typography-First Metrics Ledger */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-1">
-            <div className="space-y-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-y-4 lg:gap-y-0 lg:divide-x lg:divide-border/70">
+            <div className="space-y-1 lg:pr-5">
               <div className="text-xs font-medium text-muted-foreground">
                 {isEn ? "Active Personnel" : "সক্রিয় আনসার"}
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+              <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
                 {isEn ? totalActivePersonnel : enToBnDigits(totalActivePersonnel)}
-                <span className="text-xs font-normal text-muted-foreground ml-1 font-sans">
+                <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
                   {isEn ? "persons" : "জন"}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 lg:px-5">
               <div className="text-xs font-medium text-muted-foreground">
                 {isEn ? "Formed Groups" : "গঠিত গ্রুপ"}
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+              <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
                 {isEn ? totalGroups : enToBnDigits(totalGroups)}
-                <span className="text-xs font-normal text-muted-foreground ml-1 font-sans">
+                <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
                   {isEn ? "groups" : "টি"}
                 </span>
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 lg:px-5">
               <div className="text-xs font-medium text-muted-foreground">
                 {isEn ? "Leadership Structure" : "শীর্ষ নেতৃত্ব কাঠামো"}
               </div>
-              <div className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-1.5 mt-0.5">
+              <div className="text-sm font-medium text-foreground flex items-center gap-1.5 pt-1">
                 {step2Done ? (
                   <>
                     <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                    <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                    <span className="text-emerald-700 dark:text-emerald-300">
                       {isEn ? "Assigned" : "উপ-প্রধান নির্ধারিত"}
                     </span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="size-4 text-amber-500 shrink-0" aria-hidden="true" />
-                    <span className="text-amber-700 dark:text-amber-300 font-medium">
+                    <span className="text-amber-700 dark:text-amber-300">
                       {isEn ? "Missing" : "উপ-প্রধান বাকি"}
                     </span>
                   </>
@@ -244,22 +244,22 @@ export function DashboardView({
             </div>
 
             {missingBadgesCount !== undefined && (
-              <div className="space-y-1">
-                <div className="text-xs font-medium text-muted-foreground flex items-center justify-between">
+              <div className="space-y-1 lg:px-5">
+                <div className="text-xs font-medium text-muted-foreground flex items-center justify-between gap-2">
                   <span>{isEn ? "Missing Badges" : "মিসিং ব্যাজ"}</span>
-                  <Link href="/reports" className="text-primary hover:underline text-[11px] font-sans font-medium">
+                  <Link href="/reports" className="text-primary hover:underline text-xs font-sans font-medium">
                     {isEn ? "Audit →" : "অডিট →"}
                   </Link>
                 </div>
-                <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+                <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
                   {missingBadgesCount === 0 ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 text-sm sm:text-base font-semibold font-sans">
+                    <span className="text-emerald-600 dark:text-emerald-400 text-sm font-medium font-sans">
                       {isEn ? "0 (Full)" : "০ (সম্পূর্ণ)"}
                     </span>
                   ) : (
                     <span className="text-amber-600 dark:text-amber-400">
                       {isEn ? missingBadgesCount : enToBnDigits(missingBadgesCount)}
-                      <span className="text-xs font-normal text-muted-foreground ml-1 font-sans">
+                      <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
                         {isEn ? "missing" : "টি"}
                       </span>
                     </span>
@@ -268,19 +268,19 @@ export function DashboardView({
               </div>
             )}
 
-            <div className="space-y-1">
+            <div className="space-y-1 lg:pl-5">
               <div className="text-xs font-medium text-muted-foreground">
                 {isEn ? "Pending Issues" : "অমীমাংসিত বিষয়"}
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground">
+              <div className="text-2xl font-semibold font-mono tabular-nums text-foreground">
                 {step4Done ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 text-sm sm:text-base font-semibold font-sans">
+                  <span className="text-emerald-600 dark:text-emerald-400 text-sm font-medium font-sans">
                     {isEn ? "0 (All Clear)" : "০ (সব প্রস্তুত)"}
                   </span>
                 ) : (
                   <span className="text-amber-600 dark:text-amber-400">
                     {isEn ? groupedIssues.length : enToBnDigits(groupedIssues.length)}
-                    <span className="text-xs font-normal text-muted-foreground ml-1 font-sans">
+                    <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
                       {isEn ? "items" : "টি"}
                     </span>
                   </span>
@@ -290,27 +290,27 @@ export function DashboardView({
           </div>
 
           {/* Progress Overview Bar */}
-          <div className="space-y-2 pt-2 border-t border-border/50">
+          <div className="space-y-2 pt-4 border-t border-border/60">
             <div className="flex items-center justify-between text-xs sm:text-sm font-medium">
-              <span className="text-foreground font-semibold">
+              <span className="text-foreground">
                 {isEn ? "Report Readiness Progress" : "রিপোর্ট প্রস্তুতি অগ্রগতি"}
               </span>
               <span className="text-muted-foreground">
-                <strong className="text-foreground font-mono tabular-nums">
+                <strong className="text-foreground font-mono font-semibold tabular-nums">
                   {isEn ? `${stepsCompletedCount}/5` : `${enToBnDigits(stepsCompletedCount)}/৫`}
                 </strong>{" "}
                 {isEn ? "Completed" : "সম্পন্ন"} (<span className="font-mono tabular-nums">{isEn ? `${progressPercent}%` : `${enToBnDigits(progressPercent)}%`}</span>)
               </span>
             </div>
-            <Progress value={progressPercent} className="h-2" />
+            <Progress value={progressPercent} className="h-1.5" />
           </div>
         </CardContent>
       </Card>
 
       {/* 5-Step Actionable Checklist Card */}
-      <Card className="border-border shadow-none">
-        <CardHeader className="p-5 pb-3 border-b border-border/60">
-          <CardTitle className="text-base font-bold flex items-center justify-between text-balance">
+      <Card>
+        <CardHeader className="p-5 pb-3.5 border-b border-border/70">
+          <CardTitle className="text-base font-semibold flex items-center justify-between text-balance">
             <span>{isEn ? "Report Readiness Checklist" : "রিপোর্ট প্রস্তুতি চেকলিস্ট"}</span>
             <Badge
               variant={step5Done ? "default" : "secondary"}

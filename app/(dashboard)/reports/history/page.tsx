@@ -100,7 +100,7 @@ async function ReportHistoryLoader({ searchParams }: HistoryPageProps) {
       <div>
         <div className="flex items-center gap-2">
           <History className="size-5 text-primary" />
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
             {t.reports.historyHeading}
           </h2>
         </div>

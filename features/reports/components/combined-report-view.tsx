@@ -84,7 +84,7 @@ export function CombinedReportView({
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground">
               {locale === "en"
                 ? "Combined Roster Review & Export"
                 : "সম্মিলিত তালিকা পর্যালোচনা ও ডাউনলোড"}

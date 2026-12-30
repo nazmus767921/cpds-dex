@@ -103,7 +103,7 @@ export function DesignationsCatalogueClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
               {t.designations.title}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">

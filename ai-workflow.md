@@ -149,11 +149,11 @@ At minimum, use:
 Required commands should be defined in `package.json` (names can be adjusted to the actual setup):
 
 ```bash
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm test:e2e
-pnpm build
+bun run lint
+bun run typecheck
+bun run test
+bun run test:e2e
+bun run build
 ```
 
 Run the commands relevant to the change, then all phase-gate commands before marking a phase complete. If a script is not yet present, create it as part of the project setup rather than claiming it passed.

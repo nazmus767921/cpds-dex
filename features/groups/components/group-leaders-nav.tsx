@@ -88,7 +88,7 @@ export function GroupLeadersNavContent({
             <Users className="size-3.5 text-muted-foreground" />
             <span>গ্রুপ তালিকা</span>
           </div>
-          <Badge variant="secondary" className="font-mono tabular-nums text-[10px] px-1.5 py-0">
+          <Badge variant="secondary" className="font-mono tabular-nums text-[11px] px-1.5 py-0">
             {`${enToBnDigits(groups.length)}টি`}
           </Badge>
         </div>
@@ -99,7 +99,7 @@ export function GroupLeadersNavContent({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="নাম বা ব্যাজ দিয়ে খুঁজুন..."
-            className="h-8 pl-8 pr-7 text-xs sm:text-xs bg-background/50 focus-visible:ring-1"
+            className="h-8 pl-8 pr-7 text-base sm:text-xs bg-background/50 focus-visible:ring-1"
           />
           {query.length > 0 && (
             <button
@@ -142,7 +142,7 @@ export function GroupLeadersNavContent({
                   "group flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors duration-100 outline-none select-none",
                   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                   isActive
-                    ? "bg-primary/10 text-primary font-medium border border-primary/50 shadow-xs"
+                    ? "bg-primary/10 text-primary font-medium border border-primary/40"
                     : "border border-transparent text-foreground hover:bg-muted/70 hover:text-foreground"
                 )}
                 title={`গ্রুপ লিডার: ${g.leader.fullName} | ব্যাজ: ${g.leader.badgeNoOriginal || "নেই"} | সদস্য: ${enToBnDigits(g.memberCount)} জন`}

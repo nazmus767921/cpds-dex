@@ -44,7 +44,7 @@ export function EmptyState({
           <Icon className="h-6 w-6 stroke-[1.5]" />
         </div>
       )}
-      <h3 className="text-base font-semibold text-foreground tracking-tight">
+      <h3 className="text-base font-semibold text-foreground">
         {title}
       </h3>
       {description && (

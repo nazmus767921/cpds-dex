@@ -41,7 +41,7 @@ const TYPE_CONFIG: Record<
   },
   group_all: {
     label: "সকল গ্রুপ",
-    badgeClass: "bg-purple-500/10 text-purple-700 border-purple-500/30",
+    badgeClass: "bg-muted text-foreground border-border",
   },
 };
 
@@ -124,7 +124,7 @@ export function ReportHistoryTable({
             placeholder={t.reports.searchByEvent}
             defaultValue={currentSearch}
             onChange={(e) => updateFilters(undefined, e.target.value)}
-            className="pl-9 h-8 text-xs"
+            className="pl-9 h-9 text-base sm:text-sm"
           />
         </div>
       </div>
@@ -198,7 +198,7 @@ export function ReportHistoryTable({
                         "—"
                       )}
                     </TableCell>
-                    <TableCell className="px-4 py-3 text-center font-mono font-bold text-xs">
+                    <TableCell className="px-4 py-3 text-center font-mono font-medium text-xs tabular-nums">
                       {enToBnDigits(run.rowCount)}
                     </TableCell>
                     <TableCell className="px-4 py-3 text-xs">

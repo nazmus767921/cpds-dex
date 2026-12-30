@@ -114,7 +114,7 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">{batch.sourceFilename}</h1>
+              <h1 className="text-xl font-semibold text-foreground">{batch.sourceFilename}</h1>
               {getStatusBadge(batch.status)}
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">

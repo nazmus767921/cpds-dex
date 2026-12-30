@@ -121,7 +121,6 @@ export function AppHeader({
   );
 
   const routeLabels = locale === "en" ? ROUTE_LABELS_EN : ROUTE_LABELS_BN;
-  const isDashboard = pathname === "/dashboard";
   const homeLabel = routeLabels.dashboard || (locale === "en" ? "Home" : "হোম");
 
   useEffect(() => {
@@ -180,7 +179,7 @@ export function AppHeader({
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none window-drag-region">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none window-drag-region">
         <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 window-no-drag">
           {onToggleMobileNav && (
             <Button
@@ -266,11 +265,11 @@ export function AppHeader({
             size="sm"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={t("nav.commandPalette", "কমান্ড প্যালেট ও দ্রুত অনুসন্ধান (Ctrl+K)")}
-            className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md bg-muted/40 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground"
+            className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md bg-muted/50 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Search className="mr-2 size-3.5 shrink-0" />
-            <span className="truncate">{t("common.searchPlaceholder", "খুঁজুন...")}</span>
-            <kbd className="pointer-events-none absolute right-1.5 top-1.5 hidden h-5 select-none items-center gap-0.5 rounded border border-border/60 bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:inline-flex">
+            <span className="truncate">{t("common.searchPlaceholder", "খুঁজুন")}</span>
+            <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-0.5 rounded border border-border bg-card px-1.5 font-mono text-[11px] font-medium text-muted-foreground sm:inline-flex">
               Ctrl+K
             </kbd>
           </Button>
@@ -374,10 +373,23 @@ export function AppHeader({
       {dbStatus === "disconnected" && (
         <div
           role="alert"
-          className="bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2"
+          className="bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-3"
         >
-          <AlertTriangle className="size-4 shrink-0" />
-          <span>ডাটাবেজ সংযোগ বিচ্ছিন্ন হয়েছে।</span>
+          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+          <span>
+            {locale === "en"
+              ? "Database connection lost. Retry to reconnect."
+              : "ডাটাবেজ সংযোগ বিচ্ছিন্ন হয়েছে। সংযোগ পুনরায় যাচাই করুন।"}
+          </span>
+          <Button
+            type="button"
+            variant="secondary"
+            size="xs"
+            onClick={() => window.location.reload()}
+            className="h-6 px-2.5 text-xs"
+          >
+            {locale === "en" ? "Retry" : "পুনরায় চেষ্টা করুন"}
+          </Button>
         </div>
       )}
     </>

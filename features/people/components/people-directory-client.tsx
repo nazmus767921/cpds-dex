@@ -490,7 +490,7 @@ export function PeopleDirectoryClient({
       <div className="shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
               {locale === "en" ? "Personnel" : "আনসার"}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums text-xs">
@@ -548,7 +548,7 @@ export function PeopleDirectoryClient({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={locale === "en" ? "Search by name, ID, phone, badge..." : "নাম, আনসার আইডি, মোবাইল, ব্যাজ..."}
-              className="pl-9 h-9 text-xs sm:text-sm"
+              className="pl-9 h-9 text-base sm:text-sm"
             />
           </div>
 

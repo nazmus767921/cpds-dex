@@ -183,7 +183,7 @@ function InlineBadgeColorSelector({
       <DropdownMenuTrigger
         disabled={isPending}
         className={cn(
-          "inline-flex items-center justify-center font-bold text-xs px-2.5 py-0.5 rounded-full border shadow-none transition-all cursor-pointer hover:opacity-85 select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "inline-flex items-center justify-center font-medium text-xs px-2 py-0.5 rounded-md border transition-[opacity,background-color,border-color] duration-150 cursor-pointer hover:opacity-85 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           badgeColorClass,
           isPending && "opacity-50 pointer-events-none"
         )}
@@ -452,7 +452,7 @@ function InlineGroupSelect({
               type="button"
               disabled={isPending}
               className={cn(
-                "h-7 text-xs border border-transparent hover:border-border px-2 py-0.5 rounded transition-all flex items-center gap-1.5 max-w-full truncate bg-background hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring text-left cursor-pointer",
+                "h-7 text-xs border border-transparent hover:border-border px-2 py-0.5 rounded-md transition-[color,background-color,border-color] duration-150 flex items-center gap-1.5 max-w-full truncate bg-transparent hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring text-left cursor-pointer",
                 isPending && "opacity-50 pointer-events-none"
               )}
               aria-label={
@@ -473,7 +473,7 @@ function InlineGroupSelect({
                     </span>
                   )}
                   {person.activeGroup.role === "assistant_group_leader" && (
-                    <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold shrink-0">
+                    <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium shrink-0">
                       ({locale === "en" ? "Assistant" : "সহকারী"})
                     </span>
                   )}

@@ -42,7 +42,7 @@ function PeopleDirectoryShellSkeleton() {
       <div className="shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
               আনসার
             </h1>
             <Skeleton className="h-5 w-20 rounded-md" />

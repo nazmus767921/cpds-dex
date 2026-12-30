@@ -224,9 +224,9 @@ export function TransferMemberDialog({
                       setError(null);
                     }
                   }}
-                  className={`group relative flex items-center justify-between gap-3 p-3 rounded-lg border cursor-pointer transition-all text-xs sm:text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  className={`group relative flex items-center justify-between gap-3 p-3 rounded-lg border cursor-pointer transition-[color,background-color,border-color] duration-150 text-xs sm:text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                     isSelected
-                      ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-foreground shadow-xs"
+                      ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-foreground"
                       : "border-border/60 hover:bg-muted/50 hover:border-border"
                   }`}
                 >

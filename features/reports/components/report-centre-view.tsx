@@ -146,7 +146,7 @@ export function ReportCentreView({
     <div className="space-y-6 pb-8">
       {/* Top Header */}
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground text-balance">
+        <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
           {locale === "en" ? "Reports" : "রিপোর্ট"}
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 text-pretty">
@@ -157,15 +157,15 @@ export function ReportCentreView({
       </div>
 
       {/* ① চলতি অনুষ্ঠানের তথ্য Card */}
-      <Card className="border border-border shadow-none">
+      <Card>
         <CardContent className="p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1.5 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold px-2 py-0.5 bg-primary/10 text-primary rounded-md">
+                <span className="text-xs font-medium px-2 py-0.5 bg-primary/10 text-primary rounded-md">
                   {locale === "en" ? "Active Event" : "চলতি অনুষ্ঠান"}
                 </span>
-                <span className="text-sm sm:text-base font-bold text-foreground">
+                <span className="text-sm sm:text-base font-semibold text-foreground">
                   {currentEvent.eventName}
                 </span>
               </div>
@@ -260,13 +260,13 @@ export function ReportCentreView({
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: সম্মিলিত তালিকা */}
-          <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
+          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-bold text-foreground">
+                <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Combined Roster" : "সম্মিলিত তালিকা"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
                   {enToBnDigits(combinedPayload.readiness.totalIncludedRows)} {locale === "en" ? "persons" : "জন"}
                 </Badge>
               </div>
@@ -336,13 +336,13 @@ export function ReportCentreView({
           </Card>
 
           {/* Card 2: শীর্ষ নেতৃত্ব ও গ্রুপ লিডার */}
-          <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
+          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-bold text-foreground">
+                <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Leadership Roster" : "শীর্ষ নেতৃত্ব ও গ্রুপ লিডার"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
                   {enToBnDigits(leadershipCount)} {locale === "en" ? "leaders" : "জন"}
                 </Badge>
               </div>
@@ -406,13 +406,13 @@ export function ReportCentreView({
           </Card>
 
           {/* Card 2: সকল গ্রুপ */}
-          <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
+          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-bold text-foreground">
+                <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-semibold">
+                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
                   {enToBnDigits(allGroups.length)} {locale === "en" ? "groups" : "টি গ্রুপ"}
                 </Badge>
               </div>
@@ -487,7 +487,7 @@ export function ReportCentreView({
                 {downloadingAction === "all-zip" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Archive className="size-3.5 text-purple-600 dark:text-purple-400" />
+                  <Archive className="size-3.5 text-muted-foreground" />
                 )}
                 <span>ZIP</span>
               </Button>
@@ -495,10 +495,10 @@ export function ReportCentreView({
           </Card>
 
           {/* Card 3: একটি গ্রুপ */}
-          <Card className="flex flex-col justify-between border border-border shadow-none hover:border-primary/40 transition-colors">
+          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
             <CardHeader className="p-4 pb-2">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-bold text-foreground">
+                <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Single Group" : "একটি গ্রুপ"}
                 </CardTitle>
                 <Badge variant="outline" className="text-xs font-normal">
@@ -531,7 +531,7 @@ export function ReportCentreView({
                           {selectedGroup.leader?.badgeNo && (
                             <Badge
                               variant="outline"
-                              className="font-mono tabular-nums text-[10px] px-1.5 py-0 h-4 bg-muted/50 text-muted-foreground shrink-0 border-border font-normal"
+                              className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-5 bg-muted/50 text-muted-foreground shrink-0 border-border font-normal"
                             >
                               {locale === "en"
                                 ? `Badge ${enToBnDigits(selectedGroup.leader.badgeNo)}`
@@ -610,7 +610,7 @@ export function ReportCentreView({
                                 {g.leader?.badgeNo && (
                                   <Badge
                                     variant="outline"
-                                    className="font-mono tabular-nums text-[10px] px-1 py-0 h-4 bg-muted/40 text-muted-foreground shrink-0 border-border font-normal"
+                                    className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-5 bg-muted/40 text-muted-foreground shrink-0 border-border font-normal"
                                   >
                                     {locale === "en" ? `Badge ${badgeBn}` : `ব্যাজ ${badgeBn}`}
                                   </Badge>
@@ -692,7 +692,7 @@ export function ReportCentreView({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <History className="size-4 text-muted-foreground" />
-            <h2 className="text-base font-bold text-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               {locale === "en" ? "Report History" : "আগের রিপোর্ট"}
             </h2>
           </div>
@@ -755,7 +755,7 @@ export function ReportCentreView({
                             {run.divisionName}
                           </div>
                         </TableCell>
-                        <TableCell className="text-center font-mono font-bold text-xs tabular-nums">
+                        <TableCell className="text-center font-mono font-medium text-xs tabular-nums">
                           {enToBnDigits(run.rowCount)}
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">

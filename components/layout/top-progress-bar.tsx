@@ -96,7 +96,7 @@ export function TopProgressBar() {
       className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none bg-transparent"
     >
       <div
-        className="h-full bg-primary transition-all duration-200 ease-out"
+        className="h-full bg-primary transition-[width,opacity] duration-200 ease-out"
         style={{
           width: `${progress}%`,
           opacity: visible ? 1 : 0,

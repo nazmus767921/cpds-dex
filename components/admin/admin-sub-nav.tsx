@@ -52,10 +52,10 @@ export function AdminSubNav() {
               key={tab.href}
               href={tab.href}
               className={cn(
-                "inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap active:scale-[0.98] transition-all rounded-t-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition-colors duration-150 rounded-t-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
                   ? "border-primary text-foreground font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
               )}
               aria-current={isActive ? "page" : undefined}
             >

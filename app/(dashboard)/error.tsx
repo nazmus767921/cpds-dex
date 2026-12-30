@@ -34,7 +34,7 @@ export default function DashboardError({
             <div className="font-mono text-xs font-semibold text-destructive">
               ত্রুটি সংকেত (System Error)
             </div>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+            <h1 className="text-lg sm:text-xl font-semibold text-foreground">
               {isAuthError
                 ? "অনুমতি সংক্রান্ত সীমাবদ্ধতা দেখা দিয়েছে"
                 : "পৃষ্ঠাটি লোড করতে ত্রুটি হয়েছে"}

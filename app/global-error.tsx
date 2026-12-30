@@ -23,7 +23,7 @@ export default function GlobalError({
           </div>
 
           <div className="space-y-1.5">
-            <h1 className="text-lg font-bold tracking-tight text-foreground">
+            <h1 className="text-lg font-semibold text-foreground">
               সিস্টেমে অনাকাঙ্ক্ষিত ত্রুটি দেখা দিয়েছে
             </h1>
             <p className="text-xs text-muted-foreground leading-relaxed">

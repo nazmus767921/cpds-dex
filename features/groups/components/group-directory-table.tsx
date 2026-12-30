@@ -284,7 +284,7 @@ function SortableGroupRow({
             {enToBnDigits(group.memberCount)} জন
           </Badge>
           {group.missingBadgeCount > 0 && (
-            <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 whitespace-nowrap">
+            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md border border-amber-500/20 whitespace-nowrap">
               {enToBnDigits(group.missingBadgeCount)} বাকি
             </span>
           )}
@@ -293,7 +293,7 @@ function SortableGroupRow({
 
       {/* 5. Navigation Affordance Chevron */}
       <TableCell className="w-10 text-right pr-4 py-1.5 h-[52px]">
-        <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-all inline-block" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-[color,transform] duration-150 inline-block" />
       </TableCell>
       </ContextMenuTrigger>
 
@@ -602,7 +602,7 @@ export function GroupDirectoryTable({
               placeholder={locale === "en" ? "Search by leader, assistant, or badge..." : "লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."}
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-9 pr-8 h-9 text-xs sm:text-sm"
+              className="pl-9 pr-8 h-9 text-base sm:text-sm"
             />
             {searchTerm && (
               <button
@@ -691,19 +691,19 @@ export function GroupDirectoryTable({
                 <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
                   <TableHeader className="sticky top-0 z-20 bg-card">
                     <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
-                      <TableHead className={`w-14 text-center text-xs font-bold ${stickyHeaderCellClass}`}>
+                      <TableHead className={`w-14 text-center text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Sl." : "ক্র."}
                       </TableHead>
-                      <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
+                      <TableHead className={`text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
                       </TableHead>
-                      <TableHead className={`w-28 sm:w-32 text-center text-xs font-bold ${stickyHeaderCellClass}`}>
+                      <TableHead className={`w-28 sm:w-32 text-center text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Badge No." : "ব্যাজ নং"}
                       </TableHead>
-                      <TableHead className={`text-xs font-bold ${stickyHeaderCellClass}`}>
+                      <TableHead className={`text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Asst. Leader" : "সহকারী লিডার"}
                       </TableHead>
-                      <TableHead className={`text-center text-xs font-bold ${stickyHeaderCellClass}`}>
+                      <TableHead className={`text-center text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Member Count" : "আনসার সংখ্যা"}
                       </TableHead>
                       <TableHead className={`w-10 pr-4 text-right ${stickyHeaderCellClass}`}>

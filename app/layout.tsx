@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google"
+import { Geist, Geist_Mono, Hind_Siliguri } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -11,11 +11,19 @@ import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone"
 import { cn } from "@/lib/utils";
 import { Agentation } from "agentation";
 
-const geistHeading = Geist({ subsets: ['latin'], variable: '--font-heading' });
+const geistSans = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+})
 
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali", "latin"],
-  variable: "--font-sans",
+const geistHeading = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-heading",
+})
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali"],
+  variable: "--font-hind-siliguri",
   weight: ["400", "500", "600", "700"],
 })
 
@@ -54,7 +62,7 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", notoSansBengali.variable, geistHeading.variable)}
+      className={cn("antialiased", fontMono.variable, "font-sans", geistSans.variable, hindSiliguri.variable, geistHeading.variable)}
     >
       <body>
         <ThemeProvider>

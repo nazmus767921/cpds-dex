@@ -15,7 +15,7 @@ This repository is indexed in `.trail/cache/` (875+ nodes, 2440 edges).
 - Report cumulative token savings at the end of each turn: `🌱 trail saved ~N tokens this turn`.
 
 ## 2. shadcn/ui First for All UI
-- All UI interfaces, pages, dialogs, sheets, forms, controls, and tables MUST use existing shadcn/ui components (`components/ui/*`) or install them via `pnpm dlx shadcn@latest add <component>`.
+- All UI interfaces, pages, dialogs, sheets, forms, controls, and tables MUST use existing shadcn/ui components (`components/ui/*`) or install them via `bunx shadcn@latest add <component>`.
 - Base UI Primitives:
   - `<DropdownMenuLabel>` MUST be wrapped in `<DropdownMenuGroup>`.
   - `<Button>` rendering a Next.js `<Link>` via `render={<Link ... />}` MUST pass `nativeButton={false}`.

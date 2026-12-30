@@ -33,7 +33,7 @@ Pin mutually compatible stable versions at project setup. Do not blindly install
 | PDF output | Electron `BrowserWindow.webContents.printToPDF` bridge (`CPDS_PDF_BRIDGE_URL`) with Playwright fallback for tests/CLI |
 | Unit tests | Vitest |
 | End-to-end tests | Playwright Test |
-| Package manager | pnpm |
+| Package manager | bun |
 | Deployment | Offline Windows 10/11 Desktop Application (`output: "standalone"` Next.js + Electron + `electron-builder` NSIS/portable) |
 | Reverse proxy | Caddy or Nginx |
 | File storage | Local `%APPDATA%/CPDS` directory (`pgdata/`, `files/`, `backups/`) |

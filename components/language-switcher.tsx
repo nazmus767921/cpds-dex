@@ -31,8 +31,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         }
       >
         <Globe className="size-3.5 shrink-0" />
-        <span className="font-semibold uppercase tracking-wider text-[11px]">
-          {locale === "bn" ? "বাং" : "EN"}
+        <span className="font-medium text-xs">
+          {locale === "bn" ? "বাংলা" : "EN"}
         </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
