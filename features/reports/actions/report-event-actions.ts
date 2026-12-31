@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { getCurrentActor } from "@/server/auth";
 import {
   getCurrentReportEvent,
@@ -41,6 +42,7 @@ export async function updateCurrentReportEventAction(
     }
 
     const updated = await updateCurrentReportEvent(actor, input);
+    invalidateCacheTags(CACHE_TAGS.reportEvent, CACHE_TAGS.reports);
     revalidatePath("/reports");
     revalidatePath("/dashboard");
     return { success: true, data: updated };

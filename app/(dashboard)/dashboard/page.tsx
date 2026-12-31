@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
-import { Calendar, Plus, UsersRound, FileDown, Circle } from "lucide-react";
+import { Calendar, Plus, UsersRound, FileDown, Circle, Database, ChevronDown } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
-import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
-import { getAllGroupsReportData } from "@/features/reports/services/group-report-service";
-import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
-import { listReportRuns } from "@/features/reports/services/snapshot-service";
+import {
+  getCachedCombinedReportData,
+  getCachedAllGroupsReportData,
+  getCachedCurrentReportEvent,
+  getCachedReportRuns,
+} from "@/server/cache/queries";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
@@ -59,6 +60,22 @@ function DashboardSkeleton() {
               aria-hidden="true"
             />
             <span>রিপোর্ট সেন্টার</span>
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 px-3" disabled>
+            <Database
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>ব্যাকআপ</span>
+            <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 px-3" disabled>
+            <FileDown
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>ডাউনলোড</span>
+            <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
           </Button>
         </div>
       </header>
@@ -171,18 +188,17 @@ function DashboardSkeleton() {
 }
 
 async function DashboardLoader() {
-  await connection();
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
   }
 
-  // Fetch report data, group readiness & recent exports in parallel (skip row compilation for dashboard metrics)
+  // Fetch report data, group readiness & recent exports in parallel (cached per session, invalidated on mutations)
   const [combinedPayload, allGroupsPayload, reportEvent, recentRunsRes] = await Promise.all([
-    getCombinedReportData(actor, { includeRows: false }),
-    getAllGroupsReportData(actor),
-    getCurrentReportEvent(actor),
-    listReportRuns({ page: 1, pageSize: 4 }, actor),
+    getCachedCombinedReportData(actor, { includeRows: false }),
+    getCachedAllGroupsReportData(actor),
+    getCachedCurrentReportEvent(actor),
+    getCachedReportRuns({ page: 1, pageSize: 4 }, actor),
   ]);
 
   const badgeAudit = computeBadgeAuditStats(

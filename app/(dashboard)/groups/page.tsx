@@ -1,23 +1,21 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { Search, Plus } from "lucide-react";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
 import {
-  listGroups,
-  listEligibleLeaders,
-  countEligibleLeaders,
-} from "@/features/groups/services/group-service";
-import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
+  getCachedGroupsList,
+  getCachedEligibleLeaders,
+  getCachedEligibleLeadersCount,
+  getCachedCurrentReportEvent,
+} from "@/server/cache/queries";
 import { GroupDirectoryTable } from "@/features/groups/components/group-directory-table";
 import { CreateGroupDialog } from "@/features/groups/components/create-group-dialog";
 import { getServerTranslation } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -40,116 +38,110 @@ interface GroupsPageProps {
 
 function GroupDirectorySkeleton() {
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5" aria-busy="true" aria-label="গ্রুপ তালিকা লোড হচ্ছে">
-      {/* Header Badges & Actions — Static typography rendered immediately during prerender / loading */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
-              গ্রুপ
-            </h1>
-            <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              মোট: <Skeleton className="h-3.5 w-6 inline-block align-middle mx-1" />টি গ্রুপ • <Skeleton className="h-3.5 w-8 inline-block align-middle mx-1" /> জন সদস্য
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 text-pretty leading-relaxed">
-            দরবারের সকল গ্রুপের তালিকা ও আনসার প্রশাসন
-          </p>
+    <div
+      className="command-sheet flex-1 flex flex-col min-h-0 md:h-full"
+      aria-busy="true"
+      aria-label="গ্রুপ তালিকা লোড হচ্ছে"
+    >
+      {/* Unified Command Sheet Header matching GroupsContentLoader */}
+      <div className="command-sheet-header shrink-0">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
+            গ্রুপ
+          </h1>
+          <Badge variant="secondary" className="font-mono tabular-nums">
+            <Skeleton className="h-3.5 w-6 inline-block align-middle mx-0.5" />টি গ্রুপ ·{" "}
+            <Skeleton className="h-3.5 w-8 inline-block align-middle mx-0.5" /> জন
+          </Badge>
+          <span className="hidden lg:inline text-xs text-muted-foreground">
+            · দরবারের সকল গ্রুপের তালিকা ও আনসার প্রশাসন
+          </span>
         </div>
 
         <Button size="sm" disabled>
-          <Plus className="size-3.5 mr-1" aria-hidden="true" />
+          <Plus className="size-3.5" aria-hidden="true" />
           <span>নতুন গ্রুপ</span>
         </Button>
       </div>
 
-      {/* Streamlined Toolbar Shell: Search & Metric Filter Chips */}
-      <div className="shrink-0 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      {/* Fused Command Sheet Toolbar matching GroupDirectoryTable */}
+      <div className="command-sheet-toolbar shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
             placeholder="লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."
             disabled
-            className="pl-9 pr-8 h-9 text-xs sm:text-sm bg-card"
+            className="pl-8 pr-8 h-8 text-base sm:text-sm bg-card"
           />
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <Button variant="secondary" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>সব</span>
-            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
-              <Skeleton className="h-3 w-4 inline-block" />
-            </span>
+            <Skeleton className="h-3 w-4 inline-block" />
           </Button>
           <Button variant="outline" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>সহকারী প্রয়োজন</span>
-            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
-              <Skeleton className="h-3 w-4 inline-block" />
-            </span>
+            <Skeleton className="h-3 w-4 inline-block" />
           </Button>
           <Button variant="outline" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>আনসার নেই</span>
-            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
-              <Skeleton className="h-3 w-4 inline-block" />
-            </span>
+            <Skeleton className="h-3 w-4 inline-block" />
           </Button>
         </div>
       </div>
 
-      {/* Directory Table Card Shell with Real Static Column Headers */}
-      <Card className="border border-border shadow-none overflow-hidden flex-1 min-h-[440px] md:min-h-[540px] flex flex-col bg-card">
-        <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
-          <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
-            <TableHeader className="sticky top-0 z-20 bg-card">
-              <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
-                <TableHead className="w-14 text-center text-xs font-bold">ক্র.</TableHead>
-                <TableHead className="text-xs font-bold">গ্রুপ লিডার</TableHead>
-                <TableHead className="w-28 sm:w-32 text-center text-xs font-bold">ব্যাজ নং</TableHead>
-                <TableHead className="text-xs font-bold">সহকারী লিডার</TableHead>
-                <TableHead className="text-center text-xs font-bold">আনসার সংখ্যা</TableHead>
-                <TableHead className="w-10 pr-4 text-right">
-                  <span className="sr-only">বিস্তারিত</span>
-                </TableHead>
+      {/* Fused Table Body */}
+      <div className="flex-1 min-h-[360px] overflow-hidden bg-card">
+        <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
+          <TableHeader className="sticky top-0 z-20 bg-card">
+            <TableRow className="bg-muted/40 hover:bg-muted/40 h-10">
+              <TableHead className="w-14 text-center text-xs font-bold">ক্র.</TableHead>
+              <TableHead className="text-xs font-bold">গ্রুপ লিডার</TableHead>
+              <TableHead className="w-28 sm:w-32 text-center text-xs font-bold">ব্যাজ নং</TableHead>
+              <TableHead className="text-xs font-bold">সহকারী লিডার</TableHead>
+              <TableHead className="text-center text-xs font-bold">আনসার সংখ্যা</TableHead>
+              <TableHead className="w-10 pr-4 text-right">
+                <span className="sr-only">বিস্তারিত</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-border">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <TableRow key={i} className="h-[50px]">
+                <TableCell className="w-14 text-center">
+                  <Skeleton className="h-4 w-6 mx-auto rounded-sm" />
+                </TableCell>
+                <TableCell>
+                  <div className="space-y-1">
+                    <Skeleton className="h-4 w-32 rounded-sm" />
+                    <Skeleton className="h-3 w-20 rounded-sm" />
+                  </div>
+                </TableCell>
+                <TableCell className="w-28 sm:w-32 text-center">
+                  <Skeleton className="h-5 w-16 mx-auto rounded-md" />
+                </TableCell>
+                <TableCell>
+                  <div className="space-y-1">
+                    <Skeleton className="h-4 w-28 rounded-sm" />
+                    <Skeleton className="h-3 w-16 rounded-sm" />
+                  </div>
+                </TableCell>
+                <TableCell className="text-center">
+                  <Skeleton className="h-6 w-14 mx-auto rounded-md" />
+                </TableCell>
+                <TableCell className="w-10 pr-4 text-right">
+                  <Skeleton className="size-4 ml-auto rounded-sm" />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-border">
-              {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                <TableRow key={i} className="h-[52px]">
-                  <TableCell className="w-14 text-center">
-                    <Skeleton className="h-4 w-6 mx-auto rounded-sm" />
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <Skeleton className="h-4 w-32 rounded-sm" />
-                      <Skeleton className="h-3 w-20 rounded-sm" />
-                    </div>
-                  </TableCell>
-                  <TableCell className="w-28 sm:w-32 text-center">
-                    <Skeleton className="h-5 w-16 mx-auto rounded-md" />
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <Skeleton className="h-4 w-28 rounded-sm" />
-                      <Skeleton className="h-3 w-16 rounded-sm" />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Skeleton className="h-6 w-14 mx-auto rounded-md" />
-                  </TableCell>
-                  <TableCell className="w-10 pr-4 text-right">
-                    <Skeleton className="size-4 ml-auto rounded-sm" />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
 
 async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
-  await connection();
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -171,10 +163,10 @@ async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
 
   const [{ locale, t }, allGroups, eligibleLeaders, totalEligibleCount, reportEvent] = await Promise.all([
     getServerTranslation(),
-    listGroups(),
-    canCreate ? listEligibleLeaders(undefined, 30) : Promise.resolve([]),
-    canCreate ? countEligibleLeaders() : Promise.resolve(0),
-    getCurrentReportEvent(actor),
+    getCachedGroupsList(),
+    canCreate ? getCachedEligibleLeaders(undefined, 30) : Promise.resolve([]),
+    canCreate ? getCachedEligibleLeadersCount() : Promise.resolve(0),
+    getCachedCurrentReportEvent(actor),
   ]);
 
   const totalMembers = allGroups.reduce((acc, g) => acc + g.memberCount, 0);

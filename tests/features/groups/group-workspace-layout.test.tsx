@@ -20,6 +20,12 @@ vi.mock("@/features/groups/services/group-service", () => ({
   ]),
 }));
 
+// Mock next/cache for "use cache: private" helpers
+vi.mock("next/cache", () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+}));
+
 // Mock next/server connection
 vi.mock("next/server", () => ({
   connection: vi.fn().mockResolvedValue(undefined),

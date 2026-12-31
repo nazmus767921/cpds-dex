@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import {
@@ -83,6 +84,7 @@ export async function createGroupAction(
     }
 
     const group = await createGroup(parsed.data, actor);
+    invalidateCacheTags(CACHE_TAGS.groups, CACHE_TAGS.people, CACHE_TAGS.reports);
     revalidatePath("/groups");
     return { success: true, data: { id: group.id } };
   } catch (err) {
@@ -109,6 +111,7 @@ export async function createBulkGroupsAction(
     }
 
     const result = await createBulkGroups(parsed.data, actor);
+    invalidateCacheTags(CACHE_TAGS.groups, CACHE_TAGS.people, CACHE_TAGS.reports);
     revalidatePath("/groups");
     return {
       success: true,
@@ -138,6 +141,12 @@ export async function updateGroupLeaderAction(
     }
 
     await updateGroupLeader(parsed.data.groupId, parsed.data.leaderPersonId, actor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
@@ -168,6 +177,11 @@ export async function updateGroupExportSlugAction(
       parsed.data.groupId,
       parsed.data.exportSlugOverride ?? null,
       actor
+    );
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.reports
     );
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
@@ -200,6 +214,12 @@ export async function addMemberToGroupAction(
       parsed.data.personId,
       parsed.data.membershipRole,
       actor
+    );
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
     );
     revalidatePath("/dashboard");
     revalidatePath("/groups");
@@ -241,6 +261,12 @@ export async function addMembersToGroupAction(
       parsed.data.personIds,
       actor
     );
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/dashboard");
     revalidatePath("/groups");
     revalidatePath("/people");
@@ -278,6 +304,12 @@ export async function setAssistantGroupLeaderAction(
     }
 
     await setAssistantGroupLeader(parsed.data.groupId, parsed.data.personId, actor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
@@ -305,6 +337,12 @@ export async function demoteAssistantGroupLeaderAction(
     }
 
     await demoteAssistantGroupLeader(parsed.data.groupId, parsed.data.personId, actor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
@@ -332,6 +370,12 @@ export async function removeMemberFromGroupAction(
     }
 
     await removeMemberFromGroup(parsed.data.groupId, parsed.data.membershipId, actor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
@@ -367,6 +411,12 @@ export async function bulkRemoveMembersFromGroupsAction(
     }
 
     const result = await bulkRemoveMembersFromGroups(parsed.data.personIds, actor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports,
+      ...result.affectedGroupIds.map((id) => CACHE_TAGS.group(id))
+    );
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath("/reports");
@@ -403,6 +453,13 @@ export async function transferMemberAction(
       parsed.data.personId,
       actor
     );
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.sourceGroupId),
+      CACHE_TAGS.group(parsed.data.targetGroupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.sourceGroupId}`);
@@ -437,6 +494,11 @@ export async function reorderGroupMembersAction(
       actor
     );
 
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(parsed.data.groupId),
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     revalidatePath("/reports");
@@ -466,6 +528,7 @@ export async function reorderGroupsAction(
 
     await reorderGroups(parsed.data.orderedGroupIds, actor);
 
+    invalidateCacheTags(CACHE_TAGS.groups, CACHE_TAGS.reports);
     revalidatePath("/groups");
     revalidatePath("/reports");
     return { success: true };

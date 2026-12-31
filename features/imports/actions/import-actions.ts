@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { createHash } from "node:crypto";
 import { getCurrentActor } from "@/server/auth";
 import {
@@ -136,6 +137,13 @@ export async function commitBatchAction(batchId: string) {
 
   try {
     const result = await commitImportBatch(batchId, verifiedActor);
+    invalidateCacheTags(
+      CACHE_TAGS.people,
+      CACHE_TAGS.groups,
+      CACHE_TAGS.reports,
+      CACHE_TAGS.imports,
+      CACHE_TAGS.importBatch(batchId)
+    );
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath("/reports");
@@ -182,6 +190,12 @@ export async function cancelBatchAction(batchId: string) {
 
   try {
     await cancelImportBatch(batchId, verifiedActor);
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.reports,
+      CACHE_TAGS.imports,
+      CACHE_TAGS.importBatch(batchId)
+    );
     revalidatePath("/groups");
     revalidatePath("/reports");
     revalidatePath("/imports");

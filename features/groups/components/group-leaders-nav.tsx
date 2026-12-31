@@ -168,7 +168,6 @@ export function GroupLeadersNavContent({
                 key={g.id}
                 ref={isActive ? activeItemRef : undefined}
                 href={`/groups/${g.id}`}
-                prefetch={true}
                 onClick={onItemClick}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(

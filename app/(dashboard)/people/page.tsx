@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { requireAuth } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
-import { findPeople, getPeopleFilterCounts } from "@/features/people/services/people-service";
-import { listDesignationsWithHolders } from "@/features/designations/services/designation-service";
-import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
-import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
+import {
+  getCachedPeoplePage,
+  getCachedPeopleFilterCounts,
+  getCachedDesignationsWithHolders,
+  getCachedActiveGroupsSummary,
+  getCachedCurrentReportEvent,
+} from "@/server/cache/queries";
 import { PeopleDirectoryClient } from "@/features/people/components/people-directory-client";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet, Plus, Search } from "lucide-react";
+import { Download, FileSpreadsheet, Plus, Search } from "lucide-react";
 import type { PersonItem } from "@/features/people/components/person-panel";
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
 import {
@@ -43,85 +46,98 @@ export default function PeoplePage({ searchParams }: PeoplePageProps) {
 
 function PeopleDirectoryShellSkeleton() {
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
-      {/* Header with Title, Actions (Matches live header) */}
-      <div className="shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
+    <div
+      className="flex-1 flex flex-col min-h-0 md:h-full relative"
+      aria-busy="true"
+      aria-label="আনসার তালিকা লোড হচ্ছে"
+    >
+      {/* Unified Fused Command Sheet matching PeopleDirectoryClient */}
+      <div className="command-sheet flex-1 min-h-0 flex flex-col relative">
+        {/* Strip 1: Header with Title, Count & Actions */}
+        <div className="command-sheet-header shrink-0">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
               আনসার
             </h1>
-            <Skeleton className="h-5 w-20 rounded-md" />
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              মোট <Skeleton className="h-3.5 w-8 inline-block align-middle mx-1" /> জন
+            </Badge>
+            <span className="hidden lg:inline text-xs text-muted-foreground">
+              · খুঁজুন, নিবন্ধন করুন ও গ্রুপে বণ্টন করুন
+            </span>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground text-pretty leading-relaxed">
-            এখানে আনসার খুঁজুন, নতুন আনসার নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।
-          </p>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button variant="outline" size="sm" disabled>
+              <Download className="size-3.5 text-muted-foreground" />
+              এক্সপোর্ট CSV
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/imports/new" />}
+              nativeButton={false}
+            >
+              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+              ফাইল থেকে আনুন
+            </Button>
+
+            <Button size="sm" disabled>
+              <Plus className="size-3.5" />
+              নতুন আনসার
+            </Button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="gap-1.5 text-xs sm:text-sm"
-            render={<Link href="/imports/new" />}
-            nativeButton={false}
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            ফাইল থেকে আনুন
-          </Button>
-
-          <Button className="gap-1.5 text-xs sm:text-sm">
-            <Plus className="h-4 w-4" />
-            নতুন আনসার
-          </Button>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar Placeholder */}
-      <div className="shrink-0 space-y-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 sm:max-w-xs">
-            <div className="h-9 w-full rounded-md border border-input bg-background/50 flex items-center px-3 text-muted-foreground text-sm">
-              <Search className="size-4 shrink-0 mr-2 text-muted-foreground/60" />
-              <span>নাম, ব্যাজ বা কোড খুঁজুন...</span>
+        {/* Strip 2: Fused Search & Quick Filter Toolbar */}
+        <div className="command-sheet-toolbar shrink-0">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between w-full">
+            <div className="relative flex-1 sm:max-w-xs">
+              <div className="h-8 w-full rounded-md border border-input bg-card flex items-center px-2.5 text-muted-foreground text-xs sm:text-sm">
+                <Search className="size-3.5 shrink-0 mr-2 text-muted-foreground/60" />
+                <span className="truncate">নাম, আনসার আইডি, মোবাইল, ব্যাজ...</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Skeleton className="h-8 w-20 rounded-md" />
+              <Skeleton className="h-8 w-24 rounded-md" />
+              <Skeleton className="h-8 w-24 rounded-md" />
+              <Skeleton className="h-8 w-24 rounded-md" />
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-9 w-36 rounded-md" />
-            <Skeleton className="h-9 w-24 rounded-md" />
+        </div>
+
+        {/* Strip 3: Hairline Table Frame & Rows */}
+        <div className="flex-1 min-h-[300px] flex flex-col overflow-hidden bg-card">
+          <div className="h-10 border-b border-border bg-muted/40 px-3 flex items-center gap-4 text-xs font-medium text-muted-foreground">
+            <div className="w-8">ক্র.</div>
+            <div className="w-20">ব্যাজ নং</div>
+            <div className="w-40">নাম</div>
+            <div className="w-28">পদবি</div>
+            <div className="w-28">গ্রুপ</div>
+            <div className="w-28">মোবাইল</div>
+            <div className="ml-auto w-14 text-right">পদক্ষেপ</div>
+          </div>
+          <div className="divide-y divide-border/60">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="h-[46px] flex items-center gap-4 px-3">
+                <Skeleton className="h-3.5 w-6 rounded-sm" />
+                <Skeleton className="h-5 w-16 rounded-sm" />
+                <Skeleton className="h-4 w-36 rounded-sm" />
+                <Skeleton className="h-4 w-24 rounded-sm" />
+                <Skeleton className="h-4 w-24 rounded-sm" />
+                <Skeleton className="h-4 w-24 rounded-sm" />
+                <Skeleton className="h-6 w-10 ml-auto rounded-sm" />
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
-          <Skeleton className="h-7 w-20 rounded-md" />
-          <Skeleton className="h-7 w-28 rounded-md" />
-          <Skeleton className="h-7 w-24 rounded-md" />
-          <Skeleton className="h-7 w-24 rounded-md" />
-        </div>
-      </div>
-
-      {/* Table Frame & Rows Skeleton */}
-      <div className="flex-1 min-h-[300px] border border-border rounded-lg bg-card/60 flex flex-col overflow-hidden">
-        <div className="h-10 border-b border-border bg-muted/40 px-4 flex items-center gap-4 text-xs font-medium text-muted-foreground">
-          <div className="w-10">ক্রমিক</div>
-          <div className="w-20">ব্যাজ নং</div>
-          <div className="w-36">নাম</div>
-          <div className="w-28">পদবি</div>
-          <div className="w-28">গ্রুপ</div>
-          <div className="w-28">মোবাইল</div>
-          <div className="ml-auto w-16 text-right">পদক্ষেপ</div>
-        </div>
-        <div className="divide-y divide-border/60 p-2 space-y-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 px-2 py-2">
-              <Skeleton className="h-4 w-8" />
-              <Skeleton className="h-6 w-16 rounded-full" />
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-6 w-12 ml-auto" />
-            </div>
-          ))}
+        {/* Strip 4: Docked Footer */}
+        <div className="command-sheet-footer shrink-0 flex items-center justify-between gap-2">
+          <Skeleton className="h-4 w-36 rounded-sm" />
+          <Skeleton className="h-7 w-40 rounded-md" />
         </div>
       </div>
     </div>
@@ -129,7 +145,6 @@ function PeopleDirectoryShellSkeleton() {
 }
 
 async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
-  await connection();
   const actor = await requireAuth();
 
   const resolvedSearchParams = searchParams ? await searchParams : {};
@@ -215,7 +230,7 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
   const canArchive = hasPermission(actor.role, "people:archive");
 
   const [peopleResult, filterCounts, designationsList, activeGroupsList, eventSettings] = await Promise.all([
-    findPeople({
+    getCachedPeoplePage({
       page,
       pageSize,
       filter: filter,
@@ -227,10 +242,10 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
       sortBy,
       sortOrder,
     }),
-    getPeopleFilterCounts(),
-    listDesignationsWithHolders(),
-    getActiveGroupsSummary(),
-    getCurrentReportEvent(),
+    getCachedPeopleFilterCounts(),
+    getCachedDesignationsWithHolders(),
+    getCachedActiveGroupsSummary(),
+    getCachedCurrentReportEvent(),
   ]);
 
   const designationOptions: DesignationOption[] = designationsList;

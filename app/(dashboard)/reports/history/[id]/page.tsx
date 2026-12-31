@@ -1,16 +1,17 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { connection } from "next/server";
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
-import { getReportRunById } from "@/features/reports/services/snapshot-service";
+import { getCachedReportRunById } from "@/server/cache/queries";
 import { SnapshotDetailView } from "@/features/reports/components/snapshot-detail-view";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ShieldAlert } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { getServerTranslation } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 interface SnapshotDetailPageProps {
   params: Promise<{ id: string }>;
@@ -19,14 +20,53 @@ interface SnapshotDetailPageProps {
 function SnapshotDetailSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="স্ন্যাপশট লোড হচ্ছে">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-64" />
-        <Skeleton className="h-4 w-40" />
+      <div className="flex items-center gap-2">
+        <Link
+          href="/reports/history"
+          className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 gap-1 text-xs" })}
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>রিপোর্ট ইতিহাসে ফিরুন</span>
+        </Link>
       </div>
-      <Card className="bg-card border-border shadow-none">
-        <CardContent className="p-6 space-y-4">
-          <Skeleton className="h-6 w-36" />
-          <Skeleton className="h-48 w-full" />
+
+      {/* Overview Card matching SnapshotDetailView */}
+      <Card className="border-border shadow-none">
+        <CardHeader className="border-b border-border px-5 py-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Skeleton className="h-6 w-52 rounded-sm" />
+                <Skeleton className="h-5 w-28 rounded-md" />
+              </div>
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-3.5 w-32 rounded-sm" />
+                <Skeleton className="h-3.5 w-24 rounded-sm" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-24 rounded-md" />
+              <Skeleton className="h-8 w-24 rounded-md" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="h-10 border-b border-border bg-muted/40 px-4 flex items-center gap-4">
+            <Skeleton className="h-3.5 w-10 rounded-sm" />
+            <Skeleton className="h-3.5 w-20 rounded-sm" />
+            <Skeleton className="h-3.5 w-40 rounded-sm" />
+            <Skeleton className="h-3.5 w-28 rounded-sm" />
+          </div>
+          <div className="divide-y divide-border">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="h-11 px-4 flex items-center gap-4">
+                <Skeleton className="h-3.5 w-8 rounded-sm" />
+                <Skeleton className="h-4 w-16 rounded-sm" />
+                <Skeleton className="h-4 w-44 rounded-sm" />
+                <Skeleton className="h-4 w-28 rounded-sm" />
+              </div>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -34,7 +74,6 @@ function SnapshotDetailSkeleton() {
 }
 
 async function SnapshotDetailLoader({ params }: SnapshotDetailPageProps) {
-  await connection();
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -60,7 +99,7 @@ async function SnapshotDetailLoader({ params }: SnapshotDetailPageProps) {
 
   let detail;
   try {
-    detail = await getReportRunById(id, actor);
+    detail = await getCachedReportRunById(id, actor);
   } catch {
     notFound();
   }

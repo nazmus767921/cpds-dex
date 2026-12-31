@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { eq, and, sql, or, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
@@ -275,6 +276,12 @@ export async function expressAddMemberForActor(input: {
     // 2. Add member to group using standard service (enforces deputy invariants, leader checks, active memberships)
     await addMemberToGroup(input.groupId, person.id, "regular_member", input.actor);
 
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(input.groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${input.groupId}`);
     revalidatePath("/reports");
@@ -365,6 +372,12 @@ export async function quickCreateAndAssignMemberAction(
     // Immediately enroll them into the current group
     await addMemberToGroup(groupId, newPerson.id, "regular_member", verifiedActor);
 
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath(`/groups/${groupId}`);
@@ -421,6 +434,12 @@ export async function bulkAssignBadgesAction(
       }
     });
 
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${groupId}`);
     revalidatePath("/reports");
@@ -564,6 +583,12 @@ export async function clearGroupBadgesAction(
       }
     });
 
+    invalidateCacheTags(
+      CACHE_TAGS.groups,
+      CACHE_TAGS.group(groupId),
+      CACHE_TAGS.people,
+      CACHE_TAGS.reports
+    );
     revalidatePath("/groups");
     revalidatePath(`/groups/${groupId}`);
     revalidatePath("/reports");

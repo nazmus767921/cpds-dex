@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getCurrentActor } from "@/server/auth";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { assertPermission } from "@/server/authorization";
 import {
   recordReportRunAndSnapshot,
@@ -88,6 +90,11 @@ export async function createManualReportSnapshotAction(
       notes: validated.notes,
       initialArtifact: null,
     });
+
+    invalidateCacheTags(CACHE_TAGS.reportRuns, CACHE_TAGS.reports);
+    revalidatePath("/reports");
+    revalidatePath("/reports/history");
+    revalidatePath("/dashboard");
 
     return { success: true, data: { runId } };
   } catch (err) {

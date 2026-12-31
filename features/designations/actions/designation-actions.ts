@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor, assertPermission } from "@/server/authorization";
 import {
@@ -15,6 +16,7 @@ export async function createNextAssistantDeputyPositionAction() {
   assertPermission(verifiedActor, "settings:manage");
 
   const created = await createNextAssistantDeputyPosition(verifiedActor);
+  invalidateCacheTags(CACHE_TAGS.designations, CACHE_TAGS.people, CACHE_TAGS.reports);
   revalidatePath("/designations");
   revalidatePath("/people");
   return { success: true, designation: created };
@@ -26,6 +28,7 @@ export async function deleteAssistantDeputyPositionAction(id: string) {
   assertPermission(verifiedActor, "settings:manage");
 
   const deleted = await deleteAssistantDeputyPosition(id, verifiedActor);
+  invalidateCacheTags(CACHE_TAGS.designations, CACHE_TAGS.people, CACHE_TAGS.reports);
   revalidatePath("/designations");
   revalidatePath("/people");
   return { success: true, designation: deleted };

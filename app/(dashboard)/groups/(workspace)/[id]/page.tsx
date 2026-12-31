@@ -1,19 +1,18 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
 import {
-  getGroupById,
-  listEligibleLeaders,
-  listEligibleMembers,
-  listGroups,
-} from "@/features/groups/services/group-service";
+  getCachedGroupById,
+  getCachedEligibleLeaders,
+  getCachedEligibleMembers,
+  getCachedGroupsList,
+  getCachedCurrentReportEvent,
+} from "@/server/cache/queries";
 import { GroupDetailWorkspace } from "@/features/groups/components/group-detail-workspace";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { buildGroupReportPayload } from "@/domain/reports/group-engine";
-import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function GroupDetailSkeleton() {
@@ -23,6 +22,11 @@ function GroupDetailSkeleton() {
       aria-label="গ্রুপ রস্টার লোড হচ্ছে"
       className="flex-1 flex flex-col gap-2.5 min-h-0 h-full"
     >
+      {/* Mobile Drawer Trigger Skeleton (< lg) */}
+      <div className="lg:hidden shrink-0">
+        <Skeleton className="h-9 w-full rounded-md" />
+      </div>
+
       {/* Header Skeleton matching GroupHeaderCard */}
       <div className="pb-2.5 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-start gap-2.5">
@@ -91,9 +95,8 @@ interface GroupDetailPageProps {
 }
 
 export async function generateMetadata({ params }: GroupDetailPageProps) {
-  await connection();
   const { id } = await params;
-  const group = await getGroupById(id);
+  const group = await getCachedGroupById(id);
   if (!group) return { title: "গ্রুপ পাওয়া যায়নি | CPDS DEX" };
   return {
     title: `${group.leader.fullName} - গ্রুপ | CPDS DEX`,
@@ -101,8 +104,7 @@ export async function generateMetadata({ params }: GroupDetailPageProps) {
   };
 }
 
-async function GroupDetailLoader({ params, searchParams }: GroupDetailPageProps) {
-  await connection();
+async function GroupDetailLoader({ params }: GroupDetailPageProps) {
   const actor = await getCurrentActor();
   if (!actor) {
     redirect("/login");
@@ -111,8 +113,7 @@ async function GroupDetailLoader({ params, searchParams }: GroupDetailPageProps)
   assertPermission(actor, "groups:view");
 
   const { id } = await params;
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const group = await getGroupById(id);
+  const group = await getCachedGroupById(id);
   if (!group) {
     notFound();
   }
@@ -121,10 +122,10 @@ async function GroupDetailLoader({ params, searchParams }: GroupDetailPageProps)
   const canUpdate = hasPermission(actor.role, "groups:update");
 
   const [eligibleMembers, eligibleLeaders, allGroups, reportEvent] = await Promise.all([
-    canManage ? listEligibleMembers(id, undefined, 10) : Promise.resolve([]),
-    canUpdate ? listEligibleLeaders(undefined, 30) : Promise.resolve([]),
-    listGroups(),
-    getCurrentReportEvent(),
+    canManage ? getCachedEligibleMembers(id, undefined, 10) : Promise.resolve([]),
+    canUpdate ? getCachedEligibleLeaders(undefined, 30) : Promise.resolve([]),
+    getCachedGroupsList(),
+    getCachedCurrentReportEvent(),
   ]);
 
   // Compute report payload, issues, and preview rows using the pure domain report engine

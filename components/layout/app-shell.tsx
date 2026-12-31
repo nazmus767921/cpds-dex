@@ -71,6 +71,14 @@ export function AppShell({ children, actor }: AppShellProps) {
     }
   }, []);
 
+  const closeMobileNav = useCallback(() => {
+    setMobileNavOpen(false);
+  }, []);
+
+  const toggleMobileNav = useCallback(() => {
+    setMobileNavOpen((prev) => !prev);
+  }, []);
+
   const toggleSidebarCollapse = useCallback(() => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -115,7 +123,7 @@ export function AppShell({ children, actor }: AppShellProps) {
           <AppSidebar
             actorRole={actor?.role}
             mobileOpen={mobileNavOpen}
-            onCloseMobile={() => setMobileNavOpen(false)}
+            onCloseMobile={closeMobileNav}
             collapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebarCollapse}
           />
@@ -126,7 +134,7 @@ export function AppShell({ children, actor }: AppShellProps) {
             <AppHeader
               actor={actor}
               mobileNavOpen={mobileNavOpen}
-              onToggleMobileNav={() => setMobileNavOpen((prev) => !prev)}
+              onToggleMobileNav={toggleMobileNav}
               collapsed={sidebarCollapsed}
               onToggleCollapse={toggleSidebarCollapse}
             />

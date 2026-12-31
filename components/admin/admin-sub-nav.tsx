@@ -38,6 +38,15 @@ export function AdminSubNav() {
   const pathname = usePathname();
   const { locale } = useI18n();
 
+  // Only render the persistent admin tab bar on top-level admin tabs
+  if (
+    pathname !== "/settings" &&
+    pathname !== "/designations" &&
+    pathname !== "/imports"
+  ) {
+    return null;
+  }
+
   return (
     <div className="shrink-0 w-full border-b border-border bg-muted/20 rounded-t-lg px-2">
       <nav

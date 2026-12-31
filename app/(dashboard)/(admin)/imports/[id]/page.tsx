@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor } from "@/server/authorization";
-import { getImportBatch } from "@/features/imports/services/import-service";
+import { getCachedImportBatchById } from "@/server/cache/queries";
 import type { ImportBatchStatus } from "@/server/db/schema/imports";
 import type { RowIssue } from "@/domain/imports/row-validator";
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
@@ -23,28 +22,70 @@ interface PageProps {
 
 function ImportBatchDetailSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="ইম্পোর্ট বিবরণ লোড হচ্ছে">
-      <div className="flex items-center gap-3">
-        <Skeleton className="size-9 rounded-md" />
-        <div className="space-y-2">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton className="h-4 w-32" />
+    <div className="space-y-6 max-w-5xl" aria-busy="true" aria-label="ইম্পোর্ট বিবরণ লোড হচ্ছে">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/imports"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            ইম্পোর্ট হিস্টরিতে ফিরুন
+          </Link>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-6 w-48 rounded-sm" />
+              <Skeleton className="h-5 w-20 rounded-md" />
+            </div>
+            <Skeleton className="h-3.5 w-56 rounded-sm" />
+          </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="bg-card border-border shadow-none">
-            <CardContent className="p-4 space-y-2">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-7 w-12" />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-      <Card className="bg-card border-border shadow-none">
-        <CardContent className="p-6 space-y-4">
-          <Skeleton className="h-6 w-36" />
-          <Skeleton className="h-48 w-full" />
+
+      {/* Unified 5-Column Hairline Metrics Strip matching live Card */}
+      <Card className="shadow-none">
+        <CardContent className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-5 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-border">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              className={idx === 0 ? "sm:pr-4" : idx === 4 ? "sm:pl-4" : "sm:px-4"}
+            >
+              <Skeleton className="h-3.5 w-20 rounded-sm" />
+              <Skeleton className="h-7 w-12 mt-1.5 rounded-sm" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Rows Table Card Skeleton */}
+      <Card className="shadow-none">
+        <CardHeader className="space-y-1.5">
+          <Skeleton className="h-5 w-44 rounded-sm" />
+          <Skeleton className="h-3.5 w-64 rounded-sm" />
+        </CardHeader>
+        <CardContent>
+          <div className="border rounded-md overflow-hidden">
+            <div className="h-10 border-b border-border bg-muted/40 px-3 flex items-center gap-4">
+              <Skeleton className="h-3.5 w-8 rounded-sm" />
+              <Skeleton className="h-3.5 w-16 rounded-sm" />
+              <Skeleton className="h-3.5 w-32 rounded-sm" />
+              <Skeleton className="h-3.5 w-20 rounded-sm" />
+              <Skeleton className="h-3.5 w-24 rounded-sm" />
+              <Skeleton className="h-3.5 w-20 rounded-sm" />
+            </div>
+            <div className="divide-y divide-border">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="h-11 px-3 flex items-center gap-4">
+                  <Skeleton className="h-3.5 w-8 rounded-sm" />
+                  <Skeleton className="h-5 w-16 rounded-md" />
+                  <Skeleton className="h-4 w-36 rounded-sm" />
+                  <Skeleton className="h-3.5 w-20 rounded-sm" />
+                  <Skeleton className="h-3.5 w-24 rounded-sm" />
+                  <Skeleton className="h-3.5 w-20 rounded-sm" />
+                </div>
+              ))}
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -52,13 +93,12 @@ function ImportBatchDetailSkeleton() {
 }
 
 async function ImportBatchDetailLoader({ params }: PageProps) {
-  await connection();
   const actor = await getCurrentActor();
   assertAuthenticatedActor(actor);
 
   const { id } = await params;
   const [data, { t }] = await Promise.all([
-    getImportBatch(id),
+    getCachedImportBatchById(id),
     getServerTranslation(),
   ]);
 

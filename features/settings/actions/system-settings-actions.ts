@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { getCurrentActor } from "@/server/auth";
 import {
   assertAuthenticatedActor,
@@ -26,6 +27,15 @@ export type ActionResult<T = unknown> =
   | { success: false; error: string };
 
 function revalidateAllPaths() {
+  invalidateCacheTags(
+    CACHE_TAGS.people,
+    CACHE_TAGS.groups,
+    CACHE_TAGS.designations,
+    CACHE_TAGS.reportEvent,
+    CACHE_TAGS.reports,
+    CACHE_TAGS.reportRuns,
+    CACHE_TAGS.imports
+  );
   revalidatePath("/", "layout");
   revalidatePath("/settings");
   revalidatePath("/reports");

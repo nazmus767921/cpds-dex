@@ -1,5 +1,4 @@
-import { connection } from "next/server";
-import { listGroups } from "@/features/groups/services/group-service";
+import { getCachedGroupsList } from "@/server/cache/queries";
 import { GroupLeadersSidebar } from "@/features/groups/components/group-leaders-nav";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -29,8 +28,7 @@ export function GroupLeadersSidebarSkeleton() {
 }
 
 export async function GroupLeadersSidebarLoader() {
-  await connection();
-  const allGroups = await listGroups();
+  const allGroups = await getCachedGroupsList();
   return (
     <GroupLeadersSidebar
       groups={allGroups}

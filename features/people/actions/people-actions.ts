@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { getCurrentActor } from "@/server/auth";
 import {
   assertAuthenticatedActor,
@@ -42,6 +43,7 @@ export async function createPersonAction(input: CreatePersonInput) {
   const validated = createPersonSchema.parse(input);
   const created = await createPerson(validated, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, person: created };
@@ -55,6 +57,7 @@ export async function updatePersonAction(input: UpdatePersonInput) {
   const validated = updatePersonSchema.parse(input);
   const updated = await updatePerson(validated, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, person: updated };
@@ -67,6 +70,7 @@ export async function archivePersonAction(id: string) {
 
   const archived = await archivePerson(id, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, person: archived };
@@ -79,6 +83,7 @@ export async function restorePersonAction(id: string) {
 
   const restored = await restorePerson(id, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, person: restored };
@@ -91,6 +96,7 @@ export async function bulkArchivePeopleAction(ids: string[]) {
 
   const result = await bulkArchivePeople(ids, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   return { success: true, count: result.count };
@@ -103,6 +109,7 @@ export async function bulkClearPeopleBadgesAction(ids: string[]) {
 
   const result = await bulkClearPeopleBadges(ids, verifiedActor);
 
+  invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
   revalidatePath("/people");
   revalidatePath("/groups");
   revalidatePath("/reports");
@@ -144,6 +151,7 @@ export async function bulkAssignPeopleBadgesAction(rawInput: {
       verifiedActor
     );
 
+    invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
     revalidatePath("/dashboard");
     revalidatePath("/people");
     revalidatePath("/groups");

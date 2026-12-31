@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { CACHE_TAGS, invalidateCacheTags } from "@/server/cache/tags";
 import { z } from "zod";
 import { db } from "@/server/db";
 import { designations, groupMemberships, groups, people } from "@/server/db/schema";
@@ -402,6 +403,7 @@ export async function updatePersonInlineFieldAction(
       return afterState;
     });
 
+    invalidateCacheTags(CACHE_TAGS.people, CACHE_TAGS.groups, CACHE_TAGS.reports);
     revalidatePath("/groups");
     revalidatePath("/people");
     revalidatePath("/reports");
