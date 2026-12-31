@@ -54,7 +54,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useRangeSelection } from "@/hooks/use-range-selection";
+import {
+  useEscapeClearSelection,
+  useRangeSelection,
+} from "@/hooks/use-range-selection";
 import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import { cn } from "@/lib/utils";
 import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
@@ -79,6 +82,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -413,42 +417,63 @@ function SortableReportRow({
                 </Button>
               }
             />
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-64 p-1">
               <DropdownMenuGroup>
-                {canManage && onMoveStep && !isSearching && (
-                  <>
-                    {originalIndex > 0 && (
+                <DropdownMenuLabel className="flex items-center justify-between gap-2 px-2 py-1.5 border-b border-border/70 mb-1">
+                  <span className="text-xs font-semibold text-foreground truncate">
+                    {row.name}
+                  </span>
+                  {row.badgeNo && (
+                    <span className="font-mono tabular-nums text-[10px] font-medium px-1.5 py-0.5 rounded-[3px] border border-border bg-muted/60 text-muted-foreground shrink-0">
+                      {row.badgeNo}
+                    </span>
+                  )}
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+
+              {(canManage && onMoveStep && !isSearching && (originalIndex > 0 || (totalRows !== undefined && originalIndex < totalRows - 1))) || !isAssistant ? (
+                <>
+                  <DropdownMenuGroup>
+                    {canManage && onMoveStep && !isSearching && (
+                      <>
+                        {originalIndex > 0 && (
+                          <DropdownMenuItem
+                            onClick={() => onMoveStep(originalIndex, -1)}
+                            disabled={isPending}
+                            className="h-8 cursor-pointer whitespace-nowrap"
+                          >
+                            <ArrowUp className="size-3.5 text-muted-foreground" />
+                            <span>{t.groupDetails.moveUpRow}</span>
+                          </DropdownMenuItem>
+                        )}
+                        {totalRows !== undefined && originalIndex < totalRows - 1 && (
+                          <DropdownMenuItem
+                            onClick={() => onMoveStep(originalIndex, 1)}
+                            disabled={isPending}
+                            className="h-8 cursor-pointer whitespace-nowrap"
+                          >
+                            <ArrowDown className="size-3.5 text-muted-foreground" />
+                            <span>{t.groupDetails.moveDownRow}</span>
+                          </DropdownMenuItem>
+                        )}
+                      </>
+                    )}
+                    {!isAssistant && (
                       <DropdownMenuItem
-                        onClick={() => onMoveStep(originalIndex, -1)}
+                        onClick={() => onPromoteToTop(rowId, row.name)}
                         disabled={isPending}
-                        className="cursor-pointer gap-2"
+                        className="h-8 cursor-pointer whitespace-nowrap"
                       >
-                        <ArrowUp className="h-4 w-4 text-muted-foreground" />
-                        <span>{t.groupDetails.moveUpRow}</span>
+                        <ShieldCheck className="size-3.5 text-primary" />
+                        <span>{t.groupDetails.promoteToFirst}</span>
                       </DropdownMenuItem>
                     )}
-                    {totalRows !== undefined && originalIndex < totalRows - 1 && (
-                      <DropdownMenuItem
-                        onClick={() => onMoveStep(originalIndex, 1)}
-                        disabled={isPending}
-                        className="cursor-pointer gap-2"
-                      >
-                        <ArrowDown className="h-4 w-4 text-muted-foreground" />
-                        <span>{t.groupDetails.moveDownRow}</span>
-                      </DropdownMenuItem>
-                    )}
-                  </>
-                )}
-                {!isAssistant && (
-                  <DropdownMenuItem
-                    onClick={() => onPromoteToTop(rowId, row.name)}
-                    disabled={isPending}
-                    className="cursor-pointer gap-2"
-                  >
-                    <ShieldCheck className="h-4 w-4 text-primary" />
-                    <span>{t.groupDetails.promoteToFirst}</span>
-                  </DropdownMenuItem>
-                )}
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator className="my-1" />
+                </>
+              ) : null}
+
+              <DropdownMenuGroup>
                 <DropdownMenuItem
                   onClick={() =>
                     onTransfer({
@@ -458,15 +483,18 @@ function SortableReportRow({
                     })
                   }
                   disabled={isPending}
-                  className="cursor-pointer gap-2"
+                  className="h-8 cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowRightLeft className="h-4 w-4 text-muted-foreground" />
+                  <ArrowRightLeft className="size-3.5 text-muted-foreground" />
                   <span>{t.groupDetails.transferToOtherGroup}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
-              <DropdownMenuSeparator />
+
+              <DropdownMenuSeparator className="my-1" />
+
               <DropdownMenuGroup>
                 <DropdownMenuItem
+                  variant="destructive"
                   onClick={() =>
                     onRemove({
                       id: rowId,
@@ -478,9 +506,9 @@ function SortableReportRow({
                     })
                   }
                   disabled={isPending}
-                  className="text-destructive focus:text-destructive cursor-pointer gap-2"
+                  className="h-8 cursor-pointer whitespace-nowrap"
                 >
-                  <UserMinus className="h-4 w-4 text-destructive" />
+                  <UserMinus className="size-3.5" />
                   <span>{t.groupDetails.removeFromGroupAction}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -884,6 +912,8 @@ export function GroupReportPreviewTable({
   const visibleRowIds = useMemo(() => filteredRows.map(getRowId), [filteredRows]);
   const selection = useRangeSelection({ visibleIds: visibleRowIds });
 
+  useEscapeClearSelection(selection.selectedIds.length > 0, selection.clearAll);
+
   const originalIndexMap = useMemo(() => {
     const map = new Map<string, number>();
     for (let i = 0; i < tableRows.length; i++) {
@@ -925,9 +955,9 @@ export function GroupReportPreviewTable({
       : 0;
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-2.5">
-      {/* Compact Search Bar & Smart Badge Controls */}
-      <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+    <div className="flex flex-col h-full min-h-0">
+      {/* Fused Command Toolbar (Flush Top of Table Sheet) */}
+      <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 rounded-t-lg border border-b-0 border-border bg-muted/30 px-2.5 py-2">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
@@ -935,7 +965,7 @@ export function GroupReportPreviewTable({
               placeholder={t.people.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8 text-base sm:text-[13px] h-8"
+              className="pl-8 text-base sm:text-[13px] h-8 bg-card"
             />
           </div>
 
@@ -1063,9 +1093,12 @@ export function GroupReportPreviewTable({
             variant="ghost"
             size="xs"
             onClick={selection.clearAll}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground gap-1.5"
           >
             নির্বাচন বাতিল
+            <kbd className="hidden sm:inline-flex h-4 items-center rounded-sm border border-border bg-muted/60 px-1 font-mono text-[11px] leading-none text-muted-foreground">
+              Esc
+            </kbd>
           </Button>
         </div>
       )}
@@ -1073,7 +1106,7 @@ export function GroupReportPreviewTable({
       {/* Virtualized Table Container */}
       <div
         ref={parentRef}
-        className="flex-1 min-h-0 rounded-lg border border-border bg-card overflow-auto relative"
+        className="flex-1 min-h-0 rounded-b-lg border border-border bg-card overflow-auto relative"
       >
         <DndContext
           id={groupId ? `group-report-dnd-${groupId}` : "group-report-dnd"}
@@ -1087,7 +1120,7 @@ export function GroupReportPreviewTable({
             strategy={verticalListSortingStrategy}
           >
             <Table className="table-fixed min-w-[1050px] w-full">
-              <TableHeader className="sticky top-0 z-20 bg-muted/65 border-b border-border">
+              <TableHeader className="sticky top-0 z-20 bg-muted border-b border-border">
                 <TableRow className="h-10 hover:bg-transparent">
                   <TableHead className="w-14 p-0 text-center">
                     <div className="flex items-center justify-center">
@@ -1130,10 +1163,10 @@ export function GroupReportPreviewTable({
               </TableHeader>
               <TableBody>
                 {filteredRows.length === 0 ? (
-                  <TableRow>
+                  <TableRow className="hover:bg-transparent border-0">
                     <TableCell
                       colSpan={totalColumns}
-                      className="p-4 text-center"
+                      className="border-0 p-0 text-center align-middle"
                     >
                       <EmptyState
                         icon={searchQuery.trim() ? Search : Users}
@@ -1155,7 +1188,7 @@ export function GroupReportPreviewTable({
                               }
                             : undefined
                         }
-                        className="border-0 shadow-none py-8"
+                        className="border-0 rounded-none bg-transparent shadow-none py-10"
                       />
                     </TableCell>
                   </TableRow>

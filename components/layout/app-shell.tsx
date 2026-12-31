@@ -19,12 +19,12 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
     <aside
       className={cn(
         "hidden md:flex flex-col bg-sidebar select-none shrink-0",
-        collapsed ? "w-16" : "w-58"
+        collapsed ? "w-16" : "w-56"
       )}
       aria-busy="true"
       aria-label="নেভিগেশন লোড হচ্ছে"
     >
-      <div className="flex h-13 items-center gap-2.5 px-3">
+      <div className="flex h-12 items-center gap-2.5 px-3">
         <div className="size-7 rounded-md bg-muted motion-safe:animate-pulse" />
         {!collapsed && (
           <div className="h-4 w-28 bg-muted motion-safe:animate-pulse rounded-sm" />
@@ -44,7 +44,7 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
 
 function AppHeaderFallback() {
   return (
-    <header className="h-13 bg-sidebar flex items-center justify-between px-4 sm:px-5 shrink-0">
+    <header className="h-12 bg-sidebar flex items-center justify-between px-3 sm:px-3.5 shrink-0">
       <div className="h-4 w-36 bg-muted motion-safe:animate-pulse rounded-sm" />
       <div className="flex items-center gap-2">
         <div className="h-8 w-28 bg-muted motion-safe:animate-pulse rounded-md" />
@@ -132,13 +132,13 @@ export function AppShell({ children, actor }: AppShellProps) {
             />
           </Suspense>
 
-          {/* Inset Elevated Workspace Sheet */}
+          {/* Inset Command Workspace Sheet */}
           <main
             id="main-content"
             tabIndex={-1}
-            className="relative flex-1 overflow-y-auto bg-background border-t border-border md:border md:rounded-xl md:mr-2 md:mb-2 px-4 py-4 sm:px-5 sm:py-5 lg:px-6 scroll-pt-14 flex flex-col min-h-0 outline-none"
+            className="relative flex-1 overflow-y-auto bg-background border-t border-border md:border md:rounded-lg md:m-2 md:mt-0 px-2.5 py-2.5 sm:px-3 sm:py-3 scroll-pt-12 flex flex-col min-h-0 outline-none"
           >
-            <div className="w-full max-w-[1600px] mx-auto flex-1 flex flex-col min-h-0">
+            <div className="w-full max-w-[1680px] mx-auto flex-1 flex flex-col min-h-0">
               {children}
             </div>
           </main>

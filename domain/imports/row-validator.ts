@@ -9,11 +9,18 @@ import {
   formatAlphanumericCode,
   normalizeAlphanumericCodeOrNull,
 } from "@/domain/people/code-formatter";
+import {
+  formatSingletonConflictErrorBn,
+  formatSingletonFileDuplicateErrorBn,
+  isSingletonDesignationCategory,
+} from "@/domain/designations/singleton";
 
 export interface DesignationLookupItem {
   id: string;
   code: string;
   name_bn: string;
+  category?: string;
+  activeHolderName?: string | null;
 }
 
 export interface ValidationContext {
@@ -64,6 +71,7 @@ export function validateImportRows(
   context: ValidationContext
 ): ValidatedImportBatchResult {
   const seenAnsarIdsInFile = new Set<string>();
+  const seenSingletonDesignationsInFile = new Map<string, number>();
   const validatedRows: ValidatedRow[] = [];
 
   let validCount = 0;
@@ -72,10 +80,12 @@ export function validateImportRows(
   let duplicateCount = 0;
 
   // Build normalized lookup maps for designations
+  const designationById = new Map<string, DesignationLookupItem>();
   const designationByName = new Map<string, string>();
   const designationByCode = new Map<string, string>();
 
   for (const d of context.designations) {
+    designationById.set(d.id, d);
     designationByName.set(d.name_bn.trim(), d.id);
     designationByCode.set(d.code.trim().toLowerCase(), d.id);
   }
@@ -159,6 +169,36 @@ export function validateImportRows(
           message_bn: `পদবি "${designationInput}" তালিকাভুক্ত নয়`,
           severity: "warning",
         });
+      } else {
+        const desMeta = designationById.get(resolvedDesignationId);
+        if (desMeta && isSingletonDesignationCategory(desMeta.category)) {
+          if (desMeta.activeHolderName) {
+            issues.push({
+              field: "designation_name",
+              code: "SINGLETON_DESIGNATION_ALREADY_OCCUPIED",
+              message_bn: formatSingletonConflictErrorBn(
+                desMeta.name_bn,
+                desMeta.activeHolderName
+              ),
+              severity: "error",
+            });
+          } else {
+            const firstRow = seenSingletonDesignationsInFile.get(resolvedDesignationId);
+            if (firstRow !== undefined) {
+              issues.push({
+                field: "designation_name",
+                code: "DUPLICATE_SINGLETON_DESIGNATION_IN_FILE",
+                message_bn: formatSingletonFileDuplicateErrorBn(
+                  desMeta.name_bn,
+                  firstRow
+                ),
+                severity: "error",
+              });
+            } else {
+              seenSingletonDesignationsInFile.set(resolvedDesignationId, rowNumber);
+            }
+          }
+        }
       }
     }
 

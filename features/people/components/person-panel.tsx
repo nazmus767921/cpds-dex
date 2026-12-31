@@ -46,6 +46,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
+import { DesignationSelect } from "@/features/designations/components/designation-select";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
@@ -1279,7 +1280,7 @@ export function PersonPanel({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
           showCloseButton={false}
-          className="w-full sm:max-w-2xl max-h-[92vh] p-0 gap-0 overflow-hidden flex flex-col border border-border bg-card shadow-xl rounded-xl"
+          className="w-full sm:max-w-2xl max-h-[92vh] p-0 gap-0 overflow-hidden flex flex-col border border-border bg-card shadow-xl rounded-lg"
         >
           {/* --- MODAL HEADER: FULL-WIDTH INLINE EDITABLE NAME, DUAL-CUE BADGE & STEPPER --- */}
           <DialogHeader className="px-5 sm:px-6 py-3.5 border-b border-border bg-muted/15 text-left shrink-0">
@@ -1487,75 +1488,17 @@ export function PersonPanel({
                   </div>
 
                   {editable && designations.length > 0 ? (
-                    <Select
+                    <DesignationSelect
+                      ariaLabel={t.dossier.selectRole}
                       value={localPerson.designationId ?? "none"}
                       onValueChange={handleDesignationSelect}
+                      designations={designations}
+                      currentPersonId={localPerson.id}
                       disabled={isSavingDesignation}
-                    >
-                      <SelectTrigger
-                        aria-label={t.dossier.selectRole}
-                        className="w-full h-9 text-sm bg-background focus-visible:ring-0 focus-visible:border-primary"
-                      >
-                        <SelectValue placeholder={t.dossier.selectRole}>
-                          {(val: string) => {
-                            if (!val || val === "none") {
-                              return (
-                                <span className="flex items-center gap-2 truncate">
-                                  <span className="truncate font-medium">
-                                    {t.dossier.noRole}
-                                  </span>
-                                  <TableMatchedBadgePill
-                                    label="লাল"
-                                    colorType="লাল"
-                                  />
-                                </span>
-                              );
-                            }
-                            const found = designations.find((d) => d.id === val);
-                            const nameText =
-                              found?.nameBn ??
-                              localPerson.designationNameBn ??
-                              "আনসার";
-                            const colorLabel =
-                              (found?.badgeTypeLabel as
-                                | "সবুজ"
-                                | "হলুদ"
-                                | "কমলা"
-                                | "লাল") ?? badgeType;
-                            return (
-                              <span className="flex items-center gap-2 truncate">
-                                <span className="truncate font-medium">
-                                  {nameText}
-                                </span>
-                                <TableMatchedBadgePill
-                                  label={colorLabel}
-                                  colorType={colorLabel}
-                                />
-                              </span>
-                            );
-                          }}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent className="border border-border shadow-lg">
-                        <SelectItem value="none">
-                          <div className="flex items-center justify-between w-full gap-3">
-                            <span>{t.dossier.noRole}</span>
-                            <TableMatchedBadgePill label="লাল" colorType="লাল" />
-                          </div>
-                        </SelectItem>
-                        {designations.map((d) => (
-                          <SelectItem key={d.id} value={d.id}>
-                            <div className="flex items-center justify-between w-full gap-3">
-                              <span>{d.nameBn}</span>
-                              <TableMatchedBadgePill
-                                label={d.badgeTypeLabel}
-                                colorType={d.badgeTypeLabel}
-                              />
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      placeholder={t.dossier.selectRole}
+                      noRoleLabel={t.dossier.noRole}
+                      triggerClassName="bg-background focus-visible:ring-0 focus-visible:border-primary"
+                    />
                   ) : (
                     <div className="flex items-center justify-between h-9 px-2.5 rounded-md border border-border/60 bg-muted/20 text-sm">
                       <span className="font-medium text-foreground truncate">

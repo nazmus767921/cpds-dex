@@ -67,7 +67,7 @@ export function GlobalFileDropzone() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 border-2 border-dashed border-primary pointer-events-none select-none">
-      <div className="bg-card border border-border p-8 rounded-xl shadow-lg flex flex-col items-center gap-3 text-center max-w-sm">
+      <div className="bg-card border border-border p-6 rounded-lg shadow-lg flex flex-col items-center gap-3 text-center max-w-sm">
         <div className="size-11 rounded-lg bg-muted border border-border text-primary flex items-center justify-center">
           <UploadCloud className="size-5" aria-hidden="true" />
         </div>

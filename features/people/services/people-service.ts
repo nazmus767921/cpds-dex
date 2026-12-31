@@ -25,6 +25,7 @@ import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { addMemberToGroup } from "@/features/groups/services/group-service";
+import { assertSingletonDesignationAvailable } from "@/features/designations/services/designation-service";
 import type {
   CreatePersonInput,
   PeopleQueryParams,
@@ -105,6 +106,62 @@ export async function findPeople(rawParams: PeopleQueryParams) {
     } else {
       conditions.push(eq(people.designationId, params.designationId));
     }
+  }
+
+  // Group filter
+  if (params.groupId && params.groupId !== "all") {
+    if (params.groupId === "assigned") {
+      conditions.push(
+        sql`(
+          EXISTS (
+            SELECT 1 FROM groups g
+            WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+          )
+          OR EXISTS (
+            SELECT 1 FROM group_memberships gm
+            JOIN groups g ON gm.group_id = g.id
+            WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+          )
+        )`
+      );
+    } else if (params.groupId === "unassigned") {
+      conditions.push(
+        sql`NOT EXISTS (
+            SELECT 1 FROM groups g
+            WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM group_memberships gm
+            JOIN groups g ON gm.group_id = g.id
+            WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+          )`
+      );
+    } else {
+      conditions.push(
+        sql`(
+          EXISTS (
+            SELECT 1 FROM groups g
+            WHERE g.id = ${params.groupId} AND g.leader_person_id = ${people.id} AND g.status = 'active'
+          )
+          OR EXISTS (
+            SELECT 1 FROM group_memberships gm
+            JOIN groups g ON gm.group_id = g.id
+            WHERE gm.group_id = ${params.groupId} AND gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+          )
+        )`
+      );
+    }
+  }
+
+  // Phone filter
+  if (params.phoneFilter === "with-phone") {
+    conditions.push(
+      sql`${people.phone} IS NOT NULL AND TRIM(${people.phone}) != ''`
+    );
+  } else if (params.phoneFilter === "no-phone") {
+    conditions.push(
+      sql`(${people.phone} IS NULL OR TRIM(${people.phone}) = '')`
+    );
   }
 
   // Search filter
@@ -293,6 +350,63 @@ export async function findPeople(rawParams: PeopleQueryParams) {
   };
 }
 
+export interface PeopleFilterCounts {
+  all: number;
+  unassigned: number;
+  noBadge: number;
+  duplicateBadge: number;
+  archived: number;
+}
+
+export async function getPeopleFilterCounts(): Promise<PeopleFilterCounts> {
+  const [row] = await db
+    .select({
+      all: sql<number>`COUNT(*) FILTER (WHERE ${people.status} = 'active')::int`,
+      archived: sql<number>`COUNT(*) FILTER (WHERE ${people.status} = 'archived')::int`,
+      noBadge: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.badgeNoOriginal} IS NULL OR TRIM(${people.badgeNoOriginal}) = '')
+      )::int`,
+      unassigned: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${designations.category} IS NULL OR ${designations.category} NOT IN ('deputy_head', 'assistant_deputy_head'))
+          AND NOT EXISTS (
+            SELECT 1 FROM groups g
+            WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM group_memberships gm
+            JOIN groups g ON gm.group_id = g.id
+            WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+          )
+      )::int`,
+      duplicateBadge: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND ${people.badgeSortKey} IS NOT NULL
+          AND ${people.badgeSortKey} != '~'
+          AND ${people.badgeSortKey} IN (
+            SELECT p2.badge_sort_key
+            FROM people p2
+            WHERE p2.status = 'active'
+              AND p2.badge_sort_key IS NOT NULL
+              AND p2.badge_sort_key != '~'
+            GROUP BY p2.badge_sort_key
+            HAVING COUNT(*) > 1
+          )
+      )::int`,
+    })
+    .from(people)
+    .leftJoin(designations, eq(people.designationId, designations.id));
+
+  return {
+    all: Number(row?.all ?? 0),
+    unassigned: Number(row?.unassigned ?? 0),
+    noBadge: Number(row?.noBadge ?? 0),
+    duplicateBadge: Number(row?.duplicateBadge ?? 0),
+    archived: Number(row?.archived ?? 0),
+  };
+}
+
 export const getPersonById = cache(async function getPersonById(id: string) {
   const [person] = await db
     .select({
@@ -469,6 +583,10 @@ export async function createPerson(
 
   try {
     return await db.transaction(async (tx) => {
+      if (input.designationId) {
+        await assertSingletonDesignationAvailable(tx, input.designationId);
+      }
+
       const [inserted] = await tx
         .insert(people)
         .values({
@@ -631,6 +749,12 @@ export async function updatePerson(
           newCategory === "deputy_head" ||
           newCategory === "assistant_deputy_head"
         ) {
+          await assertSingletonDesignationAvailable(
+            tx,
+            input.designationId,
+            input.id
+          );
+
           // Check if person is active leader of any active group
           const [activeLeaderGroup] = await tx
             .select({ id: groups.id })
@@ -939,6 +1063,14 @@ export async function restorePerson(id: string, actor: AuthenticatedActor) {
 
     if (!beforeState) {
       throw new Error("ব্যক্তি রেকর্ডটি খুঁজে পাওয়া যায়নি।");
+    }
+
+    if (beforeState.designationId) {
+      await assertSingletonDesignationAvailable(
+        tx,
+        beforeState.designationId,
+        id
+      );
     }
 
     const [restored] = await tx

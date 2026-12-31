@@ -12,207 +12,160 @@ import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 function DashboardSkeleton() {
   return (
-    <div className="space-y-6 pb-8" aria-busy="true" aria-label="ড্যাশবোর্ড লোড হচ্ছে">
-      {/* Event Header & Command Card */}
-      <Card className="bg-card border-border shadow-none">
-        <CardContent className="p-5 sm:p-6 space-y-5">
-          {/* Top Row: Event Identification + Quick Actions */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-border/60 pb-5">
-            <div className="space-y-1">
-              <Skeleton className="h-7 w-64 rounded-sm" />
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">বিভাগ:</span>
-                <Skeleton className="h-3.5 w-24 rounded-sm inline-block" />
-                <span className="text-muted-foreground/60">•</span>
-                <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                  <Calendar className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <Skeleton className="h-3.5 w-20 rounded-sm inline-block" />
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Action Toolbar Shell */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" disabled>
-                <Plus className="size-3.5 mr-1" aria-hidden="true" />
-                <span>নতুন আনসার</span>
-              </Button>
-              <Button size="sm" variant="outline" disabled>
-                <UsersRound className="size-3.5 mr-1 text-primary" aria-hidden="true" />
-                <span>নতুন গ্রুপ</span>
-              </Button>
-              <Button size="sm" variant="outline" disabled>
-                <FileDown className="size-3.5 mr-1 text-primary" aria-hidden="true" />
-                <span>রিপোর্ট সেন্টার</span>
-              </Button>
-            </div>
+    <div
+      className="space-y-5 pb-10"
+      aria-busy="true"
+      aria-label="ড্যাশবোর্ড লোড হচ্ছে"
+    >
+      {/* 1. Calm Open Header */}
+      <header className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between pt-0.5">
+        <div className="space-y-1.5 min-w-0">
+          <Skeleton className="h-7 w-72 rounded-md" />
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] text-muted-foreground">
+            <span className="font-medium text-foreground">বিভাগ:</span>
+            <Skeleton className="h-3.5 w-32 rounded-sm inline-block" />
+            <span className="text-border" aria-hidden="true">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+              <Calendar
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Skeleton className="h-3.5 w-20 rounded-sm inline-block" />
+            </span>
           </div>
+        </div>
 
-          {/* High-Density Typography-First Metrics Ledger */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-1">
-            <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button size="sm" className="h-9 px-3.5" disabled>
+            <Plus className="size-4" aria-hidden="true" />
+            <span>নতুন আনসার</span>
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 px-3" disabled>
+            <UsersRound
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>নতুন গ্রুপ</span>
+          </Button>
+          <Button size="sm" variant="outline" className="h-9 px-3" disabled>
+            <FileDown
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span>রিপোর্ট সেন্টার</span>
+          </Button>
+        </div>
+      </header>
+
+      {/* 2. Breathable 5-Metric Summary Card */}
+      <section className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 divide-y sm:divide-y-0">
+          {[
+            { label: "সক্রিয় আনসার", unit: "জন" },
+            { label: "গঠিত গ্রুপ", unit: "টি" },
+            { label: "শীর্ষ নেতৃত্ব কাঠামো", unit: "জন" },
+            { label: "মিসিং ব্যাজ", unit: "টি" },
+            { label: "অমীমাংসিত বিষয়", unit: "টি" },
+          ].map((item, idx) => (
+            <div
+              key={item.label}
+              className={`px-4 py-4 sm:px-5 ${
+                idx < 4 ? "sm:border-r border-border/70" : ""
+              } min-w-0`}
+            >
               <div className="text-xs font-medium text-muted-foreground">
-                সক্রিয় আনসার
+                {item.label}
               </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground flex items-baseline gap-1">
-                <Skeleton className="h-7 w-12 rounded-sm" />
-                <span className="text-xs font-normal text-muted-foreground font-sans">
-                  জন
-                </span>
+              <div className="mt-1.5 flex items-baseline gap-1.5">
+                <Skeleton className="h-6 w-12 rounded-sm" />
+                <span className="text-xs text-muted-foreground">{item.unit}</span>
               </div>
+              <Skeleton className="mt-2.5 h-3 w-28 rounded-sm" />
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="space-y-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                গঠিত গ্রুপ
-              </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground flex items-baseline gap-1">
-                <Skeleton className="h-7 w-10 rounded-sm" />
-                <span className="text-xs font-normal text-muted-foreground font-sans">
-                  টি
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                শীর্ষ নেতৃত্ব কাঠামো
-              </div>
-              <div className="text-sm sm:text-base font-semibold text-foreground flex items-center gap-1.5 mt-0.5">
-                <Skeleton className="h-5 w-28 rounded-sm" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-xs font-medium text-muted-foreground flex items-center justify-between">
-                <span>মিসিং ব্যাজ</span>
-                <span className="text-muted-foreground text-xs font-sans font-medium">অডিট →</span>
-              </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground flex items-baseline gap-1">
-                <Skeleton className="h-7 w-10 rounded-sm" />
-                <span className="text-xs font-normal text-muted-foreground font-sans">
-                  টি
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                অমীমাংসিত বিষয়
-              </div>
-              <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground flex items-baseline gap-1">
-                <Skeleton className="h-7 w-10 rounded-sm" />
-                <span className="text-xs font-normal text-muted-foreground font-sans">
-                  টি
-                </span>
-              </div>
-            </div>
+      {/* 3. Two-Column Layout Skeleton */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
+        <section className="rounded-lg border border-border bg-card overflow-hidden">
+          <div className="px-4 py-3.5 border-b border-border flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-foreground">
+              গ্রুপ রস্টার ও তদারকি
+            </span>
+            <Skeleton className="h-8 w-48 rounded-md" />
           </div>
+          <div className="divide-y divide-border/60">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="px-4 py-3 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Skeleton className="h-4 w-6 rounded-sm" />
+                  <Skeleton className="h-4 w-44 rounded-sm" />
+                </div>
+                <Skeleton className="h-5 w-14 rounded-sm" />
+                <Skeleton className="h-4 w-16 rounded-sm" />
+                <Skeleton className="h-4 w-20 rounded-sm" />
+              </div>
+            ))}
+          </div>
+        </section>
 
-          {/* Progress Overview Bar */}
-          <div className="space-y-2 pt-2 border-t border-border/50">
-            <div className="flex items-center justify-between text-xs sm:text-sm font-medium">
-              <span className="text-foreground font-semibold">
-                রিপোর্ট প্রস্তুতি অগ্রগতি
+        <aside className="space-y-5 min-w-0">
+          <section className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="px-4 py-3.5 border-b border-border space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-foreground text-sm">
+                  রিপোর্ট প্রস্তুতি অগ্রগতি
+                </span>
+                <Skeleton className="h-4 w-16 rounded-sm" />
+              </div>
+              <Skeleton className="h-2 w-full rounded-full" />
+            </div>
+            <div className="divide-y divide-border/60">
+              {[
+                "১. তালিকা যোগ করুন",
+                "২. উপ-প্রধান নির্ধারণ",
+                "৩. গ্রুপ তৈরি করুন",
+                "৪. ত্রুটি সমাধান",
+                "৫. রিপোর্ট ডাউনলোড",
+              ].map((step) => (
+                <div
+                  key={step}
+                  className="px-4 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-muted-foreground"
+                >
+                  <Circle className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{step}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <span className="text-sm font-semibold text-foreground">
+                ব্যাজ স্তর বিভাজন
               </span>
-              <span className="text-muted-foreground flex items-center gap-1.5">
-                <Skeleton className="h-4 w-10 rounded-sm inline-block" />
-                <span>সম্পন্ন</span>
-                <span>(</span>
-                <Skeleton className="h-4 w-10 rounded-sm inline-block" />
-                <span>)</span>
-              </span>
+              <Skeleton className="h-4 w-10 rounded-sm" />
             </div>
-            <Skeleton className="h-2 w-full rounded-full" />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 5-Step Actionable Checklist Card */}
-      <Card className="border-border shadow-none">
-        <CardHeader className="p-5 pb-3 border-b border-border/60">
-          <CardTitle className="text-base font-bold flex items-center justify-between text-balance">
-            <span>রিপোর্ট প্রস্তুতি চেকলিস্ট</span>
-            <Skeleton className="h-5 w-24 rounded-md" />
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 divide-y divide-border/60">
-          <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Circle className="size-5 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <div className="font-semibold text-sm sm:text-base text-foreground text-balance">
-                  ১. আনসার তালিকা যোগ করুন
-                </div>
-                <p className="text-xs text-muted-foreground text-pretty leading-relaxed">
-                  সক্রিয় আনসারদের তথ্য সিস্টেমে সংরক্ষিত আছে।
-                </p>
-              </div>
+            <div className="p-4 space-y-2.5">
+              <Skeleton className="h-2 w-full rounded-full" />
+              <Skeleton className="h-4 w-full rounded-sm" />
+              <Skeleton className="h-4 w-full rounded-sm" />
+              <Skeleton className="h-4 w-full rounded-sm" />
+              <Skeleton className="h-4 w-full rounded-sm" />
             </div>
-          </div>
-
-          <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Circle className="size-5 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <div className="font-semibold text-sm sm:text-base text-foreground text-balance">
-                  ২. উপ-প্রধান বা সহকারী উপ-প্রধান নির্ধারণ করুন
-                </div>
-                <p className="text-xs text-muted-foreground text-pretty leading-relaxed">
-                  সম্মিলিত প্রতিবেদনের শীর্ষ কাঠামোর জন্য উপ-প্রধান পদবি নির্ধারণ আবশ্যক।
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Circle className="size-5 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <div className="font-semibold text-sm sm:text-base text-foreground text-balance">
-                  ৩. গ্রুপ তৈরি করুন
-                </div>
-                <p className="text-xs text-muted-foreground text-pretty leading-relaxed">
-                  আনসারদের অন্তর্ভুক্ত করতে নতুন গ্রুপ ও গ্রুপ লিডার নির্ধারণ করুন।
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Circle className="size-5 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <div className="font-semibold text-sm sm:text-base text-foreground text-balance">
-                  ৪. সমস্যা সমাধান করুন
-                </div>
-                <p className="text-xs text-muted-foreground text-pretty leading-relaxed">
-                  নিচের সমস্যাগুলো ঠিক করলে প্রতিবেদন পুরোপুরি নির্ভুলভাবে প্রস্তুত হবে।
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <Circle className="size-5 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <div className="font-semibold text-sm sm:text-base text-foreground text-balance">
-                  ৫. চূড়ান্ত রিপোর্ট রফতানি
-                </div>
-                <p className="text-xs text-muted-foreground text-pretty leading-relaxed">
-                  সকল তথ্য যাচাই শেষে পিডিএফ ও এক্সেল ফরম্যাটে ডাউনলোড করুন।
-                </p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -278,6 +231,8 @@ async function DashboardLoader() {
   // Permission flags
   const canCreatePeople = hasPermission(actor.role, "people:create");
   const canCreateGroup = hasPermission(actor.role, "groups:create");
+  const canAssignGroup = hasPermission(actor.role, "groups:assign");
+  const canUpdatePeople = hasPermission(actor.role, "people:update");
   const canImport = hasPermission(actor.role, "imports:manage");
   const canExportReport = hasPermission(actor.role, "reports:export");
   const canManageSettings = hasPermission(actor.role, "settings:manage");
@@ -288,6 +243,9 @@ async function DashboardLoader() {
       totalActivePersonnel={readiness.totalActivePersonnel}
       deputyHeadCount={readiness.tierCounts.deputyHead}
       assistantDeputyHeadCount={readiness.tierCounts.assistantDeputyHead}
+      groupLeaderCount={readiness.tierCounts.groupLeader}
+      groupMemberCount={readiness.tierCounts.groupMember}
+      unassignedCount={readiness.totalUnassignedPersonnel}
       totalGroups={totalGroups}
       totalMembers={allGroupsPayload.totalMembers}
       groupedIssues={groupedIssues}
@@ -301,6 +259,8 @@ async function DashboardLoader() {
       permissions={{
         canCreatePeople,
         canCreateGroup,
+        canAssignGroup,
+        canUpdatePeople,
         canImport,
         canExportReport,
         canManageSettings,

@@ -164,3 +164,51 @@ export function useRangeSelection({
     applyInterval,
   };
 }
+
+const OPEN_OVERLAY_SELECTOR =
+  '[role="dialog"]:not([data-closed]), [role="alertdialog"]:not([data-closed]), [role="menu"]:not([data-closed]), [role="listbox"]:not([data-closed]), [data-slot="dialog-content"]:not([data-closed]), [data-slot="sheet-content"]:not([data-closed]), [data-slot="popover-content"]:not([data-closed]), [data-slot="dropdown-menu-content"]:not([data-closed])';
+
+/**
+ * Clears bulk table selection when the user presses Escape, unless:
+ * - No rows are currently selected (`active` is false).
+ * - Another handler already prevented the event (`e.defaultPrevented`).
+ * - Focus is inside an editable form control (`input`, `textarea`, `select`, `contentEditable`).
+ * - A modal dialog, alert dialog, sheet, menu, listbox, or popover is currently open.
+ */
+export function useEscapeClearSelection(active: boolean, onClear: () => void) {
+  const onClearRef = useRef(onClear);
+  onClearRef.current = onClear;
+
+  useEffect(() => {
+    if (!active) return;
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+
+      if (document.querySelector(OPEN_OVERLAY_SELECTOR)) {
+        return;
+      }
+
+      e.preventDefault();
+      onClearRef.current();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [active]);
+}

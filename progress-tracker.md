@@ -1,4 +1,6 @@
-# Progress Tracker — People Information Management & Organizational Reporting System (CPDS DEX)
+# Progress Tracker — People Information Management & Organizational Reporting System
+
+**Current Design Pass (2026-12-31):** Full Command-Sheet UI rollout complete — keeping Heritage Pine & Warm Archival Stone (Light) and Obsidian Graphite & Luminous Pine (Dark) tokens unchanged, tightened architectural radius (`--radius: 0.375rem` / 6px), slim `48px` header & inset sheet shell, full horizontal+vertical hairline gridlines in `Table`, compact dual-cue `Badge` chips, `.command-sheet` / `.cell-tone-*` utilities, fused Dashboard command sheet (KPI strip + left control/status rail + hairline group matrix + footer bar), fused People Directory sheet (`compact` default density), Groups Workspace command sheet, and unified `rounded-lg` across dialogs/alerts/reports. (CPDS DEX)
 
 **Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UI/UX v3.0 Brand & Ergonomics Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  

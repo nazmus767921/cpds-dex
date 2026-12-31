@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Info,
   CheckCircle2,
   AlertTriangle,
   MoreHorizontal,
@@ -17,11 +16,6 @@ import {
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,10 +61,10 @@ export function GroupHeaderCard({
   const isReady = readinessIssues.length === 0;
 
   return (
-    <div className="space-y-2.5 pb-2.5 border-b border-border">
-      {/* Compact Group Identity & Action Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        {/* Leader & Assistant Info */}
+    <div className="space-y-2 pb-2.5 border-b border-border">
+      {/* Compact Command Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        {/* Leader & Assistant Identity */}
         <div className="flex items-start gap-2.5 min-w-0">
           <Button
             variant="outline"
@@ -79,20 +73,20 @@ export function GroupHeaderCard({
             nativeButton={false}
             render={
               <Link href="/groups">
-                <ArrowLeft className="size-4" />
+                <ArrowLeft className="size-3.5" />
                 <span className="sr-only">{t.groupDetails.backToGroups}</span>
               </Link>
             }
           />
-          <div className="space-y-1 min-w-0">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-semibold text-foreground leading-snug">
+              <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
                 {t.groupDetails.groupLeader}: {group.leader.fullName}
               </h1>
               {group.leader.badgeNoOriginal && (
-                <span className="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-0.5 rounded-sm border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] font-semibold tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] px-1.5 py-0.5 rounded-[4px] border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] font-semibold tabular-nums">
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--badge-group-leader-dot)]" />
-                  <span>{t.groupDetails.badge}: {group.leader.badgeNoOriginal}</span>
+                  <span>{group.leader.badgeNoOriginal}</span>
                 </span>
               )}
               {group.leader.phone && (
@@ -100,52 +94,45 @@ export function GroupHeaderCard({
                   {formatBangladeshiPhone(group.leader.phone)}
                 </span>
               )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      className="inline-flex items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                      aria-label={t.groupDetails.reportRuleInfo}
-                    >
-                      <Info className="size-3.5 text-muted-foreground hover:text-primary transition-colors" />
-                    </button>
-                  }
-                />
-                <TooltipContent side="right" className="max-w-xs">
-                  {t.groupDetails.reportRuleTooltip}
-                </TooltipContent>
-              </Tooltip>
             </div>
 
-            {/* Assistant Leader Status Strip */}
-            <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+            {/* Quiet Metadata Strip: Assistant Leader */}
+            <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-muted-foreground">
               {group.assistantLeader ? (
-                <div className="inline-flex items-center gap-1.5 flex-wrap">
-                  <span className="font-medium text-foreground inline-flex items-center gap-1">
-                    <ShieldCheck className="size-3.5 text-primary" />
+                <>
+                  <span className="inline-flex items-center gap-1 text-foreground/85 font-medium">
+                    <ShieldCheck className="size-3.5 text-primary shrink-0" />
                     <span>{t.groupDetails.assistantLeaderTitle}: {group.assistantLeader.fullName}</span>
                   </span>
                   {group.assistantLeader.badgeNoOriginal && (
-                    <Badge variant="secondary" className="font-mono text-xs py-0 tabular-nums">
-                      {t.groupDetails.badge}: {group.assistantLeader.badgeNoOriginal}
-                    </Badge>
+                    <>
+                      <span className="text-border" aria-hidden="true">·</span>
+                      <span className="font-mono tabular-nums text-[11px] text-foreground/80">
+                        {group.assistantLeader.badgeNoOriginal}
+                      </span>
+                    </>
                   )}
                   {group.assistantLeader.phone && (
-                    <span className="font-mono text-xs tabular-nums hidden sm:inline">
-                      {formatBangladeshiPhone(group.assistantLeader.phone)}
-                    </span>
+                    <>
+                      <span className="text-border hidden sm:inline" aria-hidden="true">·</span>
+                      <span className="font-mono text-[11px] tabular-nums hidden sm:inline">
+                        {formatBangladeshiPhone(group.assistantLeader.phone)}
+                      </span>
+                    </>
                   )}
                   {canManage && (
-                    <button
-                      type="button"
-                      onClick={() => setChangeAssistantOpen(true)}
-                      className="text-xs font-medium text-primary hover:underline ml-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm px-1"
-                    >
-                      {t.groupDetails.changeAssistantAction}
-                    </button>
+                    <>
+                      <span className="text-border" aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setChangeAssistantOpen(true)}
+                        className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                      >
+                        {t.groupDetails.changeAssistantAction}
+                      </button>
+                    </>
                   )}
-                </div>
+                </>
               ) : (
                 <div className="inline-flex items-center gap-2">
                   <span className="text-[var(--status-warning)] inline-flex items-center gap-1 font-medium text-xs">
@@ -170,14 +157,14 @@ export function GroupHeaderCard({
         </div>
 
         {/* Top-Right Uniform h-8 (32px) Controls */}
-        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+        <div className="flex items-center gap-1.5 self-start sm:self-center shrink-0">
           {isReady ? (
-            <Badge variant="success" className="h-7 px-2.5 gap-1.5">
+            <Badge variant="success" className="h-8 px-2.5 gap-1.5 text-xs">
               <CheckCircle2 className="size-3.5" />
               <span>{t.groupDetails.readyBadge}</span>
             </Badge>
           ) : (
-            <Badge variant="warning" className="h-7 px-2.5 gap-1.5">
+            <Badge variant="warning" className="h-8 px-2.5 gap-1.5 text-xs">
               <AlertTriangle className="size-3.5" />
               <span>{t.groupDetails.needsFixBadge}</span>
             </Badge>

@@ -125,7 +125,7 @@ export function SelectionHeaderMenu({
   return (
     <div
       ref={anchorRef}
-      className="inline-flex items-center justify-center gap-0.5 select-none"
+      className="relative inline-flex items-center justify-center select-none"
     >
       <Checkbox
         checked={allVisibleSelected}
@@ -149,7 +149,7 @@ export function SelectionHeaderMenu({
                   isEn ? "Selection options" : "নির্বাচন বিকল্পসমূহ"
                 }
                 className={cn(
-                  "inline-flex h-5 w-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+                  "absolute left-full top-1/2 ml-0.5 -translate-y-1/2 inline-flex h-5 w-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 )}
               >
                 <ChevronDown className="size-3" />

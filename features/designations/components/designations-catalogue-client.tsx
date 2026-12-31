@@ -6,7 +6,6 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { Plus, Award, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -98,35 +97,7 @@ export function DesignationsCatalogueClient({
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
-              {t.designations.title}
-            </h1>
-            <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              {t.common.total}: {enToBnDigits(designations.length)}
-            </Badge>
-          </div>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground text-pretty">
-            {t.designations.description}
-          </p>
-        </div>
-
-        {canManageSettings && (
-          <Button
-            onClick={handleAddAssistantDeputy}
-            disabled={isPending}
-            className="gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
-          </Button>
-        )}
-      </div>
-
+    <div className="space-y-3">
       {message && (
         <Alert variant="success">
           <AlertDescription>{message}</AlertDescription>
@@ -139,89 +110,112 @@ export function DesignationsCatalogueClient({
         </Alert>
       )}
 
-      {/* Info Card on Hierarchy */}
-      <Card className="shadow-none border border-border">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Award className="h-4 w-4 text-primary" />
-            {t.designations.hierarchyTitle}
-          </CardTitle>
-          <CardDescription>
-            {t.designations.hierarchyDesc}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto border-t border-border">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
-                  <TableHead className="w-20 text-center font-semibold">{t.designations.priority}</TableHead>
-                  <TableHead className="w-24 text-center font-semibold">{t.designations.positionOrderCol}</TableHead>
-                  <TableHead className="min-w-48 font-semibold">{t.designations.name}</TableHead>
-                  <TableHead className="min-w-36 font-semibold">{t.designations.code}</TableHead>
-                  <TableHead className="w-32 text-center font-semibold">{t.designations.badgeType}</TableHead>
-                  <TableHead className="w-24 text-center font-semibold">{t.common.actions}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {designations.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="p-4 text-center">
-                      <EmptyState
-                        title={t.designations.emptyCatalogTitle}
-                        description={t.designations.emptyCatalogDesc}
-                        className="border-0 shadow-none py-8"
-                      />
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  designations.map((d) => (
-                    <TableRow key={d.id} className="h-12 hover:bg-muted/30">
-                      <TableCell className="text-center font-mono font-medium tabular-nums">
-                        {enToBnDigits(d.reportPriority)}
-                      </TableCell>
-                      <TableCell className="text-center font-mono tabular-nums">
-                        {d.positionOrder !== null ? enToBnDigits(d.positionOrder) : "—"}
-                      </TableCell>
-                      <TableCell className="font-semibold text-foreground">
-                        {d.nameBn}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {d.code}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none ${getBadgeColorClass(d.badgeTypeLabel)}`}
-                        >
-                          {d.badgeTypeLabel}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {canManageSettings &&
-                        d.category === "assistant_deputy_head" &&
-                        (d.positionOrder ?? 0) > 2 ? (
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            onClick={() => setDeleteTarget(d)}
-                            disabled={isPending}
-                            aria-label={`"${d.nameBn}" পদবি মুছে ফেলুন`}
-                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.92] transition-transform"
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        ) : (
-                          <span className="text-muted-foreground/40">—</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+      {/* Unified Command Sheet: Header + Hairline Catalogue Grid + Footer */}
+      <div className="command-sheet">
+        <div className="command-sheet-header">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
+              {t.designations.title}
+            </h1>
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {t.common.total}: {enToBnDigits(designations.length)}
+            </Badge>
+            <span className="hidden lg:inline text-xs text-muted-foreground">
+              · {t.designations.description}
+            </span>
           </div>
-        </CardContent>
-      </Card>
+
+          {canManageSettings && (
+            <Button
+              size="sm"
+              onClick={handleAddAssistantDeputy}
+              disabled={isPending}
+              className="gap-1.5"
+            >
+              <Plus className="size-3.5" />
+              {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
+            </Button>
+          )}
+        </div>
+
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-20 text-center">{t.designations.priority}</TableHead>
+              <TableHead className="w-24 text-center">{t.designations.positionOrderCol}</TableHead>
+              <TableHead className="min-w-48">{t.designations.name}</TableHead>
+              <TableHead className="min-w-36">{t.designations.code}</TableHead>
+              <TableHead className="w-32 text-center">{t.designations.badgeType}</TableHead>
+              <TableHead className="w-20 text-center">{t.common.actions}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {designations.length === 0 ? (
+              <TableRow className="hover:bg-transparent border-0">
+                <TableCell colSpan={6} className="border-0 p-0 text-center align-middle">
+                  <EmptyState
+                    title={t.designations.emptyCatalogTitle}
+                    description={t.designations.emptyCatalogDesc}
+                    className="border-0 rounded-none bg-transparent shadow-none py-10"
+                  />
+                </TableCell>
+              </TableRow>
+            ) : (
+              designations.map((d) => (
+                <TableRow key={d.id}>
+                  <TableCell className="text-center font-mono font-medium tabular-nums">
+                    {enToBnDigits(d.reportPriority)}
+                  </TableCell>
+                  <TableCell className="text-center font-mono tabular-nums">
+                    {d.positionOrder !== null ? enToBnDigits(d.positionOrder) : "—"}
+                  </TableCell>
+                  <TableCell className="font-semibold text-foreground">
+                    {d.nameBn}
+                  </TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">
+                    {d.code}
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-semibold select-none ${getBadgeColorClass(d.badgeTypeLabel)}`}
+                    >
+                      {d.badgeTypeLabel}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    {canManageSettings &&
+                    d.category === "assistant_deputy_head" &&
+                    (d.positionOrder ?? 0) > 2 ? (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        onClick={() => setDeleteTarget(d)}
+                        disabled={isPending}
+                        aria-label={`"${d.nameBn}" পদবি মুছে ফেলুন`}
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.92] transition-transform"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground/40">—</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        <div className="command-sheet-footer">
+          <span className="inline-flex items-center gap-1.5">
+            <Award className="size-3.5 text-primary" />
+            <span>{t.designations.hierarchyTitle}</span>
+          </span>
+          <span className="font-mono tabular-nums">
+            {t.common.total}: {enToBnDigits(designations.length)}
+          </span>
+        </div>
+      </div>
 
       {/* Delete Confirmation Alert Dialog */}
       <AlertDialog

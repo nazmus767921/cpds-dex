@@ -4,7 +4,7 @@
 **Status:** Active & Authoritative  
 **Target Platform:** Next.js 16 App Router, Tailwind CSS v4, shadcn/ui & Base UI primitives  
 **Typography Core:** Geist + Noto Sans Bengali (`--font-sans`, `--font-heading`), Geist Mono + Noto Sans Bengali (`--font-mono`)  
-**Design Standards:** Heritage Pine & Warm Archival Stone · Studio Inset-Sheet Shell · Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
+**Design Standards:** Heritage Pine & Warm Archival Stone · Fused Command-Sheet Architecture & Full Hairline Data Grids · Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
 
 ---
 

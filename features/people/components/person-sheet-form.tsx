@@ -53,18 +53,14 @@ import {
   formatAlphanumericCode,
   normalizeAlphanumericCodeOrNull,
 } from "@/domain/people/code-formatter";
+import { DesignationSelect } from "@/features/designations/components/designation-select";
+import type { DesignationOption } from "@/domain/designations/singleton";
 import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
-import { getBadgeColorClass } from "@/lib/badge-colors";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { cn } from "@/lib/utils";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 
-export interface DesignationOption {
-  id: string;
-  nameBn: string;
-  category: string;
-  badgeTypeLabel: string;
-}
+export type { DesignationOption };
 
 export interface PersonSheetFormProps {
   person: PersonItem | null;
@@ -508,78 +504,16 @@ function PersonFormInner({
               <Label htmlFor="designation" className="text-xs sm:text-sm font-semibold">
                 {t.personForm.designationOptional}
               </Label>
-              <Select
+              <DesignationSelect
+                id="designation"
                 value={designationId}
                 onValueChange={handleDesignationChange}
+                designations={designations}
+                currentPersonId={person?.id ?? null}
                 disabled={loading}
-              >
-                <SelectTrigger id="designation" className="w-full h-9 text-base sm:text-sm">
-                  <SelectValue placeholder={t.dossier.selectRole}>
-                    {(val: string) => {
-                      if (!val || val === "none") {
-                        return (
-                          <span className="flex items-center gap-2">
-                            <span>{t.dossier.noRole}</span>
-                            <span
-                              className={cn(
-                                "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
-                                getBadgeColorClass("লাল")
-                              )}
-                            >
-                              লাল
-                            </span>
-                          </span>
-                        );
-                      }
-                      const found = designations.find((d) => d.id === val);
-                      if (!found) return t.dossier.selectRole;
-                      return (
-                        <span className="flex items-center gap-2">
-                          <span>{found.nameBn}</span>
-                          <span
-                            className={cn(
-                              "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
-                              getBadgeColorClass(found.badgeTypeLabel)
-                            )}
-                          >
-                            {found.badgeTypeLabel}
-                          </span>
-                        </span>
-                      );
-                    }}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="border border-border shadow-lg">
-                  <SelectItem value="none">
-                    <div className="flex items-center justify-between w-full gap-3">
-                      <span>{t.dossier.noRole}</span>
-                      <span
-                        className={cn(
-                          "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
-                          getBadgeColorClass("লাল")
-                        )}
-                      >
-                        লাল
-                      </span>
-                    </div>
-                  </SelectItem>
-                  {designations.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>
-                      <div className="flex items-center justify-between w-full gap-3">
-                        <span>{d.nameBn}</span>
-                        <span
-                          className={cn(
-                            "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
-                            getBadgeColorClass(d.badgeTypeLabel)
-                          )}
-                        >
-                          {d.badgeTypeLabel}
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                placeholder={t.dossier.selectRole}
+                noRoleLabel={t.dossier.noRole}
+              />
             </div>
 
             {/* Badge Number */}
@@ -723,7 +657,7 @@ export function PersonSheetForm({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card rounded-xl"
+        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card rounded-lg"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <div className="flex items-center justify-between gap-3">

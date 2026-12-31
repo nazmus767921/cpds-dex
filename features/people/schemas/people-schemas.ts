@@ -87,15 +87,26 @@ export const peopleFilterEnum = z.enum([
 ]);
 export type PeopleFilterType = z.infer<typeof peopleFilterEnum>;
 
+export const peoplePhoneFilterEnum = z.enum(["all", "with-phone", "no-phone"]);
+export type PeoplePhoneFilterType = z.infer<typeof peoplePhoneFilterEnum>;
+
+export const peopleSortByEnum = z.enum(["hierarchy", "badge", "name", "created_at"]);
+export type PeopleSortByType = z.infer<typeof peopleSortByEnum>;
+
+export const peopleSortOrderEnum = z.enum(["asc", "desc"]);
+export type PeopleSortOrderType = z.infer<typeof peopleSortOrderEnum>;
+
 export const peopleQuerySchema = z.object({
   search: z.string().trim().optional(),
   designationId: z.string().optional(),
+  groupId: z.string().optional(),
+  phoneFilter: peoplePhoneFilterEnum.optional().default("all"),
   status: z.enum(["active", "archived", "all"]).default("active"),
   filter: peopleFilterEnum.optional(),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(5000).default(50),
-  sortBy: z.enum(["hierarchy", "badge", "name", "created_at"]).default("hierarchy"),
-  sortOrder: z.enum(["asc", "desc"]).default("asc"),
+  sortBy: peopleSortByEnum.default("hierarchy"),
+  sortOrder: peopleSortOrderEnum.default("asc"),
 });
 
 export type PeopleQueryParams = z.input<typeof peopleQuerySchema>;

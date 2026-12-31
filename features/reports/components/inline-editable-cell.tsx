@@ -414,14 +414,17 @@ export function InlineEditableCell({
       </span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center"
+        className={cn(
+          "pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center justify-center",
+          align === "right" ? "left-1.5" : "right-1.5"
+        )}
       >
         {isPending ? (
           <Loader2 className="size-2.5 animate-spin text-primary" />
         ) : justSaved ? (
           <Check className="size-2.5 text-[var(--status-success-dot)]" />
         ) : (
-          <Pencil className="size-2.5 text-muted-foreground opacity-0 group-hover/inline-cell:opacity-70 transition-opacity bg-muted/90 rounded-xs" />
+          <Pencil className="size-2.5 text-muted-foreground opacity-0 group-hover/inline-cell:opacity-75 transition-opacity" />
         )}
       </span>
     </button>

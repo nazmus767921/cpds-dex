@@ -135,35 +135,41 @@ export function ReportHistoryTable({
 
       {/* Table */}
       <div className="rounded-md border border-border bg-card">
-        {runs.length === 0 ? (
-          <EmptyState
-            icon={FileText}
-            title={t.reports.noArchivedReports}
-            description={t.reports.noArchivedReportsDesc}
-            action={{
-              label: t.reports.goToReportCentre,
-              href: "/reports",
-              icon: FileText,
-            }}
-            className="border-0 shadow-none py-10"
-          />
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 text-xs">
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colDateTime}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colType}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colEventDesc}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colNotes}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-center">{t.reports.colRecordCount}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colCreator}</TableHead>
-                <TableHead className="px-4 py-3 font-medium text-muted-foreground text-right">
-                  <span className="sr-only">{locale === "en" ? "More options" : "আরও অপশন"}</span>
-                </TableHead>
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/40 text-xs">
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colDateTime}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colType}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colEventDesc}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colNotes}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground text-center">{t.reports.colRecordCount}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground">{t.reports.colCreator}</TableHead>
+              <TableHead className="px-4 py-3 font-medium text-muted-foreground text-right">
+                <span className="sr-only">{locale === "en" ? "More options" : "আরও অপশন"}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {runs.length === 0 ? (
+              <TableRow className="hover:bg-transparent border-0">
+                <TableCell colSpan={7} className="border-0 p-0 text-center align-middle">
+                  <div className="flex min-h-[280px] w-full items-center justify-center">
+                    <EmptyState
+                      icon={FileText}
+                      title={t.reports.noArchivedReports}
+                      description={t.reports.noArchivedReportsDesc}
+                      action={{
+                        label: t.reports.goToReportCentre,
+                        href: "/reports",
+                        icon: FileText,
+                      }}
+                      className="border-0 rounded-none bg-transparent shadow-none py-10"
+                    />
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {runs.map((run) => {
+            ) : (
+              runs.map((run) => {
                 const typeCfg = TYPE_CONFIG[run.reportType] || {
                   label: run.reportType,
                   badgeClass: "",
@@ -224,10 +230,10 @@ export function ReportHistoryTable({
                     </TableCell>
                   </TableRow>
                 );
-              })}
-            </TableBody>
-          </Table>
-        )}
+              })
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -204,8 +204,8 @@ export function AppHeader({
 
   return (
     <>
-      {/* Unified Matte Top Frame (h-13 = 52px) sharing --sidebar ground; every control locked to 32px (h-8 / size-8) */}
-      <header className="flex h-13 shrink-0 items-center justify-between bg-sidebar px-3.5 sm:px-4 md:pr-5 select-none window-drag-region">
+      {/* Slim Command Top Frame (h-12 = 48px) sharing --sidebar ground */}
+      <header className="flex h-12 shrink-0 items-center justify-between bg-sidebar px-3 sm:px-3.5 md:pr-4 select-none window-drag-region">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 window-no-drag">
           {onToggleMobileNav && (
             <Button

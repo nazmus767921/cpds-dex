@@ -29,9 +29,8 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -76,6 +75,7 @@ import {
   X,
   Check,
   Eye,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -83,6 +83,10 @@ import {
   getBadgeDotColorClass,
   getDualCueBadgeLabel,
 } from "@/lib/badge-colors";
+import {
+  isDesignationOccupiedByOther,
+  isSingletonDesignationCategory,
+} from "@/domain/designations/singleton";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 import type { DesignationOption } from "./person-sheet-form";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -163,14 +167,16 @@ function InlineBadgeColorSelector({
     );
   }
 
-  const orangeDes = designations.find(
-    (d) => d.category === "group_leader" || d.badgeTypeLabel === "কমলা"
+  const singletonItems = designations.filter((d) =>
+    isSingletonDesignationCategory(d.category)
   );
-  const greenDes = designations.find(
-    (d) => d.category === "deputy_head" || d.badgeTypeLabel === "সবুজ"
+  const groupLeaderItems = designations.filter(
+    (d) => d.category === "group_leader"
   );
-  const yellowDesList = designations.filter(
-    (d) => d.category === "assistant_deputy_head" || d.badgeTypeLabel === "হলুদ"
+  const otherItems = designations.filter(
+    (d) =>
+      !isSingletonDesignationCategory(d.category) &&
+      d.category !== "group_leader"
   );
 
   const handleSelectColor = (
@@ -224,66 +230,184 @@ function InlineBadgeColorSelector({
         <span aria-hidden="true" className={cn("size-1.5 rounded-full shrink-0", dotClass)} />
         <span className="truncate">{dualCueText}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-48 p-1">
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            onClick={() => handleSelectColor("কমলা", orangeDes?.id ?? null)}
-            className="cursor-pointer gap-2 py-1.5"
-          >
-            <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("কমলা"))} />
-            <span className="flex-1">গ্রুপ লিডার</span>
-            <span className="text-muted-foreground text-xs">কমলা</span>
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onClick={() => handleSelectColor("সবুজ", greenDes?.id ?? null)}
-            className="cursor-pointer gap-2 py-1.5"
-          >
-            <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("সবুজ"))} />
-            <span className="flex-1">উপ-প্রধান</span>
-            <span className="text-muted-foreground text-xs">সবুজ</span>
-          </DropdownMenuItem>
-
-          {yellowDesList.length > 1 ? (
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="gap-2 py-1.5">
-                <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
-                <span className="flex-1">সহকারী উপ-প্রধান</span>
-                <span className="text-muted-foreground text-xs">হলুদ</span>
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-44 p-1">
-                <DropdownMenuGroup>
-                  {yellowDesList.map((yd) => (
-                    <DropdownMenuItem
-                      key={yd.id}
-                      onClick={() => handleSelectColor("হলুদ", yd.id)}
-                      className="cursor-pointer gap-2 py-1.5"
+      <DropdownMenuContent align="start" className="min-w-68 max-w-xs p-1 border border-border bg-popover shadow-lg">
+        {singletonItems.length > 0 && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground leading-[1.55]">
+              শীর্ষ নেতৃত্ব (একক পদ)
+            </DropdownMenuLabel>
+            {singletonItems.map((d) => {
+              const occupiedByOther = isDesignationOccupiedByOther(d, person.id);
+              const isSelected = person.designationId === d.id;
+              return (
+                <DropdownMenuItem
+                  key={d.id}
+                  disabled={occupiedByOther}
+                  onClick={() => handleSelectColor(d.badgeTypeLabel as "সবুজ" | "হলুদ" | "কমলা" | "লাল", d.id)}
+                  aria-label={
+                    occupiedByOther
+                      ? `${d.nameBn} (${d.badgeTypeLabel}) — নির্ধারিত: ${d.activeHolderName}`
+                      : isSelected
+                        ? `${d.nameBn} (${d.badgeTypeLabel}) — বর্তমান`
+                        : `${d.nameBn} (${d.badgeTypeLabel}) — ফাঁকা`
+                  }
+                  className={cn(
+                    "cursor-pointer gap-2 py-1.5 items-start",
+                    occupiedByOther && "opacity-60 cursor-not-allowed"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "size-2 rounded-full shrink-0 mt-1.5",
+                      getBadgeDotColorClass(d.badgeTypeLabel)
+                    )}
+                  />
+                  <div className="flex flex-col flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {occupiedByOther && (
+                        <Lock
+                          aria-hidden="true"
+                          className="size-3 shrink-0 text-muted-foreground"
+                        />
+                      )}
+                      <span className="truncate text-sm font-medium leading-[1.5]">
+                        {d.nameBn}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "text-xs leading-[1.45] truncate",
+                        isSelected
+                          ? "text-primary font-medium"
+                          : "text-muted-foreground"
+                      )}
                     >
-                      <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
-                      <span>{yd.nameBn}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          ) : (
-            <DropdownMenuItem
-              onClick={() => handleSelectColor("হলুদ", yellowDesList[0]?.id ?? null)}
-              className="cursor-pointer gap-2 py-1.5"
-            >
-              <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
-              <span className="flex-1">সহকারী উপ-প্রধান</span>
-              <span className="text-muted-foreground text-xs">হলুদ</span>
-            </DropdownMenuItem>
-          )}
+                      {occupiedByOther
+                        ? `নির্ধারিত: ${d.activeHolderName}`
+                        : isSelected
+                          ? "বর্তমান"
+                          : "ফাঁকা"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0 mt-0.5">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border",
+                        getBadgeColorClass(d.badgeTypeLabel)
+                      )}
+                    >
+                      {d.badgeTypeLabel}
+                    </span>
+                    {isSelected && (
+                      <Check aria-hidden="true" className="size-3.5 text-primary" />
+                    )}
+                  </div>
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        )}
 
+        {singletonItems.length > 0 && <DropdownMenuSeparator />}
+
+        {groupLeaderItems.length > 0 && (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground leading-[1.55]">
+              গ্রুপ নেতৃত্ব
+            </DropdownMenuLabel>
+            {groupLeaderItems.map((d) => {
+              const isSelected = person.designationId === d.id;
+              return (
+                <DropdownMenuItem
+                  key={d.id}
+                  onClick={() => handleSelectColor("কমলা", d.id)}
+                  className="cursor-pointer gap-2 py-1.5"
+                >
+                  <span
+                    className={cn(
+                      "size-2 rounded-full shrink-0",
+                      getBadgeDotColorClass(d.badgeTypeLabel)
+                    )}
+                  />
+                  <span className="flex-1 truncate text-sm font-medium leading-[1.5]">
+                    {d.nameBn}
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
+                      getBadgeColorClass(d.badgeTypeLabel)
+                    )}
+                  >
+                    {d.badgeTypeLabel}
+                  </span>
+                  {isSelected && (
+                    <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        )}
+
+        {otherItems.length > 0 && (
+          <DropdownMenuGroup>
+            {otherItems.map((d) => {
+              const isSelected = person.designationId === d.id;
+              return (
+                <DropdownMenuItem
+                  key={d.id}
+                  onClick={() => handleSelectColor(d.badgeTypeLabel as "সবুজ" | "হলুদ" | "কমলা" | "লাল", d.id)}
+                  className="cursor-pointer gap-2 py-1.5"
+                >
+                  <span
+                    className={cn(
+                      "size-2 rounded-full shrink-0",
+                      getBadgeDotColorClass(d.badgeTypeLabel)
+                    )}
+                  />
+                  <span className="flex-1 truncate text-sm font-medium leading-[1.5]">
+                    {d.nameBn}
+                  </span>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
+                      getBadgeColorClass(d.badgeTypeLabel)
+                    )}
+                  >
+                    {d.badgeTypeLabel}
+                  </span>
+                  {isSelected && (
+                    <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuGroup>
+        )}
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground leading-[1.55]">
+            সাধারণ সদস্য
+          </DropdownMenuLabel>
           <DropdownMenuItem
             onClick={() => handleSelectColor("লাল", null)}
             className="cursor-pointer gap-2 py-1.5"
           >
             <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("লাল"))} />
-            <span className="flex-1">আনসার (সাধারণ)</span>
-            <span className="text-muted-foreground text-xs">লাল</span>
+            <span className="flex-1 text-sm font-medium leading-[1.5]">আনসার (সাধারণ)</span>
+            <span
+              className={cn(
+                "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
+                getBadgeColorClass("লাল")
+              )}
+            >
+              লাল
+            </span>
+            {!person.designationId && (
+              <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
+            )}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -664,33 +788,6 @@ export function PeopleTable({
 
   const selectedSet = selection.selectedSet;
 
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={Users}
-        title={t("common.empty", "কোনো আনসার পাওয়া যায়নি")}
-        description={
-          locale === "en"
-            ? "Change search filters or register a new Ansar."
-            : "অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"
-        }
-        action={
-          canEdit
-            ? {
-                label: t("people.addNew", "নতুন আনসার নিবন্ধন"),
-                href: "/people?action=new",
-                icon: UserPlus,
-              }
-            : undefined
-        }
-        secondaryAction={{
-          label: t("nav.importFromFile", "ফাইল থেকে তালিকা আনুন"),
-          href: "/imports/new",
-        }}
-      />
-    );
-  }
-
   // 1 (checkbox) + 9 content columns + 1 dossier inspect column = 11 columns total
   const totalColumns = (selectionEnabled ? 1 : 0) + 10;
 
@@ -725,8 +822,14 @@ export function PeopleTable({
       }}
       className="flex-1 h-full min-h-[420px] overflow-auto bg-card relative"
     >
-      <Table noContainer className="table-fixed min-w-[1260px] w-full border-collapse">
-        <TableHeader className="sticky top-0 z-20 bg-muted/45">
+      <Table
+        noContainer
+        className={cn(
+          "table-fixed min-w-[1260px] w-full border-collapse",
+          items.length === 0 && "h-full"
+        )}
+      >
+        <TableHeader className="sticky top-0 z-20 bg-muted">
           <TableRow className="hover:bg-transparent h-10 border-b border-border">
             {selectionEnabled && (
               <TableHead className={`w-14 p-0 text-center ${stickyHeaderCellClass}`}>
@@ -791,7 +894,42 @@ export function PeopleTable({
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={items.length === 0 ? "h-full" : undefined}>
+          {items.length === 0 ? (
+            <TableRow className="h-full hover:bg-transparent border-0">
+              <TableCell
+                colSpan={totalColumns}
+                className="h-full border-0 p-0 text-center align-middle"
+              >
+                <div className="flex h-full min-h-[260px] w-full items-center justify-center">
+                  <EmptyState
+                    icon={Users}
+                    title={t("common.empty", "কোনো আনসার পাওয়া যায়নি")}
+                    description={
+                      locale === "en"
+                        ? "Change search filters or register a new Ansar."
+                        : "অনুসন্ধানের ফিল্টার পরিবর্তন করুন অথবা নতুন আনসার নিবন্ধন করুন।"
+                    }
+                    action={
+                      canEdit
+                        ? {
+                            label: t("people.addNew", "নতুন আনসার নিবন্ধন"),
+                            href: "/people?action=new",
+                            icon: UserPlus,
+                          }
+                        : undefined
+                    }
+                    secondaryAction={{
+                      label: t("nav.importFromFile", "ফাইল থেকে তালিকা আনুন"),
+                      href: "/imports/new",
+                    }}
+                    className="border-0 rounded-none bg-transparent shadow-none py-10"
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            <>
           {paddingTop > 0 && (
             <tr aria-hidden="true">
               <td
@@ -1160,6 +1298,8 @@ export function PeopleTable({
                 style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }}
               />
             </tr>
+          )}
+            </>
           )}
         </TableBody>
       </Table>

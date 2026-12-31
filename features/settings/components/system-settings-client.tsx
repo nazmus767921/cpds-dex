@@ -321,30 +321,34 @@ export function SystemSettingsClient({
     departmentBadgePrefix.trim().length > 0;
 
   return (
-    <div className="space-y-6 max-w-5xl pb-12 font-sans">
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl font-semibold text-foreground font-heading text-balance">
-          {t.settings.title}
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed text-pretty">
-          {t.settings.description}
-        </p>
+    <div className="space-y-3 pb-8 font-sans">
+      <div className="command-sheet">
+        <div className="command-sheet-header">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h1 className="text-base sm:text-[17px] font-semibold text-foreground font-heading leading-snug">
+              {t.settings.title}
+            </h1>
+            <span className="text-xs text-muted-foreground">
+              · {t.settings.description}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Language Preference Card */}
       <Card className="shadow-none">
-        <CardHeader className="border-b border-border/60 pb-4">
+        <CardHeader className="border-b border-border/60 py-3 px-4">
           <div className="flex items-center gap-2">
-            <Globe className="size-4 text-muted-foreground shrink-0" />
-            <CardTitle className="text-base font-semibold text-foreground">
+            <Globe className="size-3.5 text-muted-foreground shrink-0" />
+            <CardTitle className="text-sm font-semibold text-foreground">
               {t.settings.languageTitle}
             </CardTitle>
           </div>
-          <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground text-pretty">
+          <CardDescription className="text-xs leading-relaxed text-muted-foreground text-pretty">
             {t.settings.languageDesc}
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
             <button
               type="button"
@@ -384,21 +388,21 @@ export function SystemSettingsClient({
         </CardContent>
       </Card>
 
-      <form onSubmit={handleSave} className="space-y-6">
+      <form onSubmit={handleSave} className="space-y-3">
         <Card className="shadow-none">
-          <CardHeader className="border-b border-border/60 pb-4">
+          <CardHeader className="border-b border-border/60 py-3 px-4">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="size-4 text-muted-foreground shrink-0" />
-              <CardTitle className="text-base font-semibold text-foreground">
+              <SlidersHorizontal className="size-3.5 text-muted-foreground shrink-0" />
+              <CardTitle className="text-sm font-semibold text-foreground">
                 {t.settings.prefixTitle}
               </CardTitle>
             </div>
-            <CardDescription className="text-xs sm:text-sm leading-relaxed text-muted-foreground">
+            <CardDescription className="text-xs leading-relaxed text-muted-foreground">
               {t.settings.prefixDesc}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-5 pt-6">
+          <CardContent className="space-y-4 p-4">
             <div className="space-y-2 max-w-xs">
               <Label
                 htmlFor="badgePrefix"

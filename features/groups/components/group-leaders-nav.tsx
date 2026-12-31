@@ -75,18 +75,23 @@ export function GroupLeadersNavContent({
     }
   }, [activeGroupId]);
 
+  const totalMembers = useMemo(
+    () => filteredGroups.reduce((sum, g) => sum + (g.memberCount || 0), 0),
+    [filteredGroups]
+  );
+
   return (
-    <div className={cn("flex flex-col h-full bg-muted/20 select-none", className)}>
-      {/* Search Bar & Header */}
-      <div className="p-3 border-b border-border space-y-2 shrink-0">
-        <div className="flex items-center justify-between">
+    <div className={cn("flex flex-col h-full bg-sidebar/40 select-none", className)}>
+      {/* Quiet Header & Search */}
+      <div className="px-3 pt-3 pb-2.5 border-b border-border/70 space-y-2.5 shrink-0">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <Users className="size-3.5 text-muted-foreground" />
             <span>গ্রুপ তালিকা</span>
           </div>
-          <Badge variant="secondary" className="font-mono tabular-nums text-xs px-1.5 py-0">
+          <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
             {`${enToBnDigits(groups.length)}টি`}
-          </Badge>
+          </span>
         </div>
 
         <div className="relative">
@@ -95,7 +100,7 @@ export function GroupLeadersNavContent({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="নাম বা ব্যাজ দিয়ে খুঁজুন..."
-            className="h-8 pl-8 pr-7 text-base sm:text-xs bg-card focus-visible:ring-1"
+            className="h-8 pl-8 pr-7 text-base sm:text-xs bg-card border-border/80 rounded-md focus-visible:ring-1"
           />
           {query.length > 0 && (
             <button
@@ -108,18 +113,12 @@ export function GroupLeadersNavContent({
             </button>
           )}
         </div>
-
-        {query.trim().length > 0 && (
-          <div className="text-xs text-muted-foreground font-mono tabular-nums px-0.5">
-            {`${enToBnDigits(filteredGroups.length)}টি গ্রুপ পাওয়া গেছে`}
-          </div>
-        )}
       </div>
 
-      {/* Scrollable Group Leaders List */}
-      <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 min-h-0">
+      {/* Clean Calm Navigation List */}
+      <div className="flex-1 overflow-y-auto px-1.5 py-1.5 space-y-0.5 min-h-0">
         {filteredGroups.length === 0 ? (
-          <div className="py-8 text-center text-xs text-muted-foreground">
+          <div className="py-10 text-center text-xs text-muted-foreground">
             কোনো গ্রুপ পাওয়া যায়নি
           </div>
         ) : (
@@ -134,47 +133,58 @@ export function GroupLeadersNavContent({
                 href={`/groups/${g.id}`}
                 prefetch={true}
                 onClick={onItemClick}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden",
-                  "focus-visible:ring-2 focus-visible:ring-ring",
+                  "group relative flex items-center gap-2.5 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
+                  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
-                    ? "bg-card text-foreground font-medium border border-primary/30"
-                    : "border border-transparent text-foreground/80 hover:bg-muted/80 hover:text-foreground"
+                    ? "border-primary bg-primary/10 text-foreground font-semibold rounded-l-none"
+                    : "border-transparent text-foreground/80 hover:bg-muted/70 hover:text-foreground"
                 )}
                 title={`গ্রুপ লিডার: ${g.leader.fullName} | ব্যাজ: ${g.leader.badgeNoOriginal || "নেই"} | সদস্য: ${enToBnDigits(g.memberCount)} জন`}
               >
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
-                  />
-                )}
-
-                {/* 2nd Part of Badge Number */}
+                {/* Quiet Tabular Index */}
                 <span
                   className={cn(
-                    "inline-flex items-center justify-center min-w-[1.75rem] h-5 px-1 rounded-sm font-mono tabular-nums text-xs font-semibold border shrink-0 leading-none",
+                    "w-6 text-right font-mono tabular-nums text-[11px] shrink-0",
                     isActive
-                      ? "border-primary/35 bg-[var(--status-success-bg)] text-primary"
-                      : "border-border bg-card text-muted-foreground"
+                      ? "text-primary font-semibold"
+                      : "text-muted-foreground/75 group-hover:text-muted-foreground"
                   )}
                 >
-                  {badgeSuffix}
+                  {badgeSuffix || "—"}
                 </span>
 
                 {/* Leader Name */}
-                <span className="truncate flex-1 font-medium leading-snug">
+                <span className="truncate flex-1 leading-snug">
                   {g.leader.fullName}
                 </span>
 
-                {/* Member Count */}
-                <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0 pl-1">
+                {/* Subtle Member Count */}
+                <span
+                  className={cn(
+                    "font-mono tabular-nums text-[11px] shrink-0",
+                    isActive
+                      ? "text-primary/90 font-medium"
+                      : "text-muted-foreground/70 group-hover:text-muted-foreground"
+                  )}
+                >
                   {enToBnDigits(g.memberCount)}
                 </span>
               </Link>
             );
           })
         )}
+      </div>
+
+      {/* Quiet Footer */}
+      <div className="shrink-0 flex items-center justify-between border-t border-border/70 px-3 py-2 text-[11px] text-muted-foreground font-mono tabular-nums">
+        <span>
+          {query.trim().length > 0
+            ? `${enToBnDigits(filteredGroups.length)}টি পাওয়া গেছে`
+            : `${enToBnDigits(filteredGroups.length)}টি গ্রুপ`}
+        </span>
+        <span>{`${enToBnDigits(totalMembers)} জন`}</span>
       </div>
     </div>
   );

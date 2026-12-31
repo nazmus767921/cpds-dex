@@ -201,8 +201,10 @@ export async function addMemberToGroupAction(
       parsed.data.membershipRole,
       actor
     );
+    revalidatePath("/dashboard");
     revalidatePath("/groups");
     revalidatePath("/people");
+    revalidatePath("/reports");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true, data: { id: membership.id } };
   } catch (err) {
@@ -239,8 +241,10 @@ export async function addMembersToGroupAction(
       parsed.data.personIds,
       actor
     );
+    revalidatePath("/dashboard");
     revalidatePath("/groups");
     revalidatePath("/people");
+    revalidatePath("/reports");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return {
       success: true,

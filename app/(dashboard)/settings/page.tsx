@@ -54,7 +54,7 @@ async function SystemSettingsLoader() {
 
 export default function SystemSettingsPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <AdminSubNav />
       <Suspense fallback={<SystemSettingsSkeleton />}>
         <SystemSettingsLoader />

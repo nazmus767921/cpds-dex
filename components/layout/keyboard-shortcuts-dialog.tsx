@@ -46,6 +46,7 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["Tab"], bn: "টেবিলের পরবর্তী সম্পাদনাযোগ্য ঘরে যান", en: "Move to next editable cell" },
       { keys: ["Shift", "Tab"], bn: "পূর্ববর্তী সম্পাদনাযোগ্য ঘরে ফিরুন", en: "Move to previous editable cell" },
       { keys: ["Enter"], bn: "ইনলাইন পরিবর্তন সংরক্ষণ করুন", en: "Save inline edit" },
+      { keys: ["Esc"], bn: "টেবিলের নির্বাচিত সারি বাতিল করুন", en: "Clear table bulk selection" },
     ],
   },
 ];

@@ -204,8 +204,8 @@ export function AppSidebar({
   const desktopContent = (
     <div className="flex h-full flex-col justify-between overflow-hidden">
       <div className="flex flex-col min-w-0">
-        {/* Brand Identity Header aligned flush with AppHeader (h-13 = 52px) */}
-        <div className="flex h-13 shrink-0 items-center px-2.5 overflow-hidden window-drag-region">
+        {/* Brand Identity Header aligned flush with AppHeader (h-12 = 48px) */}
+        <div className="flex h-12 shrink-0 items-center px-2.5 overflow-hidden window-drag-region">
           <Link
             href="/dashboard"
             className="flex items-center h-9 w-full rounded-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring overflow-hidden window-no-drag"
@@ -253,8 +253,8 @@ export function AppSidebar({
 
       {/* Quiet Version Stamp */}
       {!collapsed && (
-        <div className="h-10 px-4 flex items-center shrink-0">
-          <div className="text-xs text-muted-foreground font-mono tabular-nums truncate">
+        <div className="h-9 px-3.5 flex items-center shrink-0 border-t border-sidebar-border/60">
+          <div className="text-[11px] text-muted-foreground font-mono tabular-nums truncate">
             {locale === "en" ? `v${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}
           </div>
         </div>
@@ -265,7 +265,7 @@ export function AppSidebar({
   const mobileContent = (
     <div className="flex h-full flex-col justify-between">
       <div>
-        <div className="flex h-13 shrink-0 items-center justify-between border-b border-sidebar-border px-4">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border px-3.5">
           <div className="flex items-center gap-2.5">
             <div className="size-7 shrink-0 rounded-md border border-border bg-card p-0.5 flex items-center justify-center overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -320,7 +320,7 @@ export function AppSidebar({
       <aside
         className={cn(
           "hidden md:flex h-dvh flex-col bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden",
-          collapsed ? "w-16" : "w-58",
+          collapsed ? "w-16" : "w-56",
           className
         )}
       >

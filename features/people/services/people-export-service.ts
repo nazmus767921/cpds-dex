@@ -16,6 +16,8 @@ export interface ExportPeopleCsvParams {
   search?: string;
   filter?: "all" | "unassigned" | "no-badge" | "duplicate-badge" | "archived";
   designationId?: string;
+  groupId?: string;
+  phoneFilter?: "all" | "with-phone" | "no-phone";
   selectedIds?: string[];
   sortBy?: "hierarchy" | "badge" | "name" | "created_at";
   sortOrder?: "asc" | "desc";
@@ -86,6 +88,60 @@ export async function exportPeopleCsv(params: ExportPeopleCsvParams): Promise<st
       } else {
         conditions.push(eq(people.designationId, params.designationId));
       }
+    }
+
+    if (params.groupId && params.groupId !== "all") {
+      if (params.groupId === "assigned") {
+        conditions.push(
+          sql`(
+            EXISTS (
+              SELECT 1 FROM groups g
+              WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+            )
+            OR EXISTS (
+              SELECT 1 FROM group_memberships gm
+              JOIN groups g ON gm.group_id = g.id
+              WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+            )
+          )`
+        );
+      } else if (params.groupId === "unassigned") {
+        conditions.push(
+          sql`NOT EXISTS (
+              SELECT 1 FROM groups g
+              WHERE g.leader_person_id = ${people.id} AND g.status = 'active'
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM group_memberships gm
+              JOIN groups g ON gm.group_id = g.id
+              WHERE gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+            )`
+        );
+      } else {
+        conditions.push(
+          sql`(
+            EXISTS (
+              SELECT 1 FROM groups g
+              WHERE g.id = ${params.groupId} AND g.leader_person_id = ${people.id} AND g.status = 'active'
+            )
+            OR EXISTS (
+              SELECT 1 FROM group_memberships gm
+              JOIN groups g ON gm.group_id = g.id
+              WHERE gm.group_id = ${params.groupId} AND gm.person_id = ${people.id} AND gm.status = 'active' AND g.status = 'active'
+            )
+          )`
+        );
+      }
+    }
+
+    if (params.phoneFilter === "with-phone") {
+      conditions.push(
+        sql`${people.phone} IS NOT NULL AND TRIM(${people.phone}) != ''`
+      );
+    } else if (params.phoneFilter === "no-phone") {
+      conditions.push(
+        sql`(${people.phone} IS NULL OR TRIM(${people.phone}) = '')`
+      );
     }
 
     if (params.search && params.search.trim().length > 0) {

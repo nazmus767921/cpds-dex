@@ -4,7 +4,6 @@ import Link from "next/link";
 import { FileSpreadsheet, Eye, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { ImportBatchStatus } from "@/server/db/schema/imports";
@@ -57,95 +56,104 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
     }
   };
 
+  const totalCommitted = batches.reduce((sum, b) => sum + (b.committedRows || 0), 0);
+
   return (
-    <Card className="shadow-none border border-border">
-      <CardHeader className="flex flex-row items-center justify-between pb-4">
-        <div>
-          <CardTitle className="text-base font-semibold text-foreground text-balance">
+    <div className="command-sheet">
+      <div className="command-sheet-header">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
             {t.imports.title}
-          </CardTitle>
-          <CardDescription className="text-xs sm:text-sm text-pretty mt-0.5">
-            {t.imports.description}
-          </CardDescription>
+          </h1>
+          <Badge variant="secondary" className="font-mono tabular-nums">
+            {enToBnDigits(batches.length)}
+          </Badge>
+          <span className="hidden md:inline text-xs text-muted-foreground">
+            · {t.imports.description}
+          </span>
         </div>
         {canImport && (
           <Link
             href="/imports/new"
-            className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-2")}
+            className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-1.5")}
           >
-            <PlusCircle className="size-4" />
+            <PlusCircle className="size-3.5" />
             {t.nav.importFromFile}
           </Link>
         )}
-      </CardHeader>
-      <CardContent>
-        <div className="border border-border rounded-md overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
-                <TableHead>{t.imports.colFileName}</TableHead>
-                <TableHead>{t.common.status}</TableHead>
-                <TableHead className="text-right">{t.imports.totalRowsMetric}</TableHead>
-                <TableHead className="text-right">{t.imports.colCommittedRows}</TableHead>
-                <TableHead>{t.imports.colUploadTime}</TableHead>
-                <TableHead className="text-center w-20">{t.common.actions}</TableHead>
+      </div>
+
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>{t.imports.colFileName}</TableHead>
+            <TableHead className="w-32">{t.common.status}</TableHead>
+            <TableHead className="w-28 text-right">{t.imports.totalRowsMetric}</TableHead>
+            <TableHead className="w-28 text-right">{t.imports.colCommittedRows}</TableHead>
+            <TableHead className="w-44">{t.imports.colUploadTime}</TableHead>
+            <TableHead className="w-16 text-center">{t.common.actions}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {batches.length === 0 ? (
+            <TableRow className="hover:bg-transparent border-0">
+              <TableCell colSpan={6} className="border-0 p-0 text-center align-middle">
+                <EmptyState
+                  icon={FileSpreadsheet}
+                  title={t.imports.emptyHistoryTitle}
+                  description={t.imports.emptyHistoryDesc}
+                  action={
+                    canImport
+                      ? {
+                          label: t.nav.importFromFile,
+                          href: "/imports/new",
+                          icon: FileSpreadsheet,
+                        }
+                      : undefined
+                  }
+                  className="border-0 rounded-none bg-transparent shadow-none py-10"
+                />
+              </TableCell>
+            </TableRow>
+          ) : (
+            batches.map((b) => (
+              <TableRow key={b.id}>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FileSpreadsheet className="size-3.5 text-primary shrink-0" />
+                    <span className="truncate max-w-[240px] sm:max-w-md">{b.sourceFilename}</span>
+                  </div>
+                </TableCell>
+                <TableCell>{getStatusBadge(b.status)}</TableCell>
+                <TableCell className="text-right font-mono text-xs tabular-nums">
+                  {enToBnDigits(b.totalRows)}
+                </TableCell>
+                <TableCell className="text-right font-mono text-xs tabular-nums text-[var(--status-success)] font-semibold">
+                  {enToBnDigits(b.committedRows)}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground font-mono tabular-nums">
+                  {new Date(b.createdAt).toLocaleString("bn-BD")}
+                </TableCell>
+                <TableCell className="text-center">
+                  <Link
+                    href={`/imports/${b.id}`}
+                    title={t.imports.viewBatchAction}
+                    className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "active:scale-[0.92] transition-transform")}
+                  >
+                    <Eye className="size-3.5" />
+                    <span className="sr-only">{t.imports.viewBatchAction}</span>
+                  </Link>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {batches.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="p-4 text-center">
-                    <EmptyState
-                      icon={FileSpreadsheet}
-                      title={t.imports.emptyHistoryTitle}
-                      description={t.imports.emptyHistoryDesc}
-                      action={
-                        canImport
-                          ? {
-                              label: t.nav.importFromFile,
-                              href: "/imports/new",
-                              icon: FileSpreadsheet,
-                            }
-                          : undefined
-                      }
-                      className="border-0 shadow-none py-6"
-                    />
-                  </TableCell>
-                </TableRow>
-              ) : (
-                batches.map((b) => (
-                  <TableRow key={b.id} className="h-12 hover:bg-muted/30">
-                    <TableCell className="font-medium flex items-center gap-2">
-                      <FileSpreadsheet className="h-4 w-4 text-primary shrink-0" />
-                      <span className="truncate max-w-[200px] sm:max-w-xs">{b.sourceFilename}</span>
-                    </TableCell>
-                    <TableCell>{getStatusBadge(b.status)}</TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
-                      {enToBnDigits(b.totalRows)}
-                    </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums text-[var(--status-success)] font-semibold">
-                      {enToBnDigits(b.committedRows)}
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {new Date(b.createdAt).toLocaleString("bn-BD")}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Link
-                        href={`/imports/${b.id}`}
-                        title={t.imports.viewBatchAction}
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "active:scale-[0.92] transition-transform")}
-                      >
-                        <Eye className="size-3.5" />
-                        <span className="sr-only">{t.imports.viewBatchAction}</span>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+            ))
+          )}
+        </TableBody>
+      </Table>
+
+      <div className="command-sheet-footer font-mono tabular-nums">
+        <span>{`${t.common.total}: ${enToBnDigits(batches.length)}`}</span>
+        <span>{`${t.imports.colCommittedRows}: ${enToBnDigits(totalCommitted)}`}</span>
+      </div>
+    </div>
   );
 }

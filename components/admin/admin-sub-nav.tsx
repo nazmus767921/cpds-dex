@@ -39,8 +39,11 @@ export function AdminSubNav() {
   const { locale } = useI18n();
 
   return (
-    <div className="max-w-5xl border-b border-border mb-6">
-      <div className="flex items-center gap-1.5 overflow-x-auto -mb-px">
+    <div className="shrink-0 w-full border-b border-border bg-muted/20 rounded-t-lg px-2">
+      <nav
+        aria-label={locale === "en" ? "Administration navigation" : "প্রশাসন নেভিগেশন"}
+        className="flex items-center gap-1 overflow-x-auto -mb-px"
+      >
         {adminTabs.map((tab) => {
           const isActive =
             pathname === tab.href || pathname.startsWith(`${tab.href}/`);
@@ -52,16 +55,16 @@ export function AdminSubNav() {
               key={tab.href}
               href={tab.href}
               className={cn(
-                "inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] font-medium border-b-2 whitespace-nowrap transition-colors duration-150 rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex items-center gap-1.5 h-10 px-3 text-xs sm:text-[13px] font-medium border-b-2 whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                 isActive
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
+                  ? "border-primary text-foreground font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/80"
               )}
               aria-current={isActive ? "page" : undefined}
             >
               <Icon
                 className={cn(
-                  "size-4 shrink-0 transition-colors",
+                  "size-3.5 shrink-0 transition-colors",
                   isActive ? "text-primary" : "text-muted-foreground"
                 )}
               />
@@ -69,7 +72,7 @@ export function AdminSubNav() {
             </Link>
           );
         })}
-      </div>
+      </nav>
     </div>
   );
 }

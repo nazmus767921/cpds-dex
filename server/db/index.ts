@@ -14,6 +14,7 @@ import * as schema from "./schema";
  */
 declare global {
   var __cpdsPglite: PGlite | undefined;
+  var __cpdsPgliteClosing: Promise<void> | undefined;
 }
 
 export function getDataDir(): string {
@@ -67,4 +68,25 @@ export async function checkDatabaseHealth(): Promise<{
     const message = err instanceof Error ? err.message : String(err);
     return { connected: false, latencyMs: Date.now() - start, error: message };
   }
+}
+
+/**
+ * Flushes WAL via CHECKPOINT and closes the embedded PGlite instance cleanly
+ * so `postmaster.pid` is removed and the data directory is never left corrupt
+ * before the desktop shell terminates the server process.
+ */
+export function closeDatabase(): Promise<void> {
+  globalThis.__cpdsPgliteClosing ??= (async () => {
+    try {
+      await client.exec("CHECKPOINT");
+    } catch {
+      // Best-effort checkpoint; still proceed to close()
+    }
+    try {
+      await client.close();
+    } catch {
+      // Already closed or shutting down
+    }
+  })();
+  return globalThis.__cpdsPgliteClosing;
 }

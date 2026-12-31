@@ -18,10 +18,10 @@ import {
   Hash,
   Loader2,
   Download,
-  Rows3,
-  AlignJustify,
+  X,
+  RotateCcw,
 } from "lucide-react";
-import { useTableDensity } from "@/lib/use-table-density";
+import { useEscapeClearSelection } from "@/hooks/use-range-selection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +81,13 @@ import {
 } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
-import type { PeopleFilterType } from "../schemas/people-schemas";
+import type {
+  PeopleFilterType,
+  PeoplePhoneFilterType,
+  PeopleSortByType,
+  PeopleSortOrderType,
+} from "../schemas/people-schemas";
+import type { PeopleFilterCounts } from "../services/people-service";
 
 interface PeopleDirectoryClientProps {
   initialItems: PersonItem[];
@@ -89,12 +95,17 @@ interface PeopleDirectoryClientProps {
   initialPage: number;
   initialPageSize: number;
   initialTotalPages: number;
+  initialFilterCounts?: PeopleFilterCounts;
   designations: DesignationOption[];
   activeGroups: GroupOptionSummary[];
   initialFilter?: PeopleFilterType;
   initialSearch?: string;
   initialPersonId?: string;
   initialDesignation?: string;
+  initialGroup?: string;
+  initialPhoneFilter?: PeoplePhoneFilterType;
+  initialSortBy?: PeopleSortByType;
+  initialSortOrder?: PeopleSortOrderType;
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
@@ -116,12 +127,17 @@ export function PeopleDirectoryClient({
   initialPage,
   initialPageSize,
   initialTotalPages,
+  initialFilterCounts,
   designations,
   activeGroups,
   initialFilter = "all",
   initialSearch = "",
   initialPersonId,
   initialDesignation = "all",
+  initialGroup = "all",
+  initialPhoneFilter = "all",
+  initialSortBy = "hierarchy",
+  initialSortOrder = "asc",
   canCreate,
   canEdit,
   canArchive,
@@ -135,11 +151,18 @@ export function PeopleDirectoryClient({
   const [page, setPage] = useState(initialPage);
   const [pageSize, setPageSize] = useState(initialPageSize || 5000);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
+  const [filterCounts, setFilterCounts] = useState<PeopleFilterCounts | null>(
+    initialFilterCounts ?? null
+  );
 
   const [searchInput, setSearchInput] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
   const [filterChip, setFilterChip] = useState<PeopleFilterType>(initialFilter);
   const [designationFilter, setDesignationFilter] = useState(initialDesignation);
+  const [groupFilter, setGroupFilter] = useState(initialGroup);
+  const [phoneFilter, setPhoneFilter] = useState<PeoplePhoneFilterType>(initialPhoneFilter);
+  const [sortBy, setSortBy] = useState<PeopleSortByType>(initialSortBy);
+  const [sortOrder, setSortOrder] = useState<PeopleSortOrderType>(initialSortOrder);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -189,7 +212,19 @@ export function PeopleDirectoryClient({
   }, [items, selectedIds]);
   const [isExporting, setIsExporting] = useState(false);
   const [isBulkExporting, setIsBulkExporting] = useState(false);
-  const { density, toggleDensity } = useTableDensity("comfortable");
+
+  const hasOverlayOpen =
+    sheetOpen ||
+    panelOpen ||
+    archiveOpen ||
+    bulkRemoveGroupOpen ||
+    bulkArchiveOpen ||
+    bulkClearBadgesOpen ||
+    bulkAssignBadgesOpen;
+
+  useEscapeClearSelection(selectedIds.length > 0 && !hasOverlayOpen, () =>
+    setSelectedIds([])
+  );
 
   // Restore saved people directory preferences when URL has no explicit query params
   useEffect(() => {
@@ -199,6 +234,10 @@ export function PeopleDirectoryClient({
       params.has("filter") ||
       params.has("q") ||
       params.has("designation") ||
+      params.has("group") ||
+      params.has("phone") ||
+      params.has("sort") ||
+      params.has("order") ||
       params.has("pageSize")
     ) {
       return;
@@ -279,7 +318,7 @@ export function PeopleDirectoryClient({
     return () => clearTimeout(handler);
   }, [searchInput]);
 
-  // Sync URL parameters (?filter=, ?q=, ?person=, ?page=, ?pageSize=, ?designation=)
+  // Sync URL parameters (?filter=, ?q=, ?person=, ?page=, ?pageSize=, ?designation=, ?group=, ?phone=, ?sort=, ?order=)
   useEffect(() => {
     const params = new URLSearchParams();
     if (filterChip && filterChip !== "all") {
@@ -290,6 +329,18 @@ export function PeopleDirectoryClient({
     }
     if (designationFilter && designationFilter !== "all") {
       params.set("designation", designationFilter);
+    }
+    if (groupFilter && groupFilter !== "all") {
+      params.set("group", groupFilter);
+    }
+    if (phoneFilter && phoneFilter !== "all") {
+      params.set("phone", phoneFilter);
+    }
+    if (sortBy && sortBy !== "hierarchy") {
+      params.set("sort", sortBy);
+      if (sortOrder === "desc") {
+        params.set("order", sortOrder);
+      }
     }
     if (panelOpen && selectedPerson) {
       params.set("person", selectedPerson.id);
@@ -305,24 +356,50 @@ export function PeopleDirectoryClient({
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [filterChip, debouncedSearch, designationFilter, panelOpen, selectedPerson, page, pageSize]);
+  }, [
+    filterChip,
+    debouncedSearch,
+    designationFilter,
+    groupFilter,
+    phoneFilter,
+    sortBy,
+    sortOrder,
+    panelOpen,
+    selectedPerson,
+    page,
+    pageSize,
+  ]);
 
-  // Fetch people on search, filter, page, or pageSize change (skip initial mount since server already rendered initialItems)
+  // Fetch people on search, filter, sort, page, or pageSize change (skip initial mount since server already rendered initialItems)
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
-    loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
+    loadPeople(
+      page,
+      debouncedSearch,
+      filterChip,
+      designationFilter,
+      pageSize,
+      groupFilter,
+      phoneFilter,
+      sortBy,
+      sortOrder
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterChip, designationFilter, pageSize]);
+  }, [page, debouncedSearch, filterChip, designationFilter, groupFilter, phoneFilter, sortBy, sortOrder, pageSize]);
 
   function loadPeople(
     targetPage: number,
     query = debouncedSearch,
     filter = filterChip,
     designation = designationFilter,
-    targetPageSize = pageSize
+    targetPageSize = pageSize,
+    group = groupFilter,
+    phone = phoneFilter,
+    targetSortBy = sortBy,
+    targetSortOrder = sortOrder
   ) {
     startTransition(async () => {
       window.dispatchEvent(new CustomEvent("top-bar-start"));
@@ -333,14 +410,19 @@ export function PeopleDirectoryClient({
           search: query || undefined,
           filter: filter,
           designationId: designation === "all" ? undefined : designation,
-          sortBy: "hierarchy",
-          sortOrder: "asc",
+          groupId: group === "all" ? undefined : group,
+          phoneFilter: phone,
+          sortBy: targetSortBy,
+          sortOrder: targetSortOrder,
         });
 
         setItems(res.items as PersonItem[]);
         setTotal(res.total);
         setPage(res.page);
         setTotalPages(res.totalPages);
+        if (res.filterCounts) {
+          setFilterCounts(res.filterCounts);
+        }
       } catch (err) {
         console.error("Failed to load people:", err);
         toast.error("আনসার তালিকা লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
@@ -349,6 +431,38 @@ export function PeopleDirectoryClient({
       }
     });
   }
+
+  function handleResetAdvancedFilters() {
+    setDesignationFilter("all");
+    setGroupFilter("all");
+    setPhoneFilter("all");
+    setSortBy("hierarchy");
+    setSortOrder("asc");
+    setPage(1);
+  }
+
+  function handleResetAllFilters() {
+    setSearchInput("");
+    setDebouncedSearch("");
+    setFilterChip("all");
+    setDesignationFilter("all");
+    setGroupFilter("all");
+    setPhoneFilter("all");
+    setSortBy("hierarchy");
+    setSortOrder("asc");
+    setPage(1);
+  }
+
+  const activeAdvancedFilterCount =
+    (designationFilter !== "all" ? 1 : 0) +
+    (groupFilter !== "all" ? 1 : 0) +
+    (phoneFilter !== "all" ? 1 : 0) +
+    (sortBy !== "hierarchy" ? 1 : 0);
+
+  const hasAnyActiveFilter =
+    filterChip !== "all" ||
+    searchInput.trim().length > 0 ||
+    activeAdvancedFilterCount > 0;
 
   function handleCreateClick() {
     setEditingPerson(null);
@@ -380,6 +494,9 @@ export function PeopleDirectoryClient({
     setSelectedPerson((prev) =>
       prev && prev.id === personId ? { ...prev, ...patch } : prev
     );
+    if ("designationId" in patch) {
+      router.refresh();
+    }
   }
 
   function handleBadgeUpdated(personId: string, newBadge: string | null) {
@@ -411,6 +528,7 @@ export function PeopleDirectoryClient({
 
   function handleSuccess() {
     loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize);
+    router.refresh();
     if (selectedPerson) {
       getPersonAction(selectedPerson.id).then((p) => {
         if (p) setSelectedPerson(p as PersonItem);
@@ -584,6 +702,10 @@ export function PeopleDirectoryClient({
         search: debouncedSearch || undefined,
         filter: filterChip,
         designationId: designationFilter !== "all" ? designationFilter : undefined,
+        groupId: groupFilter !== "all" ? groupFilter : undefined,
+        phoneFilter,
+        sortBy,
+        sortOrder,
         selectedIds: selectedOnly && selectedIds.length > 0 ? selectedIds : undefined,
       });
 
@@ -620,224 +742,417 @@ export function PeopleDirectoryClient({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
-      {/* Header with Title, Actions */}
-      <div className="shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
+    <div className="flex-1 flex flex-col min-h-0 md:h-full relative">
+      {/* Unified Fused Command Sheet: Header + Search/Filters + Hairline Grid + Docked Footer */}
+      <div className="command-sheet flex-1 min-h-0 flex flex-col relative">
+        {/* Strip 1: Header with Title, Count & Actions */}
+        <div className="command-sheet-header shrink-0">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
               {locale === "en" ? "Personnel" : "আনসার"}
             </h1>
-            <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              {locale === "en" ? `Total: ${enToBnDigits(total)} persons` : `মোট: ${enToBnDigits(total)} জন`}
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {locale === "en" ? `${enToBnDigits(total)} total` : `মোট ${enToBnDigits(total)} জন`}
             </Badge>
+            <span className="hidden lg:inline text-xs text-muted-foreground">
+              {locale === "en"
+                ? "· Search, register, and organize division personnel"
+                : "· খুঁজুন, নিবন্ধন করুন ও গ্রুপে বণ্টন করুন"}
+            </span>
           </div>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground text-pretty leading-relaxed">
-            {locale === "en"
-              ? "Search, register, and organize division personnel into groups."
-              : "এখানে আনসার খুঁজুন, নতুন আনসার নিবন্ধন করুন ও গ্রুপে বণ্টন করুন।"}
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleExportCsv(false)}
-            disabled={isExporting}
-          >
-            {isExporting ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Download className="size-3.5 text-muted-foreground" />
-            )}
-            {locale === "en" ? "Export CSV" : "এক্সপোর্ট CSV"}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            render={<Link href="/imports/new" />}
-            nativeButton={false}
-          >
-            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
-            {locale === "en" ? "Import from File" : "ফাইল থেকে আনুন"}
-          </Button>
-
-          {canCreate && (
-            <Button size="sm" onClick={handleCreateClick}>
-              <Plus className="size-3.5" />
-              {locale === "en" ? "New Ansar" : "নতুন আনসার"}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleExportCsv(false)}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5 text-muted-foreground" />
+              )}
+              {locale === "en" ? "Export CSV" : "এক্সপোর্ট CSV"}
             </Button>
-          )}
-        </div>
-      </div>
 
-      {/* Filter and Search Bar */}
-      <div className="shrink-0 space-y-2">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* Search box */}
-          <div className="relative flex-1 sm:max-w-xs">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={locale === "en" ? "Search by name, ID, phone, badge..." : "নাম, আনসার আইডি, মোবাইল, ব্যাজ..."}
-              className="pl-9 h-9 text-base sm:text-sm"
-            />
+            <Button
+              variant="outline"
+              size="sm"
+              render={<Link href="/imports/new" />}
+              nativeButton={false}
+            >
+              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+              {locale === "en" ? "Import from File" : "ফাইল থেকে আনুন"}
+            </Button>
+
+            {canCreate && (
+              <Button size="sm" onClick={handleCreateClick}>
+                <Plus className="size-3.5" />
+                {locale === "en" ? "New Ansar" : "নতুন আনসার"}
+              </Button>
+            )}
           </div>
+        </div>
 
-          {/* Quick Filter Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {FILTER_CHIPS.map((chip) => {
-              const chipLabel =
-                locale === "en"
-                  ? chip.key === "all"
-                    ? "All"
-                    : chip.key === "unassigned"
-                    ? "Unassigned"
-                    : chip.key === "no-badge"
-                    ? "No Badge"
-                    : chip.key === "duplicate-badge"
-                    ? "Duplicate Badge"
-                    : "Archived"
-                  : chip.label;
-
-              const isSelectedChip = filterChip === chip.key;
-              return (
-                <Button
-                  key={chip.key}
-                  variant={isSelectedChip ? "secondary" : "outline"}
-                  size="sm"
+        {/* Strip 2: Fused Search & Quick Filter Toolbar */}
+        <div className="command-sheet-toolbar shrink-0">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between w-full">
+            {/* Search box */}
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={locale === "en" ? "Search by name, ID, phone, badge..." : "নাম, আনসার আইডি, মোবাইল, ব্যাজ..."}
+                aria-label={locale === "en" ? "Search personnel" : "আনসার খুঁজুন"}
+                className="pl-8 pr-8 h-8 text-base sm:text-sm bg-card"
+              />
+              {searchInput && (
+                <button
+                  type="button"
                   onClick={() => {
-                    setFilterChip(chip.key);
+                    setSearchInput("");
+                    setDebouncedSearch("");
                     setPage(1);
                   }}
-                  className={
-                    isSelectedChip
-                      ? "border-foreground/25 bg-secondary text-foreground font-semibold"
-                      : "text-muted-foreground hover:text-foreground font-normal"
-                  }
+                  aria-label={locale === "en" ? "Clear search" : "খোঁজা মুছুন"}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {chipLabel}
-                </Button>
-              );
-            })}
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
 
-            {/* Designation filter popover ("আরও ফিল্টার") */}
-            <Popover>
-              <PopoverTrigger
-                render={
+            {/* Quick Filter Chips + More Filters + Refresh */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
+              {FILTER_CHIPS.map((chip) => {
+                const chipLabel =
+                  locale === "en"
+                    ? chip.key === "all"
+                      ? "All"
+                      : chip.key === "unassigned"
+                      ? "Unassigned"
+                      : chip.key === "no-badge"
+                      ? "No Badge"
+                      : chip.key === "duplicate-badge"
+                      ? "Duplicate Badge"
+                      : "Archived"
+                    : chip.label;
+
+                const chipCount = filterCounts
+                  ? chip.key === "all"
+                    ? filterCounts.all
+                    : chip.key === "unassigned"
+                    ? filterCounts.unassigned
+                    : chip.key === "no-badge"
+                    ? filterCounts.noBadge
+                    : chip.key === "duplicate-badge"
+                    ? filterCounts.duplicateBadge
+                    : filterCounts.archived
+                  : null;
+
+                const isSelectedChip = filterChip === chip.key;
+                const formattedCount =
+                  chipCount !== null
+                    ? locale === "en"
+                      ? String(chipCount)
+                      : enToBnDigits(chipCount)
+                    : null;
+
+                return (
                   <Button
-                    variant={designationFilter !== "all" ? "secondary" : "outline"}
+                    key={chip.key}
+                    variant={isSelectedChip ? "secondary" : "outline"}
                     size="sm"
+                    aria-pressed={isSelectedChip}
+                    onClick={() => {
+                      setFilterChip(chip.key);
+                      setPage(1);
+                    }}
                     className={
-                      designationFilter !== "all"
-                        ? "border-foreground/25 font-semibold"
-                        : "text-muted-foreground font-normal"
+                      isSelectedChip
+                        ? "border-foreground/25 bg-secondary text-foreground font-semibold gap-1.5 shrink-0"
+                        : "text-muted-foreground hover:text-foreground font-normal gap-1.5 shrink-0"
                     }
                   >
-                    <SlidersHorizontal className="size-3.5" />
-                    {locale === "en" ? "More Filters" : "আরও ফিল্টার"}
-                    {designationFilter !== "all" && (
-                      <span className="size-1.5 rounded-full bg-primary" />
+                    <span>{chipLabel}</span>
+                    {formattedCount !== null && (
+                      <span
+                        className={`font-mono text-[11px] tabular-nums leading-none ${
+                          isSelectedChip
+                            ? "text-foreground/80"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {formattedCount}
+                      </span>
                     )}
                   </Button>
-                }
-              />
-              <PopoverContent align="end" className="w-64 p-3 space-y-3">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-foreground">
-                    {locale === "en" ? "Filter by Designation:" : "পদবি অনুযায়ী ফিল্টার:"}
+                );
+              })}
+
+              {/* Advanced filters & sort popover ("আরও ফিল্টার") */}
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant={activeAdvancedFilterCount > 0 ? "secondary" : "outline"}
+                      size="sm"
+                      className={
+                        activeAdvancedFilterCount > 0
+                          ? "border-foreground/25 text-foreground font-semibold gap-1.5 shrink-0"
+                          : "text-muted-foreground hover:text-foreground font-normal gap-1.5 shrink-0"
+                      }
+                    >
+                      <SlidersHorizontal className="size-3.5" />
+                      <span>{locale === "en" ? "More Filters" : "আরও ফিল্টার"}</span>
+                      {activeAdvancedFilterCount > 0 && (
+                        <Badge
+                          variant="default"
+                          className="h-4 min-w-4 px-1 text-[10px] leading-none font-mono tabular-nums"
+                        >
+                          {locale === "en"
+                            ? activeAdvancedFilterCount
+                            : enToBnDigits(activeAdvancedFilterCount)}
+                        </Badge>
+                      )}
+                    </Button>
+                  }
+                />
+                <PopoverContent align="end" className="w-72 p-3 space-y-3">
+                  <div className="flex items-center justify-between border-b border-border pb-2">
+                    <span className="text-xs font-semibold text-foreground">
+                      {locale === "en" ? "Filters & Sorting" : "ফিল্টার ও সাজানো"}
+                    </span>
+                    {activeAdvancedFilterCount > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={handleResetAdvancedFilters}
+                      >
+                        <RotateCcw className="size-3" />
+                        {locale === "en" ? "Reset" : "রিসেট"}
+                      </Button>
+                    )}
                   </div>
-                  <Select
-                    value={designationFilter}
-                    onValueChange={(val) => {
-                      setDesignationFilter(val ?? "all");
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="w-full text-xs h-8">
-                      <SelectValue placeholder={locale === "en" ? "All Designations" : "সকল পদবি"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{locale === "en" ? "All Designations" : "সকল পদবি"}</SelectItem>
-                      <SelectItem value="none">{locale === "en" ? "Ansar (No designation)" : "আনসার (পদবি নেই)"}</SelectItem>
-                      {designations.map((d) => (
-                        <SelectItem key={d.id} value={d.id}>
-                          {d.nameBn}
+
+                  {/* Designation */}
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="people-filter-designation"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {locale === "en" ? "Designation" : "পদবি"}
+                    </label>
+                    <Select
+                      value={designationFilter}
+                      onValueChange={(val) => {
+                        setDesignationFilter(val ?? "all");
+                        setPage(1);
+                      }}
+                    >
+                      <SelectTrigger id="people-filter-designation" className="w-full text-xs h-8">
+                        <SelectValue placeholder={locale === "en" ? "All Designations" : "সকল পদবি"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {locale === "en" ? "All Designations" : "সকল পদবি"}
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {designationFilter !== "all" && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full text-xs text-muted-foreground h-7"
-                    onClick={() => {
-                      setDesignationFilter("all");
-                      setPage(1);
-                    }}
-                  >
-                    {locale === "en" ? "Reset Filter" : "ফিল্টার রিসেট"}
-                  </Button>
-                )}
-              </PopoverContent>
-            </Popover>
+                        <SelectItem value="none">
+                          {locale === "en" ? "Ansar (No designation)" : "আনসার (পদবি নেই)"}
+                        </SelectItem>
+                        {designations.map((d) => (
+                          <SelectItem key={d.id} value={d.id}>
+                            {d.nameBn}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={toggleDensity}
-              aria-pressed={density === "compact"}
-              aria-label={
-                density === "compact"
-                  ? locale === "en"
-                    ? "Switch to comfortable row height"
-                    : "স্বাভাবিক সারির উচ্চতায় যান"
-                  : locale === "en"
-                    ? "Switch to compact row height"
-                    : "কমপ্যাক্ট সারির উচ্চতায় যান"
-              }
-              title={
-                density === "compact"
-                  ? locale === "en"
-                    ? "Comfortable rows (46px)"
-                    : "স্বাভাবিক সারি"
-                  : locale === "en"
-                    ? "Compact rows (36px)"
-                    : "কমপ্যাক্ট সারি"
-              }
-              className="shrink-0"
-            >
-              {density === "compact" ? (
-                <Rows3 className="size-3.5" />
-              ) : (
-                <AlignJustify className="size-3.5" />
+                  {/* Group */}
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="people-filter-group"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {locale === "en" ? "Group" : "গ্রুপ"}
+                    </label>
+                    <Select
+                      value={groupFilter}
+                      onValueChange={(val) => {
+                        setGroupFilter(val ?? "all");
+                        setPage(1);
+                      }}
+                    >
+                      <SelectTrigger id="people-filter-group" className="w-full text-xs h-8">
+                        <SelectValue placeholder={locale === "en" ? "All Groups" : "সকল গ্রুপ"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
+                        </SelectItem>
+                        <SelectItem value="assigned">
+                          {locale === "en" ? "Assigned to a group" : "গ্রুপে যুক্ত"}
+                        </SelectItem>
+                        <SelectItem value="unassigned">
+                          {locale === "en" ? "Not in any group" : "গ্রুপবিহীন"}
+                        </SelectItem>
+                        {activeGroups.map((g) => (
+                          <SelectItem key={g.id} value={g.id}>
+                            {g.leaderName}
+                            {g.leaderBadge ? ` (${g.leaderBadge})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Phone */}
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="people-filter-phone"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {locale === "en" ? "Phone Number" : "মোবাইল নম্বর"}
+                    </label>
+                    <Select
+                      value={phoneFilter}
+                      onValueChange={(val) => {
+                        setPhoneFilter((val as PeoplePhoneFilterType) ?? "all");
+                        setPage(1);
+                      }}
+                    >
+                      <SelectTrigger id="people-filter-phone" className="w-full text-xs h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {locale === "en" ? "All Personnel" : "সবাই"}
+                        </SelectItem>
+                        <SelectItem value="with-phone">
+                          {locale === "en" ? "Has phone number" : "মোবাইল নম্বর আছে"}
+                        </SelectItem>
+                        <SelectItem value="no-phone">
+                          {locale === "en" ? "Missing phone number" : "মোবাইল নম্বর নেই"}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Sort By & Order */}
+                  <div className="space-y-1 border-t border-border pt-2.5">
+                    <label
+                      htmlFor="people-sort-by"
+                      className="text-xs font-medium text-foreground"
+                    >
+                      {locale === "en" ? "Sort by" : "সাজানোর ক্রম"}
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <Select
+                        value={sortBy}
+                        onValueChange={(val) => {
+                          const nextSort = (val as PeopleSortByType) ?? "hierarchy";
+                          setSortBy(nextSort);
+                          if (nextSort === "hierarchy") {
+                            setSortOrder("asc");
+                          }
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger id="people-sort-by" className="flex-1 text-xs h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hierarchy">
+                            {locale === "en" ? "Hierarchy (Default)" : "পদক্রম (ডিফল্ট)"}
+                          </SelectItem>
+                          <SelectItem value="badge">
+                            {locale === "en" ? "Badge Number" : "ব্যাজ নম্বর"}
+                          </SelectItem>
+                          <SelectItem value="name">
+                            {locale === "en" ? "Name" : "নাম"}
+                          </SelectItem>
+                          <SelectItem value="created_at">
+                            {locale === "en" ? "Date Added" : "যুক্ত হওয়ার তারিখ"}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+
+                      <Select
+                        value={sortOrder}
+                        disabled={sortBy === "hierarchy"}
+                        onValueChange={(val) => {
+                          setSortOrder((val as PeopleSortOrderType) ?? "asc");
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger
+                          aria-label={locale === "en" ? "Sort direction" : "ক্রম দিক"}
+                          className="w-24 text-xs h-8"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="asc">
+                            {locale === "en" ? "Asc" : "ঊর্ধ্বক্রম"}
+                          </SelectItem>
+                          <SelectItem value="desc">
+                            {locale === "en" ? "Desc" : "অধঃক্রম"}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              {hasAnyActiveFilter && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetAllFilters}
+                  title={locale === "en" ? "Reset all filters" : "সব ফিল্টার রিসেট করুন"}
+                  className="text-muted-foreground hover:text-foreground gap-1 shrink-0"
+                >
+                  <RotateCcw className="size-3.5" />
+                  <span className="hidden xl:inline">
+                    {locale === "en" ? "Reset" : "রিসেট"}
+                  </span>
+                </Button>
               )}
-            </Button>
 
-            <Button
-              variant="outline"
-              size="icon-sm"
-              onClick={() =>
-                loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize)
-              }
-              disabled={isPending}
-              title={locale === "en" ? "Refresh list" : "রিফ্রেশ করুন"}
-              className="shrink-0"
-            >
-              <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
-              <span className="sr-only">রিফ্রেশ</span>
-            </Button>
-          </div>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                onClick={() =>
+                  loadPeople(
+                    page,
+                    debouncedSearch,
+                    filterChip,
+                    designationFilter,
+                    pageSize,
+                    groupFilter,
+                    phoneFilter,
+                    sortBy,
+                    sortOrder
+                  )
+                }
+                disabled={isPending}
+                aria-label={locale === "en" ? "Refresh list" : "তালিকা রিফ্রেশ করুন"}
+                title={locale === "en" ? "Refresh list" : "রিফ্রেশ করুন"}
+                className="shrink-0"
+              >
+                <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
         </div>
       </div>
 
-      {/* Unified Rounded Table + Docked Pagination Frame */}
-      <div className={`flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card overflow-hidden relative transition-opacity duration-150 ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
+      {/* Table Grid Area inside the Command Sheet */}
+      <div className={`flex-1 min-h-0 flex flex-col bg-card overflow-hidden relative transition-opacity duration-150 ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
         <PeopleTable
           items={items}
           page={page}
@@ -857,7 +1172,6 @@ export function PeopleDirectoryClient({
           designations={designations}
           activeGroups={activeGroups}
           onPersonUpdated={handlePersonFieldOptimisticUpdate}
-          density={density}
         />
 
         {/* Floating Bulk Action Bar */}
@@ -866,7 +1180,7 @@ export function PeopleDirectoryClient({
           const onPageCount = selectedIds.filter((id) => visibleIdSet.has(id)).length;
           const offPageCount = selectedIds.length - onPageCount;
           return (
-          <div className="absolute bottom-14 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-popover px-4 py-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="absolute bottom-12 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-popover px-3 py-2 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default" className="tabular-nums">
                 {locale === "en" ? `${enToBnDigits(selectedIds.length)} selected` : `${enToBnDigits(selectedIds.length)} জন নির্বাচিত`}
@@ -882,9 +1196,12 @@ export function PeopleDirectoryClient({
                 variant="ghost"
                 size="xs"
                 onClick={() => setSelectedIds([])}
-                className="text-muted-foreground"
+                className="text-muted-foreground gap-1.5"
               >
                 {locale === "en" ? "Clear selection" : "নির্বাচন বাতিল"}
+                <kbd className="hidden sm:inline-flex h-4 items-center rounded-sm border border-border bg-muted/60 px-1 font-mono text-[11px] leading-none text-muted-foreground">
+                  Esc
+                </kbd>
               </Button>
             </div>
 
@@ -984,7 +1301,7 @@ export function PeopleDirectoryClient({
 
         {/* Docked Pagination Footer inside the Table Card */}
         {total > 0 && (
-          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-2 px-3.5 bg-muted/25">
+          <div className="command-sheet-footer shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div className="flex items-center gap-4 flex-wrap">
               <div className="text-[13px] text-muted-foreground">
                 {locale === "en" ? (
@@ -1056,6 +1373,8 @@ export function PeopleDirectoryClient({
             </div>
           </div>
         )}
+      </div>
+
       </div>
 
       {/* Slide-over Create / Edit Form */}

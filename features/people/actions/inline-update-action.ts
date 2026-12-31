@@ -11,6 +11,7 @@ import {
   assertPermission,
 } from "@/server/authorization";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import { assertSingletonDesignationAvailable } from "@/features/designations/services/designation-service";
 import { checkDuplicateAnsarId } from "@/features/people/services/people-service";
 import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
@@ -182,6 +183,8 @@ export async function updatePersonInlineFieldAction(
             des.category === "deputy_head" ||
             des.category === "assistant_deputy_head"
           ) {
+            await assertSingletonDesignationAvailable(tx, des.id, personId);
+
             const [activeLeaderGroup] = await tx
               .select({ id: groups.id })
               .from(groups)

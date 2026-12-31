@@ -14,6 +14,7 @@ import {
   checkDuplicateWarnings,
   createPerson,
   findPeople,
+  getPeopleFilterCounts,
   getPersonById,
   restorePerson,
   updatePerson,
@@ -143,6 +144,7 @@ export async function bulkAssignPeopleBadgesAction(rawInput: {
       verifiedActor
     );
 
+    revalidatePath("/dashboard");
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath("/reports");
@@ -194,7 +196,14 @@ export async function getPeopleAction(params: PeopleQueryParams) {
   assertPermission(verifiedActor, "people:view");
 
   const validated = peopleQuerySchema.parse(params);
-  return findPeople(validated);
+  const [result, filterCounts] = await Promise.all([
+    findPeople(validated),
+    getPeopleFilterCounts(),
+  ]);
+  return {
+    ...result,
+    filterCounts,
+  };
 }
 
 export async function exportPeopleCsvAction(params: ExportPeopleCsvParams) {

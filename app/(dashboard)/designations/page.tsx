@@ -53,7 +53,7 @@ async function DesignationsLoader() {
 
 export default function DesignationsPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <AdminSubNav />
       <Suspense fallback={<DesignationsSkeleton />}>
         <DesignationsLoader />

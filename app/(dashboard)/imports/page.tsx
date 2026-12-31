@@ -75,7 +75,7 @@ async function ImportHistoryLoader() {
 
 export default function ImportsPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <AdminSubNav />
       <Suspense fallback={<ImportHistorySkeleton />}>
         <ImportHistoryLoader />

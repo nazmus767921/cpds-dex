@@ -225,7 +225,7 @@ export function CombinedReportView({
       <div
         className={
           printFrameMode
-            ? "flex-1 min-h-[500px] flex flex-col overflow-hidden mx-auto w-full max-w-[920px] rounded-xl border border-border bg-card p-5 sm:p-7 shadow-[0_6px_24px_-8px_rgba(12,18,15,0.12)]"
+            ? "flex-1 min-h-[500px] flex flex-col overflow-hidden mx-auto w-full max-w-[920px] rounded-lg border border-border bg-card p-4 sm:p-6"
             : "flex-1 min-h-[500px] flex flex-col overflow-hidden w-full"
         }
       >

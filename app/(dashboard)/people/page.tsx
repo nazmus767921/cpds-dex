@@ -4,8 +4,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { requireAuth } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
-import { findPeople } from "@/features/people/services/people-service";
-import { listDesignations } from "@/features/designations/services/designation-service";
+import { findPeople, getPeopleFilterCounts } from "@/features/people/services/people-service";
+import { listDesignationsWithHolders } from "@/features/designations/services/designation-service";
 import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { PeopleDirectoryClient } from "@/features/people/components/people-directory-client";
@@ -14,7 +14,12 @@ import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Plus, Search } from "lucide-react";
 import type { PersonItem } from "@/features/people/components/person-panel";
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
-import type { PeopleFilterType } from "@/features/people/schemas/people-schemas";
+import type {
+  PeopleFilterType,
+  PeoplePhoneFilterType,
+  PeopleSortByType,
+  PeopleSortOrderType,
+} from "@/features/people/schemas/people-schemas";
 
 export const metadata: Metadata = {
   title: "আনসার | CPDS DEX",
@@ -171,31 +176,60 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
       ? resolvedSearchParams.designation
       : "all";
 
+  const rawGroup =
+    typeof resolvedSearchParams.group === "string"
+      ? resolvedSearchParams.group
+      : "all";
+
+  const rawPhone =
+    typeof resolvedSearchParams.phone === "string"
+      ? resolvedSearchParams.phone
+      : "all";
+  const validPhoneFilters: PeoplePhoneFilterType[] = ["all", "with-phone", "no-phone"];
+  const phoneFilter: PeoplePhoneFilterType = validPhoneFilters.includes(
+    rawPhone as PeoplePhoneFilterType
+  )
+    ? (rawPhone as PeoplePhoneFilterType)
+    : "all";
+
+  const rawSort =
+    typeof resolvedSearchParams.sort === "string"
+      ? resolvedSearchParams.sort
+      : "hierarchy";
+  const validSorts: PeopleSortByType[] = ["hierarchy", "badge", "name", "created_at"];
+  const sortBy: PeopleSortByType = validSorts.includes(rawSort as PeopleSortByType)
+    ? (rawSort as PeopleSortByType)
+    : "hierarchy";
+
+  const rawOrder =
+    typeof resolvedSearchParams.order === "string"
+      ? resolvedSearchParams.order
+      : "asc";
+  const sortOrder: PeopleSortOrderType = rawOrder === "desc" ? "desc" : "asc";
+
   const canCreate = hasPermission(actor.role, "people:create");
   const canEdit = hasPermission(actor.role, "people:update");
   const canArchive = hasPermission(actor.role, "people:archive");
 
-  const [peopleResult, designationsList, activeGroupsList, eventSettings] = await Promise.all([
+  const [peopleResult, filterCounts, designationsList, activeGroupsList, eventSettings] = await Promise.all([
     findPeople({
       page,
       pageSize,
       filter: filter,
       search: searchQuery || undefined,
       designationId: rawDesignation === "all" ? undefined : rawDesignation,
-      sortBy: "hierarchy",
-      sortOrder: "asc",
+      groupId: rawGroup === "all" ? undefined : rawGroup,
+      phoneFilter,
+      sortBy,
+      sortOrder,
     }),
-    listDesignations(),
+    getPeopleFilterCounts(),
+    listDesignationsWithHolders(),
     getActiveGroupsSummary(),
     getCurrentReportEvent(),
   ]);
 
-  const designationOptions: DesignationOption[] = designationsList.map((d) => ({
-    id: d.id,
-    nameBn: d.nameBn,
-    category: d.category,
-    badgeTypeLabel: d.badgeTypeLabel,
-  }));
+  const designationOptions: DesignationOption[] = designationsList;
 
   return (
     <PeopleDirectoryClient
@@ -204,12 +238,17 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
       initialPage={peopleResult.page}
       initialPageSize={peopleResult.pageSize}
       initialTotalPages={peopleResult.totalPages}
+      initialFilterCounts={filterCounts}
       designations={designationOptions}
       activeGroups={activeGroupsList}
       initialFilter={filter}
       initialSearch={searchQuery}
       initialPersonId={personId}
       initialDesignation={rawDesignation}
+      initialGroup={rawGroup}
+      initialPhoneFilter={phoneFilter}
+      initialSortBy={sortBy}
+      initialSortOrder={sortOrder}
       canCreate={canCreate}
       canEdit={canEdit}
       canArchive={canArchive}

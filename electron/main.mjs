@@ -24,6 +24,7 @@ let splashWindow = null;
 let mainWindow = null;
 let nextProcess = null;
 let nextBaseUrl = null;
+let activeIpcToken = null;
 let pdfServer = null;
 let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
@@ -908,6 +909,7 @@ async function createMainWindow() {
   });
 
   const ipcToken = randomBytes(24).toString("hex");
+  activeIpcToken = ipcToken;
   const [pdfPort, nextPort] = await Promise.all([
     startPdfBridge(ipcToken),
     getFreePort(),
@@ -921,7 +923,7 @@ async function createMainWindow() {
     nextBaseUrl = `http://localhost:${nextPort}`;
     const projectRoot = path.resolve(__dirname, "..");
     const nextBin = path.join(projectRoot, "node_modules", "next", "dist", "bin", "next");
-    nextProcess = spawn("node", [nextBin, "dev", "-p", String(nextPort)], {
+    nextProcess = spawn("node", [nextBin, "dev", "--webpack", "-p", String(nextPort)], {
       cwd: projectRoot,
       env: {
         ...process.env,
@@ -1057,7 +1059,11 @@ app.on("before-quit", (event) => {
     event.preventDefault();
     fetch(`${nextBaseUrl}/api/backup/auto`, {
       method: "POST",
-      signal: AbortSignal.timeout(4000),
+      headers: {
+        "x-cpds-shutdown": "1",
+        "x-cpds-token": activeIpcToken ?? "",
+      },
+      signal: AbortSignal.timeout(6000),
     })
       .catch(() => {})
       .finally(() => {

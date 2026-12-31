@@ -145,7 +145,7 @@ export function QuickCreateMemberDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card rounded-xl"
+        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card rounded-lg"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">

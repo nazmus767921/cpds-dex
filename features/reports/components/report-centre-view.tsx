@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FileText,
   FileSpreadsheet,
@@ -62,6 +63,10 @@ import {
 import { downloadReportFile } from "../lib/download-report";
 import { EditReportEventDialog } from "./edit-report-event-dialog";
 import { BadgeAuditSection } from "./badge-audit-section";
+import {
+  AssignUnassignedDialog,
+  FixDuplicateBadgesDialog,
+} from "./issue-fix-dialogs";
 import { useI18n } from "@/lib/i18n";
 
 import type {
@@ -113,9 +118,12 @@ export function ReportCentreView({
     (combinedPayload.readiness.tierCounts?.deputyHead ?? 0) +
     (combinedPayload.readiness.tierCounts?.assistantDeputyHead ?? 0) +
     (combinedPayload.readiness.tierCounts?.groupLeader ?? 0);
+  const router = useRouter();
   const { locale, t } = useI18n();
   const [currentEvent, setCurrentEvent] = useState<CurrentReportEvent>(initialEvent);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [assignUnassignedOpen, setAssignUnassignedOpen] = useState(false);
+  const [fixDuplicateBadgesOpen, setFixDuplicateBadgesOpen] = useState(false);
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
@@ -142,140 +150,137 @@ export function ReportCentreView({
 
   const selectedGroup = allGroups.find((g) => g.groupId === selectedGroupId);
 
-  return (
-    <div className="space-y-6 pb-8">
-      {/* Top Header */}
-      <div>
-        <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
-          {locale === "en" ? "Reports" : "রিপোর্ট"}
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 text-pretty">
-          {locale === "en"
-            ? "Report generation, export, and historical archive"
-            : "প্রতিবেদন তৈরি, সরাসরি ডাউনলোড ও সংরক্ষিত কপি"}
-        </p>
-      </div>
+  const isEn = locale === "en";
+  const fmt = (val: number | string) => (isEn ? String(val) : enToBnDigits(val));
 
-      {/* ① চলতি অনুষ্ঠানের তথ্য Card */}
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1.5 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium px-2 py-0.5 bg-primary/10 text-primary rounded-md">
-                  {locale === "en" ? "Active Event" : "চলতি অনুষ্ঠান"}
-                </span>
-                <span className="text-sm sm:text-base font-semibold text-foreground">
-                  {currentEvent.eventName}
-                </span>
-              </div>
-              <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="inline-flex items-center gap-1">
-                  <Building2 className="size-3.5 text-muted-foreground/70" />
-                  {locale === "en" ? "Division:" : "বিভাগ:"}{" "}
-                  <span className="font-medium text-foreground">{currentEvent.divisionName}</span>
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="size-3.5 text-muted-foreground/70" />
-                  {locale === "en" ? "Date:" : "তারিখ:"}{" "}
-                  <span className="font-mono tabular-nums font-medium text-foreground">
-                    {formatIsoToBnDate(currentEvent.reportDate)}
-                  </span>
-                </span>
-              </div>
-            </div>
+  return (
+    <div className="space-y-3 pb-6">
+      {/* Unified Fused Report Command Sheet */}
+      <div className="command-sheet">
+        {/* Strip 1: Event Identity, Readiness Pill & Settings Action */}
+        <div className="command-sheet-header">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+            <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
+              {isEn ? "Reports" : "রিপোর্ট"}
+            </h1>
+            <span className="text-border" aria-hidden="true">·</span>
+            <span className="text-xs sm:text-[13px] font-medium text-foreground truncate">
+              {currentEvent.eventName}
+            </span>
+            <span className="hidden md:inline text-border" aria-hidden="true">·</span>
+            <span className="hidden md:inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Building2 className="size-3 text-muted-foreground/70" />
+              {currentEvent.divisionName}
+            </span>
+            <span className="hidden sm:inline text-border" aria-hidden="true">·</span>
+            <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono tabular-nums text-muted-foreground">
+              <Calendar className="size-3 text-muted-foreground/70" />
+              {isEn ? currentEvent.reportDate : formatIsoToBnDate(currentEvent.reportDate)}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {combinedPayload.readiness.isReady ? (
+              <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[4px] border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)] text-xs font-medium">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--status-success-dot)]" />
+                {isEn ? "Ready" : "প্রস্তুত"}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[4px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-xs font-medium">
+                <AlertTriangle className="size-3.5 text-[var(--status-warning-dot)]" />
+                {isEn
+                  ? `${groupedIssues.length} warning(s)`
+                  : `${enToBnDigits(groupedIssues.length)}টি সতর্কতা`}
+              </span>
+            )}
 
             {canConfigure && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setEditDialogOpen(true)}
-                className="shrink-0 gap-1.5 h-8 text-xs"
+                className="gap-1.5"
               >
-                <Edit2 className="size-3.5" />
-                <span>{locale === "en" ? "Edit Settings" : "সম্পাদনা"}</span>
+                <Edit2 className="size-3.5 text-muted-foreground" />
+                <span>{isEn ? "Edit Settings" : "সম্পাদনা"}</span>
               </Button>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* ② প্রস্তুতি Section */}
-      <div>
-        {combinedPayload.readiness.isReady ? (
-          <div className="p-3.5 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] flex items-center justify-between gap-3 text-xs sm:text-sm text-[var(--status-success)]">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 shrink-0 text-[var(--status-success-dot)]" />
-              <span className="font-medium">
-                {locale === "en"
-                  ? "All good — no issues found, reports are ready to download."
-                  : "সব ঠিক আছে — কোনো সমস্যা নেই, রিপোর্ট ডাউনলোডের জন্য প্রস্তুত।"}
+        {/* Optional Warning Strip (only rendered when readiness has issues) */}
+        {!combinedPayload.readiness.isReady && (
+          <div className="px-3.5 py-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+              <span className="font-semibold text-[var(--status-warning)] inline-flex items-center gap-1.5">
+                <AlertTriangle className="size-3.5 text-[var(--status-warning-dot)]" />
+                {isEn
+                  ? `${groupedIssues.length} item(s) need attention`
+                  : `${enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার`}
               </span>
-            </div>
-            <Badge variant="success" className="shrink-0">
-              {locale === "en" ? "Ready" : "প্রস্তুত"}
-            </Badge>
-          </div>
-        ) : (
-          <div className="p-4 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-foreground space-y-2.5">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-[var(--status-warning)]">
-                <AlertTriangle className="size-4 shrink-0 text-[var(--status-warning-dot)]" />
-                <span>
-                  {locale === "en"
-                    ? `${enToBnDigits(groupedIssues.length)} item(s) need attention`
-                    : `${enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার`}
-                </span>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                {locale === "en" ? "Download is available despite warnings" : "সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে"}
+              <span className="text-muted-foreground">
+                {isEn ? "Download is available despite warnings" : "সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে"}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-0.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
               {groupedIssues.map((issue) => (
                 <div
                   key={issue.code}
-                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-card border border-[var(--status-warning-border)] text-xs"
+                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[4px] bg-card border border-[var(--status-warning-border)] text-xs"
                 >
                   <span className="text-foreground truncate">{issue.summaryBn}</span>
-                  <Link
-                    href={issue.href}
-                    className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0"
-                  >
-                    {issue.actionTextBn}
-                  </Link>
+                  {issue.code === "UNASSIGNED_ACTIVE_PERSONNEL" ? (
+                    <button
+                      type="button"
+                      onClick={() => setAssignUnassignedOpen(true)}
+                      className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[2px]"
+                    >
+                      {issue.actionTextBn}
+                    </button>
+                  ) : issue.code === "DUPLICATE_BADGE_NUMBER" ? (
+                    <button
+                      type="button"
+                      onClick={() => setFixDuplicateBadgesOpen(true)}
+                      className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[2px]"
+                    >
+                      {issue.actionTextBn}
+                    </button>
+                  ) : (
+                    <Link
+                      href={issue.href}
+                      className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0"
+                    >
+                      {issue.actionTextBn}
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>
           </div>
         )}
-      </div>
 
-      {/* ③ রিপোর্ট ডাউনলোড Section (Balanced 2×2 Executive Export Matrix) */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">
-          {locale === "en" ? "Report Downloads" : "রিপোর্ট ডাউনলোড"}
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Card 1: সম্মিলিত তালিকা */}
-          <Card className="flex flex-col justify-between">
-            <CardHeader className="p-5 pb-3">
+        {/* Strip 2: Fused 2×2 Hairline Export Matrix */}
+        <div className="grid grid-cols-1 md:grid-cols-2">
+          {/* Quadrant 1: সম্মিলিত তালিকা */}
+          <div className="p-4 border-b border-border md:border-r flex flex-col justify-between gap-3 hover:bg-muted/15 transition-colors">
+            <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-semibold text-foreground">
-                  {locale === "en" ? "Combined Roster" : "সম্মিলিত তালিকা"}
-                </CardTitle>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {isEn ? "Combined Roster" : "সম্মিলিত তালিকা"}
+                </h2>
                 <Badge variant="secondary" className="font-mono tabular-nums">
-                  {enToBnDigits(combinedPayload.readiness.totalIncludedRows)} {locale === "en" ? "persons" : "জন"}
+                  {fmt(combinedPayload.readiness.totalIncludedRows)} {isEn ? "persons" : "জন"}
                 </Badge>
               </div>
-              <CardDescription>
-                {locale === "en" ? "Complete roster of all personnel and leaders across 4 tiers" : "৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও আনসারের পূর্ণাঙ্গ তালিকা"}
-              </CardDescription>
-            </CardHeader>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isEn
+                  ? "Complete roster of all personnel and leaders across 4 tiers"
+                  : "৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও আনসারের পূর্ণাঙ্গ তালিকা"}
+              </p>
+            </div>
 
-            <CardFooter className="p-5 pt-2 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Link
                 href="/reports/combined"
                 className={buttonVariants({
@@ -285,9 +290,9 @@ export function ReportCentreView({
                 })}
               >
                 <Eye className="size-3.5 text-muted-foreground" />
-                <span>{locale === "en" ? "Preview" : "প্রিভিউ দেখুন"}</span>
+                <span>{isEn ? "Preview" : "প্রিভিউ দেখুন"}</span>
               </Link>
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-1.5 ml-auto">
                 <Button
                   variant="outline"
                   size="sm"
@@ -328,28 +333,28 @@ export function ReportCentreView({
                   <span>Excel</span>
                 </Button>
               </div>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
 
-          {/* Card 2: শীর্ষ নেতৃত্ব ও গ্রুপ লিডার */}
-          <Card className="flex flex-col justify-between">
-            <CardHeader className="p-5 pb-3">
+          {/* Quadrant 2: শীর্ষ নেতৃত্ব ও গ্রুপ লিডার */}
+          <div className="p-4 border-b border-border flex flex-col justify-between gap-3 hover:bg-muted/15 transition-colors">
+            <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-semibold text-foreground">
-                  {locale === "en" ? "Leadership Roster" : "শীর্ষ নেতৃত্ব ও গ্রুপ লিডার"}
-                </CardTitle>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {isEn ? "Leadership Roster" : "শীর্ষ নেতৃত্ব ও গ্রুপ লিডার"}
+                </h2>
                 <Badge variant="secondary" className="font-mono tabular-nums">
-                  {enToBnDigits(leadershipCount)} {locale === "en" ? "leaders" : "জন"}
+                  {fmt(leadershipCount)} {isEn ? "leaders" : "জন"}
                 </Badge>
               </div>
-              <CardDescription>
-                {locale === "en"
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isEn
                   ? "Roster of Deputy Head, Assistant Deputy Heads, and Group Leaders only"
                   : "শুধুমাত্র উপ-প্রধান, সহকারী উপ-প্রধান ও গ্রুপ লিডারদের সমন্বয়ে প্রস্তুত তালিকা"}
-              </CardDescription>
-            </CardHeader>
+              </p>
+            </div>
 
-            <CardFooter className="p-5 pt-2 flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-1.5">
               <Button
                 variant="outline"
                 size="sm"
@@ -390,26 +395,28 @@ export function ReportCentreView({
                 )}
                 <span>Excel</span>
               </Button>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
 
-          {/* Card 3: সকল গ্রুপ */}
-          <Card className="flex flex-col justify-between">
-            <CardHeader className="p-5 pb-3">
+          {/* Quadrant 3: সকল গ্রুপ */}
+          <div className="p-4 border-b md:border-b-0 md:border-r border-border flex flex-col justify-between gap-3 hover:bg-muted/15 transition-colors">
+            <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-semibold text-foreground">
-                  {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
-                </CardTitle>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {isEn ? "All Groups" : "সকল গ্রুপ"}
+                </h2>
                 <Badge variant="secondary" className="font-mono tabular-nums">
-                  {enToBnDigits(allGroups.length)} {locale === "en" ? "groups" : "টি গ্রুপ"}
+                  {fmt(allGroups.length)} {isEn ? "groups" : "টি গ্রুপ"}
                 </Badge>
               </div>
-              <CardDescription>
-                {locale === "en" ? "Individual group rosters compiled into a single document or ZIP" : "প্রত্যেকটি গ্রুপের আনসার তালিকা একক নথিতে বা জিপ ফাইলে"}
-              </CardDescription>
-            </CardHeader>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isEn
+                  ? "Individual group rosters compiled into a single document or ZIP"
+                  : "প্রত্যেকটি গ্রুপের আনসার তালিকা একক নথিতে বা জিপ ফাইলে"}
+              </p>
+            </div>
 
-            <CardFooter className="p-5 pt-2 flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-1.5">
               <Button
                 variant="outline"
                 size="sm"
@@ -470,26 +477,28 @@ export function ReportCentreView({
                 )}
                 <span>ZIP</span>
               </Button>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
 
-          {/* Card 4: একটি গ্রুপ (Full Comfortable Combobox Width in 2-Col Grid) */}
-          <Card className="flex flex-col justify-between">
-            <CardHeader className="p-5 pb-2">
+          {/* Quadrant 4: একটি গ্রুপ */}
+          <div className="p-4 flex flex-col justify-between gap-3 hover:bg-muted/15 transition-colors">
+            <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="text-base font-semibold text-foreground">
-                  {locale === "en" ? "Single Group" : "একটি গ্রুপ"}
-                </CardTitle>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {isEn ? "Single Group" : "একটি গ্রুপ"}
+                </h2>
                 <Badge variant="outline" className="font-normal">
-                  {locale === "en" ? "Single Selection" : "একক নির্বাচন"}
+                  {isEn ? "Single Selection" : "একক নির্বাচন"}
                 </Badge>
               </div>
-              <CardDescription>
-                {locale === "en" ? "Download roster for a specific group" : "নির্দিষ্ট গ্রুপের আনসার তালিকা সরাসরি ডাউনলোড করুন"}
-              </CardDescription>
-            </CardHeader>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {isEn
+                  ? "Download roster for a specific group"
+                  : "নির্দিষ্ট গ্রুপের আনসার তালিকা সরাসরি ডাউনলোড করুন"}
+              </p>
+            </div>
 
-            <CardFooter className="p-5 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
               <div className="flex-1 min-w-0">
                 <Popover open={groupComboboxOpen} onOpenChange={setGroupComboboxOpen}>
                   <PopoverTrigger
@@ -510,20 +519,15 @@ export function ReportCentreView({
                               {selectedGroup.leader?.name || selectedGroup.exportSlug || selectedGroup.groupName}
                             </span>
                             {selectedGroup.leader?.badgeNo && (
-                              <Badge
-                                variant="secondary"
-                                className="font-mono tabular-nums text-xs px-1.5 py-0 shrink-0 font-normal"
-                              >
-                                {locale === "en"
-                                  ? `Badge ${enToBnDigits(selectedGroup.leader.badgeNo)}`
-                                  : `ব্যাজ ${enToBnDigits(selectedGroup.leader.badgeNo)}`}
-                              </Badge>
+                              <span className="font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-[4px] border border-border bg-muted/60 text-muted-foreground shrink-0">
+                                {fmt(selectedGroup.leader.badgeNo)}
+                              </span>
                             )}
                           </span>
                         ) : (
                           <span className="text-muted-foreground flex items-center gap-1.5 truncate">
-                            <Search className="size-3.5 text-muted-foreground/70 shrink-0" />
-                            <span>{locale === "en" ? "Select group (leader or badge)..." : "গ্রুপ বাছুন (লিডার বা ব্যাজ)..."}</span>
+                            <Users className="size-3.5 text-muted-foreground/70 shrink-0" />
+                            <span>{isEn ? "Select group (leader or badge)..." : "গ্রুপ বাছুন (লিডার বা ব্যাজ)..."}</span>
                           </span>
                         )}
                         <ChevronsUpDown className="size-3.5 shrink-0 opacity-50 ml-1" />
@@ -531,7 +535,7 @@ export function ReportCentreView({
                     }
                   />
                   <PopoverContent
-                    className="w-[--anchor-width] min-w-[300px] sm:min-w-[340px] p-0 border border-border bg-popover text-popover-foreground shadow-md rounded-lg"
+                    className="w-[--anchor-width] min-w-[340px] sm:min-w-[430px] p-0 border border-border bg-popover text-popover-foreground shadow-lg rounded-lg overflow-hidden"
                     align="start"
                     side="bottom"
                     sideOffset={4}
@@ -550,18 +554,19 @@ export function ReportCentreView({
                       }}
                     >
                       <CommandInput
-                        placeholder={locale === "en" ? "Search by leader name or badge..." : "লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."}
+                        placeholder={isEn ? "Search by leader name or badge..." : "লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."}
                         className="h-9 text-xs"
                       />
-                      <CommandList className="max-h-60 overflow-y-auto">
-                        <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
-                          {locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
+                      <CommandList className="max-h-72 overflow-y-auto p-1">
+                        <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
+                          {isEn ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
                         </CommandEmpty>
                         <CommandGroup>
                           {allGroups.map((g) => {
                             const isSelected = g.groupId === selectedGroupId;
                             const badgeBn = g.leader?.badgeNo ? enToBnDigits(g.leader.badgeNo) : "";
                             const badgeEn = g.leader?.badgeNo ? bnToEnDigits(g.leader.badgeNo) : "";
+                            const badgeDisplay = isEn ? badgeEn : badgeBn;
                             const leaderName = g.leader?.name || g.exportSlug || g.groupName;
                             const searchToken = `${leaderName} ${badgeBn} ${badgeEn} ${g.groupName} ${g.exportSlug}`.toLowerCase();
 
@@ -573,35 +578,97 @@ export function ReportCentreView({
                                   setSelectedGroupId(g.groupId);
                                   setGroupComboboxOpen(false);
                                 }}
-                                className="flex items-center justify-between py-2 px-2.5 cursor-pointer text-xs"
+                                className={cn(
+                                  "group/row flex items-center gap-2 py-1.5 px-2 rounded-[5px] cursor-pointer text-xs",
+                                  isSelected && "bg-primary/8"
+                                )}
                               >
-                                <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
-                                  <Check
-                                    className={cn(
-                                      "size-3.5 shrink-0 text-primary",
-                                      isSelected ? "opacity-100" : "opacity-0"
-                                    )}
-                                  />
-                                  <span className="font-medium text-foreground truncate">
-                                    {leaderName}
-                                  </span>
-                                  {g.leader?.badgeNo && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="font-mono tabular-nums text-xs px-1.5 py-0 shrink-0 font-normal"
-                                    >
-                                      {locale === "en" ? `Badge ${badgeBn}` : `ব্যাজ ${badgeBn}`}
-                                    </Badge>
+                                {/* Fixed-width aligned badge column (zero zigzag) */}
+                                <span
+                                  className={cn(
+                                    "w-14 shrink-0 font-mono tabular-nums text-[11px] inline-flex items-center gap-1",
+                                    isSelected ? "text-primary font-semibold" : "text-muted-foreground"
                                   )}
-                                </div>
-                                <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
-                                  {enToBnDigits(g.totalMembers)} {locale === "en" ? "members" : "জন"}
+                                >
+                                  {isSelected && (
+                                    <Check className="size-3 shrink-0 text-primary" />
+                                  )}
+                                  <span className="truncate">{badgeDisplay || "—"}</span>
                                 </span>
+
+                                {/* Leader Name */}
+                                <span className="font-medium text-foreground truncate flex-1 min-w-0">
+                                  {leaderName}
+                                </span>
+
+                                {/* Member Count */}
+                                <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0 w-12 text-right">
+                                  {fmt(g.totalMembers)} {isEn ? "" : "জন"}
+                                </span>
+
+                                {/* Direct 1-Click PDF / XLSX Quick Export */}
+                                <div
+                                  className="flex items-center gap-1 shrink-0 opacity-75 group-hover/row:opacity-100 group-data-[selected=true]/row:opacity-100 transition-opacity"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    disabled={downloadingAction !== null}
+                                    onClick={() => {
+                                      const fallback = `${g.exportSlug || "group"}.pdf`;
+                                      handleDownload(
+                                        `group-pdf-${g.groupId}`,
+                                        `/api/reports/groups/${g.groupId}/pdf`,
+                                        fallback,
+                                        "গ্রুপ PDF"
+                                      );
+                                    }}
+                                    aria-label={`${leaderName} PDF`}
+                                    title={isEn ? "Download PDF" : "PDF ডাউনলোড"}
+                                    className="h-6 px-1.5 rounded-[4px] border border-border bg-card text-[10px] font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-40"
+                                  >
+                                    {downloadingAction === `group-pdf-${g.groupId}` ? (
+                                      <Loader2 className="size-3 animate-spin" />
+                                    ) : (
+                                      "PDF"
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={downloadingAction !== null}
+                                    onClick={() => {
+                                      const fallback = `${g.exportSlug || "group"}.xlsx`;
+                                      handleDownload(
+                                        `group-xlsx-${g.groupId}`,
+                                        `/api/reports/groups/${g.groupId}/xlsx`,
+                                        fallback,
+                                        "গ্রুপ Excel"
+                                      );
+                                    }}
+                                    aria-label={`${leaderName} Excel`}
+                                    title={isEn ? "Download Excel" : "Excel ডাউনলোড"}
+                                    className="h-6 px-1.5 rounded-[4px] border border-border bg-card text-[10px] font-semibold text-primary hover:bg-primary/10 transition-colors disabled:opacity-40"
+                                  >
+                                    {downloadingAction === `group-xlsx-${g.groupId}` ? (
+                                      <Loader2 className="size-3 animate-spin" />
+                                    ) : (
+                                      "XLS"
+                                    )}
+                                  </button>
+                                </div>
                               </CommandItem>
                             );
                           })}
                         </CommandGroup>
                       </CommandList>
+                      <div className="flex items-center justify-between px-2.5 py-1.5 border-t border-border bg-muted/35 text-[11px] text-muted-foreground">
+                        <span className="font-mono tabular-nums">
+                          {isEn ? `${allGroups.length} groups` : `মোট ${enToBnDigits(allGroups.length)}টি গ্রুপ`}
+                        </span>
+                        <span>
+                          {isEn ? "↵ Select · or click PDF/XLS" : "↵ নির্বাচন · অথবা সরাসরি PDF/XLS"}
+                        </span>
+                      </div>
                     </Command>
                   </PopoverContent>
                 </Popover>
@@ -655,8 +722,8 @@ export function ReportCentreView({
                   <span>Excel</span>
                 </Button>
               </div>
-            </CardFooter>
-          </Card>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -666,98 +733,102 @@ export function ReportCentreView({
         defaultPrefix={currentEvent.departmentBadgePrefix || "১৬/"}
       />
 
-      {/* ④ আগের রিপোর্ট Section */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
+      {/* ④ আগের রিপোর্ট Command Sheet */}
+      <div className="command-sheet">
+        <div className="command-sheet-toolbar">
           <div className="flex items-center gap-2">
-            <History className="size-4 text-muted-foreground" />
-            <h2 className="text-base font-semibold text-foreground">
-              {locale === "en" ? "Report History" : "আগের রিপোর্ট"}
+            <History className="size-3.5 text-muted-foreground" />
+            <h2 className="text-xs font-semibold text-foreground">
+              {isEn ? "Report History" : "আগের রিপোর্ট"}
             </h2>
+            <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
+              {fmt(recentRuns.length)}
+            </span>
           </div>
           <Link
             href="/reports/history"
             className="text-xs text-primary hover:underline inline-flex items-center gap-1 font-medium"
           >
-            <span>{locale === "en" ? "View all" : "সব দেখুন"}</span>
+            <span>{isEn ? "View all" : "সব দেখুন"}</span>
             <ArrowRight className="size-3" />
           </Link>
         </div>
 
         {recentRuns.length === 0 ? (
-          <Card className="p-6 text-center text-xs text-muted-foreground border-dashed">
-            {locale === "en" ? "No previous reports generated or archived yet." : "এখনো কোনো পূর্ববর্তী রিপোর্ট তৈরি বা সংরক্ষিত হয়নি।"}
-          </Card>
-        ) : (
-          <div className="rounded-lg border border-border bg-card overflow-hidden shadow-none">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-muted/50">
-                  <TableRow className="h-10 hover:bg-transparent">
-                    <TableHead className="w-28 text-xs">{locale === "en" ? "Date & Time" : "তারিখ ও সময়"}</TableHead>
-                    <TableHead className="w-28 text-xs">{locale === "en" ? "Type" : "ধরন"}</TableHead>
-                    <TableHead className="text-xs">{locale === "en" ? "Event & Description" : "অনুষ্ঠান ও বিবরণ"}</TableHead>
-                    <TableHead className="w-20 text-center text-xs">{locale === "en" ? "Personnel" : "আনসার"}</TableHead>
-                    <TableHead className="w-32 text-xs">{locale === "en" ? "Created By" : "তৈরি করেছেন"}</TableHead>
-                    <TableHead className="w-28 text-right text-xs">{locale === "en" ? "Download" : "ডাউনলোড"}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentRuns.map((run) => {
-                    const typeCfg = TYPE_CONFIG[run.reportType] || {
-                      label: run.reportType,
-                      badgeClass: "",
-                    };
-                    return (
-                      <TableRow key={run.id} className="h-11 hover:bg-muted/30">
-                        <TableCell className="text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
-                          {new Date(run.createdAt).toLocaleString("bn-BD", {
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={`text-xs font-medium ${typeCfg.badgeClass}`}
-                          >
-                            {typeCfg.label}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-xs">
-                          <div className="font-semibold text-foreground line-clamp-1">
-                            {run.eventName}
-                          </div>
-                          <div className="text-xs text-muted-foreground line-clamp-1">
-                            {run.divisionName}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono font-medium text-xs tabular-nums">
-                          {enToBnDigits(run.rowCount)}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          <span className="line-clamp-1">
-                            {run.creatorName ?? (locale === "en" ? "System" : "সিস্টেম")}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right whitespace-nowrap">
-                          <Link
-                            href={`/reports/history/${run.id}`}
-                            className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5"
-                          >
-                            <span>{locale === "en" ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
-                            <ArrowRight className="size-3" />
-                          </Link>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+          <div className="p-6 text-center text-xs text-muted-foreground">
+            {isEn
+              ? "No previous reports generated or archived yet."
+              : "এখনো কোনো পূর্ববর্তী রিপোর্ট তৈরি বা সংরক্ষিত হয়নি।"}
           </div>
+        ) : (
+          <Table>
+            <TableHeader className="bg-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-36">{isEn ? "Date & Time" : "তারিখ ও সময়"}</TableHead>
+                <TableHead className="w-28">{isEn ? "Type" : "ধরন"}</TableHead>
+                <TableHead>{isEn ? "Event & Description" : "অনুষ্ঠান ও বিবরণ"}</TableHead>
+                <TableHead className="w-24 text-right">{isEn ? "Personnel" : "আনসার"}</TableHead>
+                <TableHead className="w-32">{isEn ? "Created By" : "তৈরি করেছেন"}</TableHead>
+                <TableHead className="w-28 text-right">{isEn ? "Download" : "ডাউনলোড"}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {recentRuns.map((run) => {
+                const typeCfg = TYPE_CONFIG[run.reportType] || {
+                  label: run.reportType,
+                  badgeClass: "",
+                };
+                return (
+                  <TableRow key={run.id}>
+                    <TableCell className="text-xs font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                      {new Date(run.createdAt).toLocaleString(
+                        isEn ? "en-GB" : "bn-BD",
+                        {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={`text-[11px] font-medium ${typeCfg.badgeClass}`}
+                      >
+                        {typeCfg.label}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-xs">
+                      <div className="font-semibold text-foreground line-clamp-1">
+                        {run.eventName}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground line-clamp-1">
+                        {run.divisionName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right font-mono font-medium text-xs tabular-nums">
+                      {fmt(run.rowCount)}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      <span className="line-clamp-1">
+                        {run.creatorName ?? (isEn ? "System" : "সিস্টেম")}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right whitespace-nowrap">
+                      <Link
+                        href={`/reports/history/${run.id}`}
+                        className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5"
+                      >
+                        <span>{isEn ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
+                        <ArrowRight className="size-3" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
       </div>
 
@@ -767,6 +838,20 @@ export function ReportCentreView({
         onOpenChange={setEditDialogOpen}
         event={currentEvent}
         onSaved={(updated) => setCurrentEvent(updated)}
+      />
+
+      <AssignUnassignedDialog
+        open={assignUnassignedOpen}
+        onOpenChange={setAssignUnassignedOpen}
+        isEn={isEn}
+        onResolved={() => router.refresh()}
+      />
+
+      <FixDuplicateBadgesDialog
+        open={fixDuplicateBadgesOpen}
+        onOpenChange={setFixDuplicateBadgesOpen}
+        isEn={isEn}
+        onResolved={() => router.refresh()}
       />
     </div>
   );

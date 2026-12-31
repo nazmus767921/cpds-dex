@@ -668,7 +668,7 @@ export function SmartBadgeAssignDialog({
             {/* Preview Table with Expanded Height and Seniority Role */}
             <div className="border rounded-md max-h-60 sm:max-h-72 overflow-y-auto bg-card">
               <Table className="text-xs">
-                <TableHeader className="bg-muted/50 sticky top-0 z-10">
+                <TableHeader className="bg-muted sticky top-0 z-10">
                   <TableRow className="h-8">
                     <TableHead className="w-14 p-0 text-center">
                       <div className="flex items-center justify-center">

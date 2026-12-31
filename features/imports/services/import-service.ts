@@ -24,6 +24,11 @@ import {
   normalizeAlphanumericCodeOrNull,
 } from "@/domain/people/code-formatter";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
+import {
+  formatSingletonFileDuplicateErrorBn,
+  isSingletonDesignationCategory,
+} from "@/domain/designations/singleton";
+import { assertSingletonDesignationAvailable } from "@/features/designations/services/designation-service";
 import { reconcileGroupLeaderGroups } from "@/features/groups/services/group-service";
 import type { AuthenticatedActor } from "@/server/authorization";
 
@@ -133,21 +138,39 @@ export async function validateStagedBatch(
     throw new Error("ইতিমধ্যে কমিট করা ব্যাচ পুনরায় যাচাই করা সম্ভব নয়");
   }
 
-  // 1. Fetch active designations
-  const activeDesignations = (
-    await db
-      .select({
-        id: designations.id,
-        code: designations.code,
-        nameBn: designations.nameBn,
-      })
-      .from(designations)
-      .where(eq(designations.isActive, true))
-  ).map((d) => ({
-    id: d.id,
-    code: d.code,
-    name_bn: d.nameBn,
-  }));
+  // 1. Fetch active designations along with active singleton holders
+  const rawActiveDesignations = await db
+    .select({
+      id: designations.id,
+      code: designations.code,
+      nameBn: designations.nameBn,
+      category: designations.category,
+      holderName: people.fullName,
+    })
+    .from(designations)
+    .leftJoin(
+      people,
+      and(eq(people.designationId, designations.id), eq(people.status, "active"))
+    )
+    .where(eq(designations.isActive, true));
+
+  const designationLookupMap = new Map<
+    string,
+    { id: string; code: string; name_bn: string; category: string; activeHolderName: string | null }
+  >();
+  for (const d of rawActiveDesignations) {
+    if (designationLookupMap.has(d.id)) continue;
+    designationLookupMap.set(d.id, {
+      id: d.id,
+      code: d.code,
+      name_bn: d.nameBn,
+      category: d.category,
+      activeHolderName: isSingletonDesignationCategory(d.category)
+        ? (d.holderName ?? null)
+        : null,
+    });
+  }
+  const activeDesignations = Array.from(designationLookupMap.values());
 
   // 2. Fetch existing active Ansar IDs from database
   const existingPeopleRows = await db
@@ -288,6 +311,42 @@ export async function commitImportBatch(
         )
       )
       .orderBy(importRows.rowNumber);
+
+    // Defense-in-depth: ensure no singleton designation conflicts in batch or DB
+    const singletonIds = new Map<string, string>();
+    const allDesRows = await tx
+      .select({
+        id: designations.id,
+        nameBn: designations.nameBn,
+        category: designations.category,
+      })
+      .from(designations);
+    for (const d of allDesRows) {
+      if (isSingletonDesignationCategory(d.category)) {
+        singletonIds.set(d.id, d.nameBn);
+      }
+    }
+
+    const claimedSingletons = new Map<string, number>();
+    for (const row of rowsToCommit) {
+      const payload = (row.mappedPayload || {}) as MappedPersonPayload & {
+        resolvedDesignationId?: string | null;
+      };
+      const desId = payload.resolvedDesignationId;
+      if (desId && singletonIds.has(desId)) {
+        const firstRow = claimedSingletons.get(desId);
+        if (firstRow !== undefined) {
+          throw new Error(
+            formatSingletonFileDuplicateErrorBn(
+              singletonIds.get(desId) ?? desId,
+              firstRow
+            )
+          );
+        }
+        claimedSingletons.set(desId, row.rowNumber);
+        await assertSingletonDesignationAvailable(tx, desId);
+      }
+    }
 
     let committedCount = 0;
     const CHUNK_SIZE = 100;

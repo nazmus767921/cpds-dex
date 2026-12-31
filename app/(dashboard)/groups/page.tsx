@@ -180,23 +180,21 @@ async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
   const totalMembers = allGroups.reduce((acc, g) => acc + g.memberCount, 0);
 
   return (
-    <>
-      {/* Header Badges & Actions */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-semibold text-foreground text-balance">
-              {t.groups.title}
-            </h1>
-            <Badge variant="secondary" className="font-mono tabular-nums text-xs">
-              {locale === "en"
-                ? `Total: ${enToBnDigits(allGroups.length)} groups • ${enToBnDigits(totalMembers)} members`
-                : `মোট: ${enToBnDigits(allGroups.length)}টি গ্রুপ • ${enToBnDigits(totalMembers)} জন সদস্য`}
-            </Badge>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 text-pretty leading-relaxed">
-            {t.groups.description}
-          </p>
+    <div className="command-sheet flex-1 flex flex-col min-h-0 md:h-full">
+      {/* Unified Command Sheet Header */}
+      <div className="command-sheet-header shrink-0">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
+            {t.groups.title}
+          </h1>
+          <Badge variant="secondary" className="font-mono tabular-nums">
+            {locale === "en"
+              ? `${allGroups.length} groups · ${totalMembers} members`
+              : `${enToBnDigits(allGroups.length)}টি গ্রুপ · ${enToBnDigits(totalMembers)} জন`}
+          </Badge>
+          <span className="hidden lg:inline text-xs text-muted-foreground">
+            · {t.groups.description}
+          </span>
         </div>
         <CreateGroupDialog
           eligibleLeaders={eligibleLeaders}
@@ -206,7 +204,7 @@ async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
         />
       </div>
 
-      {/* Group Directory Table */}
+      {/* Group Directory Table fused inside the same Command Sheet */}
       <GroupDirectoryTable
         groups={allGroups}
         initialFilter={initialFilter}
@@ -215,7 +213,7 @@ async function GroupsContentLoader({ searchParams }: GroupsPageProps) {
         canEditBadge={canEditBadge}
         departmentBadgePrefix={reportEvent.departmentBadgePrefix}
       />
-    </>
+    </div>
   );
 }
 

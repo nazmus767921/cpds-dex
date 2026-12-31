@@ -611,32 +611,32 @@ export function GroupDirectoryTable({
 
   return (
     <TooltipProvider delay={200}>
-      <div className="flex-1 flex flex-col min-h-0 md:h-full gap-2 sm:gap-2.5 relative">
-        {/* Streamlined Toolbar: Search & Unified Metric Filter Tabs */}
-        <div className="shrink-0 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex-1 flex flex-col min-h-0 relative">
+        {/* Fused Command Toolbar */}
+        <div className="command-sheet-toolbar shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {/* Search Input with Clear Button */}
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
               placeholder={locale === "en" ? "Search by leader, assistant, or badge..." : "লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."}
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="pl-9 pr-8 h-9 text-base sm:text-sm"
+              className="pl-8 pr-7 h-8 bg-card text-base sm:text-xs"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => handleSearchChange("")}
-                className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
                 aria-label={locale === "en" ? "Clear search" : "সার্চ ফিল্টার মুছে ফেলুন"}
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" />
               </button>
             )}
           </div>
 
-          {/* Unified Filter Tabs with Inline Dynamic Counts */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          {/* Unified Compact Filter Tabs with Inline Dynamic Counts */}
+          <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
             {FILTER_CHIPS.map((chip) => {
               const count =
                 chip.key === "all"
@@ -659,25 +659,27 @@ export function GroupDirectoryTable({
                 <Button
                   key={chip.key}
                   variant={isSelected ? "secondary" : "outline"}
-                  size="sm"
+                  size="xs"
                   onClick={() => handleFilterChange(chip.key)}
-                  className={
+                  className={cn(
+                    "h-7 px-2 gap-1.5",
                     isSelected
-                      ? "border-foreground/25 bg-secondary text-foreground font-semibold"
-                      : "text-muted-foreground hover:text-foreground font-normal"
-                  }
+                      ? "border-foreground/25 bg-card text-foreground font-semibold"
+                      : "bg-transparent text-muted-foreground hover:text-foreground font-normal"
+                  )}
                 >
                   <span>{chipTitle}</span>
                   <span
-                    className={`font-mono tabular-nums text-xs px-1.5 py-0 rounded-sm ${
+                    className={cn(
+                      "font-mono tabular-nums text-[11px] px-1 py-0 rounded-[3px] leading-snug",
                       isSelected
-                        ? "bg-card border border-border text-foreground font-semibold"
+                        ? "bg-muted text-foreground font-semibold"
                         : chip.key === "needs-assistant" && count > 0
                         ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] font-semibold"
-                        : "bg-muted text-muted-foreground font-normal"
-                    }`}
+                        : "bg-muted/70 text-muted-foreground font-normal"
+                    )}
                   >
-                    {enToBnDigits(count)}
+                    {locale === "en" ? count : enToBnDigits(count)}
                   </span>
                 </Button>
               );
@@ -685,8 +687,8 @@ export function GroupDirectoryTable({
           </div>
         </div>
 
-        {/* Directory Table Card with Virtual Scrolling */}
-        <Card className="border border-border shadow-none overflow-hidden flex-1 min-h-[440px] md:min-h-[540px] flex flex-col bg-card">
+        {/* Flush Directory Table Area with Virtual Scrolling */}
+        <Card className="border-0 rounded-none shadow-none overflow-hidden flex-1 min-h-[440px] md:min-h-[540px] flex flex-col bg-card">
           <CardContent className="p-0 flex-1 min-h-0 flex flex-col">
             <div
               ref={parentRef}
@@ -706,8 +708,8 @@ export function GroupDirectoryTable({
                 onDragEnd={handleDragEnd}
               >
                 <Table noContainer className="table-fixed min-w-[768px] w-full border-collapse">
-                  <TableHeader className="sticky top-0 z-20 bg-card">
-                    <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
+                  <TableHeader className="sticky top-0 z-20 bg-muted">
+                    <TableRow className="hover:bg-transparent">
                       <TableHead className={`w-14 text-center text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Sl." : "ক্র."}
                       </TableHead>
@@ -730,10 +732,10 @@ export function GroupDirectoryTable({
                   </TableHeader>
                   <TableBody>
                     {filteredGroups.length === 0 ? (
-                      <TableRow>
+                      <TableRow className="hover:bg-transparent border-0">
                         <TableCell
                           colSpan={6}
-                          className="p-4 text-center text-muted-foreground"
+                          className="border-0 p-0 text-center align-middle text-muted-foreground"
                         >
                           <EmptyState
                             icon={Layers}
@@ -770,7 +772,7 @@ export function GroupDirectoryTable({
                                   }
                                 : undefined
                             }
-                            className="border-0 shadow-none py-8"
+                            className="border-0 rounded-none bg-transparent shadow-none py-10"
                           />
                         </TableCell>
                       </TableRow>

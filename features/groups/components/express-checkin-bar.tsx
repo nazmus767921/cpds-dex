@@ -115,20 +115,20 @@ export function ExpressCheckinBar({
         {lastCheckedIn ? `${lastCheckedIn} গ্রুপে যুক্ত হয়েছেন` : ""}
       </div>
 
-      {/* Zero-Layout-Shift Compact Check-In Bar */}
-      <div className="rounded-lg border border-border bg-muted/25 px-2.5 py-1.5">
+      {/* Integrated Command-Strip Express Check-In Bar */}
+      <div className="rounded-lg border border-border bg-muted/20 overflow-hidden">
         <form
           onSubmit={handleCheckin}
-          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+          className="flex flex-col sm:flex-row items-stretch sm:items-center"
         >
-          <div className="flex items-center gap-1.5 px-1.5 text-xs font-semibold text-foreground shrink-0">
-            <ScanLine className="size-3.5 text-primary" aria-hidden="true" />
-            <span className="hidden md:inline">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 sm:py-0 sm:h-9 text-xs font-medium text-muted-foreground border-b sm:border-b-0 sm:border-r border-border bg-muted/35 shrink-0">
+            <ScanLine className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            <span className="whitespace-nowrap">
               {t.groupDetails.expressCheckin}
             </span>
           </div>
 
-          <div className="relative flex-1 min-w-0">
+          <div className="relative flex-1 min-w-0 bg-card">
             <Input
               ref={inputRef}
               type="text"
@@ -138,28 +138,28 @@ export function ExpressCheckinBar({
                 setAnsarId(formatAlphanumericCode(e.target.value))
               }
               disabled={isPending}
-              className="h-8 text-base sm:text-[13px] pl-2.5 pr-16 font-mono uppercase tabular-nums bg-card"
+              className="h-9 text-base sm:text-[13px] pl-3 pr-20 font-mono placeholder:font-sans placeholder:normal-case uppercase tabular-nums bg-transparent border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-1.5">
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none hidden sm:flex items-center gap-1.5">
               {lastCheckedIn ? (
-                <Badge variant="success" className="py-0 h-5 text-xs">
+                <Badge variant="success" className="py-0 h-5 text-[11px]">
                   ✓ {lastCheckedIn}
                 </Badge>
               ) : (
-                <kbd className="text-xs text-muted-foreground bg-muted border border-border px-1.5 py-0 rounded-sm font-mono">
+                <kbd className="text-[11px] text-muted-foreground bg-muted/80 border border-border px-1.5 py-0.5 leading-none rounded-[3px] font-mono">
                   ↵ Enter
                 </kbd>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 px-2 py-1.5 sm:py-0 sm:h-9 border-t sm:border-t-0 sm:border-l border-border bg-muted/20 shrink-0">
             <Button
               type="submit"
               variant="secondary"
-              size="sm"
+              size="xs"
               disabled={isPending || !ansarId.trim()}
-              className="border border-border"
+              className="h-7 border border-border px-2.5"
             >
               {isPending ? (
                 <>
@@ -177,13 +177,13 @@ export function ExpressCheckinBar({
             <Button
               type="button"
               variant="outline"
-              size="sm"
+              size="xs"
               onClick={() => {
                 setSearchedNotFoundId("");
                 setQuickCreateOpen(true);
               }}
               disabled={isPending}
-              className="text-muted-foreground hover:text-foreground"
+              className="h-7 px-2.5 text-muted-foreground hover:text-foreground"
               title={t.groupDetails.expressCheckinNew}
             >
               <UserPlus className="size-3.5" />

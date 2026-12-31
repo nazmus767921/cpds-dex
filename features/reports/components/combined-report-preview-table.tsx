@@ -240,51 +240,24 @@ export function CombinedReportPreviewTable({
       </div>
 
       {/* Virtualized Roster Data Table Container */}
-      {filteredRows.length === 0 ? (
-        <div className="flex-1 min-h-0 flex items-center justify-center rounded-md border border-border bg-card p-4">
-          <EmptyState
-            icon={searchQuery.trim() ? Search : Users}
-            title={
-              searchQuery.trim()
-                ? t.reports.noAnsarsMatched
-                : locale === "en"
-                ? "No personnel included in the combined roster"
-                : "সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই"
-            }
-            description={
-              searchQuery.trim()
-                ? locale === "en"
-                  ? `No personnel records match "${searchQuery}".`
-                  : `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
-                : t.reports.combinedEmptyDesc
-            }
-            action={
-              searchQuery.trim()
-                ? {
-                    label: t.reports.resetSearch,
-                    onClick: () => setSearchQuery(""),
-                  }
-                : undefined
-            }
-            className="border-0 shadow-none py-8"
-          />
-        </div>
-      ) : (
-        <div
-          ref={parentRef}
-          onScroll={(e) => {
-            const scrolled = e.currentTarget.scrollTop > 2;
-            if (scrolled !== isScrolled) {
-              setIsScrolled(scrolled);
-            }
-          }}
-          style={{ maxHeight: snappedHeight ?? undefined }}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card relative transform-gpu [contain:paint]"
+      <div
+        ref={parentRef}
+        onScroll={(e) => {
+          const scrolled = e.currentTarget.scrollTop > 2;
+          if (scrolled !== isScrolled) {
+            setIsScrolled(scrolled);
+          }
+        }}
+        style={{ maxHeight: snappedHeight ?? undefined }}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-md border border-border bg-card relative transform-gpu [contain:paint]"
+      >
+        <Table
+          noContainer
+          className={cn(
+            "table-fixed w-full border-collapse",
+            filteredRows.length === 0 && "h-full"
+          )}
         >
-          <Table
-            noContainer
-            className="table-fixed w-full border-collapse"
-          >
             <TableHeader className="sticky top-0 z-20 bg-card">
               <TableRow className="bg-muted/40 hover:bg-muted/40 h-12">
                 <TableHead
@@ -343,7 +316,45 @@ export function CombinedReportPreviewTable({
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className={filteredRows.length === 0 ? "h-full" : undefined}>
+              {filteredRows.length === 0 ? (
+                <TableRow className="h-full hover:bg-transparent border-0">
+                  <TableCell
+                    colSpan={TOTAL_COLUMNS}
+                    className="h-full border-0 p-0 text-center align-middle"
+                  >
+                    <div className="flex h-full min-h-[260px] w-full items-center justify-center">
+                      <EmptyState
+                        icon={searchQuery.trim() ? Search : Users}
+                        title={
+                          searchQuery.trim()
+                            ? t.reports.noAnsarsMatched
+                            : locale === "en"
+                            ? "No personnel included in the combined roster"
+                            : "সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই"
+                        }
+                        description={
+                          searchQuery.trim()
+                            ? locale === "en"
+                              ? `No personnel records match "${searchQuery}".`
+                              : `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
+                            : t.reports.combinedEmptyDesc
+                        }
+                        action={
+                          searchQuery.trim()
+                            ? {
+                                label: t.reports.resetSearch,
+                                onClick: () => setSearchQuery(""),
+                              }
+                            : undefined
+                        }
+                        className="border-0 rounded-none bg-transparent shadow-none py-10"
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                <>
               {paddingTop > 0 && (
                 <tr aria-hidden="true">
                   <td
@@ -411,10 +422,11 @@ export function CombinedReportPreviewTable({
                   />
                 </tr>
               )}
+                </>
+              )}
             </TableBody>
           </Table>
         </div>
-      )}
     </div>
   );
 }
