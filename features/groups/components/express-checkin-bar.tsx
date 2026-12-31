@@ -8,9 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { UserCheck, Loader2, UserPlus, ScanLine } from "lucide-react";
-import { expressAddMemberAction } from "@/features/groups/actions/express-checkin-actions";
+import {
+  expressAddMemberAction,
+  type ExpressCheckinConflict,
+} from "@/features/groups/actions/express-checkin-actions";
 import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
+import { ExpressCheckinConflictDialog } from "./express-checkin-conflict-dialog";
 
 export interface ExpressCheckinBarProps {
   groupId: string;
@@ -61,6 +65,8 @@ export function ExpressCheckinBar({
   const [isPending, startTransition] = useTransition();
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [searchedNotFoundId, setSearchedNotFoundId] = useState("");
+  const [conflict, setConflict] = useState<ExpressCheckinConflict | null>(null);
+  const [conflictOpen, setConflictOpen] = useState(false);
   const [lastCheckedIn, setLastCheckedIn] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -100,6 +106,9 @@ export function ExpressCheckinBar({
           toast.warning("আইডিটি পাওয়া যায়নি। নতুন আনসার নিবন্ধন করুন।");
           setSearchedNotFoundId(cleanId);
           setQuickCreateOpen(true);
+        } else if (res.conflict) {
+          setConflict(res.conflict);
+          setConflictOpen(true);
         } else {
           toast.error(res.error || "যুক্ত করতে ব্যর্থ হয়েছে।");
           inputRef.current?.focus();
@@ -210,6 +219,34 @@ export function ExpressCheckinBar({
           onMemberAddedRef.current?.();
           router.refresh();
           setAnsarId("");
+          inputRef.current?.focus();
+        }}
+      />
+
+      <ExpressCheckinConflictDialog
+        currentGroupId={groupId}
+        conflict={conflict}
+        open={conflictOpen}
+        onOpenChange={(open) => {
+          setConflictOpen(open);
+          if (!open) {
+            setConflict(null);
+            inputRef.current?.focus();
+          }
+        }}
+        onTransferred={(person) => {
+          playCheckinChime();
+          setLastCheckedIn(person.fullName);
+          setTimeout(() => setLastCheckedIn(null), 3200);
+          setAnsarId("");
+          onMemberAddedRef.current?.(person);
+          router.refresh();
+          inputRef.current?.focus();
+        }}
+        onRemoved={() => {
+          setAnsarId("");
+          onMemberAddedRef.current?.();
+          router.refresh();
           inputRef.current?.focus();
         }}
       />

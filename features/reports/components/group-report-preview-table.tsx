@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   MoreHorizontal,
   ShieldCheck,
+  ShieldOff,
   ArrowRightLeft,
   UserMinus,
   Search,
@@ -17,10 +18,7 @@ import {
   Users,
   ArrowUp,
   ArrowDown,
-  Rows3,
-  AlignJustify,
 } from "lucide-react";
-import { useTableDensity } from "@/lib/use-table-density";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   DndContext,
@@ -101,7 +99,11 @@ import {
   removeMemberFromGroupAction,
   addMemberToGroupAction,
   reorderGroupMembersAction,
+  bulkRemoveMembersFromGroupsAction,
+  demoteAssistantGroupLeaderAction,
+  setAssistantGroupLeaderAction,
 } from "@/features/groups/actions/group-actions";
+import { bulkClearPeopleBadgesAction } from "@/features/people/actions/people-actions";
 import { TransferMemberDialog } from "@/features/groups/components/transfer-member-dialog";
 import { SmartBadgeAssignDialog } from "@/features/groups/components/smart-badge-assign-dialog";
 import { clearGroupBadgesAction } from "@/features/groups/actions/express-checkin-actions";
@@ -146,6 +148,7 @@ interface SortableReportRowProps {
     newValue: string | null
   ) => void;
   onPromoteToTop: (membershipId: string, memberName?: string) => void;
+  onDemoteAssistant: (personId: string, memberName?: string) => void;
   onMoveStep?: (currentIndex: number, direction: -1 | 1) => void;
   onTransfer: (candidate: {
     id: string;
@@ -175,6 +178,7 @@ function SortableReportRow({
   onToggleSelect,
   onCellUpdated,
   onPromoteToTop,
+  onDemoteAssistant,
   onMoveStep,
   onTransfer,
   onRemove,
@@ -230,8 +234,14 @@ function SortableReportRow({
         {/* Selection checkbox column */}
         {onToggleSelect && (
           <TableCell
-            className="w-14 p-0 text-center select-none"
-            onClick={(e) => e.stopPropagation()}
+            className="w-14 p-0 text-center select-none cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              if ((e.target as HTMLElement).closest('[data-slot="checkbox"]')) {
+                return;
+              }
+              onToggleSelect(e.shiftKey);
+            }}
             onPointerDown={(e) => {
               shiftKeyRef.current = e.shiftKey;
             }}
@@ -239,7 +249,7 @@ function SortableReportRow({
               shiftKeyRef.current = e.shiftKey;
             }}
           >
-            <div className="flex items-center justify-center">
+            <div className="flex h-full w-full items-center justify-center">
               <Checkbox
                 checked={isSelected}
                 onCheckedChange={() => {
@@ -252,39 +262,48 @@ function SortableReportRow({
           </TableCell>
         )}
 
-        {/* Drag handle column */}
-      {canManage && (
-        <TableCell className="w-10 text-center px-1">
-          {isSearching ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <span className="inline-flex cursor-not-allowed text-muted-foreground/30 p-1">
-                    <GripVertical className="h-4 w-4" />
-                  </span>
-                }
-              />
-              <TooltipContent side="right">
-                রস্টার সাজাতে সার্চ ফিল্টার মুছে ফেলুন
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            <button
-              type="button"
-              {...attributes}
-              {...listeners}
-              aria-label={`পুনর্বিন্যাস করুন: ${row.name}`}
-              className="inline-flex items-center justify-center p-1 rounded text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              <GripVertical className="h-4 w-4" />
-            </button>
+      {/* ক্র. নং (with integrated drag handle when reorderable) */}
+      <TableCell
+        className={cn(
+          "px-2 font-mono tabular-nums text-xs font-semibold text-muted-foreground",
+          canManage ? "w-18" : "w-14 text-right pr-3"
+        )}
+      >
+        <div
+          className={cn(
+            "flex items-center gap-1",
+            canManage ? "justify-between" : "justify-end"
           )}
-        </TableCell>
-      )}
-
-      {/* ক্র. নং (Right-aligned tabular) */}
-      <TableCell className="w-14 text-right pr-3 font-mono tabular-nums text-xs font-semibold text-muted-foreground">
-        {enToBnDigits(originalIndex + 1)}
+        >
+          {canManage &&
+            (isSearching ? (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span className="inline-flex cursor-not-allowed text-muted-foreground/30 p-0.5 shrink-0">
+                      <GripVertical className="h-4 w-4" />
+                    </span>
+                  }
+                />
+                <TooltipContent side="right">
+                  রস্টার সাজাতে সার্চ ফিল্টার মুছে ফেলুন
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <button
+                type="button"
+                {...attributes}
+                {...listeners}
+                aria-label={`পুনর্বিন্যাস করুন: ${row.name}`}
+                className="inline-flex items-center justify-center p-0.5 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 transition-colors"
+              >
+                <GripVertical className="h-4 w-4" />
+              </button>
+            ))}
+          <span className="tabular-nums text-right flex-1 pr-1">
+            {enToBnDigits(originalIndex + 1)}
+          </span>
+        </div>
       </TableCell>
 
       {/* ব্যাজ নং (Inline editable, right-aligned tabular) */}
@@ -431,9 +450,7 @@ function SortableReportRow({
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
 
-              {(canManage && onMoveStep && !isSearching && (originalIndex > 0 || (totalRows !== undefined && originalIndex < totalRows - 1))) || !isAssistant ? (
-                <>
-                  <DropdownMenuGroup>
+              <DropdownMenuGroup>
                     {canManage && onMoveStep && !isSearching && (
                       <>
                         {originalIndex > 0 && (
@@ -458,7 +475,7 @@ function SortableReportRow({
                         )}
                       </>
                     )}
-                    {!isAssistant && (
+                    {!isAssistant ? (
                       <DropdownMenuItem
                         onClick={() => onPromoteToTop(rowId, row.name)}
                         disabled={isPending}
@@ -467,11 +484,18 @@ function SortableReportRow({
                         <ShieldCheck className="size-3.5 text-primary" />
                         <span>{t.groupDetails.promoteToFirst}</span>
                       </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem
+                        onClick={() => onDemoteAssistant(row.personId, row.name)}
+                        disabled={isPending}
+                        className="h-8 cursor-pointer whitespace-nowrap"
+                      >
+                        <ShieldOff className="size-3.5 text-muted-foreground" />
+                        <span>{t.groupDetails.makeRegularAnsar}</span>
+                      </DropdownMenuItem>
                     )}
                   </DropdownMenuGroup>
-                  <DropdownMenuSeparator className="my-1" />
-                </>
-              ) : null}
+              <DropdownMenuSeparator className="my-1" />
 
               <DropdownMenuGroup>
                 <DropdownMenuItem
@@ -531,6 +555,16 @@ function SortableReportRow({
             >
               <ShieldCheck className="size-3.5 text-primary" />
               <span>{t.groupDetails.promoteToFirst}</span>
+            </ContextMenuItem>
+          )}
+          {isAssistant && canManage && (
+            <ContextMenuItem
+              onClick={() => onDemoteAssistant(row.personId, row.name || "")}
+              disabled={isPending}
+              className="cursor-pointer gap-2"
+            >
+              <ShieldOff className="size-3.5 text-muted-foreground" />
+              <span>{t.groupDetails.makeRegularAnsar}</span>
             </ContextMenuItem>
           )}
         </ContextMenuGroup>
@@ -652,6 +686,11 @@ export function GroupReportPreviewTable({
   } | null>(null);
 
   const [smartBadgeOpen, setSmartBadgeOpen] = useState(false);
+  const [bulkAssignBadgesOpen, setBulkAssignBadgesOpen] = useState(false);
+  const [bulkClearBadgesOpen, setBulkClearBadgesOpen] = useState(false);
+  const [isBulkClearingBadges, setIsBulkClearingBadges] = useState(false);
+  const [bulkRemoveOpen, setBulkRemoveOpen] = useState(false);
+  const [isBulkRemoving, setIsBulkRemoving] = useState(false);
   const [clearGroupBadgesOpen, setClearGroupBadgesOpen] = useState(false);
   const [includeLeaderInClear, setIncludeLeaderInClear] = useState(false);
   const [isClearingGroupBadges, setIsClearingGroupBadges] = useState(false);
@@ -832,6 +871,62 @@ export function GroupReportPreviewTable({
     });
   };
 
+  const handleDemoteAssistant = (personId: string, memberName?: string) => {
+    if (!groupId) return;
+
+    const previousOrder = tableRows;
+    setTableRows((prev) =>
+      prev.map((r) =>
+        r.personId === personId
+          ? { ...r, membershipRole: "regular_member" as const }
+          : r
+      )
+    );
+
+    startTransition(async () => {
+      const res = await demoteAssistantGroupLeaderAction({
+        groupId,
+        personId,
+      });
+
+      if (res.success) {
+        toast.success(
+          `${memberName || "সদস্যকে"} সহকারী গ্রুপ লিডার থেকে সরিয়ে সাধারণ আনসার করা হয়েছে`,
+          {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                const restoreRes = await setAssistantGroupLeaderAction({
+                  groupId,
+                  personId,
+                });
+                if (restoreRes.success) {
+                  setTableRows((prev) =>
+                    prev.map((r) =>
+                      r.personId === personId
+                        ? { ...r, membershipRole: "assistant_group_leader" as const }
+                        : r
+                    )
+                  );
+                  toast.success(
+                    `${memberName || "সদস্যকে"} পুনরায় সহকারী করা হয়েছে`
+                  );
+                } else {
+                  toast.error(
+                    restoreRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি"
+                  );
+                }
+              },
+            },
+          }
+        );
+      } else {
+        setTableRows(previousOrder);
+        toast.error(res.error || "সহকারী থেকে সরাতে ব্যর্থ হয়েছে");
+      }
+    });
+  };
+
   const handleRemoveMemberConfirm = () => {
     if (!memberToRemove || !groupId) return;
     const {
@@ -854,8 +949,6 @@ export function GroupReportPreviewTable({
             ...r,
             serialNo: idx + 1,
             serialNoBn: enToBnDigits(idx + 1),
-            membershipRole:
-              idx === 0 ? "assistant_group_leader" : r.membershipRole,
           }));
         });
 
@@ -912,7 +1005,104 @@ export function GroupReportPreviewTable({
   const visibleRowIds = useMemo(() => filteredRows.map(getRowId), [filteredRows]);
   const selection = useRangeSelection({ visibleIds: visibleRowIds });
 
-  useEscapeClearSelection(selection.selectedIds.length > 0, selection.clearAll);
+  const selectedRows = useMemo(
+    () => tableRows.filter((r) => selection.selectedSet.has(getRowId(r))),
+    [tableRows, selection.selectedSet]
+  );
+
+  const selectedPersonIds = useMemo(
+    () => selectedRows.map((r) => r.personId),
+    [selectedRows]
+  );
+
+  const hasBulkOverlayOpen =
+    bulkAssignBadgesOpen ||
+    bulkClearBadgesOpen ||
+    bulkRemoveOpen ||
+    smartBadgeOpen ||
+    clearGroupBadgesOpen ||
+    Boolean(transferCandidate) ||
+    Boolean(memberToRemove);
+
+  useEscapeClearSelection(
+    selection.selectedIds.length > 0 && !hasBulkOverlayOpen,
+    selection.clearAll
+  );
+
+  const handleBulkClearBadgesConfirm = async () => {
+    if (selectedPersonIds.length === 0) return;
+    setIsBulkClearingBadges(true);
+    try {
+      const res = await bulkClearPeopleBadgesAction(selectedPersonIds);
+      if (res.success) {
+        const clearedSet = new Set(selectedPersonIds);
+        setTableRows((prev) =>
+          prev.map((r) =>
+            clearedSet.has(r.personId) ? { ...r, badgeNo: null } : r
+          )
+        );
+        toast.success(
+          `${enToBnDigits(res.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
+        );
+        selection.clearAll();
+        setBulkClearBadgesOpen(false);
+        onRowUpdated?.();
+      } else {
+        toast.error("ব্যাজ নম্বর মুছতে ব্যর্থ হয়েছে।");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    } finally {
+      setIsBulkClearingBadges(false);
+    }
+  };
+
+  const handleBulkRemoveConfirm = async () => {
+    if (selectedPersonIds.length === 0 || !groupId) return;
+    setIsBulkRemoving(true);
+    try {
+      const res = await bulkRemoveMembersFromGroupsAction({
+        personIds: selectedPersonIds,
+      });
+      if (!res.success) {
+        toast.error(res.error || "গ্রুপ থেকে সরাতে ব্যর্থ হয়েছে।");
+        return;
+      }
+
+      const count = res.data?.count ?? 0;
+      const skippedLeaderCount = res.data?.skippedLeaderCount ?? 0;
+
+      if (count > 0) {
+        const removedSet = new Set(selectedPersonIds);
+        setTableRows((prev) => {
+          const remaining = prev.filter((r) => !removedSet.has(r.personId));
+          return remaining.map((r, idx) => ({
+            ...r,
+            serialNo: idx + 1,
+            serialNoBn: enToBnDigits(idx + 1),
+          }));
+        });
+        const suffix =
+          skippedLeaderCount > 0
+            ? ` (${enToBnDigits(skippedLeaderCount)} জন গ্রুপ লিডার বাদ)`
+            : "";
+        toast.success(
+          `${enToBnDigits(count)} জন আনসারকে গ্রুপ থেকে সরানো হয়েছে${suffix}`
+        );
+        selection.clearAll();
+        setBulkRemoveOpen(false);
+        onRowUpdated?.();
+      } else {
+        toast.error(
+          "নির্বাচিত কোনো আনসারকে গ্রুপ থেকে সরানো সম্ভব হয়নি।"
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    } finally {
+      setIsBulkRemoving(false);
+    }
+  };
 
   const originalIndexMap = useMemo(() => {
     const map = new Map<string, number>();
@@ -922,12 +1112,11 @@ export function GroupReportPreviewTable({
     return map;
   }, [tableRows]);
 
-  const totalColumns = 10 + (canManage ? 2 : 0);
+  const totalColumns = 10 + (canManage ? 1 : 0);
 
   const parentRef = useRef<HTMLDivElement>(null);
-  const { density, toggleDensity } = useTableDensity("comfortable");
-  const ROW_HEIGHT = density === "compact" ? 36 : 46;
-  const rowHeightClass = density === "compact" ? "h-[36px]" : "h-[46px]";
+  const ROW_HEIGHT = 46;
+  const rowHeightClass = "h-[46px]";
 
   const rowVirtualizer = useVirtualizer({
     count: filteredRows.length,
@@ -936,10 +1125,6 @@ export function GroupReportPreviewTable({
     overscan: 8,
     initialRect: { width: 1000, height: 800 },
   });
-
-  useEffect(() => {
-    rowVirtualizer.measure();
-  }, [ROW_HEIGHT, rowVirtualizer]);
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
@@ -1000,27 +1185,6 @@ export function GroupReportPreviewTable({
             {t.common.personCount}
           </span>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            onClick={toggleDensity}
-            aria-pressed={density === "compact"}
-            aria-label={
-              density === "compact"
-                ? "স্বাভাবিক সারির উচ্চতায় যান"
-                : "কমপ্যাক্ট সারির উচ্চতায় যান"
-            }
-            title={density === "compact" ? "স্বাভাবিক সারি" : "কমপ্যাক্ট সারি"}
-            className="text-muted-foreground hover:text-foreground shrink-0"
-          >
-            {density === "compact" ? (
-              <Rows3 className="size-3.5" />
-            ) : (
-              <AlignJustify className="size-3.5" />
-            )}
-          </Button>
-
           {canManage && groupId && (
             <div className="flex items-center gap-1.5">
               <Button
@@ -1077,8 +1241,8 @@ export function GroupReportPreviewTable({
       </div>
 
       {selection.selectedIds.length > 0 && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs">
-          <div className="flex items-center gap-2">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-none border border-b-0 border-border bg-muted/40 px-3 py-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-foreground tabular-nums">
               {enToBnDigits(selection.selectedIds.length)} জন নির্বাচিত
             </span>
@@ -1087,19 +1251,53 @@ export function GroupReportPreviewTable({
                 ({enToBnDigits(selection.visibleSelectedCount)} জন দৃশ্যমান)
               </span>
             )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={selection.clearAll}
+              className="text-muted-foreground hover:text-foreground gap-1.5"
+            >
+              নির্বাচন বাতিল
+              <kbd className="hidden sm:inline-flex h-4 items-center rounded-sm border border-border bg-muted/60 px-1 font-mono text-[11px] leading-none text-muted-foreground">
+                Esc
+              </kbd>
+            </Button>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={selection.clearAll}
-            className="text-muted-foreground hover:text-foreground gap-1.5"
-          >
-            নির্বাচন বাতিল
-            <kbd className="hidden sm:inline-flex h-4 items-center rounded-sm border border-border bg-muted/60 px-1 font-mono text-[11px] leading-none text-muted-foreground">
-              Esc
-            </kbd>
-          </Button>
+
+          {canManage && groupId && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setBulkAssignBadgesOpen(true)}
+              >
+                <IdCard className="size-3.5" />
+                ব্যাজ দিন
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setBulkClearBadgesOpen(true)}
+                className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" />
+                ব্যাজ মুছুন
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setBulkRemoveOpen(true)}
+                className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+              >
+                <UserMinus className="size-3.5" />
+                গ্রুপ থেকে সরান
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1122,8 +1320,22 @@ export function GroupReportPreviewTable({
             <Table className="table-fixed min-w-[1050px] w-full">
               <TableHeader className="sticky top-0 z-20 bg-muted border-b border-border">
                 <TableRow className="h-10 hover:bg-transparent">
-                  <TableHead className="w-14 p-0 text-center">
-                    <div className="flex items-center justify-center">
+                  <TableHead
+                    className="w-14 p-0 text-center cursor-pointer select-none"
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (
+                        target.closest('[data-slot="checkbox"]') ||
+                        target.closest("button") ||
+                        target.closest('[role="menu"]') ||
+                        target.closest('[data-slot="popover-content"]')
+                      ) {
+                        return;
+                      }
+                      selection.toggleAllVisible();
+                    }}
+                  >
+                    <div className="flex h-full w-full items-center justify-center">
                       <SelectionHeaderMenu
                         visibleIds={visibleRowIds}
                         totalSelectedCount={selection.selectedIds.length}
@@ -1140,12 +1352,14 @@ export function GroupReportPreviewTable({
                       />
                     </div>
                   </TableHead>
-                  {canManage && (
-                    <TableHead className="w-10 text-center px-1">
-                      <span className="sr-only">{t.groups.dragDropTip}</span>
-                    </TableHead>
-                  )}
-                  <TableHead className="w-14 text-right pr-3">{t.groupDetails.tableColSerial}</TableHead>
+                  <TableHead
+                    className={cn(
+                      "text-right pr-3",
+                      canManage ? "w-18" : "w-14"
+                    )}
+                  >
+                    {t.groupDetails.tableColSerial}
+                  </TableHead>
                   <TableHead className="w-28 text-right pr-3">{t.groupDetails.tableColBadge}</TableHead>
                   <TableHead className="w-24 text-left px-2">{t.designations.badgeType}</TableHead>
                   <TableHead className="w-32 text-left">{t.groupDetails.tableColAnsarId}</TableHead>
@@ -1234,6 +1448,7 @@ export function GroupReportPreviewTable({
                           }
                           onCellUpdated={handleCellUpdated}
                           onPromoteToTop={handlePromoteToTop}
+                          onDemoteAssistant={handleDemoteAssistant}
                           onMoveStep={handleMoveStep}
                           onTransfer={setTransferCandidate}
                           onRemove={setMemberToRemove}
@@ -1270,7 +1485,7 @@ export function GroupReportPreviewTable({
         />
       )}
 
-      {/* Smart Badge Allocation Dialog */}
+      {/* Smart Badge Allocation Dialog (full group) */}
       {groupId && canManage && (
         <SmartBadgeAssignDialog
           groupId={groupId}
@@ -1279,6 +1494,103 @@ export function GroupReportPreviewTable({
           onOpenChange={setSmartBadgeOpen}
           defaultPrefix={departmentBadgePrefix}
         />
+      )}
+
+      {/* Bulk Assign Badges Dialog (selected rows) */}
+      {groupId && canManage && (
+        <SmartBadgeAssignDialog
+          groupId={groupId}
+          rows={selectedRows}
+          open={bulkAssignBadgesOpen}
+          onOpenChange={setBulkAssignBadgesOpen}
+          defaultPrefix={departmentBadgePrefix}
+          onSuccess={() => {
+            selection.clearAll();
+            onRowUpdated?.();
+          }}
+        />
+      )}
+
+      {/* Bulk Clear Badges Confirmation Dialog */}
+      {groupId && canManage && (
+        <AlertDialog
+          open={bulkClearBadgesOpen}
+          onOpenChange={setBulkClearBadgesOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {enToBnDigits(selectedPersonIds.length)} জনের ব্যাজ নম্বর মুছুন
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                নির্বাচিত {enToBnDigits(selectedPersonIds.length)} জন আনসারের ব্যাজ নম্বর ফাঁকা হয়ে যাবে। এই পরিবর্তন পূর্বাবস্থায় ফেরানো যাবে না।
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isBulkClearingBadges}>
+                {t.common.cancel}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBulkClearBadgesConfirm();
+                }}
+                disabled={isBulkClearingBadges}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+              >
+                {isBulkClearingBadges ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    মুছা হচ্ছে…
+                  </>
+                ) : (
+                  `${enToBnDigits(selectedPersonIds.length)} জনের ব্যাজ মুছুন`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
+      {/* Bulk Remove Members Confirmation Dialog */}
+      {groupId && canManage && (
+        <AlertDialog
+          open={bulkRemoveOpen}
+          onOpenChange={setBulkRemoveOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {enToBnDigits(selectedPersonIds.length)} জন আনসারকে গ্রুপ থেকে সরান
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                নির্বাচিত {enToBnDigits(selectedPersonIds.length)} জন আনসার এই গ্রুপ থেকে অপসারিত হবেন এবং বাকি সদস্যদের ক্রমিক নম্বর পুনরায় সাজানো হবে।
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isBulkRemoving}>
+                {t.common.cancel}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleBulkRemoveConfirm();
+                }}
+                disabled={isBulkRemoving}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+              >
+                {isBulkRemoving ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    সরানো হচ্ছে…
+                  </>
+                ) : (
+                  `${enToBnDigits(selectedPersonIds.length)} জনকে সরান`
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
 
       {/* Remove Member Confirmation Dialog */}

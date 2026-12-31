@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/tooltip";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { bnToEnDigits } from "@/domain/people/badge-sorter";
+import { useI18n } from "@/lib/i18n";
 
 export interface PrefixedBadgeInputProps {
   value?: string | null;
@@ -106,6 +107,8 @@ export function PrefixedBadgeInput({
 }: PrefixedBadgeInputProps) {
   const generatedId = useId();
   const inputId = id || generatedId;
+  const { locale } = useI18n();
+  const isEn = locale === "en";
 
   const initialDecomposed = decomposeBadge(value, prefix);
   const [isCustomMode, setIsCustomMode] = useState(initialDecomposed.isCustom);
@@ -172,7 +175,7 @@ export function PrefixedBadgeInput({
           align="inline-start"
           className="bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-medium text-xs px-2.5 border-r border-border h-full flex items-center shrink-0"
         >
-          কাস্টম
+          {isEn ? "Custom" : "কাস্টম"}
         </InputGroupAddon>
       )}
 
@@ -182,7 +185,13 @@ export function PrefixedBadgeInput({
         value={internalSuffix}
         onChange={handleSuffixChange}
         onBlur={onBlur}
-        placeholder={isCustomMode ? "যেমন: ১৬/১ বা HQ-01" : placeholder}
+        placeholder={
+          isCustomMode
+            ? isEn
+              ? "e.g., 16/1 or HQ-01"
+              : "যেমন: ১৬/১ বা HQ-01"
+            : placeholder
+        }
         disabled={disabled}
         className="font-mono tabular-nums px-3 font-medium text-base sm:text-sm h-full"
       />
@@ -202,7 +211,9 @@ export function PrefixedBadgeInput({
                     ? "text-[var(--status-warning)]"
                     : "text-muted-foreground hover:text-foreground"
                 )}
-                aria-label="ব্যতিক্রমী ফরম্যাট (Custom Format)"
+                aria-label={
+                  isEn ? "Custom format" : "ব্যতিক্রমী ফরম্যাট (Custom Format)"
+                }
               >
                 <SlidersHorizontal className="size-3.5" />
               </InputGroupButton>
@@ -210,8 +221,12 @@ export function PrefixedBadgeInput({
           />
           <TooltipContent side="top" sideOffset={6} className="text-xs">
             {isCustomMode
-              ? "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
-              : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"}
+              ? isEn
+                ? "Return to default prefix format"
+                : "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
+              : isEn
+                ? "Custom format (exception badge)"
+                : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"}
           </TooltipContent>
         </Tooltip>
       </InputGroupAddon>

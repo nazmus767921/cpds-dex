@@ -149,12 +149,20 @@ export async function restoreDatabaseBackupAction(
     revalidateAllPaths();
     return { success: true, data: result };
   } catch (error) {
+    console.error("Backup restore failed:", error);
+    const cause =
+      error instanceof Error && "cause" in error ? error.cause : undefined;
+    const rawMessage =
+      cause instanceof Error
+        ? cause.message
+        : error instanceof Error
+          ? error.message
+          : "ব্যাকআপ পুনরুদ্ধার করতে ব্যর্থ হয়েছে";
+    const message =
+      rawMessage.length > 400 ? `${rawMessage.slice(0, 400)}…` : rawMessage;
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "ব্যাকআপ পুনরুদ্ধার করতে ব্যর্থ হয়েছে",
+      error: message,
     };
   }
 }

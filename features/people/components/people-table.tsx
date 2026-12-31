@@ -122,10 +122,8 @@ export interface PeopleTableProps {
   designations?: DesignationOption[];
   activeGroups?: GroupOptionSummary[];
   onPersonUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
-  density?: "compact" | "comfortable";
 }
 
-const COMPACT_ROW_HEIGHT = 36;
 const COMFORTABLE_ROW_HEIGHT = 46;
 const HEADER_HEIGHT = 40;
 
@@ -298,9 +296,11 @@ function InlineBadgeColorSelector({
                     >
                       {d.badgeTypeLabel}
                     </span>
-                    {isSelected && (
-                      <Check aria-hidden="true" className="size-3.5 text-primary" />
-                    )}
+                    <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
+                      {isSelected && (
+                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                      )}
+                    </span>
                   </div>
                 </DropdownMenuItem>
               );
@@ -332,17 +332,21 @@ function InlineBadgeColorSelector({
                   <span className="flex-1 truncate text-sm font-medium leading-[1.5]">
                     {d.nameBn}
                   </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
-                      getBadgeColorClass(d.badgeTypeLabel)
-                    )}
-                  >
-                    {d.badgeTypeLabel}
-                  </span>
-                  {isSelected && (
-                    <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border",
+                        getBadgeColorClass(d.badgeTypeLabel)
+                      )}
+                    >
+                      {d.badgeTypeLabel}
+                    </span>
+                    <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
+                      {isSelected && (
+                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                      )}
+                    </span>
+                  </div>
                 </DropdownMenuItem>
               );
             })}
@@ -368,17 +372,21 @@ function InlineBadgeColorSelector({
                   <span className="flex-1 truncate text-sm font-medium leading-[1.5]">
                     {d.nameBn}
                   </span>
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
-                      getBadgeColorClass(d.badgeTypeLabel)
-                    )}
-                  >
-                    {d.badgeTypeLabel}
-                  </span>
-                  {isSelected && (
-                    <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
-                  )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border",
+                        getBadgeColorClass(d.badgeTypeLabel)
+                      )}
+                    >
+                      {d.badgeTypeLabel}
+                    </span>
+                    <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
+                      {isSelected && (
+                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                      )}
+                    </span>
+                  </div>
                 </DropdownMenuItem>
               );
             })}
@@ -397,17 +405,21 @@ function InlineBadgeColorSelector({
           >
             <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("লাল"))} />
             <span className="flex-1 text-sm font-medium leading-[1.5]">আনসার (সাধারণ)</span>
-            <span
-              className={cn(
-                "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border shrink-0",
-                getBadgeColorClass("লাল")
-              )}
-            >
-              লাল
-            </span>
-            {!person.designationId && (
-              <Check aria-hidden="true" className="size-3.5 text-primary shrink-0" />
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium leading-[1.3] border",
+                  getBadgeColorClass("লাল")
+                )}
+              >
+                লাল
+              </span>
+              <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
+                {!person.designationId && (
+                  <Check aria-hidden="true" className="size-3.5 text-primary" />
+                )}
+              </span>
+            </div>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -746,16 +758,13 @@ export function PeopleTable({
   designations = [],
   activeGroups = [],
   onPersonUpdated,
-  density = "comfortable",
 }: PeopleTableProps) {
   const { locale, t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  const rowHeight =
-    density === "compact" ? COMPACT_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
-  const rowHeightClass =
-    density === "compact" ? "h-[36px] max-h-[36px]" : "h-[46px] max-h-[46px]";
+  const rowHeight = COMFORTABLE_ROW_HEIGHT;
+  const rowHeightClass = "h-[46px] max-h-[46px]";
 
   const getItemKey = useCallback(
     (index: number) => items[index]?.id ?? index,
@@ -832,8 +841,26 @@ export function PeopleTable({
         <TableHeader className="sticky top-0 z-20 bg-muted">
           <TableRow className="hover:bg-transparent h-10 border-b border-border">
             {selectionEnabled && (
-              <TableHead className={`w-14 p-0 text-center ${stickyHeaderCellClass}`}>
-                <div className="flex items-center justify-center">
+              <TableHead
+                className={`w-14 p-0 text-center cursor-pointer select-none ${stickyHeaderCellClass}`}
+                onClick={(e) => {
+                  const target = e.target as HTMLElement;
+                  if (
+                    target.closest('[data-slot="checkbox"]') ||
+                    target.closest("button") ||
+                    target.closest('[role="menu"]') ||
+                    target.closest('[data-slot="popover-content"]')
+                  ) {
+                    return;
+                  }
+                  if (onSelectionChange) {
+                    selection.toggleAllVisible();
+                  } else {
+                    onToggleSelectAll?.();
+                  }
+                }}
+              >
+                <div className="flex h-full w-full items-center justify-center">
                   {onSelectionChange ? (
                     <SelectionHeaderMenu
                       visibleIds={visibleIds}
@@ -962,8 +989,22 @@ export function PeopleTable({
                 >
                   {selectionEnabled && (
                     <TableCell
-                      className={`w-14 p-0 text-center select-none ${rowHeightClass}`}
-                      onClick={(e) => e.stopPropagation()}
+                      className={`w-14 p-0 text-center select-none cursor-pointer ${rowHeightClass}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if ((e.target as HTMLElement).closest('[data-slot="checkbox"]')) {
+                          return;
+                        }
+                        if (onSelectionChange) {
+                          selection.toggleRow(
+                            person.id,
+                            virtualRow.index,
+                            e.shiftKey
+                          );
+                        } else {
+                          onToggleSelect?.(person.id);
+                        }
+                      }}
                       onPointerDown={(e) => {
                         shiftKeyRef.current = e.shiftKey;
                       }}
@@ -971,7 +1012,7 @@ export function PeopleTable({
                         shiftKeyRef.current = e.shiftKey;
                       }}
                     >
-                      <div className="flex items-center justify-center">
+                      <div className="flex h-full w-full items-center justify-center">
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => {
@@ -1064,7 +1105,7 @@ export function PeopleTable({
 
                   {/* 6. গ্রুপ (Group - Inline Select) */}
                   <TableCell
-                    className="w-44 p-1 h-[46px]"
+                    className="w-44 px-2 py-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineGroupSelect

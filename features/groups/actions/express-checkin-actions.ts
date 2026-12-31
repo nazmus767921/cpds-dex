@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq, and, sql, or, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/server/db";
-import { people, groups, groupMemberships } from "@/server/db/schema";
+import { people, groups, groupMemberships, designations } from "@/server/db/schema";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor, assertPermission, type AuthenticatedActor } from "@/server/authorization";
 import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter";
@@ -16,6 +16,51 @@ import {
   normalizeAlphanumericCodeOrNull,
 } from "@/domain/people/code-formatter";
 
+export interface ExpressConflictPerson {
+  id: string;
+  fullName: string;
+  ansarId: string | null;
+  badgeNo: string | null;
+  phone: string | null;
+  designationNameBn: string | null;
+  designationBadgeLabel: string | null;
+  designationCategory: string | null;
+}
+
+export type ExpressCheckinConflict =
+  | {
+      type: "already_in_other_group";
+      person: ExpressConflictPerson;
+      existingGroup: {
+        groupId: string;
+        membershipId: string;
+        membershipRole: string;
+        leaderName: string;
+        leaderBadge: string | null;
+      };
+    }
+  | {
+      type: "already_in_current_group";
+      person: ExpressConflictPerson;
+      existingGroup: {
+        groupId: string;
+        membershipId: string;
+        membershipRole: string;
+      };
+    }
+  | {
+      type: "group_leader";
+      person: ExpressConflictPerson;
+      existingGroup: {
+        groupId: string;
+        isCurrentGroup: boolean;
+      };
+    }
+  | {
+      type: "restricted_designation";
+      person: ExpressConflictPerson;
+    };
+
 export type ExpressActionResult<T = unknown> =
   | { success: true; data: T }
   | {
@@ -23,6 +68,7 @@ export type ExpressActionResult<T = unknown> =
       error: string;
       notFound?: boolean;
       searchedId?: string;
+      conflict?: ExpressCheckinConflict;
     };
 
 const expressAddMemberSchema = z.object({
@@ -66,6 +112,117 @@ const bulkAssignBadgesSchema = z.object({
 });
 
 /**
+ * Resolves structured conflict context when addMemberToGroup rejects a valid active person.
+ * Runs only on the conflict/error path so normal barcode check-ins incur zero extra queries.
+ */
+async function resolveExpressCheckinConflict(
+  currentGroupId: string,
+  personId: string
+): Promise<ExpressCheckinConflict | undefined> {
+  try {
+    const [personRow] = await db
+      .select({
+        id: people.id,
+        fullName: people.fullName,
+        ansarId: people.ansarId,
+        badgeNo: people.badgeNoOriginal,
+        phone: people.phone,
+        designationNameBn: designations.nameBn,
+        designationBadgeLabel: designations.badgeTypeLabel,
+        designationCategory: designations.category,
+      })
+      .from(people)
+      .leftJoin(designations, eq(people.designationId, designations.id))
+      .where(eq(people.id, personId))
+      .limit(1);
+
+    if (!personRow) return undefined;
+
+    if (
+      personRow.designationCategory === "deputy_head" ||
+      personRow.designationCategory === "assistant_deputy_head"
+    ) {
+      return {
+        type: "restricted_designation",
+        person: personRow,
+      };
+    }
+
+    const [leaderGroup] = await db
+      .select({ id: groups.id })
+      .from(groups)
+      .where(and(eq(groups.leaderPersonId, personId), eq(groups.status, "active")))
+      .limit(1);
+
+    if (leaderGroup) {
+      return {
+        type: "group_leader",
+        person: personRow,
+        existingGroup: {
+          groupId: leaderGroup.id,
+          isCurrentGroup: leaderGroup.id === currentGroupId,
+        },
+      };
+    }
+
+    const [membership] = await db
+      .select({
+        membershipId: groupMemberships.id,
+        membershipRole: groupMemberships.membershipRole,
+        groupId: groupMemberships.groupId,
+        leaderPersonId: groups.leaderPersonId,
+      })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          eq(groupMemberships.personId, personId),
+          eq(groupMemberships.status, "active"),
+          eq(groups.status, "active")
+        )
+      )
+      .limit(1);
+
+    if (!membership) return undefined;
+
+    if (membership.groupId === currentGroupId) {
+      return {
+        type: "already_in_current_group",
+        person: personRow,
+        existingGroup: {
+          groupId: membership.groupId,
+          membershipId: membership.membershipId,
+          membershipRole: membership.membershipRole,
+        },
+      };
+    }
+
+    const [leader] = await db
+      .select({
+        fullName: people.fullName,
+        badgeNo: people.badgeNoOriginal,
+      })
+      .from(people)
+      .where(eq(people.id, membership.leaderPersonId))
+      .limit(1);
+
+    return {
+      type: "already_in_other_group",
+      person: personRow,
+      existingGroup: {
+        groupId: membership.groupId,
+        membershipId: membership.membershipId,
+        membershipRole: membership.membershipRole,
+        leaderName: leader?.fullName ?? "অজানা গ্রুপ প্রধান",
+        leaderBadge: leader?.badgeNo ?? null,
+      },
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Direct worker function to add an active member by Ansar ID on behalf of an authenticated actor.
  * Used by expressAddMemberAction and the wireless companion barcode scanner.
  */
@@ -74,6 +231,7 @@ export async function expressAddMemberForActor(input: {
   ansarId: string;
   actor: AuthenticatedActor;
 }): Promise<ExpressActionResult<{ id: string; fullName: string; ansarId: string | null }>> {
+  let matchedPersonId: string | null = null;
   try {
     assertPermission(input.actor, "groups:assign");
 
@@ -112,6 +270,8 @@ export async function expressAddMemberForActor(input: {
       };
     }
 
+    matchedPersonId = person.id;
+
     // 2. Add member to group using standard service (enforces deputy invariants, leader checks, active memberships)
     await addMemberToGroup(input.groupId, person.id, "regular_member", input.actor);
 
@@ -128,9 +288,14 @@ export async function expressAddMemberForActor(input: {
       },
     };
   } catch (err: unknown) {
+    const conflict = matchedPersonId
+      ? await resolveExpressCheckinConflict(input.groupId, matchedPersonId)
+      : undefined;
+
     return {
       success: false,
       error: err instanceof Error ? err.message : "সদস্য যুক্ত করতে ব্যর্থ হয়েছে।",
+      ...(conflict ? { conflict } : {}),
     };
   }
 }

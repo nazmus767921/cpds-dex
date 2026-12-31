@@ -87,6 +87,14 @@ function reviveDates<T extends Record<string, unknown>>(
   return clone as T;
 }
 
+function chunkArray<T>(items: readonly T[], size = 200): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export async function createDatabaseBackupPayload() {
   const [
     userRows,
@@ -223,19 +231,19 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
         role: "admin",
         isActive: true,
       })
-      .onConflictDoNothing({ target: user.id });
+      .onConflictDoNothing();
 
     for (const u of data.users) {
       const revived = reviveDates(u, ["createdAt", "updatedAt"]);
       await tx
         .insert(user)
         .values(revived as typeof user.$inferInsert)
-        .onConflictDoNothing({ target: user.id });
+        .onConflictDoNothing();
     }
 
-    if (data.designations.length > 0) {
+    for (const chunk of chunkArray(data.designations)) {
       await tx.insert(designations).values(
-        data.designations.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "createdAt",
@@ -245,9 +253,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.people.length > 0) {
+    for (const chunk of chunkArray(data.people)) {
       await tx.insert(people).values(
-        data.people.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "createdAt",
@@ -257,9 +265,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.groups.length > 0) {
+    for (const chunk of chunkArray(data.groups)) {
       await tx.insert(groups).values(
-        data.groups.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "createdAt",
@@ -269,9 +277,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.groupMemberships.length > 0) {
+    for (const chunk of chunkArray(data.groupMemberships)) {
       await tx.insert(groupMemberships).values(
-        data.groupMemberships.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "joinedAt",
@@ -282,9 +290,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.importBatches.length > 0) {
+    for (const chunk of chunkArray(data.importBatches)) {
       await tx.insert(importBatches).values(
-        data.importBatches.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "createdAt",
@@ -294,18 +302,18 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.importRows.length > 0) {
+    for (const chunk of chunkArray(data.importRows)) {
       await tx.insert(importRows).values(
-        data.importRows.map(
+        chunk.map(
           (row) =>
             reviveDates(row, ["createdAt"]) as typeof importRows.$inferInsert
         )
       );
     }
 
-    if (data.reportEventSettings.length > 0) {
+    for (const chunk of chunkArray(data.reportEventSettings)) {
       await tx.insert(reportEventSettings).values(
-        data.reportEventSettings.map(
+        chunk.map(
           (row) =>
             reviveDates(migrateLegacyReportEventRow(row), [
               "updatedAt",
@@ -314,9 +322,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.reportRuns.length > 0) {
+    for (const chunk of chunkArray(data.reportRuns)) {
       await tx.insert(reportRuns).values(
-        data.reportRuns.map((row) => {
+        chunk.map((row) => {
           const revived = reviveDates(stripLegacyLocationField(row), ["createdAt"]);
           return {
             ...(revived as typeof reportRuns.$inferInsert),
@@ -329,9 +337,9 @@ export async function restoreFromBackupJson(rawJson: string): Promise<{
       );
     }
 
-    if (data.reportSnapshots.length > 0) {
+    for (const chunk of chunkArray(data.reportSnapshots)) {
       await tx.insert(reportSnapshots).values(
-        data.reportSnapshots.map(
+        chunk.map(
           (row) =>
             reviveDates(row, [
               "createdAt",

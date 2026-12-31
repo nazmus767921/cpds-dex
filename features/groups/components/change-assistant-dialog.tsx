@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ShieldCheck, Search, AlertCircle, UserCheck } from "lucide-react";
+import { ShieldCheck, Search, AlertCircle, UserCheck, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -70,6 +70,49 @@ export function ChangeAssistantDialog({
   const selectedCandidate = rosterMembers.find(
     (m) => m.personId === selectedPersonId
   );
+
+  const handleRemoveAssistant = () => {
+    if (!currentAssistant) return;
+
+    setError(null);
+    startTransition(async () => {
+      const result = await demoteAssistantGroupLeaderAction({
+        groupId,
+        personId: currentAssistant.personId,
+      });
+
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+
+      const previousAssistant = currentAssistant;
+      toast.success(
+        `${previousAssistant.name}-কে সহকারী গ্রুপ লিডার থেকে সরিয়ে সাধারণ আনসার করা হয়েছে`,
+        {
+          action: {
+            label: "পূর্বাবস্থা",
+            onClick: async () => {
+              const restoreRes = await setAssistantGroupLeaderAction({
+                groupId,
+                personId: previousAssistant.personId,
+              });
+              if (restoreRes.success) {
+                toast.success(
+                  `${previousAssistant.name}-কে পুনরায় সহকারী করা হয়েছে`
+                );
+              } else {
+                toast.error(
+                  restoreRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি"
+                );
+              }
+            },
+          },
+        }
+      );
+      handleOpenChange(false);
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,23 +265,39 @@ export function ChangeAssistantDialog({
             )}
           </div>
 
-          <DialogFooter className="pt-2 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={isPending}
-            >
-              {t.groupDetails.cancel}
-            </Button>
-            <Button
-              type="submit"
-              disabled={isPending || !selectedPersonId}
-              className="gap-1.5"
-            >
-              <ShieldCheck className="h-4 w-4" />
-              <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>
-            </Button>
+          <DialogFooter className="pt-2 border-t flex flex-wrap items-center justify-between gap-2 sm:justify-between">
+            <div>
+              {currentAssistant && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleRemoveAssistant}
+                  disabled={isPending}
+                  className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
+                >
+                  <ShieldOff className="h-4 w-4" />
+                  <span>{t.groupDetails.removeAssistantAction}</span>
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleOpenChange(false)}
+                disabled={isPending}
+              >
+                {t.groupDetails.cancel}
+              </Button>
+              <Button
+                type="submit"
+                disabled={isPending || !selectedPersonId}
+                className="gap-1.5"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>
+              </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

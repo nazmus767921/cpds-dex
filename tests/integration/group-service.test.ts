@@ -186,9 +186,9 @@ describe("Group Service Integration", () => {
 
     const detail = await getGroupById(group!.id);
     expect(detail?.rosterMembers).toHaveLength(2);
-    // Member 1 was added first to empty group, so automatically assigned assistant group leader at index 0
+    // Member 1 was added first as regular_member; never auto-promoted to assistant_group_leader
     expect(detail?.rosterMembers[0].personId).toBe(member1Id);
-    expect(detail?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detail?.rosterMembers[0].membershipRole).toBe("regular_member");
     expect(detail?.rosterMembers[1].personId).toBe(member2Id);
     expect(detail?.rosterMembers[1].membershipRole).toBe("regular_member");
   });
@@ -388,18 +388,18 @@ describe("Group Service Integration", () => {
     const detailBefore = await getGroupById(newGroup.id);
     expect(detailBefore?.rosterMembers).toHaveLength(0);
 
-    // Add first member
+    // Add first member (remains regular_member; never auto-promoted)
     await addMemberToGroup(newGroup.id, freshMember1PersonId, "regular_member", adminActor);
     const detailAfterFirst = await getGroupById(newGroup.id);
     expect(detailAfterFirst?.rosterMembers).toHaveLength(1);
-    expect(detailAfterFirst?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
-    expect(detailAfterFirst?.assistantLeader?.personId).toBe(freshMember1PersonId);
+    expect(detailAfterFirst?.rosterMembers[0].membershipRole).toBe("regular_member");
+    expect(detailAfterFirst?.assistantLeader).toBeNull();
 
     // Add second member
     await addMemberToGroup(newGroup.id, freshMember2PersonId, "regular_member", adminActor);
     const detailAfterSecond = await getGroupById(newGroup.id);
     expect(detailAfterSecond?.rosterMembers).toHaveLength(2);
-    expect(detailAfterSecond?.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
+    expect(detailAfterSecond?.rosterMembers[0].membershipRole).toBe("regular_member");
     expect(detailAfterSecond?.rosterMembers[1].membershipRole).toBe("regular_member");
   });
 
@@ -420,7 +420,7 @@ describe("Group Service Integration", () => {
     expect(detailAfter!.assistantLeader?.personId).toBe(detailAfter!.rosterMembers[0].personId);
   });
 
-  it("automatically promotes next member when row 0 assistant is removed", async () => {
+  it("does not automatically promote next member when row 0 assistant is removed", async () => {
     const detailBefore = await getGroupById(freshGroupId);
     const topMember = detailBefore!.rosterMembers[0];
     const secondMember = detailBefore!.rosterMembers[1];
@@ -431,8 +431,8 @@ describe("Group Service Integration", () => {
     const detailAfter = await getGroupById(freshGroupId);
     expect(detailAfter!.rosterMembers).toHaveLength(1);
     expect(detailAfter!.rosterMembers[0].personId).toBe(secondMember.personId);
-    expect(detailAfter!.rosterMembers[0].membershipRole).toBe("assistant_group_leader");
-    expect(detailAfter!.assistantLeader?.personId).toBe(secondMember.personId);
+    expect(detailAfter!.rosterMembers[0].membershipRole).toBe("regular_member");
+    expect(detailAfter!.assistantLeader).toBeNull();
   });
 
   describe("Deputy Head and Assistant Deputy Head Independence Rules", () => {

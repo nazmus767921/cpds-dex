@@ -5,6 +5,7 @@ import {
   formatSingletonConflictErrorBn,
 } from "@/domain/designations/singleton";
 import { validateImportRows } from "@/domain/imports/row-validator";
+import type { ColumnMapping } from "@/domain/imports/column-mapper";
 
 describe("singleton designation helpers", () => {
   it("identifies deputy_head and assistant_deputy_head as singletons", () => {
@@ -57,9 +58,14 @@ describe("validateImportRows singleton enforcement", () => {
     },
   ];
 
-  const mapping = {
+  const mapping: ColumnMapping = {
     name: "name",
     ansar_id: "ansar_id",
+    code_no: null,
+    phone: null,
+    badge_no_original: null,
+    father_name: null,
+    mother_name: null,
     designation_name: "designation",
   };
 

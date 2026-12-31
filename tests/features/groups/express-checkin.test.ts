@@ -33,7 +33,13 @@ vi.mock("@/features/people/services/people-service", () => ({
 
 const mockSelectLimit = vi.fn();
 const mockWhere = vi.fn().mockReturnValue({ limit: mockSelectLimit });
-const mockFrom = vi.fn().mockReturnValue({ where: mockWhere });
+const mockInnerJoin = vi.fn().mockReturnValue({ where: mockWhere });
+const mockLeftJoin = vi.fn().mockReturnValue({ where: mockWhere });
+const mockFrom = vi.fn().mockReturnValue({
+  where: mockWhere,
+  leftJoin: mockLeftJoin,
+  innerJoin: mockInnerJoin,
+});
 const mockSelect = vi.fn().mockReturnValue({ from: mockFrom });
 const mockReturning = vi.fn().mockResolvedValue([{ id: "audit-1" }]);
 const mockInsertValues = vi.fn().mockReturnValue({ returning: mockReturning });
@@ -221,6 +227,176 @@ describe("Express Check-In Server Actions", () => {
     expect(res.success).toBe(true);
     if (res.success) {
       expect(res.data.count).toBe(2);
+    }
+  });
+
+  it("returns already_in_other_group conflict with person and existing group metadata when addMemberToGroup fails", async () => {
+    const { getCurrentActor } = await import("@/server/auth");
+    const { addMemberToGroup } = await import("@/features/groups/services/group-service");
+    vi.mocked(getCurrentActor).mockResolvedValue(adminActor);
+    vi.mocked(addMemberToGroup).mockRejectedValueOnce(new Error("অন্য গ্রুপে যুক্ত আছেন"));
+
+    mockSelectLimit
+      .mockResolvedValueOnce([{ id: "p1", fullName: "রফিক", ansarId: "ANSAR200", status: "active" }])
+      .mockResolvedValueOnce([
+        {
+          id: "p1",
+          fullName: "রফিক",
+          ansarId: "ANSAR200",
+          badgeNo: "১৬/২৫",
+          phone: "01700000000",
+          designationNameBn: "সাধারণ সদস্য",
+          designationBadgeLabel: "হলুদ",
+          designationCategory: "member",
+        },
+      ])
+      .mockResolvedValueOnce([]) // leader check
+      .mockResolvedValueOnce([
+        {
+          membershipId: "m-other",
+          membershipRole: "assistant_group_leader",
+          groupId: "g-other",
+          leaderPersonId: "leader-other",
+        },
+      ])
+      .mockResolvedValueOnce([{ fullName: "করিম সাহেব", badgeNo: "১৬/৫" }]);
+
+    const res = await expressAddMemberAction({
+      groupId: "g-current",
+      ansarId: "ANSAR200",
+    });
+
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.conflict).toEqual({
+        type: "already_in_other_group",
+        person: {
+          id: "p1",
+          fullName: "রফিক",
+          ansarId: "ANSAR200",
+          badgeNo: "১৬/২৫",
+          phone: "01700000000",
+          designationNameBn: "সাধারণ সদস্য",
+          designationBadgeLabel: "হলুদ",
+          designationCategory: "member",
+        },
+        existingGroup: {
+          groupId: "g-other",
+          membershipId: "m-other",
+          membershipRole: "assistant_group_leader",
+          leaderName: "করিম সাহেব",
+          leaderBadge: "১৬/৫",
+        },
+      });
+    }
+  });
+
+  it("returns already_in_current_group conflict when member belongs to the target group", async () => {
+    const { getCurrentActor } = await import("@/server/auth");
+    const { addMemberToGroup } = await import("@/features/groups/services/group-service");
+    vi.mocked(getCurrentActor).mockResolvedValue(adminActor);
+    vi.mocked(addMemberToGroup).mockRejectedValueOnce(new Error("ইতিমধ্যে যুক্ত"));
+
+    mockSelectLimit
+      .mockResolvedValueOnce([{ id: "p2", fullName: "জামাল", ansarId: "ANSAR201", status: "active" }])
+      .mockResolvedValueOnce([
+        {
+          id: "p2",
+          fullName: "জামাল",
+          ansarId: "ANSAR201",
+          badgeNo: "১৬/৩০",
+          phone: null,
+          designationNameBn: "সাধারণ সদস্য",
+          designationBadgeLabel: null,
+          designationCategory: "member",
+        },
+      ])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          membershipId: "m-cur",
+          membershipRole: "regular_member",
+          groupId: "g-current",
+          leaderPersonId: "leader-cur",
+        },
+      ]);
+
+    const res = await expressAddMemberAction({
+      groupId: "g-current",
+      ansarId: "ANSAR201",
+    });
+
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.conflict?.type).toBe("already_in_current_group");
+    }
+  });
+
+  it("returns group_leader conflict when person leads an active group", async () => {
+    const { getCurrentActor } = await import("@/server/auth");
+    const { addMemberToGroup } = await import("@/features/groups/services/group-service");
+    vi.mocked(getCurrentActor).mockResolvedValue(adminActor);
+    vi.mocked(addMemberToGroup).mockRejectedValueOnce(new Error("গ্রুপ প্রধান"));
+
+    mockSelectLimit
+      .mockResolvedValueOnce([{ id: "l1", fullName: "সালাম", ansarId: "ANSAR300", status: "active" }])
+      .mockResolvedValueOnce([
+        {
+          id: "l1",
+          fullName: "সালাম",
+          ansarId: "ANSAR300",
+          badgeNo: "১৬/২",
+          phone: "01800000000",
+          designationNameBn: "গ্রুপ প্রধান",
+          designationBadgeLabel: "হলুদ",
+          designationCategory: "group_leader",
+        },
+      ])
+      .mockResolvedValueOnce([{ id: "g-led" }]);
+
+    const res = await expressAddMemberAction({
+      groupId: "g-current",
+      ansarId: "ANSAR300",
+    });
+
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.conflict).toMatchObject({
+        type: "group_leader",
+        existingGroup: { groupId: "g-led", isCurrentGroup: false },
+      });
+    }
+  });
+
+  it("returns restricted_designation conflict for deputy_head", async () => {
+    const { getCurrentActor } = await import("@/server/auth");
+    const { addMemberToGroup } = await import("@/features/groups/services/group-service");
+    vi.mocked(getCurrentActor).mockResolvedValue(adminActor);
+    vi.mocked(addMemberToGroup).mockRejectedValueOnce(new Error("উপ-প্রধান"));
+
+    mockSelectLimit
+      .mockResolvedValueOnce([{ id: "d1", fullName: "হাসান", ansarId: "ANSAR400", status: "active" }])
+      .mockResolvedValueOnce([
+        {
+          id: "d1",
+          fullName: "হাসান",
+          ansarId: "ANSAR400",
+          badgeNo: "১৬/১",
+          phone: "01900000000",
+          designationNameBn: "উপ-প্রধান",
+          designationBadgeLabel: "সবুজ",
+          designationCategory: "deputy_head",
+        },
+      ]);
+
+    const res = await expressAddMemberAction({
+      groupId: "g-current",
+      ansarId: "ANSAR400",
+    });
+
+    expect(res.success).toBe(false);
+    if (!res.success) {
+      expect(res.conflict?.type).toBe("restricted_designation");
     }
   });
 });

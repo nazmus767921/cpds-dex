@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -11,8 +11,14 @@ import {
   FileSpreadsheet,
   UserPlus,
   ShieldCheck,
+  ShieldOff,
   UserCheck,
 } from "lucide-react";
+import { toast } from "sonner";
+import {
+  demoteAssistantGroupLeaderAction,
+  setAssistantGroupLeaderAction,
+} from "../actions/group-actions";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,9 +62,48 @@ export function GroupHeaderCard({
   const [editLeaderOpen, setEditLeaderOpen] = useState(false);
   const [editSlugOpen, setEditSlugOpen] = useState(false);
   const [changeAssistantOpen, setChangeAssistantOpen] = useState(false);
+  const [isDemoting, startDemoteTransition] = useTransition();
 
   const hasAssistant = Boolean(group.assistantLeader);
   const isReady = readinessIssues.length === 0;
+
+  const handleDemoteAssistant = () => {
+    const current = group.assistantLeader;
+    if (!current) return;
+
+    startDemoteTransition(async () => {
+      const res = await demoteAssistantGroupLeaderAction({
+        groupId: group.id,
+        personId: current.personId,
+      });
+
+      if (res.success) {
+        toast.success(
+          `${current.fullName}-কে সহকারী গ্রুপ লিডার থেকে সরিয়ে সাধারণ আনসার করা হয়েছে`,
+          {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                const restoreRes = await setAssistantGroupLeaderAction({
+                  groupId: group.id,
+                  personId: current.personId,
+                });
+                if (restoreRes.success) {
+                  toast.success(`${current.fullName}-কে পুনরায় সহকারী করা হয়েছে`);
+                } else {
+                  toast.error(
+                    restoreRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি"
+                  );
+                }
+              },
+            },
+          }
+        );
+      } else {
+        toast.error(res.error || "সহকারী থেকে সরাতে ব্যর্থ হয়েছে");
+      }
+    });
+  };
 
   return (
     <div className="space-y-2 pb-2.5 border-b border-border">
@@ -212,6 +257,17 @@ export function GroupHeaderCard({
                     >
                       <UserCheck className="size-4 text-muted-foreground" />
                       <span>{t.groupDetails.changeAssistantAction}</span>
+                    </DropdownMenuItem>
+                  )}
+                  {canManage && hasAssistant && (
+                    <DropdownMenuItem
+                      onClick={handleDemoteAssistant}
+                      disabled={isDemoting}
+                      variant="destructive"
+                      className="cursor-pointer gap-2"
+                    >
+                      <ShieldOff className="size-4" />
+                      <span>{t.groupDetails.removeAssistantAction}</span>
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuItem

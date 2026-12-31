@@ -112,7 +112,7 @@ describe("Group Report UI Components (Phase 7)", () => {
       })
     );
 
-    expect(html).toContain("ক্রম পরিবর্তন");
+    expect(html).toContain("পুনর্বিন্যাস করুন:");
     expect(html).toContain("আরও অপশন");
   });
 

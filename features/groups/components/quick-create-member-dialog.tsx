@@ -100,11 +100,11 @@ export function QuickCreateMemberDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
-      setErrorMsg("আনসারের নাম আবশ্যক।");
+      setErrorMsg(t.personForm.nameRequiredError);
       return;
     }
     if (!ansarId.trim()) {
-      setErrorMsg("আনসার আইডি আবশ্যক।");
+      setErrorMsg(t.personForm.ansarIdRequiredError);
       return;
     }
 

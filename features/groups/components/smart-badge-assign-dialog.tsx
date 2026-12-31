@@ -670,8 +670,22 @@ export function SmartBadgeAssignDialog({
               <Table className="text-xs">
                 <TableHeader className="bg-muted sticky top-0 z-10">
                   <TableRow className="h-8">
-                    <TableHead className="w-14 p-0 text-center">
-                      <div className="flex items-center justify-center">
+                    <TableHead
+                      className="w-14 p-0 text-center cursor-pointer select-none"
+                      onClick={(e) => {
+                        const target = e.target as HTMLElement;
+                        if (
+                          target.closest('[data-slot="checkbox"]') ||
+                          target.closest("button") ||
+                          target.closest('[role="menu"]') ||
+                          target.closest('[data-slot="popover-content"]')
+                        ) {
+                          return;
+                        }
+                        rowSelection.toggleAllVisible();
+                      }}
+                    >
+                      <div className="flex h-full w-full items-center justify-center">
                         <SelectionHeaderMenu
                           visibleIds={visiblePreviewRows.map((r) => r.personId)}
                           totalSelectedCount={rowSelection.selectedIds.length}
@@ -742,7 +756,18 @@ export function SmartBadgeAssignDialog({
                         className={`h-8.5 hover:bg-muted/30 ${isRowSelected ? "bg-primary/8" : ""}`}
                       >
                         <TableCell
-                          className="w-14 p-0 text-center select-none"
+                          className="w-14 p-0 text-center select-none cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if ((e.target as HTMLElement).closest('[data-slot="checkbox"]')) {
+                              return;
+                            }
+                            rowSelection.toggleRow(
+                              item.personId,
+                              rowIndexInAll >= 0 ? rowIndexInAll : idx,
+                              e.shiftKey
+                            );
+                          }}
                           onPointerDown={(e) => {
                             shiftKeyRef.current = e.shiftKey;
                           }}
@@ -750,7 +775,7 @@ export function SmartBadgeAssignDialog({
                             shiftKeyRef.current = e.shiftKey;
                           }}
                         >
-                          <div className="flex items-center justify-center">
+                          <div className="flex h-full w-full items-center justify-center">
                             <Checkbox
                               checked={isRowSelected}
                               onCheckedChange={() => {

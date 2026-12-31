@@ -29,6 +29,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
   Users,
   UserCheck,
   UserX,
@@ -37,6 +42,7 @@ import {
   RefreshCw,
   Copy,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   X,
@@ -192,6 +198,7 @@ interface DossierInlineFieldProps {
   warningMessage?: string | null;
   copiedKey: string | null;
   copyId: string;
+  quietCopy?: boolean;
   onCopy: (text: string, key: string, label: string) => void;
   onSaved: (field: InlineEditableField, newValue: string | null) => void;
 }
@@ -213,9 +220,11 @@ function DossierInlineField({
   warningMessage,
   copiedKey,
   copyId,
+  quietCopy = false,
   onCopy,
   onSaved,
 }: DossierInlineFieldProps) {
+  const { locale, t } = useI18n();
   const [draft, setDraft] = useState(value ?? "");
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -325,12 +334,12 @@ function DossierInlineField({
           }
         }}
         className={cn(
-          "group/field relative flex items-center justify-between gap-1.5 h-9 w-full min-w-0 rounded-md border px-2.5 transition-colors duration-100",
+          "group/field relative flex items-center justify-between gap-1 h-9 w-full min-w-0 rounded-md border px-2.5 transition-[color,background-color,border-color,box-shadow] duration-150",
           isActive && canEdit
-            ? "border-primary bg-background"
+            ? "border-primary bg-background ring-2 ring-primary/15"
             : canEdit
-              ? "border-border/80 bg-background/60 hover:bg-muted/40 hover:border-border cursor-text"
-              : "border-border/60 bg-muted/20 cursor-default"
+              ? "border-border/70 bg-background hover:bg-muted/35 hover:border-border cursor-text"
+              : "border-border/50 bg-muted/20 cursor-default"
         )}
       >
         {isActive && canEdit ? (
@@ -362,7 +371,7 @@ function DossierInlineField({
             aria-label={label}
             spellCheck={false}
             className={cn(
-              "flex-1 min-w-0 h-full bg-transparent border-0 p-0 text-sm font-medium text-foreground leading-[1.55] outline-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground/60",
+              "flex-1 min-w-0 h-full bg-transparent border-0 p-0 text-base sm:text-sm font-medium text-foreground leading-[1.55] outline-none focus:outline-none focus:ring-0 placeholder:text-muted-foreground/60",
               mono && "font-mono tabular-nums",
               uppercase && "uppercase",
               isPhone && "tabular-nums"
@@ -377,9 +386,9 @@ function DossierInlineField({
               e.stopPropagation();
               if (canEdit) onActivate();
             }}
-            aria-label={`${label}: ${displayValue || "খালি"} — সম্পাদনা করুন`}
+            aria-label={`${label}: ${displayValue || (locale === "en" ? "empty" : "খালি")} — ${t.dossier.editPrompt}`}
             className={cn(
-              "flex-1 min-w-0 h-full flex items-center justify-between gap-1.5 text-left outline-none focus-visible:outline-none rounded-sm",
+              "flex-1 min-w-0 h-full flex items-center justify-between gap-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm",
               canEdit ? "cursor-text" : "cursor-default"
             )}
           >
@@ -400,13 +409,13 @@ function DossierInlineField({
               <span className="inline-flex items-center gap-1 shrink-0">
                 {!displayValue && (
                   <span className="text-xs text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
-                    যোগ করুন
+                    {locale === "en" ? "Add" : "যোগ করুন"}
                   </span>
                 )}
                 {isPending ? (
                   <Loader2 className="size-3 animate-spin text-primary shrink-0" />
                 ) : (
-                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/70 transition-opacity shrink-0" />
+                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
                 )}
               </span>
             )}
@@ -419,17 +428,23 @@ function DossierInlineField({
         ) : value ? (
           <div
             data-field-actions="true"
-            className="flex items-center gap-0.5 shrink-0 pl-1 border-l border-border/50"
+            className={cn(
+              "flex items-center shrink-0 transition-opacity duration-150",
+              quietCopy
+                ? "opacity-0 group-hover/field:opacity-100 focus-within:opacity-100"
+                : "opacity-55 group-hover/field:opacity-100 focus-within:opacity-100",
+              copiedKey === copyId && "opacity-100"
+            )}
             onClick={(e) => e.stopPropagation()}
           >
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              className="h-6 w-6 text-muted-foreground hover:text-foreground"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-muted/70"
               onClick={() => onCopy(value, copyId, label)}
-              aria-label={`${label} কপি করুন`}
-              title={`${label} কপি করুন`}
+              aria-label={`${t.dossier.copy} ${label}`}
+              title={`${t.dossier.copy} ${label}`}
             >
               {copiedKey === copyId ? (
                 <Check className="size-3 text-primary" />
@@ -483,6 +498,7 @@ function DossierBadgeInlineField({
   onCopy,
   onSaved,
 }: DossierBadgeInlineFieldProps) {
+  const { locale, t } = useI18n();
   const [currentVal, setCurrentVal] = useState<string>(value ?? "");
   const [suffix, setSuffix] = useState<string>(
     () => decomposeBadge(value, badgePrefix).suffix
@@ -624,7 +640,7 @@ function DossierBadgeInlineField({
     >
       <div className="flex items-center justify-between px-0.5">
         <span className="text-xs font-medium text-muted-foreground leading-[1.55]">
-          ব্যাজ নম্বর
+          {t.people.colBadgeNo}
         </span>
       </div>
 
@@ -641,7 +657,7 @@ function DossierBadgeInlineField({
             }
             commitSave(false);
           }}
-          className="relative flex items-center h-9 w-full min-w-0 rounded-md border border-primary bg-background overflow-hidden transition-colors duration-100"
+          className="relative flex items-center h-9 w-full min-w-0 rounded-md border border-primary bg-background ring-2 ring-primary/15 overflow-hidden transition-[color,background-color,border-color,box-shadow] duration-150"
         >
           {!isCustomMode ? (
             <span className="bg-muted/70 font-mono text-xs font-semibold text-muted-foreground select-none px-2.5 border-r border-border h-full flex items-center shrink-0 tabular-nums">
@@ -649,7 +665,7 @@ function DossierBadgeInlineField({
             </span>
           ) : (
             <span className="bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-medium text-xs px-2 border-r border-border h-full flex items-center shrink-0">
-              ব্যতিক্রমী
+              {locale === "en" ? "Custom" : "ব্যতিক্রমী"}
             </span>
           )}
 
@@ -662,8 +678,8 @@ function DossierBadgeInlineField({
             onChange={handleSuffixChange}
             onKeyDown={handleKeyDown}
             placeholder={isCustomMode ? `${badgePrefix}১` : "১"}
-            aria-label="ব্যাজ নম্বর"
-            className="h-full w-full min-w-0 bg-transparent border-0 text-sm font-mono font-semibold px-2.5 outline-none focus:outline-none focus:ring-0 tabular-nums text-foreground"
+            aria-label={t.people.colBadgeNo}
+            className="h-full w-full min-w-0 bg-transparent border-0 text-base sm:text-sm font-mono font-semibold px-2.5 outline-none focus:outline-none focus:ring-0 tabular-nums text-foreground"
           />
 
           <button
@@ -673,13 +689,21 @@ function DossierBadgeInlineField({
             disabled={isPending}
             title={
               isCustomMode
-                ? "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
-                : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
+                ? locale === "en"
+                  ? "Switch back to standard prefix"
+                  : "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
+                : locale === "en"
+                  ? "Custom badge format"
+                  : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
             }
             aria-label={
               isCustomMode
-                ? "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
-                : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
+                ? locale === "en"
+                  ? "Switch back to standard prefix"
+                  : "সাধারণ প্রিফিক্স ফরম্যাটে ফিরে যান"
+                : locale === "en"
+                  ? "Custom badge format"
+                  : "ব্যতিক্রমী ফরম্যাট (কাস্টম ব্যাজ)"
             }
             className={cn(
               "h-full px-2 flex items-center justify-center transition-colors shrink-0 border-l border-border/60",
@@ -706,10 +730,10 @@ function DossierBadgeInlineField({
             }
           }}
           className={cn(
-            "group/field relative flex items-center justify-between gap-1.5 h-9 w-full min-w-0 rounded-md border px-2.5 transition-colors duration-100",
+            "group/field relative flex items-center justify-between gap-1 h-9 w-full min-w-0 rounded-md border px-2.5 transition-[color,background-color,border-color,box-shadow] duration-150",
             canEdit
-              ? "border-border/80 bg-background hover:bg-muted/40 hover:border-border cursor-text"
-              : "border-border/60 bg-muted/20 cursor-default"
+              ? "border-border/75 bg-background hover:bg-muted/35 hover:border-border cursor-text"
+              : "border-border/50 bg-muted/20 cursor-default"
           )}
         >
           <button
@@ -720,9 +744,9 @@ function DossierBadgeInlineField({
               e.stopPropagation();
               if (canEdit) onActivate();
             }}
-            aria-label={`ব্যাজ নম্বর: ${value || "খালি"} — সম্পাদনা করুন`}
+            aria-label={`${t.people.colBadgeNo}: ${value || (locale === "en" ? "empty" : "খালি")} — ${t.dossier.editPrompt}`}
             className={cn(
-              "flex-1 min-w-0 h-full flex items-center justify-between gap-1.5 text-left outline-none focus-visible:outline-none rounded-sm",
+              "flex-1 min-w-0 h-full flex items-center justify-between gap-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm",
               canEdit ? "cursor-text" : "cursor-default"
             )}
           >
@@ -739,13 +763,13 @@ function DossierBadgeInlineField({
               <span className="inline-flex items-center gap-1 shrink-0">
                 {!value && (
                   <span className="text-xs font-sans text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
-                    ব্যাজ দিন
+                    {locale === "en" ? "Add badge" : "ব্যাজ দিন"}
                   </span>
                 )}
                 {isPending ? (
                   <Loader2 className="size-3 animate-spin text-primary shrink-0" />
                 ) : (
-                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/70 transition-opacity shrink-0" />
+                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
                 )}
               </span>
             )}
@@ -754,17 +778,20 @@ function DossierBadgeInlineField({
           {value && (
             <div
               data-field-actions="true"
-              className="flex items-center gap-0.5 shrink-0 pl-1 border-l border-border/50"
+              className={cn(
+                "flex items-center shrink-0 opacity-55 group-hover/field:opacity-100 focus-within:opacity-100 transition-opacity duration-150",
+                copiedKey === "badge" && "opacity-100"
+              )}
               onClick={(e) => e.stopPropagation()}
             >
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                onClick={() => onCopy(value, "badge", "ব্যাজ নম্বর")}
-                aria-label="ব্যাজ নম্বর কপি করুন"
-                title="ব্যাজ নম্বর কপি করুন"
+                className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                onClick={() => onCopy(value, "badge", t.people.colBadgeNo)}
+                aria-label={`${t.dossier.copy} ${t.people.colBadgeNo}`}
+                title={`${t.dossier.copy} ${t.people.colBadgeNo}`}
               >
                 {copiedKey === "badge" ? (
                   <Check className="size-3 text-primary" />
@@ -811,7 +838,7 @@ export function PersonPanel({
   onNavigateNext,
 }: PersonPanelProps) {
   const [localPerson, setLocalPerson] = useState<PersonItem | null>(person);
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
 
   // Centralized active inline field state for deterministic Tab / Shift+Tab cycling
   const [activeField, setActiveField] = useState<DossierFieldKey | null>(null);
@@ -829,6 +856,9 @@ export function PersonPanel({
   const [isGroupMutating, setIsGroupMutating] = useState(false);
   const [isRoleMutating, setIsRoleMutating] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
+
+  // Collapsible organizational placement section (collapsed by default)
+  const [isPlacementOpen, setIsPlacementOpen] = useState(false);
 
   // Archive / Restore Dialog state
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -852,9 +882,10 @@ export function PersonPanel({
     }
   }, [person, activeField]);
 
-  // Reset activeField only when switching to a different person ID or closing modal
+  // Reset activeField and collapse placement section when switching person or closing modal
   useEffect(() => {
     setActiveField(null);
+    setIsPlacementOpen(false);
     skipNameBlurRef.current = false;
   }, [person?.id, open]);
 
@@ -877,6 +908,9 @@ export function PersonPanel({
         DOSSIER_FIELD_ORDER.length;
       const nextField = DOSSIER_FIELD_ORDER[nextIdx];
       if (nextField) {
+        if (nextField === "badgeNoOriginal") {
+          setIsPlacementOpen(true);
+        }
         setActiveField(nextField);
       }
     },
@@ -924,26 +958,44 @@ export function PersonPanel({
   ]);
 
   // Keyboard shortcuts for Prev/Next record stepping (Alt+ArrowLeft / Alt+ArrowRight)
+  // Capture phase prevents inner controls/dialog from swallowing the event and stops
+  // Windows browser Back/Forward navigation from hijacking Alt+Arrow while the modal is open.
   useEffect(() => {
-    if (!open) return;
+    if (!open || removeDialogOpen || archiveDialogOpen) return;
     function handleGlobalKeyDown(e: KeyboardEvent) {
-      if (!e.altKey) return;
-      if (e.key === "ArrowLeft" && onNavigatePrev && currentIndex > 0) {
-        e.preventDefault();
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const isLeft = e.key === "ArrowLeft" || e.code === "ArrowLeft";
+      const isRight = e.key === "ArrowRight" || e.code === "ArrowRight";
+      if (!isLeft && !isRight) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (isLeft && onNavigatePrev && currentIndex > 0) {
         onNavigatePrev();
       } else if (
-        e.key === "ArrowRight" &&
+        isRight &&
         onNavigateNext &&
         currentIndex >= 0 &&
         currentIndex < totalItemsInList - 1
       ) {
-        e.preventDefault();
         onNavigateNext();
       }
     }
-    window.addEventListener("keydown", handleGlobalKeyDown);
-    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [open, onNavigatePrev, onNavigateNext, currentIndex, totalItemsInList]);
+    window.addEventListener("keydown", handleGlobalKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", handleGlobalKeyDown, {
+        capture: true,
+      });
+  }, [
+    open,
+    removeDialogOpen,
+    archiveDialogOpen,
+    onNavigatePrev,
+    onNavigateNext,
+    currentIndex,
+    totalItemsInList,
+  ]);
 
   if (!localPerson) return null;
 
@@ -1282,16 +1334,16 @@ export function PersonPanel({
           showCloseButton={false}
           className="w-full sm:max-w-2xl max-h-[92vh] p-0 gap-0 overflow-hidden flex flex-col border border-border bg-card shadow-xl rounded-lg"
         >
-          {/* --- MODAL HEADER: FULL-WIDTH INLINE EDITABLE NAME, DUAL-CUE BADGE & STEPPER --- */}
-          <DialogHeader className="px-5 sm:px-6 py-3.5 border-b border-border bg-muted/15 text-left shrink-0">
+          {/* --- MODAL HEADER: CLEAN INLINE EDITABLE NAME, DUAL-CUE BADGE & SPATIAL STEPPER --- */}
+          <DialogHeader className="px-5 sm:px-6 pt-4 pb-3.5 border-b border-border/80 bg-card text-left shrink-0">
             <div className="flex items-start justify-between gap-3 w-full">
-              {/* Left: Full-width Editable Name + Dual-Cue Subheader */}
-              <div className="flex-1 min-w-0 space-y-1.5">
+              {/* Left: Inline Editable Name + Dual-Cue Subheader */}
+              <div className="flex-1 min-w-0 space-y-2">
                 <div
                   data-dossier-field-wrapper="true"
-                  className="flex items-center gap-1.5 w-full min-w-0"
+                  className="group/name-row flex items-center gap-1 w-full min-w-0"
                 >
-                  <DialogTitle className="flex-1 min-w-0 text-base sm:text-lg font-bold text-foreground font-heading leading-[1.55]">
+                  <DialogTitle className="flex-1 min-w-0 text-lg font-bold text-foreground font-heading leading-[1.5]">
                     <div
                       onClick={() => {
                         if (editable && !isEditingName) {
@@ -1299,11 +1351,11 @@ export function PersonPanel({
                         }
                       }}
                       className={cn(
-                        "group/name flex items-center justify-between gap-2 w-full min-w-0 h-9 px-2 -ml-2 rounded-md border transition-colors duration-100",
+                        "group/name flex items-center justify-between gap-2 w-full min-w-0 h-9 px-2 -ml-2 rounded-md border transition-[color,background-color,border-color,box-shadow] duration-150",
                         isEditingName && editable
-                          ? "border-primary bg-background"
+                          ? "border-primary bg-background ring-2 ring-primary/15"
                           : editable
-                            ? "border-transparent hover:border-border/80 hover:bg-muted/50 cursor-text"
+                            ? "border-transparent hover:border-border/70 hover:bg-muted/40 cursor-text"
                             : "border-transparent cursor-default"
                       )}
                     >
@@ -1343,8 +1395,8 @@ export function PersonPanel({
                               handleTabNavigate("fullName", dir);
                             }
                           }}
-                          aria-label="আনসারের নাম"
-                          className="flex-1 min-w-0 h-full bg-transparent border-0 p-0 text-base sm:text-lg font-bold font-heading text-foreground leading-[1.55] outline-none focus:outline-none focus:ring-0"
+                          aria-label={t.people.colName}
+                          className="flex-1 min-w-0 h-full bg-transparent border-0 p-0 text-base sm:text-lg font-bold font-heading text-foreground leading-[1.5] outline-none focus:outline-none focus:ring-0"
                         />
                       ) : (
                         <button
@@ -1357,7 +1409,7 @@ export function PersonPanel({
                           }}
                           aria-label={`${t.people.colName}: ${localPerson.fullName} — ${t.dossier.editPrompt}`}
                           className={cn(
-                            "flex-1 min-w-0 h-full flex items-center justify-between gap-2 text-left outline-none focus-visible:outline-none",
+                            "flex-1 min-w-0 h-full flex items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm",
                             editable ? "cursor-text" : "cursor-default"
                           )}
                         >
@@ -1366,7 +1418,7 @@ export function PersonPanel({
                             (isSavingName ? (
                               <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
                             ) : (
-                              <Pencil className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/70 transition-opacity shrink-0" />
+                              <Pencil className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/60 transition-opacity shrink-0" />
                             ))}
                         </button>
                       )}
@@ -1377,7 +1429,12 @@ export function PersonPanel({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0"
+                    className={cn(
+                      "h-7 w-7 text-muted-foreground hover:text-foreground shrink-0 transition-opacity duration-150",
+                      copiedKey === "name"
+                        ? "opacity-100"
+                        : "opacity-0 group-hover/name-row:opacity-100 focus-visible:opacity-100"
+                    )}
                     onClick={() =>
                       handleCopy(localPerson.fullName, "name", t.people.colName)
                     }
@@ -1393,25 +1450,22 @@ export function PersonPanel({
                 </div>
 
                 {/* Dual-Cue Role & Status Row */}
-                <div className="flex items-center flex-wrap gap-1.5 text-xs">
+                <div className="flex items-center flex-wrap gap-2 text-xs">
                   <TableMatchedBadgePill
                     label={`${localPerson.designationNameBn ?? "আনসার"} (${badgeType} ব্যাজ)`}
                     colorType={badgeType}
                   />
 
                   {localPerson.badgeNoOriginal && (
-                    <Badge
-                      variant="secondary"
-                      className="font-mono tabular-nums text-xs px-2 py-0.5 rounded"
-                    >
+                    <span className="inline-flex items-center font-mono tabular-nums text-xs text-muted-foreground px-1.5 py-0.5 rounded-sm bg-muted/50 border border-border/60">
                       {`${t.dossier.badgeLabel}: ${localPerson.badgeNoOriginal}`}
-                    </Badge>
+                    </span>
                   )}
 
                   {isArchived && (
                     <Badge
                       variant="secondary"
-                      className="bg-muted text-muted-foreground text-xs px-2 py-0.5 rounded"
+                      className="bg-muted text-muted-foreground text-xs px-2 py-0.5 rounded-sm border border-border/60"
                     >
                       {t.dossier.archived}
                     </Badge>
@@ -1423,14 +1477,10 @@ export function PersonPanel({
                 </DialogDescription>
               </div>
 
-              {/* Right: Prev / Next Stepper & Close Button */}
-              <div className="flex items-center gap-1 shrink-0 pt-0.5">
+              {/* Right: Spatial Prev / Counter / Next Stepper & Close Button */}
+              <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                 {showStepper && (
-                  <div className="flex items-center gap-0.5 rounded-md border border-border bg-background/80 p-0.5 mr-1">
-                    <span className="text-xs font-mono tabular-nums text-muted-foreground px-2 select-none">
-                      {enToBnDigits(currentIndex + 1)} /{" "}
-                      {enToBnDigits(totalItemsInList)}
-                    </span>
+                  <div className="flex items-center rounded-md border border-border/80 bg-muted/20 p-0.5">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1439,10 +1489,15 @@ export function PersonPanel({
                       onClick={onNavigatePrev}
                       aria-label={t.dossier.prevPerson}
                       title={t.dossier.prevPerson}
-                      className="h-6 w-6"
+                      className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-35"
                     >
                       <ChevronLeft className="size-3.5" />
                     </Button>
+                    <span className="text-xs font-mono tabular-nums text-muted-foreground px-1.5 select-none min-w-[3.75rem] text-center">
+                      {locale === "en"
+                        ? `${currentIndex + 1} / ${totalItemsInList}`
+                        : `${enToBnDigits(currentIndex + 1)} / ${enToBnDigits(totalItemsInList)}`}
+                    </span>
                     <Button
                       type="button"
                       variant="ghost"
@@ -1451,7 +1506,7 @@ export function PersonPanel({
                       onClick={onNavigateNext}
                       aria-label={t.dossier.nextPerson}
                       title={t.dossier.nextPerson}
-                      className="h-6 w-6"
+                      className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-35"
                     >
                       <ChevronRight className="size-3.5" />
                     </Button>
@@ -1473,209 +1528,12 @@ export function PersonPanel({
             </div>
           </DialogHeader>
 
-          {/* --- MODAL BODY: ZERO-SCROLL DOSSIER --- */}
-          <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
-            {/* BLOCK 1: ORGANIZATIONAL PLACEMENT, BADGE & GROUP ALLOCATION */}
-            <div className="rounded-lg border border-border bg-muted/15 p-3.5 space-y-3">
-              {/* Row 1: Designation Select (Col 1) + Prefixed Badge Inline Input (Col 2) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Col 1: Designation & Badge Category */}
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="text-xs font-medium text-muted-foreground leading-[1.55]">
-                      {t.dossier.roleAndTier}
-                    </span>
-                  </div>
-
-                  {editable && designations.length > 0 ? (
-                    <DesignationSelect
-                      ariaLabel={t.dossier.selectRole}
-                      value={localPerson.designationId ?? "none"}
-                      onValueChange={handleDesignationSelect}
-                      designations={designations}
-                      currentPersonId={localPerson.id}
-                      disabled={isSavingDesignation}
-                      placeholder={t.dossier.selectRole}
-                      noRoleLabel={t.dossier.noRole}
-                      triggerClassName="bg-background focus-visible:ring-0 focus-visible:border-primary"
-                    />
-                  ) : (
-                    <div className="flex items-center justify-between h-9 px-2.5 rounded-md border border-border/60 bg-muted/20 text-sm">
-                      <span className="font-medium text-foreground truncate">
-                        {localPerson.designationNameBn ?? "আনসার"}
-                      </span>
-                      <TableMatchedBadgePill
-                        label={badgeType}
-                        colorType={badgeType}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* Col 2: Prefixed Badge Inline Field */}
-                <DossierBadgeInlineField
-                  personId={localPerson.id}
-                  value={localPerson.badgeNoOriginal}
-                  canEdit={editable}
-                  isActive={activeField === "badgeNoOriginal"}
-                  onActivate={() => setActiveField("badgeNoOriginal")}
-                  onDeactivate={() =>
-                    setActiveField((prev) =>
-                      prev === "badgeNoOriginal" ? null : prev
-                    )
-                  }
-                  onTabNavigate={(dir) =>
-                    handleTabNavigate("badgeNoOriginal", dir)
-                  }
-                  badgePrefix={departmentPrefix}
-                  warningMessage={
-                    warnings.badgeNo
-                      ? "এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
-                      : null
-                  }
-                  copiedKey={copiedKey}
-                  onCopy={handleCopy}
-                  onSaved={(newVal) => {
-                    applyLocalPatch({
-                      badgeNoOriginal: newVal,
-                      updatedAt: new Date(),
-                    });
-                    onPersonUpdated();
-                  }}
-                />
-              </div>
-
-              {/* Row 2: Unified Group Assignment, Transfer & Role Bar */}
-              {!isTopRole && (
-                <div className="pt-2.5 border-t border-border/70 space-y-1.5">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 leading-[1.55]">
-                      <Users className="size-3.5 text-primary shrink-0" />
-                      <span>{t.dossier.groupRoleHeading}</span>
-                    </span>
-                    {hasActiveGroup && localPerson.activeGroup && (
-                      <Link
-                        href={`/groups/${localPerson.activeGroup.groupId}`}
-                        className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1"
-                      >
-                        <span>{t.dossier.viewGroupPage}</span>
-                        <ExternalLink className="size-3" />
-                      </Link>
-                    )}
-                  </div>
-
-                  {isLeader ? (
-                    <div className="flex items-center justify-between gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-xs">
-                      <div className="flex items-center gap-2 font-medium text-foreground">
-                        <UserCheck className="size-4 text-primary shrink-0" />
-                        <span>
-                          {t.dossier.isGroupLeader}
-                          {localPerson.badgeNoOriginal
-                            ? ` (· ${t.dossier.badgeLabel} ${localPerson.badgeNoOriginal})`
-                            : ""}
-                        </span>
-                      </div>
-                      {localPerson.activeGroup && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          render={
-                            <Link
-                              href={`/groups/${localPerson.activeGroup.groupId}`}
-                            />
-                          }
-                          nativeButton={false}
-                          className="shrink-0"
-                        >
-                          <ExternalLink className="size-3 mr-1" />
-                          {t.dossier.groupRoster}
-                        </Button>
-                      )}
-                    </div>
-                  ) : editable ? (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      {/* Searchable Group Combobox (Assign or Transfer on select) */}
-                      <div className="flex-1 min-w-0">
-                        <GroupComboboxSelector
-                          value={localPerson.activeGroup?.groupId ?? "none"}
-                          onChange={handleGroupComboboxChange}
-                          groups={activeGroups}
-                          disabled={isGroupMutating}
-                          emptyLabel={
-                            hasActiveGroup
-                              ? t.dossier.removeFromGroup
-                              : t.dossier.selectGroupInstant
-                          }
-                          showEmptyOption={hasActiveGroup}
-                        />
-                      </div>
-
-                      {/* Member Role Selector & Remove Action when in an active group */}
-                      {hasActiveGroup && localPerson.activeGroup && (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <Select
-                            value={localPerson.activeGroup.role}
-                            onValueChange={handleRoleChange}
-                            disabled={isRoleMutating || isGroupMutating}
-                          >
-                            <SelectTrigger
-                              aria-label={t.dossier.groupRoleHeading}
-                              className="w-44 h-9 text-xs bg-background focus-visible:ring-0 focus-visible:border-primary"
-                            >
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="regular_member">
-                                {t.dossier.regularMember}
-                              </SelectItem>
-                              <SelectItem value="assistant_group_leader">
-                                {t.dossier.asstGroupLeader}
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            onClick={() => setRemoveDialogOpen(true)}
-                            disabled={isGroupMutating}
-                            aria-label={t.dossier.removeMember}
-                            title={t.dossier.removeMember}
-                            className="h-9 w-9 text-destructive hover:bg-destructive/10 border-border shrink-0"
-                          >
-                            <UserX className="size-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : hasActiveGroup && localPerson.activeGroup ? (
-                    <div className="flex items-center justify-between gap-2 rounded-md border border-border/70 bg-background/60 px-3 py-2 text-xs">
-                      <span className="font-medium text-foreground truncate">
-                        {t.dossier.leader}: {localPerson.activeGroup.leaderName}{" "}
-                        {localPerson.activeGroup.leaderBadge
-                          ? `(${localPerson.activeGroup.leaderBadge})`
-                          : ""}
-                      </span>
-                      <Badge variant="secondary" className="text-xs font-normal">
-                        {localPerson.activeGroup.role === "assistant_group_leader"
-                          ? t.dossier.asstGroupLeader
-                          : t.dossier.regularMember}
-                      </Badge>
-                    </div>
-                  ) : (
-                    <div className="flex items-center h-9 px-3 rounded-md border border-border/60 bg-muted/20 text-xs text-muted-foreground">
-                      {t.dossier.notInActiveGroup}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* BLOCK 2: IDENTITY, CONTACT & PARENT GRID (Zero redundant badge category box) */}
-            <div className="space-y-3.5">
+          {/* --- MODAL BODY: IDENTITY FIRST, COLLAPSIBLE PLACEMENT AT BOTTOM --- */}
+          <div className="flex-1 overflow-y-auto">
+            {/* ZONE 1 (TOP): IDENTITY, CONTACT & FAMILY DETAILS */}
+            <div className="px-5 sm:px-6 py-4 space-y-4">
               {/* Row 1 (3-Column Grid): Ansar ID, Card/Code No, Mobile Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <DossierInlineField
                   personId={localPerson.id}
                   field="ansarId"
@@ -1746,7 +1604,7 @@ export function PersonPanel({
               </div>
 
               {/* Row 2 (2-Column Grid): Mother's Name & Father's Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="pt-3.5 border-t border-border/50 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <DossierInlineField
                   personId={localPerson.id}
                   field="motherName"
@@ -1761,6 +1619,7 @@ export function PersonPanel({
                     )
                   }
                   onTabNavigate={(dir) => handleTabNavigate("motherName", dir)}
+                  quietCopy
                   copiedKey={copiedKey}
                   copyId="motherName"
                   onCopy={handleCopy}
@@ -1784,6 +1643,7 @@ export function PersonPanel({
                     )
                   }
                   onTabNavigate={(dir) => handleTabNavigate("fatherName", dir)}
+                  quietCopy
                   copiedKey={copiedKey}
                   copyId="fatherName"
                   onCopy={handleCopy}
@@ -1794,20 +1654,288 @@ export function PersonPanel({
                 />
               </div>
             </div>
+
+            {/* ZONE 2 (BOTTOM): COLLAPSIBLE ORGANIZATIONAL PLACEMENT, BADGE & GROUP ALLOCATION */}
+            <Collapsible
+              open={isPlacementOpen}
+              onOpenChange={setIsPlacementOpen}
+              className="bg-muted/25 border-t border-border/70"
+            >
+              <CollapsibleTrigger
+                className="group/placement flex items-center justify-between gap-3 w-full px-5 sm:px-6 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer"
+                aria-label={`${t.dossier.roleAndTier} & ${t.dossier.groupRoleHeading}`}
+              >
+                <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0 text-xs">
+                  <Users className="size-3.5 text-primary shrink-0" />
+                  <span className="font-medium text-foreground truncate">
+                    {localPerson.designationNameBn ??
+                      (locale === "en" ? "Ansar" : "আনসার")}
+                  </span>
+                  <span aria-hidden="true" className="text-border">
+                    ·
+                  </span>
+                  <span className="font-mono tabular-nums text-muted-foreground shrink-0">
+                    {localPerson.badgeNoOriginal || "—"}
+                  </span>
+                  {!isTopRole && (
+                    <>
+                      <span aria-hidden="true" className="text-border">
+                        ·
+                      </span>
+                      <span className="text-muted-foreground truncate">
+                        {isLeader
+                          ? t.dossier.isGroupLeader
+                          : hasActiveGroup && localPerson.activeGroup
+                            ? `${t.dossier.leader}: ${localPerson.activeGroup.leaderName}${
+                                localPerson.activeGroup.leaderBadge
+                                  ? ` (${localPerson.activeGroup.leaderBadge})`
+                                  : ""
+                              }`
+                            : locale === "en"
+                              ? "No group"
+                              : "গ্রুপ নেই"}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0 text-xs text-muted-foreground">
+                  <span className="hidden sm:inline opacity-0 group-hover/placement:opacity-100 group-focus-visible/placement:opacity-100 transition-opacity">
+                    {isPlacementOpen
+                      ? locale === "en"
+                        ? "Hide"
+                        : "লুকান"
+                      : locale === "en"
+                        ? "Edit"
+                        : "পরিবর্তন"}
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 transition-transform duration-150 motion-reduce:transition-none",
+                      isPlacementOpen && "rotate-180"
+                    )}
+                  />
+                </div>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent className="px-5 sm:px-6 pb-4 pt-3 border-t border-border/50 space-y-3.5">
+                {/* Row 1: Designation Select (Col 1) + Prefixed Badge Inline Input (Col 2) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {/* Col 1: Designation & Badge Category */}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-xs font-medium text-muted-foreground leading-[1.55]">
+                        {t.dossier.roleAndTier}
+                      </span>
+                    </div>
+
+                    {editable && designations.length > 0 ? (
+                      <DesignationSelect
+                        ariaLabel={t.dossier.selectRole}
+                        value={localPerson.designationId ?? "none"}
+                        onValueChange={handleDesignationSelect}
+                        designations={designations}
+                        currentPersonId={localPerson.id}
+                        disabled={isSavingDesignation}
+                        placeholder={t.dossier.selectRole}
+                        noRoleLabel={t.dossier.noRole}
+                        triggerClassName="bg-background border-border/75 hover:border-border focus-visible:ring-2 focus-visible:ring-primary/15 focus-visible:border-primary"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-between h-9 px-2.5 rounded-md border border-border/60 bg-muted/20 text-sm">
+                        <span className="font-medium text-foreground truncate">
+                          {localPerson.designationNameBn ?? "আনসার"}
+                        </span>
+                        <TableMatchedBadgePill
+                          label={badgeType}
+                          colorType={badgeType}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Col 2: Prefixed Badge Inline Field */}
+                  <DossierBadgeInlineField
+                    personId={localPerson.id}
+                    value={localPerson.badgeNoOriginal}
+                    canEdit={editable}
+                    isActive={activeField === "badgeNoOriginal"}
+                    onActivate={() => setActiveField("badgeNoOriginal")}
+                    onDeactivate={() =>
+                      setActiveField((prev) =>
+                        prev === "badgeNoOriginal" ? null : prev
+                      )
+                    }
+                    onTabNavigate={(dir) =>
+                      handleTabNavigate("badgeNoOriginal", dir)
+                    }
+                    badgePrefix={departmentPrefix}
+                    warningMessage={
+                      warnings.badgeNo
+                        ? "এই ব্যাজ নম্বরে ইতিমধ্যে অন্য সক্রিয় আনসার বিদ্যমান।"
+                        : null
+                    }
+                    copiedKey={copiedKey}
+                    onCopy={handleCopy}
+                    onSaved={(newVal) => {
+                      applyLocalPatch({
+                        badgeNoOriginal: newVal,
+                        updatedAt: new Date(),
+                      });
+                      onPersonUpdated();
+                    }}
+                  />
+                </div>
+
+                {/* Row 2: Unified Group Assignment, Transfer & Role Bar */}
+                {!isTopRole && (
+                  <div className="pt-3 border-t border-border/60 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 leading-[1.55]">
+                        <Users className="size-3.5 text-primary shrink-0" />
+                        <span>{t.dossier.groupRoleHeading}</span>
+                      </span>
+                      {hasActiveGroup && localPerson.activeGroup && (
+                        <Link
+                          href={`/groups/${localPerson.activeGroup.groupId}`}
+                          className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1 shrink-0"
+                        >
+                          <span>{t.dossier.viewGroupPage}</span>
+                          <ExternalLink className="size-3" />
+                        </Link>
+                      )}
+                    </div>
+
+                    {isLeader ? (
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-xs">
+                        <div className="flex items-center gap-2 font-medium text-foreground">
+                          <UserCheck className="size-4 text-primary shrink-0" />
+                          <span>
+                            {t.dossier.isGroupLeader}
+                            {localPerson.badgeNoOriginal
+                              ? ` (· ${t.dossier.badgeLabel} ${localPerson.badgeNoOriginal})`
+                              : ""}
+                          </span>
+                        </div>
+                        {localPerson.activeGroup && (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            render={
+                              <Link
+                                href={`/groups/${localPerson.activeGroup.groupId}`}
+                              />
+                            }
+                            nativeButton={false}
+                            className="shrink-0"
+                          >
+                            <ExternalLink className="size-3 mr-1" />
+                            {t.dossier.groupRoster}
+                          </Button>
+                        )}
+                      </div>
+                    ) : editable ? (
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        {/* Searchable Group Combobox (Assign or Transfer on select) */}
+                        <div className="flex-1 min-w-0">
+                          <GroupComboboxSelector
+                            value={localPerson.activeGroup?.groupId ?? "none"}
+                            onChange={handleGroupComboboxChange}
+                            groups={activeGroups}
+                            disabled={isGroupMutating}
+                            emptyLabel={
+                              hasActiveGroup
+                                ? t.dossier.removeFromGroup
+                                : t.dossier.selectGroupInstant
+                            }
+                            showEmptyOption={hasActiveGroup}
+                          />
+                        </div>
+
+                        {/* Member Role Selector & Remove Action when in an active group */}
+                        {hasActiveGroup && localPerson.activeGroup && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Select
+                              value={localPerson.activeGroup.role}
+                              onValueChange={handleRoleChange}
+                              disabled={isRoleMutating || isGroupMutating}
+                            >
+                              <SelectTrigger
+                                aria-label={t.dossier.groupRoleHeading}
+                                className="flex-1 sm:w-44 h-9 text-xs bg-background border-border/75 hover:border-border focus-visible:ring-2 focus-visible:ring-primary/15 focus-visible:border-primary"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="regular_member">
+                                  {t.dossier.regularMember}
+                                </SelectItem>
+                                <SelectItem value="assistant_group_leader">
+                                  {t.dossier.asstGroupLeader}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => setRemoveDialogOpen(true)}
+                              disabled={isGroupMutating}
+                              aria-label={t.dossier.removeMember}
+                              title={t.dossier.removeMember}
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+                            >
+                              <UserX className="size-4" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    ) : hasActiveGroup && localPerson.activeGroup ? (
+                      <div className="flex items-center justify-between gap-2 rounded-md border border-border/70 bg-background/60 px-3 py-2 text-xs">
+                        <span className="font-medium text-foreground truncate">
+                          {t.dossier.leader}:{" "}
+                          {localPerson.activeGroup.leaderName}{" "}
+                          {localPerson.activeGroup.leaderBadge
+                            ? `(${localPerson.activeGroup.leaderBadge})`
+                            : ""}
+                        </span>
+                        <Badge
+                          variant="secondary"
+                          className="text-xs font-normal"
+                        >
+                          {localPerson.activeGroup.role ===
+                          "assistant_group_leader"
+                            ? t.dossier.asstGroupLeader
+                            : t.dossier.regularMember}
+                        </Badge>
+                      </div>
+                    ) : (
+                      <div className="flex items-center h-9 px-3 rounded-md border border-border/60 bg-muted/20 text-xs text-muted-foreground">
+                        {t.dossier.notInActiveGroup}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
           </div>
 
           {/* --- MODAL FOOTER: AUDIT TIMESTAMPS & ARCHIVE / CLOSE ACTIONS --- */}
-          <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3">
-            {/* Left: Quiet Registration & Update Timestamps (No copy button on registration date) */}
-            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground leading-[1.55]">
+          <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-border/80 bg-muted/20 flex flex-wrap items-center justify-between gap-3">
+            {/* Left: Quiet Locale-Aware Registration & Update Timestamps */}
+            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-muted-foreground leading-[1.55]">
               <span>
                 {t.dossier.registeredAt}:{" "}
                 <strong className="font-medium tabular-nums text-foreground">
-                  {new Date(localPerson.createdAt).toLocaleDateString("bn-BD", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {new Date(localPerson.createdAt).toLocaleDateString(
+                    locale === "en" ? "en-US" : "bn-BD",
+                    {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    }
+                  )}
                 </strong>
               </span>
               <span aria-hidden="true" className="text-border">
@@ -1816,11 +1944,14 @@ export function PersonPanel({
               <span>
                 {t.dossier.lastUpdatedAt}:{" "}
                 <strong className="font-medium tabular-nums text-foreground">
-                  {new Date(localPerson.updatedAt).toLocaleDateString("bn-BD", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {new Date(localPerson.updatedAt).toLocaleDateString(
+                    locale === "en" ? "en-US" : "bn-BD",
+                    {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    }
+                  )}
                 </strong>
               </span>
             </div>
@@ -1837,7 +1968,7 @@ export function PersonPanel({
                     "h-8 text-xs gap-1.5",
                     isArchived
                       ? "text-foreground hover:bg-muted"
-                      : "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      : "text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   )}
                 >
                   {isArchived ? (
@@ -1859,7 +1990,7 @@ export function PersonPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => onOpenChange(false)}
-                className="h-8 px-4 text-xs"
+                className="h-8 px-4 text-xs font-medium"
               >
                 {t.dossier.close}
               </Button>

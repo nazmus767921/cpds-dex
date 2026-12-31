@@ -20,6 +20,8 @@ import {
   Download,
   X,
   RotateCcw,
+  Check,
+  ChevronDown,
 } from "lucide-react";
 import { useEscapeClearSelection } from "@/hooks/use-range-selection";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,6 +91,7 @@ import {
   bulkRemoveMembersFromGroupsAction,
 } from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { bnToEnDigits } from "@/domain/people/badge-sorter";
 import { useI18n } from "@/lib/i18n";
 import type {
   PeopleFilterType,
@@ -160,6 +172,7 @@ export function PeopleDirectoryClient({
   const [filterChip, setFilterChip] = useState<PeopleFilterType>(initialFilter);
   const [designationFilter, setDesignationFilter] = useState(initialDesignation);
   const [groupFilter, setGroupFilter] = useState(initialGroup);
+  const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [phoneFilter, setPhoneFilter] = useState<PeoplePhoneFilterType>(initialPhoneFilter);
   const [sortBy, setSortBy] = useState<PeopleSortByType>(initialSortBy);
   const [sortOrder, setSortOrder] = useState<PeopleSortOrderType>(initialSortOrder);
@@ -825,7 +838,7 @@ export function PeopleDirectoryClient({
             </div>
 
             {/* Quick Filter Chips + More Filters + Refresh */}
-            <div className="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0">
+            <div className="flex items-center gap-1 overflow-x-auto p-1 -m-1">
               {FILTER_CHIPS.map((chip) => {
                 const chipLabel =
                   locale === "en"
@@ -980,34 +993,178 @@ export function PeopleDirectoryClient({
                     >
                       {locale === "en" ? "Group" : "গ্রুপ"}
                     </label>
-                    <Select
-                      value={groupFilter}
-                      onValueChange={(val) => {
-                        setGroupFilter(val ?? "all");
-                        setPage(1);
-                      }}
-                    >
-                      <SelectTrigger id="people-filter-group" className="w-full text-xs h-8">
-                        <SelectValue placeholder={locale === "en" ? "All Groups" : "সকল গ্রুপ"} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">
-                          {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
-                        </SelectItem>
-                        <SelectItem value="assigned">
-                          {locale === "en" ? "Assigned to a group" : "গ্রুপে যুক্ত"}
-                        </SelectItem>
-                        <SelectItem value="unassigned">
-                          {locale === "en" ? "Not in any group" : "গ্রুপবিহীন"}
-                        </SelectItem>
-                        {activeGroups.map((g) => (
-                          <SelectItem key={g.id} value={g.id}>
-                            {g.leaderName}
-                            {g.leaderBadge ? ` (${g.leaderBadge})` : ""}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={groupFilterOpen} onOpenChange={setGroupFilterOpen}>
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            id="people-filter-group"
+                            type="button"
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={groupFilterOpen}
+                            className="w-full justify-between gap-2 h-8 rounded-md border border-input bg-card px-3 text-xs font-normal text-foreground text-left transition-[color,border-color] duration-150 outline-none hover:bg-muted/30 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 min-w-0"
+                          >
+                            <span className="truncate">
+                              {groupFilter === "all"
+                                ? locale === "en"
+                                  ? "All Groups"
+                                  : "সকল গ্রুপ"
+                                : groupFilter === "assigned"
+                                  ? locale === "en"
+                                    ? "Assigned to a group"
+                                    : "গ্রুপে যুক্ত"
+                                  : groupFilter === "unassigned"
+                                    ? locale === "en"
+                                      ? "Not in any group"
+                                      : "গ্রুপবিহীন"
+                                    : (() => {
+                                        const selected = activeGroups.find(
+                                          (g) => g.id === groupFilter
+                                        );
+                                        if (!selected) {
+                                          return locale === "en"
+                                            ? "All Groups"
+                                            : "সকল গ্রুপ";
+                                        }
+                                        return `${selected.leaderName}${selected.leaderBadge ? ` (${selected.leaderBadge})` : ""}`;
+                                      })()}
+                            </span>
+                            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                          </Button>
+                        }
+                      />
+                      <PopoverContent
+                        align="start"
+                        side="bottom"
+                        sideOffset={4}
+                        className="w-(--anchor-width) min-w-64 p-0 gap-0 overflow-hidden rounded-lg border border-border/70 bg-popover shadow-[0_8px_24px_-4px_rgba(12,18,15,0.12),0_2px_6px_-2px_rgba(12,18,15,0.05)] dark:shadow-[0_12px_28px_-4px_rgba(0,0,0,0.48),0_4px_8px_-2px_rgba(0,0,0,0.3)]"
+                      >
+                        <Command
+                          filter={(value, search) => {
+                            const normalizedSearch = search.trim().toLowerCase();
+                            if (!normalizedSearch) return 1;
+                            const enDigitsSearch = bnToEnDigits(normalizedSearch);
+                            const bnDigitsSearch = enToBnDigits(normalizedSearch);
+                            const lowerValue = value.toLowerCase();
+                            if (
+                              lowerValue.includes(normalizedSearch) ||
+                              lowerValue.includes(enDigitsSearch) ||
+                              lowerValue.includes(bnDigitsSearch)
+                            ) {
+                              return 1;
+                            }
+                            return 0;
+                          }}
+                        >
+                          <CommandInput
+                            placeholder={
+                              locale === "en"
+                                ? "Search group or badge..."
+                                : "গ্রুপ বা ব্যাজ দিয়ে খুঁজুন..."
+                            }
+                            className="h-9 text-base sm:text-xs"
+                          />
+                          <CommandList className="max-h-60 scroll-py-1">
+                            <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">
+                              {locale === "en"
+                                ? "No groups found"
+                                : "কোনো গ্রুপ পাওয়া যায়নি"}
+                            </CommandEmpty>
+                            <CommandGroup>
+                              <CommandItem
+                                value="all all groups সকল গ্রুপ"
+                                onSelect={() => {
+                                  setGroupFilter("all");
+                                  setPage(1);
+                                  setGroupFilterOpen(false);
+                                }}
+                                className="flex items-center justify-between text-xs py-1.5 px-2.5 cursor-pointer"
+                              >
+                                <span>
+                                  {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
+                                </span>
+                                {groupFilter === "all" && (
+                                  <Check className="size-3.5 text-primary shrink-0" />
+                                )}
+                              </CommandItem>
+                              <CommandItem
+                                value="assigned assigned to a group গ্রুপে যুক্ত"
+                                onSelect={() => {
+                                  setGroupFilter("assigned");
+                                  setPage(1);
+                                  setGroupFilterOpen(false);
+                                }}
+                                className="flex items-center justify-between text-xs py-1.5 px-2.5 cursor-pointer"
+                              >
+                                <span>
+                                  {locale === "en"
+                                    ? "Assigned to a group"
+                                    : "গ্রুপে যুক্ত"}
+                                </span>
+                                {groupFilter === "assigned" && (
+                                  <Check className="size-3.5 text-primary shrink-0" />
+                                )}
+                              </CommandItem>
+                              <CommandItem
+                                value="unassigned not in any group গ্রুপবিহীন"
+                                onSelect={() => {
+                                  setGroupFilter("unassigned");
+                                  setPage(1);
+                                  setGroupFilterOpen(false);
+                                }}
+                                className="flex items-center justify-between text-xs py-1.5 px-2.5 cursor-pointer"
+                              >
+                                <span>
+                                  {locale === "en"
+                                    ? "Not in any group"
+                                    : "গ্রুপবিহীন"}
+                                </span>
+                                {groupFilter === "unassigned" && (
+                                  <Check className="size-3.5 text-primary shrink-0" />
+                                )}
+                              </CommandItem>
+                            </CommandGroup>
+                            {activeGroups.length > 0 && (
+                              <>
+                                <CommandSeparator />
+                                <CommandGroup>
+                                  {activeGroups.map((g) => {
+                                    const badge = g.leaderBadge ?? "";
+                                    const searchValue = `${g.leaderName} ${badge} ${bnToEnDigits(badge)} ${enToBnDigits(badge)} ${g.id}`;
+                                    return (
+                                      <CommandItem
+                                        key={g.id}
+                                        value={searchValue}
+                                        onSelect={() => {
+                                          setGroupFilter(g.id);
+                                          setPage(1);
+                                          setGroupFilterOpen(false);
+                                        }}
+                                        className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 cursor-pointer"
+                                      >
+                                        <span className="flex items-center gap-1.5 min-w-0 truncate">
+                                          <span className="truncate text-foreground">
+                                            {g.leaderName}
+                                          </span>
+                                          {g.leaderBadge && (
+                                            <span className="shrink-0 font-mono tabular-nums text-[11px] text-muted-foreground">
+                                              ({g.leaderBadge})
+                                            </span>
+                                          )}
+                                        </span>
+                                        {groupFilter === g.id && (
+                                          <Check className="size-3.5 text-primary shrink-0" />
+                                        )}
+                                      </CommandItem>
+                                    );
+                                  })}
+                                </CommandGroup>
+                              </>
+                            )}
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   {/* Phone */}

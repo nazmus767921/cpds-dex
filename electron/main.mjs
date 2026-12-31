@@ -29,6 +29,7 @@ let pdfServer = null;
 let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
 let isQuitting = false;
+let shutdownPromise = null;
 let splashHandoffComplete = false;
 
 // Optimize Chromium performance and typography for desktop Windows
@@ -861,19 +862,19 @@ async function createMainWindow() {
     const { isEditable, selectionText } = params;
     if (isEditable) {
       const menu = Menu.buildFromTemplate([
-        { role: "undo", label: "পূর্বাবস্থায় ফেরান (Undo)" },
-        { role: "redo", label: "পুনরায় করুন (Redo)" },
+        { role: "undo", label: "Undo" },
+        { role: "redo", label: "Redo" },
         { type: "separator" },
-        { role: "cut", label: "কাট (Cut)" },
-        { role: "copy", label: "কপি (Copy)" },
-        { role: "paste", label: "পেস্ট (Paste)" },
+        { role: "cut", label: "Cut" },
+        { role: "copy", label: "Copy" },
+        { role: "paste", label: "Paste" },
         { type: "separator" },
-        { role: "selectAll", label: "সব নির্বাচন করুন (Select All)" },
+        { role: "selectAll", label: "Select All" },
       ]);
       menu.popup();
     } else if (selectionText && selectionText.trim().length > 0) {
       const menu = Menu.buildFromTemplate([
-        { role: "copy", label: "কপি (Copy)" },
+        { role: "copy", label: "Copy" },
       ]);
       menu.popup();
     }
@@ -1046,46 +1047,80 @@ app.on("window-all-closed", () => {
   app.quit();
 });
 
+function performGracefulShutdown() {
+  if (shutdownPromise) return shutdownPromise;
+
+  shutdownPromise = (async () => {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.destroy();
+      splashWindow = null;
+    }
+
+    if (nextBaseUrl) {
+      const isDev =
+        !app.isPackaged &&
+        (process.argv.includes("--dev") || process.env.ELECTRON_DEV === "1");
+      const shutdownTimeoutMs = isDev ? 15000 : 8000;
+
+      try {
+        await fetch(`${nextBaseUrl}/api/backup/auto`, {
+          method: "POST",
+          headers: {
+            "x-cpds-shutdown": "1",
+            "x-cpds-token": activeIpcToken ?? "",
+          },
+          signal: AbortSignal.timeout(shutdownTimeoutMs),
+        });
+      } catch {
+        // Timeout or server already gone; proceed to cleanup
+      }
+    }
+
+    if (nextProcess) {
+      const proc = nextProcess;
+      nextProcess = null;
+      if (process.platform === "win32" && proc.pid) {
+        await new Promise((resolve) => {
+          const killer = spawn(
+            "taskkill",
+            ["/pid", String(proc.pid), "/T", "/F"],
+            { stdio: "ignore" }
+          );
+          killer.once("exit", resolve);
+          killer.once("error", resolve);
+        });
+      } else {
+        proc.kill();
+      }
+    }
+
+    if (pdfServer) {
+      pdfServer.close();
+      pdfServer = null;
+    }
+
+    if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
+      pdfWorkerWindow.destroy();
+      pdfWorkerWindow = null;
+    }
+  })();
+
+  return shutdownPromise;
+}
+
 app.on("before-quit", (event) => {
   if (isQuitting) return;
   isQuitting = true;
 
-  if (splashWindow && !splashWindow.isDestroyed()) {
-    splashWindow.destroy();
-    splashWindow = null;
-  }
-
-  if (nextBaseUrl) {
-    event.preventDefault();
-    fetch(`${nextBaseUrl}/api/backup/auto`, {
-      method: "POST",
-      headers: {
-        "x-cpds-shutdown": "1",
-        "x-cpds-token": activeIpcToken ?? "",
-      },
-      signal: AbortSignal.timeout(6000),
-    })
-      .catch(() => {})
-      .finally(() => {
-        if (nextProcess) {
-          if (process.platform === "win32" && nextProcess.pid) {
-            spawn("taskkill", ["/pid", String(nextProcess.pid), "/T", "/F"], {
-              stdio: "ignore",
-            });
-          } else {
-            nextProcess.kill();
-          }
-          nextProcess = null;
-        }
-        if (pdfServer) {
-          pdfServer.close();
-          pdfServer = null;
-        }
-        if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
-          pdfWorkerWindow.destroy();
-          pdfWorkerWindow = null;
-        }
-        app.quit();
-      });
-  }
+  event.preventDefault();
+  void performGracefulShutdown().finally(() => {
+    app.quit();
+  });
 });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    if (isQuitting) return;
+    app.quit();
+  });
+}

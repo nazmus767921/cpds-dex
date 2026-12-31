@@ -904,8 +904,7 @@ export async function addMemberToGroup(
     let nextSortOrder = 0;
 
     if (currentActiveMembers.length === 0) {
-      // First member added to group is automatically Assistant Group Leader at row 0
-      finalRole = "assistant_group_leader";
+      // First member keeps their explicitly requested role (never auto-promoted to assistant)
       nextSortOrder = 0;
     } else if (finalRole === "assistant_group_leader") {
       // Explicitly added as assistant leader -> put at row 0, shift existing active members to sortOrder + 1
@@ -1323,7 +1322,8 @@ export async function demoteAssistantGroupLeader(
 }
 
 /**
- * Normalizes roster sortOrder (0..N-1) and assigns position 0 as assistant_group_leader.
+ * Normalizes roster sortOrder (0..N-1) while preserving each remaining member's existing role.
+ * Never auto-promotes the next member to assistant_group_leader.
  */
 async function normalizeGroupRosterRolesAndOrders(groupId: string, tx: DbOrTx) {
   const remaining = await tx
@@ -1338,12 +1338,10 @@ async function normalizeGroupRosterRolesAndOrders(groupId: string, tx: DbOrTx) {
     .orderBy(asc(groupMemberships.sortOrder));
 
   for (let i = 0; i < remaining.length; i++) {
-    const role: GroupMembershipRole = i === 0 ? "assistant_group_leader" : "regular_member";
     await tx
       .update(groupMemberships)
       .set({
         sortOrder: i,
-        membershipRole: role,
         updatedAt: new Date(),
       })
       .where(eq(groupMemberships.id, remaining[i].id));
@@ -1351,7 +1349,7 @@ async function normalizeGroupRosterRolesAndOrders(groupId: string, tx: DbOrTx) {
 }
 
 /**
- * Soft removes a member from a group and auto-normalizes roster order and assistant leader.
+ * Soft removes a member from a group and normalizes remaining roster sortOrder without auto-promoting roles.
  */
 export async function removeMemberFromGroup(
   groupId: string,
