@@ -117,6 +117,7 @@
 - **Global Command Palette (`Ctrl+K`):** Real-time server-backed search across personnel, groups, and administrative shortcuts.
 - **Bilingual Interface (i18n):** Complete UI chrome toggle between Bengali and English while strictly preserving Bengali numerals (`১, ২, ৩...`), official designation titles, and report export text.
 - **Windows Packaging:** Standalone Next.js bundle dereferenced for relocatable NSIS installer with per-user execution (`allowElevation: false`).
+- **GitHub Releases Auto-Updater:** Integrated `electron-updater` in `electron/main.mjs` targeting `nazmus767921/cpds-dex` with offline-safe background checks, graceful shutdown/auto-backup before `quitAndInstall`, manual **Help → Check for Updates...** menu action, `desktop:release` script, and `.github/workflows/release.yml` CI release workflow.
 
 ---
 

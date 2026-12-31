@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UploadCloud, FileText, AlertCircle, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 import { uploadAndStageCsvAction } from "../actions/import-actions";
+import {
+  PENDING_IMPORT_FILE_EVENT,
+  consumePendingImportFile,
+} from "../lib/pending-import-file";
 import type { ColumnMapping } from "@/domain/imports/column-mapper";
 import { useI18n } from "@/lib/i18n";
 
@@ -22,20 +27,60 @@ interface ImportUploadStepProps {
 export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
   const { t, locale } = useI18n();
   const [file, setFile] = useState<File | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const acceptFile = useCallback((selected: File) => {
+    const lower = selected.name.toLowerCase();
+    if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
+      setError("অনুগ্রহ করে শুধুমাত্র .xlsx বা .csv ফরম্যাটের ফাইল নির্বাচন করুন");
+      setFile(null);
+      return;
+    }
+    setError(null);
+    setFile(selected);
+  }, []);
+
+  useEffect(() => {
+    const applyPending = () => {
+      const dropped = consumePendingImportFile();
+      if (dropped) {
+        acceptFile(dropped);
+      }
+    };
+
+    applyPending();
+    window.addEventListener(PENDING_IMPORT_FILE_EVENT, applyPending);
+    return () => {
+      window.removeEventListener(PENDING_IMPORT_FILE_EVENT, applyPending);
+    };
+  }, [acceptFile]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (selected) {
-      const lower = selected.name.toLowerCase();
-      if (!lower.endsWith(".csv") && !lower.endsWith(".xlsx")) {
-        setError("অনুগ্রহ করে শুধুমাত্র .xlsx বা .csv ফরম্যাটের ফাইল নির্বাচন করুন");
-        setFile(null);
-        return;
-      }
-      setError(null);
-      setFile(selected);
+      acceptFile(selected);
+    }
+  };
+
+  const handleDropzoneDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDropzoneDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDropzoneDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) {
+      acceptFile(dropped);
     }
   };
 
@@ -97,7 +142,17 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
             </Alert>
           )}
 
-          <div className="border-2 border-dashed rounded-lg p-8 text-center hover:bg-muted/30 transition-colors">
+          <div
+            onDragOver={handleDropzoneDragOver}
+            onDragLeave={handleDropzoneDragLeave}
+            onDrop={handleDropzoneDrop}
+            className={cn(
+              "border-2 border-dashed rounded-lg p-8 text-center transition-colors",
+              isDragOver
+                ? "border-primary bg-primary/5"
+                : "border-border hover:bg-muted/30"
+            )}
+          >
             <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="space-y-2">
               <label

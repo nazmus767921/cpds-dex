@@ -36,7 +36,9 @@ export function useRangeSelection({
 
   const anchorRef = useRef<AnchorState | null>(null);
   const latestSelectedIdsRef = useRef<string[]>(selectedIds);
-  latestSelectedIdsRef.current = selectedIds;
+  useEffect(() => {
+    latestSelectedIdsRef.current = selectedIds;
+  }, [selectedIds]);
 
   // Reset Shift+click anchor whenever the visible list or its order changes,
   // while keeping selected IDs intact across search/filter/pagination.
@@ -177,7 +179,9 @@ const OPEN_OVERLAY_SELECTOR =
  */
 export function useEscapeClearSelection(active: boolean, onClear: () => void) {
   const onClearRef = useRef(onClear);
-  onClearRef.current = onClear;
+  useEffect(() => {
+    onClearRef.current = onClear;
+  }, [onClear]);
 
   useEffect(() => {
     if (!active) return;

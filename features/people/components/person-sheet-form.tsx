@@ -695,7 +695,7 @@ export function PersonSheetForm({
       open={open}
       onOpenChange={(nextOpen, eventDetails) => {
         // Prevent accidental closing on backdrop / outside clicks
-        if (!nextOpen && (eventDetails as any)?.reason === "outsidePress") {
+        if (!nextOpen && (eventDetails as { reason?: string } | undefined)?.reason === "outsidePress") {
           return;
         }
         onOpenChange(nextOpen);

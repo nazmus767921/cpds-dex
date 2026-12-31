@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { UploadCloud, FileSpreadsheet } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { UploadCloud } from "lucide-react";
+import { setPendingImportFile } from "@/features/imports/lib/pending-import-file";
 
 export function GlobalFileDropzone() {
   const router = useRouter();
+  const pathname = usePathname();
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
@@ -36,16 +38,22 @@ export function GlobalFileDropzone() {
     };
 
     const handleDrop = (e: DragEvent) => {
+      const alreadyHandled = e.defaultPrevented;
       e.preventDefault();
       dragCounter = 0;
       setIsDragging(false);
+
+      if (alreadyHandled) return;
 
       const files = e.dataTransfer?.files;
       if (files && files.length > 0) {
         const file = files[0];
         const ext = file.name.split(".").pop()?.toLowerCase();
         if (ext === "csv" || ext === "xlsx" || ext === "xls") {
-          router.push("/imports/new");
+          setPendingImportFile(file);
+          if (pathname !== "/imports/new") {
+            router.push("/imports/new");
+          }
         }
       }
     };
@@ -61,7 +69,7 @@ export function GlobalFileDropzone() {
       window.removeEventListener("dragleave", handleDragLeave);
       window.removeEventListener("drop", handleDrop);
     };
-  }, [router]);
+  }, [router, pathname]);
 
   if (!isDragging) return null;
 

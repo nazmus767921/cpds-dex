@@ -17,6 +17,9 @@ import {
   screen,
   Notification,
 } from "electron";
+import updaterPkg from "electron-updater";
+
+const { autoUpdater } = updaterPkg;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -28,9 +31,27 @@ let activeIpcToken = null;
 let pdfServer = null;
 let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
+let isManualUpdateCheck = false;
+let updateCheckInitialized = false;
 let isQuitting = false;
 let shutdownPromise = null;
 let splashHandoffComplete = false;
+
+// Match electron-builder `appId` so Windows Start Menu / Taskbar shortcuts and
+// toast notifications bind to the same AppUserModelID.
+if (process.platform === "win32") {
+  app.setAppUserModelId("org.cpds.dex");
+}
+
+// Normalize cwd to the installed app folder when launched from shortcuts
+// (Start Menu / Taskbar / Explorer) whose "Start in" directory may differ.
+if (app.isPackaged) {
+  try {
+    process.chdir(path.dirname(process.execPath));
+  } catch {
+    // ignore if directory cannot be changed
+  }
+}
 
 // Optimize Chromium performance and typography for desktop Windows
 app.commandLine.appendSwitch("disable-gpu-process-crash-limit");
@@ -43,10 +64,12 @@ if (!gotLock) {
   app.exit(0);
 } else {
   app.on("second-instance", () => {
-    if (mainWindow && mainWindow.isVisible()) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (!mainWindow.isVisible()) mainWindow.show();
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     } else if (splashWindow && !splashWindow.isDestroyed()) {
+      splashWindow.show();
       splashWindow.focus();
     }
   });
@@ -687,6 +710,22 @@ function setupApplicationMenu(backupsDir) {
         { label: "Full Screen", role: "togglefullscreen" },
       ],
     },
+    {
+      label: "Help",
+      submenu: [
+        {
+          label: "Check for Updates...",
+          click: () => {
+            void checkForUpdatesManual();
+          },
+        },
+        { type: "separator" },
+        {
+          label: `Version ${app.getVersion()}`,
+          enabled: false,
+        },
+      ],
+    },
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -1063,7 +1102,118 @@ async function createMainWindow() {
   }
 }
 
-app.whenReady().then(createMainWindow);
+function setupAutoUpdater() {
+  if (!app.isPackaged || updateCheckInitialized) return;
+  updateCheckInitialized = true;
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on("update-available", (info) => {
+    if (!isManualUpdateCheck) return;
+    isManualUpdateCheck = false;
+
+    const targetWin =
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    void dialog.showMessageBox(targetWin, {
+      type: "info",
+      buttons: ["ঠিক আছে"],
+      title: "নতুন আপডেট পাওয়া গেছে",
+      message: `CPDS DEX v${info.version} পাওয়া গেছে।`,
+      detail:
+        "আপডেটটি ব্যাকগ্রাউন্ডে ডাউনলোড হচ্ছে। ডাউনলোড সম্পন্ন হলে আপনাকে জানানো হবে।",
+    });
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    if (!isManualUpdateCheck) return;
+    isManualUpdateCheck = false;
+
+    const targetWin =
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    void dialog.showMessageBox(targetWin, {
+      type: "info",
+      buttons: ["ঠিক আছে"],
+      title: "আপডেট যাচাই",
+      message: "আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।",
+      detail: `বর্তমান সংস্করণ: v${app.getVersion()}`,
+    });
+  });
+
+  autoUpdater.on("update-downloaded", async (info) => {
+    isManualUpdateCheck = false;
+
+    const targetWin =
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    const { response } = await dialog.showMessageBox(targetWin, {
+      type: "info",
+      buttons: ["এখনই রিস্টার্ট করুন", "পরে"],
+      defaultId: 0,
+      cancelId: 1,
+      title: "নতুন আপডেট প্রস্তুত",
+      message: `CPDS DEX v${info.version} ডাউনলোড সম্পন্ন হয়েছে।`,
+      detail:
+        "আপডেটটি ইনস্টল করতে অ্যাপটি রিস্টার্ট করুন। রিস্টার্ট করার আগে আপনার ডেটার স্বয়ংক্রিয় ব্যাকআপ সংরক্ষণ করা হবে।",
+    });
+
+    if (response === 0) {
+      isQuitting = true;
+      await performGracefulShutdown();
+      autoUpdater.quitAndInstall(false, true);
+    }
+  });
+
+  autoUpdater.on("error", (err) => {
+    console.error("[updater] Auto-update error:", err);
+    if (!isManualUpdateCheck) return;
+    isManualUpdateCheck = false;
+
+    const targetWin =
+      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    void dialog.showMessageBox(targetWin, {
+      type: "warning",
+      buttons: ["ঠিক আছে"],
+      title: "আপডেট যাচাই করা যায়নি",
+      message: "এই মুহূর্তে নতুন আপডেট যাচাই করা সম্ভব হয়নি।",
+      detail:
+        "অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন এবং পরে আবার চেষ্টা করুন।",
+    });
+  });
+
+  // Delay initial background check so app startup remains instant and offline-friendly
+  setTimeout(() => {
+    void autoUpdater.checkForUpdates().catch(() => {
+      // Handled silently by error listener when offline
+    });
+  }, 5000);
+}
+
+async function checkForUpdatesManual() {
+  const targetWin =
+    mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+
+  if (!app.isPackaged) {
+    await dialog.showMessageBox(targetWin, {
+      type: "info",
+      buttons: ["ঠিক আছে"],
+      title: "ডেভেলপমেন্ট মোড",
+      message: "ডেভেলপমেন্ট মোডে স্বয়ংক্রিয় আপডেট নিষ্ক্রিয় থাকে।",
+      detail: "প্যাকেজড Windows অ্যাপ থেকে আপডেট যাচাই করুন।",
+    });
+    return;
+  }
+
+  setupAutoUpdater();
+  isManualUpdateCheck = true;
+  void autoUpdater.checkForUpdates().catch(() => {
+    // Error listener displays the manual check warning dialog
+  });
+}
+
+app.whenReady().then(async () => {
+  await createMainWindow();
+  setupAutoUpdater();
+});
 
 app.on("window-all-closed", () => {
   app.quit();

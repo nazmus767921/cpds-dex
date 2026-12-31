@@ -114,3 +114,11 @@ Any UI contribution containing any of the following is an immediate failure:
 - Any element clipped or overlapping at 320px width or 200% zoom.
 - Any text failing WCAG AA contrast (`4.5:1` normal text, `3:1` large text / controls).
 - Any destructive action executed without a confirmation dialog explaining the consequences.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

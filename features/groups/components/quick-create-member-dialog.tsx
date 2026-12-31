@@ -136,7 +136,7 @@ export function QuickCreateMemberDialog({
       open={open}
       onOpenChange={(nextOpen, eventDetails) => {
         // Prevent accidental closing on outside clicks / backdrop clicks
-        if (!nextOpen && (eventDetails as any)?.reason === "outsidePress") {
+        if (!nextOpen && (eventDetails as { reason?: string } | undefined)?.reason === "outsidePress") {
           return;
         }
         handleOpenChange(nextOpen);

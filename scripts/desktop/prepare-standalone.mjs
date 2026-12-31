@@ -34,6 +34,7 @@ function shouldSkipPackage(pkgName) {
     pkgName === "playwright-core" ||
     pkgName === "electron" ||
     pkgName === "electron-builder" ||
+    pkgName === "electron-updater" ||
     pkgName.startsWith("playwright-")
   );
 }

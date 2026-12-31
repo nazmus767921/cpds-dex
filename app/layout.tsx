@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 
@@ -68,7 +69,9 @@ export default function RootLayout({
             <TooltipProvider>
               {children}
               <DesktopDownloadListener />
-              <GlobalFileDropzone />
+              <Suspense fallback={null}>
+                <GlobalFileDropzone />
+              </Suspense>
               <Toaster position="bottom-right" />
             </TooltipProvider>
           </LanguageProvider>

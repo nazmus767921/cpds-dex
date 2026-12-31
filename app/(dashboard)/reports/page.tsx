@@ -256,7 +256,7 @@ async function ReportsLoader() {
       listReportRuns({ page: 1, pageSize: 5 }, actor),
     ]);
 
-  const groupIssuesList = allGroupsPayload.groups.map((g: { groupId: string; groupName: string; issues: unknown[] }) => ({
+  const groupIssuesList = allGroupsPayload.groups.map((g) => ({
     groupId: g.groupId,
     groupName: g.groupName,
     issues: g.issues,
@@ -264,7 +264,7 @@ async function ReportsLoader() {
 
   const groupedIssues = groupReadinessIssues(
     combinedPayload.readiness.issues,
-    groupIssuesList as any
+    groupIssuesList
   );
 
   return (
