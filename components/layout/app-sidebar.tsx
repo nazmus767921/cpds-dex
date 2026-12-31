@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
-  UsersRound,
+  Layers,
   FileText,
   ShieldCheck,
   X,
@@ -58,7 +58,7 @@ const mainNavItems: NavItem[] = [
     titleBn: "গ্রুপ",
     titleEn: "Groups",
     href: "/groups",
-    icon: UsersRound,
+    icon: Layers,
     requiredPermission: "groups:view",
   },
   {

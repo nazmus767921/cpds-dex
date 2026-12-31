@@ -19,8 +19,10 @@ function resolveSecurePath(storageKey: string): string | null {
 
   // Security check: Must reside within root directory or within storage folder
   const allowedStorageBase = path.resolve(process.cwd(), "storage");
-  const isWithinRoot = targetPath.startsWith(root);
-  const isWithinAllowedBase = targetPath.startsWith(allowedStorageBase);
+  const isWithin = (target: string, base: string) =>
+    target === base || target.startsWith(base + path.sep);
+  const isWithinRoot = isWithin(targetPath, root);
+  const isWithinAllowedBase = isWithin(targetPath, allowedStorageBase);
 
   if (!isWithinRoot && !isWithinAllowedBase) {
     return null;

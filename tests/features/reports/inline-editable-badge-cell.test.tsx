@@ -30,12 +30,11 @@ describe("InlineEditableCell with Badge Prefix", () => {
         field="badgeNoOriginal"
         value={null}
         canEdit={true}
-        placeholder="নেই"
         badgePrefix="১৬/"
       />
     );
 
-    expect(html).toContain("নেই");
+    expect(html).toContain("—");
   });
 
   it("renders read-only display when canEdit is false", () => {

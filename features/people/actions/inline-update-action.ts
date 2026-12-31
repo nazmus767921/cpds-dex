@@ -234,6 +234,26 @@ export async function updatePersonInlineFieldAction(
                 "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপের রোস্টারে সদস্য হিসেবে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে রোস্টার থেকে অপসারণ করুন।"
               );
             }
+          } else if (des.category === "assistant_group_leader") {
+            // Assistant group leader designation requires an active group membership
+            const [activeMembership] = await tx
+              .select({ id: groupMemberships.id })
+              .from(groupMemberships)
+              .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+              .where(
+                and(
+                  eq(groupMemberships.personId, personId),
+                  eq(groupMemberships.status, "active"),
+                  eq(groups.status, "active")
+                )
+              )
+              .limit(1);
+
+            if (!activeMembership) {
+              throw new Error(
+                "সহকারী গ্রুপ লিডার পদবি দেওয়ার জন্য ব্যক্তিকে প্রথমে একটি গ্রুপে যুক্ত করতে হবে।"
+              );
+            }
           }
 
           resolvedDesignationMeta = {

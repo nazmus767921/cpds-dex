@@ -189,6 +189,31 @@ export function CreateGroupDialog({
     [selectedBulkMap]
   );
 
+  const visibleBulkIds = useMemo(
+    () => filteredBulkCandidates.map((c) => c.id),
+    [filteredBulkCandidates]
+  );
+
+  const bulkCandidateLookup = useMemo(() => {
+    const map = new Map<string, CandidateLeader>(selectedBulkMap);
+    for (const c of eligibleLeaders) map.set(c.id, c);
+    for (const c of bulkSearchResults) map.set(c.id, c);
+    return map;
+  }, [selectedBulkMap, eligibleLeaders, bulkSearchResults]);
+
+  const bulkSelection = useRangeSelection({
+    visibleIds: visibleBulkIds,
+    selectedIds: selectedBulkIds,
+    onSelectionChange: (nextIds) => {
+      const next = new Map<string, CandidateLeader>();
+      for (const id of nextIds) {
+        const candidate = bulkCandidateLookup.get(id);
+        if (candidate) next.set(id, candidate);
+      }
+      setSelectedBulkMap(next);
+    },
+  });
+
   if (!canCreate) {
     return null;
   }
@@ -250,31 +275,6 @@ export function CreateGroupDialog({
       router.refresh();
     });
   };
-
-  const visibleBulkIds = useMemo(
-    () => filteredBulkCandidates.map((c) => c.id),
-    [filteredBulkCandidates]
-  );
-
-  const bulkCandidateLookup = useMemo(() => {
-    const map = new Map<string, CandidateLeader>(selectedBulkMap);
-    for (const c of eligibleLeaders) map.set(c.id, c);
-    for (const c of bulkSearchResults) map.set(c.id, c);
-    return map;
-  }, [selectedBulkMap, eligibleLeaders, bulkSearchResults]);
-
-  const bulkSelection = useRangeSelection({
-    visibleIds: visibleBulkIds,
-    selectedIds: selectedBulkIds,
-    onSelectionChange: (nextIds) => {
-      const next = new Map<string, CandidateLeader>();
-      for (const id of nextIds) {
-        const candidate = bulkCandidateLookup.get(id);
-        if (candidate) next.set(id, candidate);
-      }
-      setSelectedBulkMap(next);
-    },
-  });
 
   // Bulk selection toggles
   const handleToggleBulk = (candidate: CandidateLeader, index: number) => {

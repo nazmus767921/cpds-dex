@@ -18,6 +18,7 @@ import {
   Users,
   ArrowUp,
   ArrowDown,
+  RotateCcw,
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -60,6 +61,11 @@ import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import { cn } from "@/lib/utils";
 import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Tooltip,
   TooltipContent,
@@ -113,6 +119,45 @@ import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
 import { InlineEditableCell } from "./inline-editable-cell";
 import type { GroupReportRow } from "@/domain/reports/types";
+import type { PeopleMissingFieldType } from "@/features/people/schemas/people-schemas";
+
+const GROUP_MISSING_INFO_OPTIONS: Array<{
+  key: PeopleMissingFieldType;
+  labelBn: string;
+  labelEn: string;
+}> = [
+  { key: "any", labelBn: "যেকোনো তথ্য নেই", labelEn: "Any missing info" },
+  { key: "badge", labelBn: "ব্যাজ নম্বর", labelEn: "Badge No" },
+  { key: "ansarId", labelBn: "আনসার আইডি", labelEn: "Ansar ID" },
+  { key: "codeNo", labelBn: "কোড নম্বর", labelEn: "Code No" },
+  { key: "phone", labelBn: "মোবাইল নম্বর", labelEn: "Phone" },
+  { key: "fatherName", labelBn: "পিতার নাম", labelEn: "Father's Name" },
+  { key: "motherName", labelBn: "মাতার নাম", labelEn: "Mother's Name" },
+];
+
+function isBlank(value: string | null | undefined): boolean {
+  return !value || value.trim().length === 0;
+}
+
+function isRowMissingField(
+  row: GroupReportRow,
+  field: Exclude<PeopleMissingFieldType, "any">
+): boolean {
+  switch (field) {
+    case "badge":
+      return isBlank(row.badgeNo);
+    case "ansarId":
+      return isBlank(row.ansarId);
+    case "codeNo":
+      return isBlank(row.codeNo);
+    case "phone":
+      return isBlank(row.phone);
+    case "fatherName":
+      return isBlank(row.fatherName);
+    case "motherName":
+      return isBlank(row.motherName);
+  }
+}
 
 interface GroupReportPreviewTableProps {
   groupId?: string;
@@ -184,7 +229,7 @@ function SortableReportRow({
   onRemove,
 }: SortableReportRowProps) {
   const rowId = getRowId(row);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const {
     attributes,
     listeners,
@@ -314,7 +359,6 @@ function SortableReportRow({
           value={row.badgeNo}
           canEdit={canEdit}
           align="right"
-          placeholder="নেই"
           badgePrefix={departmentBadgePrefix}
           onSuccess={(newVal) =>
             onCellUpdated(row.personId, "badgeNo", newVal)
@@ -668,7 +712,7 @@ export function GroupReportPreviewTable({
   highlightedPersonId,
 }: GroupReportPreviewTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [tableRows, setTableRows] = useState<GroupReportRow[]>(rows);
   const [isPending, startTransition] = useTransition();
 
@@ -694,7 +738,20 @@ export function GroupReportPreviewTable({
   const [clearGroupBadgesOpen, setClearGroupBadgesOpen] = useState(false);
   const [includeLeaderInClear, setIncludeLeaderInClear] = useState(false);
   const [isClearingGroupBadges, setIsClearingGroupBadges] = useState(false);
-  const [showMissingBadgeOnly, setShowMissingBadgeOnly] = useState(false);
+  const [missingFields, setMissingFields] = useState<PeopleMissingFieldType[]>([]);
+
+  const toggleMissingField = (field: PeopleMissingFieldType) => {
+    setMissingFields((prev) => {
+      if (field === "any") {
+        return prev.includes("any") ? [] : ["any"];
+      }
+      const withoutAny = prev.filter((f) => f !== "any");
+      if (withoutAny.includes(field)) {
+        return withoutAny.filter((f) => f !== field);
+      }
+      return [...withoutAny, field];
+    });
+  };
 
   const currentlyAssignedCount = useMemo(() => {
     return tableRows.filter((r) => r.badgeNo && r.badgeNo.trim()).length;
@@ -983,13 +1040,55 @@ export function GroupReportPreviewTable({
     });
   };
 
-  const missingBadgeCount = tableRows.filter(
-    (row) => !row.badgeNo || !row.badgeNo.trim()
-  ).length;
+  const missingCounts = useMemo(() => {
+    const counts = {
+      any: 0,
+      badge: 0,
+      ansarId: 0,
+      codeNo: 0,
+      phone: 0,
+      fatherName: 0,
+      motherName: 0,
+    };
+    for (const row of tableRows) {
+      const mBadge = isRowMissingField(row, "badge");
+      const mAnsarId = isRowMissingField(row, "ansarId");
+      const mCodeNo = isRowMissingField(row, "codeNo");
+      const mPhone = isRowMissingField(row, "phone");
+      const mFather = isRowMissingField(row, "fatherName");
+      const mMother = isRowMissingField(row, "motherName");
+      if (mBadge) counts.badge += 1;
+      if (mAnsarId) counts.ansarId += 1;
+      if (mCodeNo) counts.codeNo += 1;
+      if (mPhone) counts.phone += 1;
+      if (mFather) counts.fatherName += 1;
+      if (mMother) counts.motherName += 1;
+      if (mBadge || mAnsarId || mCodeNo || mPhone || mFather || mMother) {
+        counts.any += 1;
+      }
+    }
+    return counts;
+  }, [tableRows]);
+
+  const missingBadgeCount = missingCounts.badge;
 
   const filteredRows = tableRows.filter((row) => {
-    if (showMissingBadgeOnly && row.badgeNo && row.badgeNo.trim().length > 0) {
-      return false;
+    if (missingFields.length > 0) {
+      if (missingFields.includes("any")) {
+        const hasAnyMissing =
+          isRowMissingField(row, "badge") ||
+          isRowMissingField(row, "ansarId") ||
+          isRowMissingField(row, "codeNo") ||
+          isRowMissingField(row, "phone") ||
+          isRowMissingField(row, "fatherName") ||
+          isRowMissingField(row, "motherName");
+        if (!hasAnyMissing) return false;
+      } else {
+        const matchesSelected = missingFields.some((field) =>
+          isRowMissingField(row, field as Exclude<PeopleMissingFieldType, "any">)
+        );
+        if (!matchesSelected) return false;
+      }
     }
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase().trim();
@@ -1154,25 +1253,99 @@ export function GroupReportPreviewTable({
             />
           </div>
 
-          {missingBadgeCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowMissingBadgeOnly(!showMissingBadgeOnly)}
-              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium transition-colors border ${
-                showMissingBadgeOnly
-                  ? "bg-secondary text-foreground border-foreground/30 font-semibold"
-                  : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] hover:opacity-85"
-              }`}
-              title={t.groupDetails.missingBadgeAlert}
-            >
-              <AlertCircle className="size-3.5" />
-              <span>{enToBnDigits(missingBadgeCount)} {t.groupDetails.missingBadgeAlert}</span>
-              {showMissingBadgeOnly && (
-                <span className="text-xs bg-muted px-1.5 py-0 rounded-sm font-mono">
-                  {t.groupDetails.missingBadgeActive}
-                </span>
-              )}
-            </button>
+          {(missingCounts.any > 0 || missingFields.length > 0) && (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <button
+                    type="button"
+                    className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      missingFields.length > 0
+                        ? "bg-secondary text-foreground border-foreground/30 font-semibold"
+                        : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] hover:opacity-85"
+                    }`}
+                    aria-label={
+                      locale === "en"
+                        ? "Filter by missing info"
+                        : "তথ্য অসম্পূর্ণ অনুযায়ী ফিল্টার করুন"
+                    }
+                  >
+                    <AlertCircle className="size-3.5 shrink-0" />
+                    <span className="tabular-nums">
+                      {locale === "en"
+                        ? `${missingCounts.any} Missing Info`
+                        : `${enToBnDigits(missingCounts.any)} জন তথ্য অসম্পূর্ণ`}
+                    </span>
+                    {missingFields.length > 0 && (
+                      <span className="text-[11px] bg-muted px-1.5 py-0 rounded-sm font-mono tabular-nums text-foreground">
+                        {locale === "en"
+                          ? missingFields.length
+                          : enToBnDigits(missingFields.length)}
+                      </span>
+                    )}
+                  </button>
+                }
+              />
+              <PopoverContent align="start" className="w-64 p-2.5 space-y-2">
+                <div className="flex items-center justify-between border-b border-border pb-1.5">
+                  <span className="text-xs font-semibold text-foreground">
+                    {locale === "en" ? "Missing Info Filter" : "তথ্য অসম্পূর্ণ ফিল্টার"}
+                  </span>
+                  {missingFields.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setMissingFields([])}
+                    >
+                      <RotateCcw className="size-3" />
+                      {locale === "en" ? "Clear" : "মুছুন"}
+                    </Button>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  {GROUP_MISSING_INFO_OPTIONS.map((option) => {
+                    const checked = missingFields.includes(option.key);
+                    const optionCount = missingCounts[option.key];
+                    const inputId = `group-missing-${option.key}`;
+                    return (
+                      <label
+                        key={option.key}
+                        htmlFor={inputId}
+                        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs cursor-pointer transition-colors hover:bg-muted/60 ${
+                          option.key === "any"
+                            ? "border-b border-border/60 pb-1.5 mb-1 rounded-b-none"
+                            : ""
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Checkbox
+                            id={inputId}
+                            checked={checked}
+                            onCheckedChange={() => toggleMissingField(option.key)}
+                          />
+                          <span
+                            className={
+                              checked
+                                ? "font-medium text-foreground"
+                                : "text-foreground/90"
+                            }
+                          >
+                            {locale === "en" ? option.labelEn : option.labelBn}
+                          </span>
+                        </span>
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
+                          {locale === "en"
+                            ? optionCount
+                            : enToBnDigits(optionCount)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
           )}
         </div>
 

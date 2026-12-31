@@ -99,14 +99,14 @@ export function EditLeaderDialog({
     }
   };
 
-  if (!canEdit) {
-    return null;
-  }
-
   const filteredCandidates = useMemo(() => {
     const base = search.trim() ? searchResults : eligibleLeaders;
     return base.filter((candidate) => candidate.id !== currentLeaderId);
   }, [eligibleLeaders, search, searchResults, currentLeaderId]);
+
+  if (!canEdit) {
+    return null;
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

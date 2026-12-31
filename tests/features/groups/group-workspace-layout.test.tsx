@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import GroupsWorkspaceLayout, {
-  GroupLeadersSidebarLoader,
-} from "@/app/(dashboard)/groups/(workspace)/layout";
+import GroupsWorkspaceLayout from "@/app/(dashboard)/groups/(workspace)/layout";
+import { GroupLeadersSidebarLoader } from "@/features/groups/components/group-leaders-sidebar-loader";
 
 // Mock listGroups
 vi.mock("@/features/groups/services/group-service", () => ({

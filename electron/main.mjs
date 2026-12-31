@@ -745,17 +745,38 @@ function saveWindowState(win) {
   } catch {}
 }
 
+function isPathWithin(targetPath, allowedDir) {
+  const resolvedTarget = path.resolve(targetPath);
+  const resolvedDir = path.resolve(allowedDir);
+  if (process.platform === "win32") {
+    const t = resolvedTarget.toLowerCase();
+    const d = resolvedDir.toLowerCase();
+    return t === d || t.startsWith(d + path.sep);
+  }
+  return resolvedTarget === resolvedDir || resolvedTarget.startsWith(resolvedDir + path.sep);
+}
+
 let ipcHandlersRegistered = false;
-function setupIpcHandlers(backupsDir) {
+function setupIpcHandlers(backupsDir, reportsDir) {
   if (ipcHandlersRegistered) return;
   ipcHandlersRegistered = true;
+
+  const allowedOpenDirs = [
+    backupsDir,
+    reportsDir,
+    app.getPath("downloads"),
+  ].filter(Boolean);
 
   ipcMain.handle("desktop:open-path", async (_event, filePath) => {
     try {
       if (!filePath || typeof filePath !== "string") {
         return { success: false, error: "অবৈধ ফাইল পাথ" };
       }
-      const err = await shell.openPath(filePath);
+      const allowed = allowedOpenDirs.some((dir) => isPathWithin(filePath, dir));
+      if (!allowed) {
+        return { success: false, error: "অননুমোদিত ফাইল পাথ" };
+      }
+      const err = await shell.openPath(path.resolve(filePath));
       return { success: !err, error: err || undefined };
     } catch (err) {
       return { success: false, error: String(err) };
@@ -823,7 +844,7 @@ async function createMainWindow() {
   await fs.promises.mkdir(backupsDir, { recursive: true });
 
   setupApplicationMenu(backupsDir);
-  setupIpcHandlers(backupsDir);
+  setupIpcHandlers(backupsDir, reportsDir);
 
   const windowState = loadWindowState();
   const windowIconPath = path.join(__dirname, "icon.ico");
@@ -882,7 +903,8 @@ async function createMainWindow() {
 
   // Intercept downloads and notify renderer + OS notification
   mainWindow.webContents.session.on("will-download", (_event, item) => {
-    const fileName = item.getFilename();
+    const rawName = path.basename(item.getFilename() || "download");
+    const fileName = rawName.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_") || "download";
     const targetPath = path.join(backupsDir, fileName);
     item.setSavePath(targetPath);
 

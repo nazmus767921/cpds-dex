@@ -12,6 +12,7 @@ import {
   setAssistantGroupLeader,
   demoteAssistantGroupLeader,
   removeMemberFromGroup,
+  bulkRemoveMembersFromGroups,
   transferMember,
   updateGroupExportSlug,
   updateGroupLeader,
@@ -19,6 +20,7 @@ import {
   listEligibleLeaders,
   listEligibleMembers,
 } from "@/features/groups/services/group-service";
+import { updatePerson } from "@/features/people/services/people-service";
 
 describe("Group Service Integration", () => {
   let adminActor: AuthenticatedActor;
@@ -526,6 +528,162 @@ describe("Group Service Integration", () => {
 
       const eligibleMembers = await listEligibleMembers(freshGroupId, "উপ-প্রধান ব্যক্তিত্ব");
       expect(eligibleMembers.some((p) => p.id === deputyPersonId)).toBe(false);
+    });
+  });
+
+  describe("Assistant Group Leader Designation Rules", () => {
+    let assistantDesignationId: string;
+    let targetGroupId: string;
+
+    beforeAll(async () => {
+      const [existingAst] = await db
+        .select()
+        .from(designations)
+        .where(eq(designations.category, "assistant_group_leader"))
+        .limit(1);
+
+      if (existingAst) {
+        assistantDesignationId = existingAst.id;
+      } else {
+        const [created] = await db
+          .insert(designations)
+          .values({
+            code: `ast_gl_${Date.now()}`,
+            nameBn: "সহকারী গ্রুপ লিডার",
+            category: "assistant_group_leader",
+            badgeTypeLabel: "লাল",
+            reportPriority: 4,
+            isActive: true,
+          })
+          .returning();
+        assistantDesignationId = created.id;
+      }
+
+      const [grpLeader] = await db
+        .insert(people)
+        .values({
+          fullName: "সহকারী টেস্ট লিডার",
+          ansarId: `ANS-AST-LDR-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+      const grp = await createGroup({ leaderPersonId: grpLeader.id }, adminActor);
+      targetGroupId = grp.id;
+    });
+
+    it("rejects assigning assistant_group_leader designation to a person not in any group", async () => {
+      const [unassigned] = await db
+        .insert(people)
+        .values({
+          fullName: "গ্রুপবিহীন সদস্য",
+          ansarId: `ANS-UNASS-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+
+      await expect(
+        updatePerson(
+          {
+            id: unassigned.id,
+            fullName: unassigned.fullName,
+            ansarId: unassigned.ansarId ?? "",
+            designationId: assistantDesignationId,
+          },
+          adminActor
+        )
+      ).rejects.toThrow("সহকারী গ্রুপ লিডার পদবি দেওয়ার জন্য ব্যক্তিকে প্রথমে একটি গ্রুপে যুক্ত করতে হবে");
+    });
+
+    it("reverts assistant_group_leader designation to Ansar (null) when removed from a group", async () => {
+      const [member] = await db
+        .insert(people)
+        .values({
+          fullName: "সহকারী সদস্য ১",
+          ansarId: `ANS-AST-1-${Date.now()}`,
+          designationId: assistantDesignationId,
+          status: "active",
+        })
+        .returning();
+
+      const membership = await addMemberToGroup(
+        targetGroupId,
+        member.id,
+        "assistant_group_leader",
+        adminActor
+      );
+
+      await removeMemberFromGroup(targetGroupId, membership.id, adminActor);
+
+      const [after] = await db
+        .select({ designationId: people.designationId })
+        .from(people)
+        .where(eq(people.id, member.id));
+      expect(after.designationId).toBeNull();
+    });
+
+    it("reverts assistant_group_leader designation to Ansar (null) on bulkRemoveMembersFromGroups", async () => {
+      const [member] = await db
+        .insert(people)
+        .values({
+          fullName: "সহকারী সদস্য ২",
+          ansarId: `ANS-AST-2-${Date.now()}`,
+          designationId: assistantDesignationId,
+          status: "active",
+        })
+        .returning();
+
+      await addMemberToGroup(
+        targetGroupId,
+        member.id,
+        "assistant_group_leader",
+        adminActor
+      );
+
+      const result = await bulkRemoveMembersFromGroups([member.id], adminActor);
+      expect(result.count).toBe(1);
+
+      const [after] = await db
+        .select({ designationId: people.designationId })
+        .from(people)
+        .where(eq(people.id, member.id));
+      expect(after.designationId).toBeNull();
+    });
+
+    it("reverts assistant_group_leader designation to Ansar (null) when transferred as a regular member", async () => {
+      const [member] = await db
+        .insert(people)
+        .values({
+          fullName: "সহকারী সদস্য ৩",
+          ansarId: `ANS-AST-3-${Date.now()}`,
+          designationId: assistantDesignationId,
+          status: "active",
+        })
+        .returning();
+
+      await addMemberToGroup(
+        targetGroupId,
+        member.id,
+        "assistant_group_leader",
+        adminActor
+      );
+
+      const [otherLeader] = await db
+        .insert(people)
+        .values({
+          fullName: "অন্য টেস্ট লিডার",
+          ansarId: `ANS-AST-LDR2-${Date.now()}`,
+          status: "active",
+        })
+        .returning();
+      const otherGroup = await createGroup({ leaderPersonId: otherLeader.id }, adminActor);
+
+      await transferMember(targetGroupId, otherGroup.id, member.id, adminActor);
+
+      const [after] = await db
+        .select({ designationId: people.designationId })
+        .from(people)
+        .where(eq(people.id, member.id));
+      expect(after.designationId).toBeNull();
     });
   });
 });

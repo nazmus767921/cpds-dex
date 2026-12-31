@@ -3,11 +3,17 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Search, X, Users, ChevronRight } from "lucide-react";
+import { Search, X, Users, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   Sheet,
   SheetContent,
@@ -17,6 +23,7 @@ import {
 import { extractBadgeSuffix } from "@/domain/groups/group-badge-helpers";
 import { compareBadgeNumbers } from "@/domain/people/badge-sorter";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { getGroupIssues } from "../lib/group-issues";
 import type { GroupListItem } from "../services/group-service";
 
 interface GroupLeadersNavProps {
@@ -36,6 +43,7 @@ export function GroupLeadersNavContent({
   const activeGroupId =
     propActiveGroupId || (typeof params?.id === "string" ? params.id : "");
   const [query, setQuery] = useState("");
+  const [onlyIssues, setOnlyIssues] = useState(false);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const sortedGroups = useMemo(() => {
@@ -49,10 +57,16 @@ export function GroupLeadersNavContent({
     });
   }, [groups]);
 
+  const issuesGroupCount = useMemo(
+    () => sortedGroups.filter((g) => getGroupIssues(g).hasIssues).length,
+    [sortedGroups]
+  );
+
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return sortedGroups;
     return sortedGroups.filter((g) => {
+      if (onlyIssues && !getGroupIssues(g).hasIssues) return false;
+      if (!q) return true;
       const leaderName = (g.leader.fullName || "").toLowerCase();
       const badgeOriginal = (g.leader.badgeNoOriginal || "").toLowerCase();
       const suffix = extractBadgeSuffix(g.leader.badgeNoOriginal).toLowerCase();
@@ -64,7 +78,7 @@ export function GroupLeadersNavContent({
         slug.includes(q)
       );
     });
-  }, [sortedGroups, query]);
+  }, [sortedGroups, query, onlyIssues]);
 
   useEffect(() => {
     if (activeItemRef.current) {
@@ -81,7 +95,8 @@ export function GroupLeadersNavContent({
   );
 
   return (
-    <div className={cn("flex flex-col h-full bg-sidebar/40 select-none", className)}>
+    <TooltipProvider delay={200}>
+      <div className={cn("flex flex-col h-full bg-sidebar/40 select-none", className)}>
       {/* Quiet Header & Search */}
       <div className="px-3 pt-3 pb-2.5 border-b border-border/70 space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
@@ -118,13 +133,35 @@ export function GroupLeadersNavContent({
       {/* Clean Calm Navigation List */}
       <div className="flex-1 overflow-y-auto px-1.5 py-1.5 space-y-0.5 min-h-0">
         {filteredGroups.length === 0 ? (
-          <div className="py-10 text-center text-xs text-muted-foreground">
-            কোনো গ্রুপ পাওয়া যায়নি
+          <div className="py-10 text-center text-xs text-muted-foreground space-y-2">
+            <p>কোনো গ্রুপ পাওয়া যায়নি</p>
+            {onlyIssues && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setOnlyIssues(false)}
+                className="text-xs"
+              >
+                সব গ্রুপ দেখুন
+              </Button>
+            )}
           </div>
         ) : (
           filteredGroups.map((g) => {
             const isActive = g.id === activeGroupId;
             const badgeSuffix = extractBadgeSuffix(g.leader.badgeNoOriginal);
+            const issueSummary = getGroupIssues(g);
+            const hasIssues = issueSummary.hasIssues;
+
+            const titleParts = [
+              `গ্রুপ লিডার: ${g.leader.fullName}`,
+              `ব্যাজ: ${g.leader.badgeNoOriginal || "নেই"}`,
+              `সদস্য: ${enToBnDigits(g.memberCount)} জন`,
+            ];
+            if (hasIssues) {
+              titleParts.push(`সমস্যা: ${issueSummary.tooltipBn}`);
+            }
 
             return (
               <Link
@@ -135,13 +172,15 @@ export function GroupLeadersNavContent({
                 onClick={onItemClick}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-2.5 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
+                  "group relative flex items-center gap-2 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
                   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
                     ? "border-primary bg-primary/10 text-foreground font-semibold rounded-l-none"
+                    : hasIssues
+                    ? "border-[var(--status-warning)] text-foreground/85 hover:bg-muted/70 hover:text-foreground rounded-l-none"
                     : "border-transparent text-foreground/80 hover:bg-muted/70 hover:text-foreground"
                 )}
-                title={`গ্রুপ লিডার: ${g.leader.fullName} | ব্যাজ: ${g.leader.badgeNoOriginal || "নেই"} | সদস্য: ${enToBnDigits(g.memberCount)} জন`}
+                title={titleParts.join(" | ")}
               >
                 {/* Quiet Tabular Index */}
                 <span
@@ -160,6 +199,25 @@ export function GroupLeadersNavContent({
                   {g.leader.fullName}
                 </span>
 
+                {/* Issue Indicator with Bengali Tooltip */}
+                {hasIssues && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <span
+                          aria-label={`সমস্যা: ${issueSummary.tooltipBn}`}
+                          className="inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
+                        >
+                          <AlertTriangle className="size-3.5" aria-hidden="true" />
+                        </span>
+                      }
+                    />
+                    <TooltipContent side="right" className="text-xs max-w-56">
+                      {issueSummary.tooltipBn}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+
                 {/* Subtle Member Count */}
                 <span
                   className={cn(
@@ -177,16 +235,48 @@ export function GroupLeadersNavContent({
         )}
       </div>
 
-      {/* Quiet Footer */}
-      <div className="shrink-0 flex items-center justify-between border-t border-border/70 px-3 py-2 text-[11px] text-muted-foreground font-mono tabular-nums">
-        <span>
-          {query.trim().length > 0
-            ? `${enToBnDigits(filteredGroups.length)}টি পাওয়া গেছে`
-            : `${enToBnDigits(filteredGroups.length)}টি গ্রুপ`}
-        </span>
-        <span>{`${enToBnDigits(totalMembers)} জন`}</span>
+      {/* Quiet Footer with Issue Filter Toggle */}
+      <div className="shrink-0 flex items-center justify-between gap-2 border-t border-border/70 px-3 py-2 text-[11px] text-muted-foreground font-mono tabular-nums">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="truncate">
+            {query.trim().length > 0 || onlyIssues
+              ? `${enToBnDigits(filteredGroups.length)}টি পাওয়া গেছে`
+              : `${enToBnDigits(filteredGroups.length)}টি গ্রুপ`}
+          </span>
+          {issuesGroupCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setOnlyIssues((prev) => !prev)}
+              aria-pressed={onlyIssues}
+              aria-label={
+                onlyIssues
+                  ? `সব গ্রুপ দেখুন (বর্তমানে ${enToBnDigits(issuesGroupCount)}টি সমস্যাসহ গ্রুপ ফিল্টার করা আছে)`
+                  : `শুধু সমস্যাসহ ${enToBnDigits(issuesGroupCount)}টি গ্রুপ দেখুন`
+              }
+              className={cn(
+                "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-sans transition-colors shrink-0 border",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                onlyIssues
+                  ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] font-semibold"
+                  : "border-transparent text-[var(--status-warning)] hover:bg-[var(--status-warning-bg)] hover:border-[var(--status-warning-border)]"
+              )}
+              title={
+                onlyIssues
+                  ? "সব গ্রুপ দেখাতে ক্লিক করুন"
+                  : "শুধু সমস্যাসহ গ্রুপ দেখাতে ক্লিক করুন"
+              }
+            >
+              <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+              <span className="font-mono tabular-nums">
+                {`${enToBnDigits(issuesGroupCount)}টি সমস্যা`}
+              </span>
+            </button>
+          )}
+        </div>
+        <span className="shrink-0">{`${enToBnDigits(totalMembers)} জন`}</span>
       </div>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }
 

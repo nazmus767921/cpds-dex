@@ -191,16 +191,32 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   onSelect={() => navigateTo(`/groups/${grp.id}`)}
                   className="flex items-center justify-between cursor-pointer py-2"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Layers className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    <span className="font-medium text-foreground truncate">
-                      {t.dossier.leader}: {grp.leaderName}
-                    </span>
-                    {grp.leaderBadge && (
-                      <Badge variant="outline" className="text-xs px-1.5 py-0 font-mono">
-                        {t.dossier.badgeLabel} {grp.leaderBadge}
-                      </Badge>
-                    )}
+                  <div className="flex items-start gap-2 min-w-0">
+                    <Layers className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
+                    <div className="flex flex-col min-w-0 gap-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-foreground truncate">
+                          {t.dossier.leader}: {grp.leaderName}
+                        </span>
+                        {grp.leaderBadge && (
+                          <Badge variant="outline" className="text-xs px-1.5 py-0 font-mono tabular-nums shrink-0">
+                            {t.dossier.badgeLabel} {grp.leaderBadge}
+                          </Badge>
+                        )}
+                      </div>
+                      {grp.assistantName && (
+                        <div className="flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+                          <span className="truncate">
+                            {t.groupDetails.assistantLeaderTitle}: {grp.assistantName}
+                          </span>
+                          {grp.assistantBadge && (
+                            <span className="font-mono tabular-nums shrink-0">
+                              ({grp.assistantBadge})
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 opacity-60" />
                 </CommandItem>

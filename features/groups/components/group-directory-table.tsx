@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  AlertTriangle,
 } from "lucide-react";
 import {
   DndContext,
@@ -74,6 +75,7 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { reorderGroupsAction } from "../actions/group-actions";
+import { getGroupIssues } from "../lib/group-issues";
 import type { GroupListItem } from "../services/group-service";
 import { useI18n } from "@/lib/i18n";
 import { InlineEditableCell } from "@/features/reports/components/inline-editable-cell";
@@ -89,7 +91,9 @@ export interface GroupDirectoryTableProps {
 
 const FILTER_CHIPS = [
   { key: "all", label: "সব" },
+  { key: "has-issues", label: "সমস্যা আছে" },
   { key: "needs-assistant", label: "সহকারী প্রয়োজন" },
+  { key: "missing-badges", label: "ব্যাজ বাকি" },
   { key: "empty", label: "আনসার নেই" },
 ] as const;
 
@@ -141,6 +145,9 @@ function SortableGroupRow({
   };
 
   const hasAssistant = Boolean(group.assistantLeader);
+  const issueSummary = getGroupIssues(group);
+  const hasIssues = issueSummary.hasIssues;
+  const issueTooltip = locale === "en" ? issueSummary.tooltipEn : issueSummary.tooltipBn;
 
   return (
     <ContextMenu>
@@ -167,7 +174,14 @@ function SortableGroupRow({
         }
       >
         {/* 1. Drag Grip + Serial No. */}
-      <TableCell className="w-14 text-center px-2 py-1.5 h-[52px]">
+      <TableCell
+        className={cn(
+          "w-14 text-center px-2 py-1.5 h-[52px] border-l-2",
+          !isDragging && hasIssues
+            ? "border-l-[var(--status-warning)]"
+            : "border-l-transparent"
+        )}
+      >
         <div className="flex items-center justify-center gap-1.5">
           {canManage && (
             <>
@@ -210,9 +224,33 @@ function SortableGroupRow({
       {/* 2. Group Leader Info */}
       <TableCell className="py-1.5 h-[52px]">
         <div className="flex flex-col gap-0.5 leading-tight">
-          <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
-            {group.leader.fullName}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-sm text-foreground group-hover:text-primary transition-colors truncate">
+              {group.leader.fullName}
+            </span>
+            {hasIssues && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={
+                        locale === "en"
+                          ? `Issues: ${issueTooltip}`
+                          : `সমস্যা: ${issueTooltip}`
+                      }
+                      className="inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
+                    >
+                      <AlertTriangle className="size-3.5" aria-hidden="true" />
+                    </span>
+                  }
+                />
+                <TooltipContent side="top" className="text-xs max-w-64">
+                  {issueTooltip}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
             {group.leader.phone && (
               <span>{group.leader.phone}</span>
@@ -278,8 +316,12 @@ function SortableGroupRow({
       <TableCell className="text-center py-1.5 h-[52px]">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <Badge
-            variant={group.memberCount === 0 ? "secondary" : "outline"}
-            className="font-mono text-xs tabular-nums px-2 py-0.5"
+            variant="outline"
+            className={cn(
+              "font-mono text-xs tabular-nums px-2 py-0.5",
+              group.memberCount === 0 &&
+                "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]"
+            )}
           >
             {enToBnDigits(group.memberCount)} জন
           </Badge>
@@ -431,7 +473,12 @@ export function GroupDirectoryTable({
     if (initialFilter && initialFilter !== "all") return;
     try {
       const saved = window.localStorage.getItem("cpds-groups-filter");
-      if (saved === "needs-assistant" || saved === "empty") {
+      if (
+        saved === "has-issues" ||
+        saved === "needs-assistant" ||
+        saved === "missing-badges" ||
+        saved === "empty"
+      ) {
         setFilterChip(saved);
       }
     } catch {
@@ -471,8 +518,14 @@ export function GroupDirectoryTable({
 
   // Metric counts derived from local tableGroups
   const allCount = tableGroups.length;
+  const issuesCount = tableGroups.filter(
+    (g) => getGroupIssues(g).hasIssues
+  ).length;
   const needingAssistantCount = tableGroups.filter(
     (g) => !g.assistantLeader
+  ).length;
+  const missingBadgesGroupCount = tableGroups.filter(
+    (g) => g.missingBadgeCount > 0
   ).length;
   const emptyCount = tableGroups.filter((g) => g.memberCount === 0).length;
 
@@ -483,7 +536,13 @@ export function GroupDirectoryTable({
   const filteredGroups = useMemo(() => {
     return tableGroups.filter((g) => {
       // 1. Filter chip condition
+      if (filterChip === "has-issues" && !getGroupIssues(g).hasIssues) {
+        return false;
+      }
       if (filterChip === "needs-assistant" && g.assistantLeader) {
+        return false;
+      }
+      if (filterChip === "missing-badges" && g.missingBadgeCount === 0) {
         return false;
       }
       if (filterChip === "empty" && g.memberCount > 0) {
@@ -641,8 +700,12 @@ export function GroupDirectoryTable({
               const count =
                 chip.key === "all"
                   ? allCount
+                  : chip.key === "has-issues"
+                  ? issuesCount
                   : chip.key === "needs-assistant"
                   ? needingAssistantCount
+                  : chip.key === "missing-badges"
+                  ? missingBadgesGroupCount
                   : emptyCount;
 
               const isSelected = filterChip === chip.key;
@@ -650,10 +713,16 @@ export function GroupDirectoryTable({
                 locale === "en"
                   ? chip.key === "all"
                     ? "All"
+                    : chip.key === "has-issues"
+                    ? "Has Issues"
                     : chip.key === "needs-assistant"
                     ? "Needs Asst."
+                    : chip.key === "missing-badges"
+                    ? "Missing Badges"
                     : "Empty"
                   : chip.label;
+
+              const isWarningChip = chip.key !== "all" && count > 0;
 
               return (
                 <Button
@@ -662,7 +731,7 @@ export function GroupDirectoryTable({
                   size="xs"
                   onClick={() => handleFilterChange(chip.key)}
                   className={cn(
-                    "h-7 px-2 gap-1.5",
+                    "h-7 px-2 gap-1.5 shrink-0",
                     isSelected
                       ? "border-foreground/25 bg-card text-foreground font-semibold"
                       : "bg-transparent text-muted-foreground hover:text-foreground font-normal"
@@ -674,7 +743,7 @@ export function GroupDirectoryTable({
                       "font-mono tabular-nums text-[11px] px-1 py-0 rounded-[3px] leading-snug",
                       isSelected
                         ? "bg-muted text-foreground font-semibold"
-                        : chip.key === "needs-assistant" && count > 0
+                        : isWarningChip
                         ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] font-semibold"
                         : "bg-muted/70 text-muted-foreground font-normal"
                     )}

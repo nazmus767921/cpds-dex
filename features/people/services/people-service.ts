@@ -28,6 +28,7 @@ import { addMemberToGroup } from "@/features/groups/services/group-service";
 import { assertSingletonDesignationAvailable } from "@/features/designations/services/designation-service";
 import type {
   CreatePersonInput,
+  PeopleMissingFieldType,
   PeopleQueryParams,
   UpdatePersonInput,
 } from "../schemas/people-schemas";
@@ -44,6 +45,43 @@ export interface PersonActiveGroup {
   role: "leader" | "assistant_group_leader" | "regular_member";
   isLeader: boolean;
   membershipId?: string | null;
+}
+
+export function buildMissingFieldsCondition(
+  missing?: PeopleMissingFieldType[]
+) {
+  if (!missing || missing.length === 0) return undefined;
+
+  const fieldSql = (field: Exclude<PeopleMissingFieldType, "any">) => {
+    switch (field) {
+      case "badge":
+        return sql`(${people.badgeNoOriginal} IS NULL OR TRIM(${people.badgeNoOriginal}) = '')`;
+      case "ansarId":
+        return sql`(${people.ansarId} IS NULL OR TRIM(${people.ansarId}) = '')`;
+      case "codeNo":
+        return sql`(${people.codeNo} IS NULL OR TRIM(${people.codeNo}) = '')`;
+      case "phone":
+        return sql`(${people.phone} IS NULL OR TRIM(${people.phone}) = '')`;
+      case "fatherName":
+        return sql`(${people.fatherName} IS NULL OR TRIM(${people.fatherName}) = '')`;
+      case "motherName":
+        return sql`(${people.motherName} IS NULL OR TRIM(${people.motherName}) = '')`;
+    }
+  };
+
+  if (missing.includes("any")) {
+    return or(
+      fieldSql("badge"),
+      fieldSql("ansarId"),
+      fieldSql("codeNo"),
+      fieldSql("phone"),
+      fieldSql("fatherName"),
+      fieldSql("motherName")
+    );
+  }
+
+  const clauses = missing.map((f) => fieldSql(f as Exclude<PeopleMissingFieldType, "any">));
+  return clauses.length === 1 ? clauses[0] : or(...clauses);
 }
 
 export async function findPeople(rawParams: PeopleQueryParams) {
@@ -162,6 +200,12 @@ export async function findPeople(rawParams: PeopleQueryParams) {
     conditions.push(
       sql`(${people.phone} IS NULL OR TRIM(${people.phone}) = '')`
     );
+  }
+
+  // Missing info filter (OR semantics across selected fields)
+  const missingCondition = buildMissingFieldsCondition(params.missing);
+  if (missingCondition) {
+    conditions.push(missingCondition);
   }
 
   // Search filter
@@ -350,12 +394,23 @@ export async function findPeople(rawParams: PeopleQueryParams) {
   };
 }
 
+export interface PeopleMissingCounts {
+  any: number;
+  badge: number;
+  ansarId: number;
+  codeNo: number;
+  phone: number;
+  fatherName: number;
+  motherName: number;
+}
+
 export interface PeopleFilterCounts {
   all: number;
   unassigned: number;
   noBadge: number;
   duplicateBadge: number;
   archived: number;
+  missingCounts: PeopleMissingCounts;
 }
 
 export async function getPeopleFilterCounts(): Promise<PeopleFilterCounts> {
@@ -366,6 +421,37 @@ export async function getPeopleFilterCounts(): Promise<PeopleFilterCounts> {
       noBadge: sql<number>`COUNT(*) FILTER (
         WHERE ${people.status} = 'active'
           AND (${people.badgeNoOriginal} IS NULL OR TRIM(${people.badgeNoOriginal}) = '')
+      )::int`,
+      missingAnsarId: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.ansarId} IS NULL OR TRIM(${people.ansarId}) = '')
+      )::int`,
+      missingCodeNo: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.codeNo} IS NULL OR TRIM(${people.codeNo}) = '')
+      )::int`,
+      missingPhone: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.phone} IS NULL OR TRIM(${people.phone}) = '')
+      )::int`,
+      missingFatherName: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.fatherName} IS NULL OR TRIM(${people.fatherName}) = '')
+      )::int`,
+      missingMotherName: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (${people.motherName} IS NULL OR TRIM(${people.motherName}) = '')
+      )::int`,
+      missingAny: sql<number>`COUNT(*) FILTER (
+        WHERE ${people.status} = 'active'
+          AND (
+            (${people.badgeNoOriginal} IS NULL OR TRIM(${people.badgeNoOriginal}) = '')
+            OR (${people.ansarId} IS NULL OR TRIM(${people.ansarId}) = '')
+            OR (${people.codeNo} IS NULL OR TRIM(${people.codeNo}) = '')
+            OR (${people.phone} IS NULL OR TRIM(${people.phone}) = '')
+            OR (${people.fatherName} IS NULL OR TRIM(${people.fatherName}) = '')
+            OR (${people.motherName} IS NULL OR TRIM(${people.motherName}) = '')
+          )
       )::int`,
       unassigned: sql<number>`COUNT(*) FILTER (
         WHERE ${people.status} = 'active'
@@ -398,12 +484,23 @@ export async function getPeopleFilterCounts(): Promise<PeopleFilterCounts> {
     .from(people)
     .leftJoin(designations, eq(people.designationId, designations.id));
 
+  const noBadge = Number(row?.noBadge ?? 0);
+
   return {
     all: Number(row?.all ?? 0),
     unassigned: Number(row?.unassigned ?? 0),
-    noBadge: Number(row?.noBadge ?? 0),
+    noBadge,
     duplicateBadge: Number(row?.duplicateBadge ?? 0),
     archived: Number(row?.archived ?? 0),
+    missingCounts: {
+      any: Number(row?.missingAny ?? 0),
+      badge: noBadge,
+      ansarId: Number(row?.missingAnsarId ?? 0),
+      codeNo: Number(row?.missingCodeNo ?? 0),
+      phone: Number(row?.missingPhone ?? 0),
+      fatherName: Number(row?.missingFatherName ?? 0),
+      motherName: Number(row?.missingMotherName ?? 0),
+    },
   };
 }
 
@@ -639,6 +736,12 @@ export async function createPerson(
           }
         }
 
+        if (des?.category === "assistant_group_leader" && !input.groupId) {
+          throw new Error(
+            "সহকারী গ্রুপ লিডার পদবি দেওয়ার জন্য ব্যক্তিকে প্রথমে একটি গ্রুপে যুক্ত করতে হবে।"
+          );
+        }
+
         if (des?.category === "group_leader") {
           const [maxOrderRow] = await tx
             .select({ maxOrder: max(groups.sortOrder) })
@@ -804,6 +907,26 @@ export async function updatePerson(
           if (activeMembership) {
             throw new Error(
               "এই ব্যক্তি ইতিমধ্যে একটি গ্রুপের রোস্টারে সদস্য হিসেবে যুক্ত আছেন। পদবি পরিবর্তনের আগে তাকে রোস্টার থেকে অপসারণ করুন।"
+            );
+          }
+        } else if (newCategory === "assistant_group_leader") {
+          // Assistant group leader designation requires an active group membership
+          const [activeMembership] = await tx
+            .select({ id: groupMemberships.id })
+            .from(groupMemberships)
+            .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+            .where(
+              and(
+                eq(groupMemberships.personId, input.id),
+                eq(groupMemberships.status, "active"),
+                eq(groups.status, "active")
+              )
+            )
+            .limit(1);
+
+          if (!activeMembership) {
+            throw new Error(
+              "সহকারী গ্রুপ লিডার পদবি দেওয়ার জন্য ব্যক্তিকে প্রথমে একটি গ্রুপে যুক্ত করতে হবে।"
             );
           }
         }
@@ -1028,10 +1151,24 @@ export async function archivePerson(id: string, actor: AuthenticatedActor) {
         )
       );
 
+    // Revert assistant_group_leader designation to regular Ansar (null) when removed from group on archive
+    let shouldClearAssistantDesignation = false;
+    if (beforeState.designationId) {
+      const [des] = await tx
+        .select({ category: designations.category })
+        .from(designations)
+        .where(eq(designations.id, beforeState.designationId))
+        .limit(1);
+      if (des?.category === "assistant_group_leader") {
+        shouldClearAssistantDesignation = true;
+      }
+    }
+
     const [archived] = await tx
       .update(people)
       .set({
         status: "archived",
+        ...(shouldClearAssistantDesignation ? { designationId: null } : {}),
         updatedById: actor.id,
         updatedAt: new Date(),
       })
@@ -1132,6 +1269,30 @@ export async function bulkArchivePeople(
         )
       );
 
+    // Revert assistant_group_leader designation to regular Ansar (null) when removed from group on archive
+    const assistantRows = await tx
+      .select({ id: people.id })
+      .from(people)
+      .innerJoin(designations, eq(people.designationId, designations.id))
+      .where(
+        and(
+          inArray(people.id, validIds),
+          eq(designations.category, "assistant_group_leader")
+        )
+      );
+    const assistantIdSet = new Set(assistantRows.map((a) => a.id));
+
+    if (assistantRows.length > 0) {
+      await tx
+        .update(people)
+        .set({
+          designationId: null,
+          updatedById: actor.id,
+          updatedAt: new Date(),
+        })
+        .where(inArray(people.id, assistantRows.map((a) => a.id)));
+    }
+
     // Mark as archived
     await tx
       .update(people)
@@ -1149,7 +1310,11 @@ export async function bulkArchivePeople(
         entityType: "person",
         entityId: p.id,
         beforeState: p,
-        afterState: { ...p, status: "archived" },
+        afterState: {
+          ...p,
+          status: "archived",
+          ...(assistantIdSet.has(p.id) ? { designationId: null } : {}),
+        },
       });
     }
 

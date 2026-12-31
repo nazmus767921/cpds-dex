@@ -332,6 +332,7 @@ export async function removeMemberFromGroupAction(
     }
 
     await removeMemberFromGroup(parsed.data.groupId, parsed.data.membershipId, actor);
+    revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
@@ -402,6 +403,7 @@ export async function transferMemberAction(
       parsed.data.personId,
       actor
     );
+    revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.sourceGroupId}`);
     revalidatePath(`/groups/${parsed.data.targetGroupId}`);

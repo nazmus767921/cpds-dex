@@ -31,19 +31,25 @@ vi.mock("@/server/db", () => {
               ]),
             }),
           }),
-          innerJoin: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              orderBy: vi.fn().mockReturnValue({
-                limit: vi.fn().mockResolvedValue([
-                  {
-                    id: "g1",
-                    exportSlugOverride: "গ্রুপ-১",
-                    leaderName: "নাজমুস সাকিব",
-                    leaderBadge: "১৬/২",
-                  },
-                ]),
+          innerJoin: vi.fn().mockImplementation(() => {
+            const chain = {
+              leftJoin: vi.fn().mockImplementation(() => chain),
+              where: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue([
+                    {
+                      id: "g1",
+                      exportSlugOverride: "গ্রুপ-১",
+                      leaderName: "নাজমুস সাকিব",
+                      leaderBadge: "১৬/২",
+                      assistantName: "করিম মিয়া",
+                      assistantBadge: "১৬/৫",
+                    },
+                  ]),
+                }),
               }),
-            }),
+            };
+            return chain;
           }),
         }),
       }),

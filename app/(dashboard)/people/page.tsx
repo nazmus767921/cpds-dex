@@ -14,11 +14,12 @@ import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, Plus, Search } from "lucide-react";
 import type { PersonItem } from "@/features/people/components/person-panel";
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
-import type {
-  PeopleFilterType,
-  PeoplePhoneFilterType,
-  PeopleSortByType,
-  PeopleSortOrderType,
+import {
+  parseMissingFieldsParam,
+  type PeopleFilterType,
+  type PeoplePhoneFilterType,
+  type PeopleSortByType,
+  type PeopleSortOrderType,
 } from "@/features/people/schemas/people-schemas";
 
 export const metadata: Metadata = {
@@ -192,6 +193,8 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
     ? (rawPhone as PeoplePhoneFilterType)
     : "all";
 
+  const missingFilter = parseMissingFieldsParam(resolvedSearchParams.missing);
+
   const rawSort =
     typeof resolvedSearchParams.sort === "string"
       ? resolvedSearchParams.sort
@@ -220,6 +223,7 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
       designationId: rawDesignation === "all" ? undefined : rawDesignation,
       groupId: rawGroup === "all" ? undefined : rawGroup,
       phoneFilter,
+      missing: missingFilter,
       sortBy,
       sortOrder,
     }),
@@ -247,6 +251,7 @@ async function PeopleDirectoryLoader({ searchParams }: PeoplePageProps) {
       initialDesignation={rawDesignation}
       initialGroup={rawGroup}
       initialPhoneFilter={phoneFilter}
+      initialMissingFilter={missingFilter}
       initialSortBy={sortBy}
       initialSortOrder={sortOrder}
       canCreate={canCreate}

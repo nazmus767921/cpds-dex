@@ -6,6 +6,7 @@ import {
   GroupLeadersSidebar,
   GroupLeadersMobileDrawer,
 } from "@/features/groups/components/group-leaders-nav";
+import { getGroupIssues } from "@/features/groups/lib/group-issues";
 import type { GroupListItem } from "@/features/groups/services/group-service";
 
 describe("GroupLeadersNav UI Components", () => {
@@ -133,5 +134,79 @@ describe("GroupLeadersNav UI Components", () => {
     expect(html).toContain("মোঃ রফিকুল ইসলাম");
     expect(html).toContain(">১<");
     expect(html).toContain("৩টি");
+  });
+
+  it("shows visual warning indicator and footer issue count when groups have issues", () => {
+    const groupsWithIssues: GroupListItem[] = [
+      {
+        ...mockGroups[0],
+        assistantLeader: {
+          id: "asst-10",
+          personId: "p-asst-10",
+          fullName: "সহকারী ১০",
+          ansarId: "ANS-10A",
+          phone: null,
+          badgeNoOriginal: "১৬/১০ক",
+        },
+        memberCount: 12,
+        missingBadgeCount: 0,
+      },
+      {
+        ...mockGroups[1],
+        assistantLeader: null,
+        memberCount: 0,
+        missingBadgeCount: 0,
+      },
+      {
+        ...mockGroups[2],
+        assistantLeader: {
+          id: "asst-2",
+          personId: "p-asst-2",
+          fullName: "সহকারী ২",
+          ansarId: "ANS-2A",
+          phone: null,
+          badgeNoOriginal: "১৬/২ক",
+        },
+        memberCount: 15,
+        missingBadgeCount: 3,
+      },
+    ];
+
+    const html = renderToString(
+      <GroupLeadersNavContent groups={groupsWithIssues} activeGroupId="group-10" />
+    );
+
+    expect(html).toContain("border-[var(--status-warning)]");
+    expect(html).toContain("২টি সমস্যা");
+    expect(html).toContain("সহকারী লিডার নেই • কোনো সদস্য নেই");
+    expect(html).toContain("৩টি ব্যাজ নম্বর বাকি");
+  });
+
+  it("derives group issues accurately in getGroupIssues()", () => {
+    const healthy = getGroupIssues({
+      assistantLeader: {
+        id: "a1",
+        personId: "p1",
+        fullName: "সহকারী",
+        ansarId: null,
+        phone: null,
+        badgeNoOriginal: "১৬/১ক",
+      },
+      memberCount: 5,
+      missingBadgeCount: 0,
+    });
+    expect(healthy.hasIssues).toBe(false);
+    expect(healthy.count).toBe(0);
+
+    const problematic = getGroupIssues({
+      assistantLeader: null,
+      memberCount: 0,
+      missingBadgeCount: 2,
+    });
+    expect(problematic.hasIssues).toBe(true);
+    expect(problematic.count).toBe(3);
+    expect(problematic.tooltipBn).toContain("সহকারী লিডার নেই");
+    expect(problematic.tooltipBn).toContain("কোনো সদস্য নেই");
+    expect(problematic.tooltipBn).toContain("২টি ব্যাজ নম্বর বাকি");
   });
 });

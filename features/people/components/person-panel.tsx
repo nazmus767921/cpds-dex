@@ -1242,8 +1242,24 @@ export function PersonPanel({
         membershipId,
       });
       if (res.success) {
-        applyLocalPatch({ activeGroup: null, updatedAt: new Date() });
-        toast.success(`${personName}-কে গ্রুপ থেকে সরানো হয়েছে`, {
+        const wasAssistantDesignation =
+          localPerson.designationCategory === "assistant_group_leader";
+        applyLocalPatch({
+          activeGroup: null,
+          ...(wasAssistantDesignation
+            ? {
+                designationId: null,
+                designationNameBn: null,
+                designationCategory: null,
+              }
+            : {}),
+          updatedAt: new Date(),
+        });
+        toast.success(
+          wasAssistantDesignation
+            ? `${personName}-কে গ্রুপ থেকে সরানো হয়েছে এবং পদবি সাধারণ আনসার করা হয়েছে`
+            : `${personName}-কে গ্রুপ থেকে সরানো হয়েছে`,
+          {
           action: {
             label: "পূর্বাবস্থা",
             onClick: async () => {

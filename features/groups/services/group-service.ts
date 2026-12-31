@@ -900,7 +900,7 @@ export async function addMemberToGroup(
       )
       .orderBy(asc(groupMemberships.sortOrder));
 
-    let finalRole: GroupMembershipRole = role;
+    const finalRole: GroupMembershipRole = role;
     let nextSortOrder = 0;
 
     if (currentActiveMembers.length === 0) {
@@ -1349,7 +1349,66 @@ async function normalizeGroupRosterRolesAndOrders(groupId: string, tx: DbOrTx) {
 }
 
 /**
+ * Reverts `assistant_group_leader` designation back to regular Ansar (`null`)
+ * for personnel who are no longer in an active group roster as assistant.
+ */
+async function revertAssistantDesignationIfNeeded(
+  personIds: string[],
+  actorId: string,
+  tx: DbOrTx,
+  reason: string
+) {
+  const uniqueIds = Array.from(new Set(personIds));
+  if (uniqueIds.length === 0) return;
+
+  const assistants = await tx
+    .select({
+      id: people.id,
+      designationId: people.designationId,
+    })
+    .from(people)
+    .innerJoin(designations, eq(people.designationId, designations.id))
+    .where(
+      and(
+        inArray(people.id, uniqueIds),
+        eq(designations.category, "assistant_group_leader")
+      )
+    );
+
+  if (assistants.length === 0) return;
+
+  const now = new Date();
+  const assistantIds = assistants.map((a) => a.id);
+
+  await tx
+    .update(people)
+    .set({
+      designationId: null,
+      updatedAt: now,
+      updatedById: actorId,
+    })
+    .where(inArray(people.id, assistantIds));
+
+  for (const a of assistants) {
+    await recordAuditEvent(tx, {
+      actorUserId: actorId,
+      action: "person.updated",
+      entityType: "person",
+      entityId: a.id,
+      beforeState: {
+        designationId: a.designationId,
+      },
+      afterState: {
+        designationId: null,
+        reason,
+      },
+    });
+  }
+}
+
+/**
  * Soft removes a member from a group and normalizes remaining roster sortOrder without auto-promoting roles.
+ * If the removed member holds the `assistant_group_leader` designation, it is reverted to Ansar (`null`).
  */
 export async function removeMemberFromGroup(
   groupId: string,
@@ -1381,6 +1440,13 @@ export async function removeMemberFromGroup(
         updatedAt: new Date(),
       })
       .where(eq(groupMemberships.id, membershipId));
+
+    await revertAssistantDesignationIfNeeded(
+      [membership.personId],
+      actor.id,
+      tx,
+      "removed_from_group"
+    );
 
     await normalizeGroupRosterRolesAndOrders(groupId, tx);
 
@@ -1481,6 +1547,13 @@ export async function bulkRemoveMembersFromGroups(
       })
       .where(inArray(groupMemberships.id, removableIds));
 
+    await revertAssistantDesignationIfNeeded(
+      removable.map((m) => m.personId),
+      actor.id,
+      tx,
+      "bulk_removed_from_group"
+    );
+
     const affectedGroupIds = Array.from(new Set(removable.map((m) => m.groupId)));
 
     for (const groupId of affectedGroupIds) {
@@ -1554,6 +1627,13 @@ export async function transferMember(
         updatedAt: new Date(),
       })
       .where(eq(groupMemberships.id, sourceMembership.id));
+
+    await revertAssistantDesignationIfNeeded(
+      [personId],
+      actor.id,
+      tx,
+      "transferred_as_regular_member"
+    );
 
     await normalizeGroupRosterRolesAndOrders(sourceGroupId, tx);
 

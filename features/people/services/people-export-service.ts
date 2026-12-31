@@ -11,6 +11,8 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { PeopleMissingFieldType } from "../schemas/people-schemas";
+import { buildMissingFieldsCondition } from "./people-service";
 
 export interface ExportPeopleCsvParams {
   search?: string;
@@ -18,6 +20,7 @@ export interface ExportPeopleCsvParams {
   designationId?: string;
   groupId?: string;
   phoneFilter?: "all" | "with-phone" | "no-phone";
+  missing?: PeopleMissingFieldType[];
   selectedIds?: string[];
   sortBy?: "hierarchy" | "badge" | "name" | "created_at";
   sortOrder?: "asc" | "desc";
@@ -142,6 +145,11 @@ export async function exportPeopleCsv(params: ExportPeopleCsvParams): Promise<st
       conditions.push(
         sql`(${people.phone} IS NULL OR TRIM(${people.phone}) = '')`
       );
+    }
+
+    const missingCondition = buildMissingFieldsCondition(params.missing);
+    if (missingCondition) {
+      conditions.push(missingCondition);
     }
 
     if (params.search && params.search.trim().length > 0) {

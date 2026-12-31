@@ -90,6 +90,46 @@ export type PeopleFilterType = z.infer<typeof peopleFilterEnum>;
 export const peoplePhoneFilterEnum = z.enum(["all", "with-phone", "no-phone"]);
 export type PeoplePhoneFilterType = z.infer<typeof peoplePhoneFilterEnum>;
 
+export const peopleMissingFieldEnum = z.enum([
+  "any",
+  "badge",
+  "ansarId",
+  "codeNo",
+  "phone",
+  "fatherName",
+  "motherName",
+]);
+export type PeopleMissingFieldType = z.infer<typeof peopleMissingFieldEnum>;
+
+export const PEOPLE_MISSING_FIELDS: readonly PeopleMissingFieldType[] = [
+  "any",
+  "badge",
+  "ansarId",
+  "codeNo",
+  "phone",
+  "fatherName",
+  "motherName",
+] as const;
+
+export function parseMissingFieldsParam(
+  raw: string | string[] | undefined
+): PeopleMissingFieldType[] {
+  if (!raw) return [];
+  const rawList = Array.isArray(raw) ? raw.join(",") : raw;
+  const validSet = new Set<string>(PEOPLE_MISSING_FIELDS);
+  const seen = new Set<PeopleMissingFieldType>();
+  for (const part of rawList.split(",")) {
+    const trimmed = part.trim();
+    if (trimmed && validSet.has(trimmed)) {
+      seen.add(trimmed as PeopleMissingFieldType);
+    }
+  }
+  if (seen.has("any")) {
+    return ["any"];
+  }
+  return Array.from(seen);
+}
+
 export const peopleSortByEnum = z.enum(["hierarchy", "badge", "name", "created_at"]);
 export type PeopleSortByType = z.infer<typeof peopleSortByEnum>;
 
@@ -101,6 +141,7 @@ export const peopleQuerySchema = z.object({
   designationId: z.string().optional(),
   groupId: z.string().optional(),
   phoneFilter: peoplePhoneFilterEnum.optional().default("all"),
+  missing: z.array(peopleMissingFieldEnum).optional().default([]),
   status: z.enum(["active", "archived", "all"]).default("active"),
   filter: peopleFilterEnum.optional(),
   page: z.coerce.number().int().positive().default(1),

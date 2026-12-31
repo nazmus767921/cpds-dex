@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { useEscapeClearSelection } from "@/hooks/use-range-selection";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -95,6 +96,7 @@ import { bnToEnDigits } from "@/domain/people/badge-sorter";
 import { useI18n } from "@/lib/i18n";
 import type {
   PeopleFilterType,
+  PeopleMissingFieldType,
   PeoplePhoneFilterType,
   PeopleSortByType,
   PeopleSortOrderType,
@@ -116,6 +118,7 @@ interface PeopleDirectoryClientProps {
   initialDesignation?: string;
   initialGroup?: string;
   initialPhoneFilter?: PeoplePhoneFilterType;
+  initialMissingFilter?: PeopleMissingFieldType[];
   initialSortBy?: PeopleSortByType;
   initialSortOrder?: PeopleSortOrderType;
   canCreate: boolean;
@@ -133,6 +136,20 @@ const FILTER_CHIPS: Array<{ key: PeopleFilterType; label: string }> = [
   { key: "archived", label: "আর্কাইভ" },
 ];
 
+const MISSING_INFO_OPTIONS: Array<{
+  key: PeopleMissingFieldType;
+  labelBn: string;
+  labelEn: string;
+}> = [
+  { key: "any", labelBn: "যেকোনো তথ্য নেই", labelEn: "Any missing info" },
+  { key: "badge", labelBn: "ব্যাজ নম্বর", labelEn: "Badge No" },
+  { key: "ansarId", labelBn: "আনসার আইডি", labelEn: "Ansar ID" },
+  { key: "codeNo", labelBn: "কোড নম্বর", labelEn: "Code No" },
+  { key: "phone", labelBn: "মোবাইল নম্বর", labelEn: "Phone" },
+  { key: "fatherName", labelBn: "পিতার নাম", labelEn: "Father's Name" },
+  { key: "motherName", labelBn: "মাতার নাম", labelEn: "Mother's Name" },
+];
+
 export function PeopleDirectoryClient({
   initialItems,
   initialTotal,
@@ -148,6 +165,7 @@ export function PeopleDirectoryClient({
   initialDesignation = "all",
   initialGroup = "all",
   initialPhoneFilter = "all",
+  initialMissingFilter = [],
   initialSortBy = "hierarchy",
   initialSortOrder = "asc",
   canCreate,
@@ -174,6 +192,7 @@ export function PeopleDirectoryClient({
   const [groupFilter, setGroupFilter] = useState(initialGroup);
   const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [phoneFilter, setPhoneFilter] = useState<PeoplePhoneFilterType>(initialPhoneFilter);
+  const [missingFilter, setMissingFilter] = useState<PeopleMissingFieldType[]>(initialMissingFilter);
   const [sortBy, setSortBy] = useState<PeopleSortByType>(initialSortBy);
   const [sortOrder, setSortOrder] = useState<PeopleSortOrderType>(initialSortOrder);
 
@@ -249,6 +268,7 @@ export function PeopleDirectoryClient({
       params.has("designation") ||
       params.has("group") ||
       params.has("phone") ||
+      params.has("missing") ||
       params.has("sort") ||
       params.has("order") ||
       params.has("pageSize")
@@ -349,6 +369,9 @@ export function PeopleDirectoryClient({
     if (phoneFilter && phoneFilter !== "all") {
       params.set("phone", phoneFilter);
     }
+    if (missingFilter.length > 0) {
+      params.set("missing", missingFilter.join(","));
+    }
     if (sortBy && sortBy !== "hierarchy") {
       params.set("sort", sortBy);
       if (sortOrder === "desc") {
@@ -375,6 +398,7 @@ export function PeopleDirectoryClient({
     designationFilter,
     groupFilter,
     phoneFilter,
+    missingFilter,
     sortBy,
     sortOrder,
     panelOpen,
@@ -398,10 +422,11 @@ export function PeopleDirectoryClient({
       groupFilter,
       phoneFilter,
       sortBy,
-      sortOrder
+      sortOrder,
+      missingFilter
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, debouncedSearch, filterChip, designationFilter, groupFilter, phoneFilter, sortBy, sortOrder, pageSize]);
+  }, [page, debouncedSearch, filterChip, designationFilter, groupFilter, phoneFilter, missingFilter, sortBy, sortOrder, pageSize]);
 
   function loadPeople(
     targetPage: number,
@@ -412,7 +437,8 @@ export function PeopleDirectoryClient({
     group = groupFilter,
     phone = phoneFilter,
     targetSortBy = sortBy,
-    targetSortOrder = sortOrder
+    targetSortOrder = sortOrder,
+    targetMissing = missingFilter
   ) {
     startTransition(async () => {
       window.dispatchEvent(new CustomEvent("top-bar-start"));
@@ -425,6 +451,7 @@ export function PeopleDirectoryClient({
           designationId: designation === "all" ? undefined : designation,
           groupId: group === "all" ? undefined : group,
           phoneFilter: phone,
+          missing: targetMissing,
           sortBy: targetSortBy,
           sortOrder: targetSortOrder,
         });
@@ -445,10 +472,25 @@ export function PeopleDirectoryClient({
     });
   }
 
+  function toggleMissingField(field: PeopleMissingFieldType) {
+    setMissingFilter((prev) => {
+      if (field === "any") {
+        return prev.includes("any") ? [] : ["any"];
+      }
+      const withoutAny = prev.filter((f) => f !== "any");
+      if (withoutAny.includes(field)) {
+        return withoutAny.filter((f) => f !== field);
+      }
+      return [...withoutAny, field];
+    });
+    setPage(1);
+  }
+
   function handleResetAdvancedFilters() {
     setDesignationFilter("all");
     setGroupFilter("all");
     setPhoneFilter("all");
+    setMissingFilter([]);
     setSortBy("hierarchy");
     setSortOrder("asc");
     setPage(1);
@@ -461,6 +503,7 @@ export function PeopleDirectoryClient({
     setDesignationFilter("all");
     setGroupFilter("all");
     setPhoneFilter("all");
+    setMissingFilter([]);
     setSortBy("hierarchy");
     setSortOrder("asc");
     setPage(1);
@@ -470,6 +513,7 @@ export function PeopleDirectoryClient({
     (designationFilter !== "all" ? 1 : 0) +
     (groupFilter !== "all" ? 1 : 0) +
     (phoneFilter !== "all" ? 1 : 0) +
+    (missingFilter.length > 0 ? 1 : 0) +
     (sortBy !== "hierarchy" ? 1 : 0);
 
   const hasAnyActiveFilter =
@@ -717,6 +761,7 @@ export function PeopleDirectoryClient({
         designationId: designationFilter !== "all" ? designationFilter : undefined,
         groupId: groupFilter !== "all" ? groupFilter : undefined,
         phoneFilter,
+        missing: missingFilter,
         sortBy,
         sortOrder,
         selectedIds: selectedOnly && selectedIds.length > 0 ? selectedIds : undefined,
@@ -933,7 +978,7 @@ export function PeopleDirectoryClient({
                     </Button>
                   }
                 />
-                <PopoverContent align="end" className="w-72 p-3 space-y-3">
+                <PopoverContent align="end" className="w-76 max-h-[80vh] overflow-y-auto p-3 space-y-3">
                   <div className="flex items-center justify-between border-b border-border pb-2">
                     <span className="text-xs font-semibold text-foreground">
                       {locale === "en" ? "Filters & Sorting" : "ফিল্টার ও সাজানো"}
@@ -1197,6 +1242,67 @@ export function PeopleDirectoryClient({
                         </SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+
+                  {/* Missing Info (multi-select OR) */}
+                  <div className="space-y-1.5 border-t border-border pt-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-foreground">
+                        {locale === "en" ? "Missing Info" : "তথ্য অসম্পূর্ণ"}
+                      </span>
+                      {missingFilter.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMissingFilter([]);
+                            setPage(1);
+                          }}
+                          className="text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm px-1"
+                        >
+                          {locale === "en" ? "Clear" : "মুছুন"}
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      {MISSING_INFO_OPTIONS.map((option) => {
+                        const checked = missingFilter.includes(option.key);
+                        const optionCount = filterCounts?.missingCounts?.[option.key] ?? null;
+                        const inputId = `people-missing-${option.key}`;
+                        return (
+                          <label
+                            key={option.key}
+                            htmlFor={inputId}
+                            className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs cursor-pointer transition-colors hover:bg-muted/60 ${
+                              option.key === "any" ? "border-b border-border/60 pb-1.5 mb-1 rounded-b-none" : ""
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <Checkbox
+                                id={inputId}
+                                checked={checked}
+                                onCheckedChange={() => toggleMissingField(option.key)}
+                              />
+                              <span
+                                className={
+                                  checked
+                                    ? "font-medium text-foreground"
+                                    : "text-foreground/90"
+                                }
+                              >
+                                {locale === "en" ? option.labelEn : option.labelBn}
+                              </span>
+                            </span>
+                            {optionCount !== null && (
+                              <span className="font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
+                                {locale === "en"
+                                  ? optionCount
+                                  : enToBnDigits(optionCount)}
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Sort By & Order */}
