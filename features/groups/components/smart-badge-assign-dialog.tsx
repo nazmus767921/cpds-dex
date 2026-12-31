@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition, useMemo } from "react";
+import { useState, useEffect, useTransition, useMemo, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import {
   Table,
   TableBody,
@@ -58,12 +60,20 @@ import {
   clearGroupBadgesAction,
   getActiveOccupiedBadgesAction,
 } from "@/features/groups/actions/express-checkin-actions";
+import { bulkAssignPeopleBadgesAction } from "@/features/people/actions/people-actions";
 import type { GroupReportRow } from "@/domain/reports/types";
 import { useI18n } from "@/lib/i18n";
 
+export interface BadgeAssignRow {
+  personId: string;
+  name: string;
+  badgeNo?: string | null;
+  membershipRole?: string;
+}
+
 export interface SmartBadgeAssignDialogProps {
-  groupId: string;
-  rows: GroupReportRow[];
+  groupId?: string;
+  rows: GroupReportRow[] | BadgeAssignRow[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultPrefix?: string;
@@ -130,6 +140,10 @@ export function SmartBadgeAssignDialog({
     return max > 0 ? max + 1 : 1;
   }, [rows, prefix]);
 
+  const shiftKeyRef = useRef(false);
+  const allRowIds = useMemo(() => rows.map((r) => r.personId), [rows]);
+  const rowSelection = useRangeSelection({ visibleIds: allRowIds });
+
   // Reset or initialize state when opening
   useEffect(() => {
     if (!open) return;
@@ -165,13 +179,18 @@ export function SmartBadgeAssignDialog({
       .filter((n) => !isNaN(n));
   }, [skipNumbersInput]);
 
-  // Determine target members to receive badges
+  // Determine target members to receive badges.
+  // When specific rows are selected in the preview table, scope allocation to them.
   const targetMembers = useMemo(() => {
+    const base =
+      rowSelection.selectedIds.length > 0
+        ? rows.filter((r) => rowSelection.selectedSet.has(r.personId))
+        : rows;
     if (onlyUnassigned) {
-      return rows.filter((r) => !r.badgeNo || !r.badgeNo.trim());
+      return base.filter((r) => !r.badgeNo || !r.badgeNo.trim());
     }
-    return rows;
-  }, [rows, onlyUnassigned]);
+    return base;
+  }, [rows, onlyUnassigned, rowSelection.selectedIds.length, rowSelection.selectedSet]);
 
   // Exclude target group members' current badges from external collision check (Fix H-2)
   const externalOccupied = useMemo(() => {
@@ -221,11 +240,13 @@ export function SmartBadgeAssignDialog({
 
   // Live assignment preview mapping
   const assignmentPreview = useMemo(() => {
+    const hasRowSelection = rowSelection.selectedIds.length > 0;
     let badgeIdx = 0;
     return rows.map((row) => {
-      const willAssign = onlyUnassigned
-        ? !row.badgeNo || !row.badgeNo.trim()
-        : true;
+      const inSelectedScope = !hasRowSelection || rowSelection.selectedSet.has(row.personId);
+      const willAssign =
+        inSelectedScope &&
+        (onlyUnassigned ? !row.badgeNo || !row.badgeNo.trim() : true);
 
       if (willAssign && badgeIdx < generatedBadges.length) {
         const assignedBadge = generatedBadges[badgeIdx];
@@ -252,7 +273,7 @@ export function SmartBadgeAssignDialog({
         status: "skipped" as const,
       };
     });
-  }, [rows, onlyUnassigned, generatedBadges]);
+  }, [rows, onlyUnassigned, generatedBadges, rowSelection.selectedIds.length, rowSelection.selectedSet]);
 
   const assignmentsToSave = useMemo(() => {
     return assignmentPreview
@@ -300,10 +321,14 @@ export function SmartBadgeAssignDialog({
     }
 
     startTransition(async () => {
-      const res = await bulkAssignBadgesAction({
-        groupId,
-        assignments: assignmentsToSave,
-      });
+      const res = groupId
+        ? await bulkAssignBadgesAction({
+            groupId,
+            assignments: assignmentsToSave,
+          })
+        : await bulkAssignPeopleBadgesAction({
+            assignments: assignmentsToSave,
+          });
 
       if (res.success) {
         toast.success(
@@ -320,6 +345,7 @@ export function SmartBadgeAssignDialog({
   };
 
   const handleClearBadges = async () => {
+    if (!groupId) return;
     setIsClearing(true);
     try {
       const res = await clearGroupBadgesAction({
@@ -358,7 +384,13 @@ export function SmartBadgeAssignDialog({
                 {locale === "en" ? "Smart Badge Allocation" : "স্মার্ট ব্যাজ নম্বর বরাদ্দ"}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                {locale === "en" ? "Quickly allocate badges to group members via automatic sequence or pasted list." : "গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"}
+                {groupId
+                  ? locale === "en"
+                    ? "Quickly allocate badges to group members via automatic sequence or pasted list."
+                    : "গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"
+                  : locale === "en"
+                  ? "Quickly allocate badges to selected personnel via automatic sequence or pasted list."
+                  : "নির্বাচিত আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"}
               </DialogDescription>
             </div>
             {isLoadingOccupied && (
@@ -384,7 +416,7 @@ export function SmartBadgeAssignDialog({
                       : `অনুপস্থিত ${enToBnDigits(unassignedCount)} জনের জন্য স্বয়ংক্রিয় ক্রম`}
                   </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   {locale === "en"
                     ? `Keep current order and automatically fill starting from next available (${prefix}${isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber}).`
                     : `বর্তমান ক্রম অক্ষুণ্ণ রেখে পরবর্তী খালি নম্বর (${prefix}${isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber} থেকে) স্বয়ংক্রিয়ভাবে পূরণ করুন।`}
@@ -460,7 +492,7 @@ export function SmartBadgeAssignDialog({
                     placeholder="১৬/"
                     className="h-9 text-base sm:text-sm tabular-nums"
                   />
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {locale === "en" ? "e.g. 16/ or HQ-" : "যেমন: ১৬/ বা HQ-"}
                   </p>
                 </div>
@@ -480,7 +512,7 @@ export function SmartBadgeAssignDialog({
                               : String(suggestedStartNumber)
                           )
                         }
-                        className="text-[10px] text-primary hover:underline tabular-nums"
+                        className="text-xs text-primary hover:underline tabular-nums"
                       >
                         {locale === "en" ? "Suggested: " : "প্রস্তাবিত: "}
                         {isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber}
@@ -494,7 +526,7 @@ export function SmartBadgeAssignDialog({
                     placeholder="১"
                     className="h-9 text-base sm:text-sm tabular-nums"
                   />
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {locale === "en" ? "Bengali or English numbers" : "বাংলা বা ইংরেজি সংখ্যা"}
                   </p>
                 </div>
@@ -510,7 +542,7 @@ export function SmartBadgeAssignDialog({
                     placeholder={locale === "en" ? "e.g. 13, 17" : "যেমন: ১৩, ১৭"}
                     className="h-9 text-base sm:text-sm tabular-nums"
                   />
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {locale === "en" ? "Separate with commas or spaces" : "কমা বা স্পেস দিয়ে লিখুন"}
                   </p>
                 </div>
@@ -524,7 +556,7 @@ export function SmartBadgeAssignDialog({
                   {locale === "en" ? "Paste Badge Numbers List" : "ব্যাজ নম্বরের তালিকা পেস্ট করুন"}
                 </Label>
                 {pastedText.trim() && (
-                  <Badge variant="outline" className="text-[10px] tabular-nums">
+                  <Badge variant="outline" className="text-xs tabular-nums">
                     {locale === "en"
                       ? `Detected Badges: ${enToBnDigits(generatedBadges.length)}`
                       : `শনাক্তকৃত ব্যাজ: ${enToBnDigits(generatedBadges.length)} টি`}
@@ -542,7 +574,7 @@ export function SmartBadgeAssignDialog({
                 }
                 className="h-24 sm:h-28 text-base sm:text-sm font-mono leading-relaxed resize-none"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {locale === "en"
                   ? "Paste badges separated by comma, space or newline. Duplicates and badges used by others are automatically skipped."
                   : "কমা, স্পেস বা নতুন লাইনে ব্যাজগুলো পেস্ট করুন। ডুপ্লিকেট ও অন্যের ব্যবহৃত ব্যাজ স্বয়ংক্রিয়ভাবে বাদ পড়বে।"}
@@ -571,13 +603,27 @@ export function SmartBadgeAssignDialog({
                 <span className="text-xs font-semibold text-foreground">
                   {locale === "en" ? "Allocation Preview" : "বরাদ্দ প্রিভিউ"}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                   {locale === "en"
                     ? `${enToBnDigits(assignmentsToSave.length)} will receive new badges`
                     : `${enToBnDigits(assignmentsToSave.length)} জন নতুন বরাদ্দ পাবেন`}
                 </span>
+                {rowSelection.selectedIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={rowSelection.clearAll}
+                    className="inline-flex items-center gap-1 rounded-full bg-muted border border-border px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted/80"
+                  >
+                    <span className="tabular-nums">
+                      {locale === "en"
+                        ? `Scoped to ${rowSelection.selectedIds.length} selected`
+                        : `${enToBnDigits(rowSelection.selectedIds.length)} জন নির্বাচিত`}
+                    </span>
+                    <span aria-hidden="true" className="text-muted-foreground">×</span>
+                  </button>
+                )}
                 {generatedBadges.length < targetMembers.length && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-2 py-0.5 text-xs font-medium text-[var(--status-warning)]">
                     <AlertCircle className="h-3 w-3 shrink-0" />
                     {locale === "en"
                       ? `${enToBnDigits(targetMembers.length - generatedBadges.length)} more needed`
@@ -587,36 +633,32 @@ export function SmartBadgeAssignDialog({
               </div>
 
               {/* View Filter Segmented Controls */}
-              <div className="inline-flex items-center rounded-md border border-border/80 bg-background/80 p-0.5 text-xs shadow-2xs">
+              <div className="inline-flex items-center rounded-lg border border-border bg-muted/80 p-1 text-xs">
                 <button
                   type="button"
                   onClick={() => setPreviewFilter("all")}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                     previewFilter === "all"
-                      ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-card text-foreground border border-border"
+                      : "text-muted-foreground hover:text-foreground border border-transparent"
                   }`}
                 >
                   <span>{locale === "en" ? "All Personnel" : "সকল আনসার"}</span>
-                  <span className={`rounded px-1.5 py-0.2 text-[10px] tabular-nums font-mono ${
-                    previewFilter === "all" ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
-                  }`}>
+                  <span className="rounded-sm px-1.5 py-0 text-xs tabular-nums font-mono bg-muted text-muted-foreground">
                     {enToBnDigits(rows.length)}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewFilter("changes")}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
                     previewFilter === "changes"
-                      ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-card text-foreground border border-border"
+                      : "text-muted-foreground hover:text-foreground border border-transparent"
                   }`}
                 >
                   <span>{locale === "en" ? "Changes Only" : "শুধু পরিবর্তন"}</span>
-                  <span className={`rounded px-1.5 py-0.2 text-[10px] tabular-nums font-mono ${
-                    previewFilter === "changes" ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
-                  }`}>
+                  <span className="rounded-sm px-1.5 py-0 text-xs tabular-nums font-mono bg-muted text-muted-foreground">
                     {enToBnDigits(assignmentsToSave.length)}
                   </span>
                 </button>
@@ -628,6 +670,44 @@ export function SmartBadgeAssignDialog({
               <Table className="text-xs">
                 <TableHeader className="bg-muted/50 sticky top-0 z-10">
                   <TableRow className="h-8">
+                    <TableHead className="w-14 p-0 text-center">
+                      <div className="flex items-center justify-center">
+                        <SelectionHeaderMenu
+                          visibleIds={visiblePreviewRows.map((r) => r.personId)}
+                          totalSelectedCount={rowSelection.selectedIds.length}
+                          visibleSelectedCount={
+                            visiblePreviewRows.filter((r) =>
+                              rowSelection.selectedSet.has(r.personId)
+                            ).length
+                          }
+                          allVisibleSelected={
+                            visiblePreviewRows.length > 0 &&
+                            visiblePreviewRows.every((r) =>
+                              rowSelection.selectedSet.has(r.personId)
+                            )
+                          }
+                          someVisibleSelected={
+                            visiblePreviewRows.some((r) =>
+                              rowSelection.selectedSet.has(r.personId)
+                            ) &&
+                            !visiblePreviewRows.every((r) =>
+                              rowSelection.selectedSet.has(r.personId)
+                            )
+                          }
+                          onToggleAllVisible={rowSelection.toggleAllVisible}
+                          onSelectAllVisible={rowSelection.selectAllVisible}
+                          onInvertVisible={rowSelection.invertVisible}
+                          onClearAll={rowSelection.clearAll}
+                          onApplyInterval={rowSelection.applyInterval}
+                          locale={locale === "en" ? "en" : "bn"}
+                          ariaLabel={
+                            locale === "en"
+                              ? "Select rows for badge assignment"
+                              : "ব্যাজ বরাদ্দের জন্য সারি নির্বাচন করুন"
+                          }
+                        />
+                      </div>
+                    </TableHead>
                     <TableHead className="w-12 text-center font-semibold">
                       {locale === "en" ? "SL" : "ক্রমিক"}
                     </TableHead>
@@ -648,14 +728,44 @@ export function SmartBadgeAssignDialog({
                 <TableBody>
                   {visiblePreviewRows.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-6 text-muted-foreground text-xs">
+                      <TableCell colSpan={6} className="text-center py-6 text-muted-foreground text-xs">
                         {locale === "en" ? "No changes to display" : "কোনো পরিবর্তন প্রদর্শিত হওয়ার নেই"}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    visiblePreviewRows.map((item, idx) => (
-                      <TableRow key={item.personId} className="h-8.5 hover:bg-muted/30">
-                        <TableCell className="text-center font-mono tabular-nums text-muted-foreground text-[11px]">
+                    visiblePreviewRows.map((item, idx) => {
+                      const isRowSelected = rowSelection.selectedSet.has(item.personId);
+                      const rowIndexInAll = rows.findIndex((r) => r.personId === item.personId);
+                      return (
+                      <TableRow
+                        key={item.personId}
+                        className={`h-8.5 hover:bg-muted/30 ${isRowSelected ? "bg-primary/8" : ""}`}
+                      >
+                        <TableCell
+                          className="w-14 p-0 text-center select-none"
+                          onPointerDown={(e) => {
+                            shiftKeyRef.current = e.shiftKey;
+                          }}
+                          onKeyDown={(e) => {
+                            shiftKeyRef.current = e.shiftKey;
+                          }}
+                        >
+                          <div className="flex items-center justify-center">
+                            <Checkbox
+                              checked={isRowSelected}
+                              onCheckedChange={() => {
+                                rowSelection.toggleRow(
+                                  item.personId,
+                                  rowIndexInAll >= 0 ? rowIndexInAll : idx,
+                                  shiftKeyRef.current
+                                );
+                                shiftKeyRef.current = false;
+                              }}
+                              aria-label={`${item.name} নির্বাচন করুন`}
+                            />
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center font-mono tabular-nums text-muted-foreground text-xs">
                           {enToBnDigits(idx + 1)}
                         </TableCell>
                         <TableCell className="font-medium text-foreground">{item.name}</TableCell>
@@ -677,21 +787,22 @@ export function SmartBadgeAssignDialog({
                           {item.status === "assigned" ? (
                             <Badge
                               variant="outline"
-                              className="bg-primary/10 text-primary border-primary/20 text-[10px] py-0 font-medium"
+                              className="bg-primary/10 text-primary border-primary/20 text-xs py-0 font-medium"
                             >
                               {locale === "en" ? "New Badge" : "নতুন বরাদ্দ"}
                             </Badge>
                           ) : (
                             <Badge
                               variant="secondary"
-                              className="text-[10px] py-0 text-muted-foreground"
+                              className="text-xs py-0 text-muted-foreground"
                             >
                               {locale === "en" ? "Unchanged" : "অপরিবর্তিত"}
                             </Badge>
                           )}
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -702,7 +813,7 @@ export function SmartBadgeAssignDialog({
         {/* Dialog Actions Footer */}
         <DialogFooter className="px-6 py-3 border-t bg-muted/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
           <div className="flex items-center">
-            {currentlyAssignedCount > 0 && (
+            {groupId && currentlyAssignedCount > 0 && (
               <Button
                 type="button"
                 variant="ghost"
@@ -757,6 +868,7 @@ export function SmartBadgeAssignDialog({
     </Dialog>
 
     {/* Clear Group Badges Confirmation Dialog */}
+    {groupId && (
     <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -812,6 +924,7 @@ export function SmartBadgeAssignDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    )}
   </>
   );
 }

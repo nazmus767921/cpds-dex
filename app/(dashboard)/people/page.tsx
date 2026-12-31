@@ -55,7 +55,7 @@ function PeopleDirectoryShellSkeleton() {
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
+            className="gap-1.5 text-xs sm:text-sm"
             render={<Link href="/imports/new" />}
             nativeButton={false}
           >
@@ -63,7 +63,7 @@ function PeopleDirectoryShellSkeleton() {
             ফাইল থেকে আনুন
           </Button>
 
-          <Button className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform">
+          <Button className="gap-1.5 text-xs sm:text-sm">
             <Plus className="h-4 w-4" />
             নতুন আনসার
           </Button>

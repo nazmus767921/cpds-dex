@@ -81,10 +81,10 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               গ্রুপে নেই
             </CardTitle>
-            <UserX className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <UserX className="h-4 w-4 text-[var(--status-warning)]" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+            <div className="text-2xl font-bold font-mono tabular-nums text-[var(--status-warning)]">
               {enToBnDigits(totalUnassignedPersonnel)} <span className="text-sm font-normal text-muted-foreground">জন</span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
@@ -101,9 +101,9 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
             {errorIssues.length > 0 ? (
               <ShieldAlert className="h-4 w-4 text-destructive" />
             ) : warningIssues.length > 0 ? (
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="h-4 w-4 text-[var(--status-success)]" />
             )}
           </CardHeader>
           <CardContent>
@@ -113,11 +113,11 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
                   {enToBnDigits(errorIssues.length)}টি ত্রুটি রয়েছে
                 </Badge>
               ) : warningIssues.length > 0 ? (
-                <Badge variant="outline" className="text-amber-700 bg-amber-500/10 border-amber-500/20 font-medium">
+                <Badge variant="outline" className="text-[var(--status-warning)] bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] font-medium">
                   {enToBnDigits(warningIssues.length)}টি সতর্কতা রয়েছে
                 </Badge>
               ) : (
-                <Badge variant="outline" className="text-emerald-700 bg-emerald-500/10 border-emerald-500/20 font-medium">
+                <Badge variant="outline" className="text-[var(--status-success)] bg-[var(--status-success-bg)] border-[var(--status-success-border)] font-medium">
                   রিপোর্ট প্রস্তুত
                 </Badge>
               )}
@@ -128,8 +128,8 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
 
       {/* Warnings & Issues List */}
       {warningIssues.length > 0 && (
-        <Alert className="border-amber-500/20 bg-amber-500/5 text-amber-900 dark:text-amber-200">
-          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+        <Alert className="border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
+          <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
           <AlertTitle className="font-semibold text-sm">
             রিপোর্ট প্রস্তুতি ও ডাটা সতর্কতা ({enToBnDigits(warningIssues.length)}টি)
           </AlertTitle>

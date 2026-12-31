@@ -7,6 +7,7 @@ import { hasPermission } from "@/domain/authorization";
 import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
 import { getAllGroupsReportData } from "@/features/reports/services/group-report-service";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
+import { listReportRuns } from "@/features/reports/services/snapshot-service";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
@@ -90,7 +91,7 @@ function DashboardSkeleton() {
             <div className="space-y-1">
               <div className="text-xs font-medium text-muted-foreground flex items-center justify-between">
                 <span>মিসিং ব্যাজ</span>
-                <span className="text-muted-foreground text-[11px] font-sans font-medium">অডিট →</span>
+                <span className="text-muted-foreground text-xs font-sans font-medium">অডিট →</span>
               </div>
               <div className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-foreground flex items-baseline gap-1">
                 <Skeleton className="h-7 w-10 rounded-sm" />
@@ -223,11 +224,12 @@ async function DashboardLoader() {
     redirect("/login");
   }
 
-  // Fetch report data & group readiness using existing services (skip row compilation for dashboard metrics)
-  const [combinedPayload, allGroupsPayload, reportEvent] = await Promise.all([
+  // Fetch report data, group readiness & recent exports in parallel (skip row compilation for dashboard metrics)
+  const [combinedPayload, allGroupsPayload, reportEvent, recentRunsRes] = await Promise.all([
     getCombinedReportData(actor, { includeRows: false }),
     getAllGroupsReportData(actor),
     getCurrentReportEvent(actor),
+    listReportRuns({ page: 1, pageSize: 4 }, actor),
   ]);
 
   const badgeAudit = computeBadgeAuditStats(
@@ -304,6 +306,20 @@ async function DashboardLoader() {
         canManageSettings,
       }}
       missingBadgesCount={badgeAudit.missingCount}
+      groupsSummary={groups.map((g) => ({
+        groupId: g.groupId,
+        leaderName: g.leader?.name || g.groupName,
+        leaderBadge: g.leader?.badgeNo || null,
+        totalMembers: g.totalMembers,
+        issueCount: g.issues.length,
+      }))}
+      recentRuns={recentRunsRes.runs.map((r) => ({
+        id: r.id,
+        reportType: r.reportType,
+        eventName: r.eventName,
+        rowCount: r.rowCount,
+        createdAt: r.createdAt,
+      }))}
     />
   );
 }

@@ -15,6 +15,7 @@ import {
   ChevronDown,
   AlertTriangle,
   Search,
+  Keyboard,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ import {
 import { type Role, hasPermission } from "@/domain/authorization";
 import { useBreadcrumb } from "./breadcrumb-context";
 import { CommandPalette } from "./command-palette";
+import { KeyboardShortcutsDialog } from "./keyboard-shortcuts-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useI18n } from "@/lib/i18n";
 
@@ -114,6 +116,27 @@ export function AppHeader({
     "checking" | "connected" | "disconnected"
   >("checking");
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useEffect(() => {
+    function handleShortcutKeyDown(e: KeyboardEvent) {
+      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setShortcutsOpen((prev) => !prev);
+    }
+    window.addEventListener("keydown", handleShortcutKeyDown);
+    return () => window.removeEventListener("keydown", handleShortcutKeyDown);
+  }, []);
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -150,8 +173,6 @@ export function AppHeader({
 
   const breadcrumbs = useMemo(() => {
     const segments = pathname.split("/").filter(Boolean);
-    // If the path starts with /dashboard, omit the dashboard segment because
-    // the root Home breadcrumb already links to /dashboard.
     const effectiveSegments =
       segments[0] === "dashboard" ? segments.slice(1) : segments;
     const crumbs: { href: string; label: string; isLast: boolean }[] = [];
@@ -165,7 +186,11 @@ export function AppHeader({
       const label =
         customTitle ||
         routeLabels[seg] ||
-        (isIdLike(seg) ? (locale === "en" ? "Details" : "বিস্তারিত") : decodeURIComponent(seg));
+        (isIdLike(seg)
+          ? locale === "en"
+            ? "Details"
+            : "বিস্তারিত"
+          : decodeURIComponent(seg));
       crumbs.push({ href: currentHref, label, isLast });
     }
     return crumbs;
@@ -179,15 +204,20 @@ export function AppHeader({
 
   return (
     <>
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card px-4 sm:px-6 select-none window-drag-region">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 window-no-drag">
+      {/* Unified Matte Top Frame (h-13 = 52px) sharing --sidebar ground; every control locked to 32px (h-8 / size-8) */}
+      <header className="flex h-13 shrink-0 items-center justify-between bg-sidebar px-3.5 sm:px-4 md:pr-5 select-none window-drag-region">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 window-no-drag">
           {onToggleMobileNav && (
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon-sm"
               onClick={onToggleMobileNav}
               aria-expanded={mobileNavOpen}
-              aria-label={mobileNavOpen ? "নেভিগেশন মেনু বন্ধ করুন" : "নেভিগেশন মেনু খুলুন"}
+              aria-label={
+                mobileNavOpen
+                  ? "নেভিগেশন মেনু বন্ধ করুন"
+                  : "নেভিগেশন মেনু খুলুন"
+              }
               className="md:hidden text-foreground"
             >
               <Menu className="size-4" />
@@ -200,34 +230,40 @@ export function AppHeader({
                 render={
                   <Button
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={onToggleCollapse}
                     aria-label="সাইডবার টগল করুন"
-                    className="hidden md:inline-flex text-muted-foreground hover:text-foreground"
+                    className="hidden md:inline-flex text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70"
                   >
                     <PanelLeft className="size-4" />
                   </Button>
                 }
               />
-              <TooltipContent side="bottom" className="text-xs">
+              <TooltipContent side="bottom">
                 সাইডবার {collapsed ? "প্রসারিত" : "সংকোচন"} করুন (Ctrl+B)
               </TooltipContent>
             </Tooltip>
           )}
 
-          <div className="hidden md:block h-4 w-px bg-border/80" aria-hidden="true" />
+          <div
+            className="hidden md:block h-4 w-px bg-sidebar-border"
+            aria-hidden="true"
+          />
 
           <Breadcrumb className="truncate">
-            <BreadcrumbList>
+            <BreadcrumbList className="text-[13px]">
               <BreadcrumbItem>
                 {breadcrumbs.length === 0 ? (
-                  <BreadcrumbPage className="font-semibold text-foreground truncate max-w-[140px] sm:max-w-none">
+                  <BreadcrumbPage className="font-semibold text-foreground truncate max-w-[160px] sm:max-w-none">
                     {homeLabel}
                   </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink
                     render={
-                      <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
+                      <Link
+                        href="/dashboard"
+                        className="text-muted-foreground hover:text-foreground transition-colors"
+                      >
                         {homeLabel}
                       </Link>
                     }
@@ -236,17 +272,23 @@ export function AppHeader({
               </BreadcrumbItem>
 
               {breadcrumbs.map((crumb) => (
-                <span key={crumb.href} className="inline-flex items-center gap-1.5 sm:gap-2">
+                <span
+                  key={crumb.href}
+                  className="inline-flex items-center gap-1.5 sm:gap-2"
+                >
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
                     {crumb.isLast ? (
-                      <BreadcrumbPage className="font-semibold text-foreground truncate max-w-[140px] sm:max-w-none">
+                      <BreadcrumbPage className="font-semibold text-foreground truncate max-w-[160px] sm:max-w-none">
                         {crumb.label}
                       </BreadcrumbPage>
                     ) : (
                       <BreadcrumbLink
                         render={
-                          <Link href={crumb.href} className="truncate max-w-[120px] sm:max-w-none">
+                          <Link
+                            href={crumb.href}
+                            className="truncate max-w-[130px] sm:max-w-none"
+                          >
                             {crumb.label}
                           </Link>
                         }
@@ -259,24 +301,30 @@ export function AppHeader({
           </Breadcrumb>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 window-no-drag">
+        {/* Right Control Cluster — Uniform h-8 (32px) Optical Line */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 window-no-drag">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCommandPaletteOpen(true)}
-            aria-label={t("nav.commandPalette", "কমান্ড প্যালেট ও দ্রুত অনুসন্ধান (Ctrl+K)")}
-            className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md bg-muted/50 text-xs font-normal text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label={t(
+              "nav.commandPalette",
+              "কমান্ড প্যালেট ও দ্রুত অনুসন্ধান (Ctrl+K)"
+            )}
+            className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md border-border bg-card/85 pr-14 text-[13px] font-normal text-muted-foreground hover:bg-card hover:text-foreground"
           >
-            <Search className="mr-2 size-3.5 shrink-0" />
-            <span className="truncate">{t("common.searchPlaceholder", "খুঁজুন")}</span>
-            <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-0.5 rounded border border-border bg-card px-1.5 font-mono text-[11px] font-medium text-muted-foreground sm:inline-flex">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="truncate">
+              {t("common.searchPlaceholder", "খুঁজুন")}
+            </span>
+            <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center rounded-sm border border-border bg-muted/70 px-1.5 font-mono text-xs font-medium text-muted-foreground sm:inline-flex">
               Ctrl+K
             </kbd>
           </Button>
 
           <Button
             variant="ghost"
-            size="icon-xs"
+            size="icon-sm"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={t("common.search", "অনুসন্ধান করুন")}
             className="sm:hidden text-muted-foreground hover:text-foreground"
@@ -288,25 +336,32 @@ export function AppHeader({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button size="xs" className="gap-1.5 font-medium">
+                  <Button size="sm" className="h-8 gap-1.5 px-3">
                     <Plus className="size-3.5" />
-                    <span className="hidden sm:inline">{t("nav.newAction", "নতুন")}</span>
-                    <ChevronDown className="size-3 opacity-70" />
+                    <span className="hidden sm:inline">
+                      {t("nav.newAction", "নতুন")}
+                    </span>
+                    <ChevronDown className="size-3 opacity-75" />
                   </Button>
                 }
               />
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuGroup>
-                  <DropdownMenuLabel className="text-xs font-semibold">
+                  <DropdownMenuLabel>
                     {t("nav.quickActions", "দ্রুত অ্যাকশন")}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {hasPermission(actor?.role ?? "viewer", "people:create") && (
                     <DropdownMenuItem
                       render={
-                        <Link href="/people?action=new" className="flex items-center gap-2 cursor-pointer">
-                          <UserPlus className="size-4 text-primary" />
-                          <span>{t("nav.registerAnsar", "নতুন আনসার নিবন্ধন")}</span>
+                        <Link
+                          href="/people?action=new"
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <UserPlus className="size-4 text-muted-foreground" />
+                          <span>
+                            {t("nav.registerAnsar", "নতুন আনসার নিবন্ধন")}
+                          </span>
                         </Link>
                       }
                     />
@@ -314,8 +369,11 @@ export function AppHeader({
                   {hasPermission(actor?.role ?? "viewer", "groups:create") && (
                     <DropdownMenuItem
                       render={
-                        <Link href="/groups?action=new" className="flex items-center gap-2 cursor-pointer">
-                          <UsersRound className="size-4 text-primary" />
+                        <Link
+                          href="/groups?action=new"
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <UsersRound className="size-4 text-muted-foreground" />
                           <span>{t("nav.createGroup", "নতুন গ্রুপ তৈরি")}</span>
                         </Link>
                       }
@@ -324,9 +382,14 @@ export function AppHeader({
                   {hasPermission(actor?.role ?? "viewer", "imports:manage") && (
                     <DropdownMenuItem
                       render={
-                        <Link href="/imports/new" className="flex items-center gap-2 cursor-pointer">
-                          <FileSpreadsheet className="size-4 text-primary" />
-                          <span>{t("nav.importFromFile", "ফাইল থেকে আনুন")}</span>
+                        <Link
+                          href="/imports/new"
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <FileSpreadsheet className="size-4 text-muted-foreground" />
+                          <span>
+                            {t("nav.importFromFile", "ফাইল থেকে আনুন")}
+                          </span>
                         </Link>
                       }
                     />
@@ -338,16 +401,41 @@ export function AppHeader({
 
           <LanguageSwitcher />
 
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setShortcutsOpen(true)}
+                  aria-label={
+                    locale === "en" ? "Keyboard shortcuts (?)" : "কিবোর্ড শর্টকাট (?)"
+                  }
+                  className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70 hidden sm:inline-flex"
+                >
+                  <Keyboard className="size-4" />
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">
+              {locale === "en" ? "Keyboard shortcuts (?)" : "কিবোর্ড শর্টকাট (?)"}
+            </TooltipContent>
+          </Tooltip>
+
           {mounted && (
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Button
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                    aria-label={theme === "dark" ? t("nav.themeLight", "হালকা থিম") : t("nav.themeDark", "অন্ধকার থিম")}
-                    className="text-muted-foreground hover:text-foreground"
+                    aria-label={
+                      theme === "dark"
+                        ? t("nav.themeLight", "হালকা থিম")
+                        : t("nav.themeDark", "অন্ধকার থিম")
+                    }
+                    className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70"
                   >
                     {theme === "dark" ? (
                       <Sun className="size-4" />
@@ -357,8 +445,10 @@ export function AppHeader({
                   </Button>
                 }
               />
-              <TooltipContent side="bottom" className="text-xs">
-                {theme === "dark" ? t("nav.themeLight", "হালকা থিম") : t("nav.themeDark", "অন্ধকার থিম")}
+              <TooltipContent side="bottom">
+                {theme === "dark"
+                  ? t("nav.themeLight", "হালকা থিম")
+                  : t("nav.themeDark", "অন্ধকার থিম")}
               </TooltipContent>
             </Tooltip>
           )}
@@ -370,10 +460,15 @@ export function AppHeader({
         onOpenChange={setCommandPaletteOpen}
       />
 
+      <KeyboardShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+      />
+
       {dbStatus === "disconnected" && (
         <div
           role="alert"
-          className="bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-3"
+          className="mx-2 mb-1.5 rounded-lg bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-3"
         >
           <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
           <span>
@@ -386,7 +481,6 @@ export function AppHeader({
             variant="secondary"
             size="xs"
             onClick={() => window.location.reload()}
-            className="h-6 px-2.5 text-xs"
           >
             {locale === "en" ? "Retry" : "পুনরায় চেষ্টা করুন"}
           </Button>

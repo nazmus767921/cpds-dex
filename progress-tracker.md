@@ -1,9 +1,9 @@
 # Progress Tracker — People Information Management & Organizational Reporting System (CPDS DEX)
 
-**Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UX & Tactility Overhaul Completed  
+**Current Status:** Phase 8 Completed · Offline Windows 10/11 Desktop Architecture Migrated · UI/UX v3.0 Brand & Ergonomics Overhaul Completed  
 **Active Phase:** Phase 9 — Production Hardening, Desktop Packaging, and Acceptance Verification  
-**Last Updated:** 2026-11-07  
-**Quality Gates:** 82/82 test suites passing (362/362 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Production build (`next build`) passing with Turbopack, Cache Components (`cacheComponents: true`) & Partial Prerendering (PPR 36/36 routes static/partial) · Trail context graph synchronized (1170 nodes, 3593 edges)  
+**Last Updated:** 2026-12-30  
+**Quality Gates:** 83/83 test suites passing (368/368 tests green) · TypeScript `strict` mode 0 errors (`tsc --noEmit`) · Production build (`next build`) passing with Turbopack, Cache Components (`cacheComponents: true`) & Partial Prerendering (PPR 36/36 routes static/partial) · Trail context graph synchronized (1237 nodes, 3124 edges)  
 
 ---
 
@@ -180,6 +180,12 @@
    - **Unified Control Geometry & Primitives:** Eliminated square-corner (`rounded-none`) mismatches across `Select`, `Popover`, `Command`, `Checkbox`, `Switch`, `Progress`, `DropdownMenu`, and `AlertDialog`; upgraded `SelectTrigger` to match bordered `Input` geometry; removed all `backdrop-blur` glassmorphism overlays; added `overscroll-contain` to all scrollable overlays; and removed resting shadows on buttons, inputs, badges, and tabs.
    - **Bengali Typography & Zero AI Slop:** Removed Bengali-fracturing `uppercase` and `tracking-wider` from `TableHead`, `DropdownMenuLabel`, `ContextMenuLabel`, `SelectLabel`, `SheetTitle`, `PopoverTitle`, `ProgressLabel`, `CommandGroup`, and `LanguageSwitcher`; replaced `font-bold tracking-tight` page headings with clean `font-semibold`; upgraded `text-[10px]` micro-labels and mobile search inputs (`text-base sm:text-sm`); and eliminated all 16 occurrences of `transition-all`.
    - **Accessibility & Shell Craft:** Added a keyboard "Skip to main content" link (`#main-content`) in `AppShell`, compacted header (`h-14`) and sidebar rows (`h-9`) with a 2px emerald edge indicator, removed `will-change-[width]`, and added a Retry recovery action to the database disconnection alert banner.
+
+15. **Heritage Pine Brand System, Studio Shell & Full UI Architecture Overhaul (`globals.css`, `layout.tsx`, `components/ui/*`, `components/layout/*`, all route workbenches):**
+   - **Heritage Pine & Warm Archival Stone Palette:** Upgraded `app/globals.css` and `electron/main.mjs` to deep Heritage Pine (`oklch(0.415 0.092 158)` light / `oklch(0.69 0.115 158)` dark) over warm archival stone neutrals, achieving WCAG 2.2 AA/AAA contrast across structural borders (`1.46:1`), form inputs (`>= 3.05:1`), and dark destructive actions (`6.08:1`); introduced semantic status tokens and quiet neutral dot-chips (`6px` crimson dot) for regular `লাল` rows.
+   - **Bengali Typography & Monospace Pipeline:** Migrated primary Bengali UI typeface to variable `Noto Sans Bengali` in `app/layout.tsx`, registered `--font-mono` with `Noto Sans Bengali` fallback in `@theme inline` (eliminating Windows `Nirmala UI` numeral fallback), removed duplicate `Geist` loading, and removed accidental bare-`D` theme toggle hotkey.
+   - **Primitive Geometry & Studio Inset-Sheet Shell:** Unified 4-tier concentric radii (`12 / 10 / 8 / 6px`), matched `Button` (`14px`/`13px`) and `Textarea` to `Input`, GPU-translated `TabsIndicator` and `TopProgressBar`, converted `AppShell` to a Unified Matte Frame + Inset Workspace Sheet with uniform `32px` (`h-8`) header controls and a flush master-detail `GroupsWorkspaceLayout`.
+   - **Workbench Upgrades:** Transformed `/dashboard` into a baseline-aligned 5-KPI + 2-column live operational command view, wired `onView` Spotlight Dossier inspection + Dual-Cue role/color selector + column alignment in `/people`, consolidated `/groups/[id]` check-in & readiness bars without layout shift, and upgraded `/reports` to a balanced `2×2` export matrix.
 
 ---
 

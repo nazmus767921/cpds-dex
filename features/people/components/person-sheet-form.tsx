@@ -130,7 +130,7 @@ export function GroupComboboxSelector({
                 {selectedGroup.leaderBadge && (
                   <Badge
                     variant="outline"
-                    className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-4.5 bg-muted/40 shrink-0 font-medium"
+                    className="font-mono tabular-nums text-xs px-1.5 py-0 h-5 bg-muted/40 shrink-0 font-medium"
                   >
                     ব্যাজ {selectedGroup.leaderBadge}
                   </Badge>
@@ -196,7 +196,7 @@ export function GroupComboboxSelector({
                       {g.leaderBadge && (
                         <Badge
                           variant="outline"
-                          className="font-mono tabular-nums text-[10px] px-1.5 py-0 h-4 bg-muted/30 shrink-0 font-medium"
+                          className="font-mono tabular-nums text-xs px-1.5 py-0 h-5 bg-muted/30 shrink-0 font-medium"
                         >
                           ব্যাজ {g.leaderBadge}
                         </Badge>
@@ -322,7 +322,7 @@ function PersonFormInner({
           ...payload,
           id: person.id,
         });
-        toast.success("আনসারের তথ্য সফলভাবে আপডেট করা হয়েছে");
+        toast.success("আনসারের তথ্য আপডেট করা হয়েছে");
         onSuccess();
         onCancel();
       } else {
@@ -330,7 +330,7 @@ function PersonFormInner({
           ...payload,
           groupId: isTopRole || groupId === "none" ? null : groupId,
         });
-        toast.success("নতুন আনসার সফলভাবে নিবন্ধিত হয়েছে");
+        toast.success("নতুন আনসার নিবন্ধিত হয়েছে");
 
         if (keepOpen) {
           onSuccess();
@@ -598,7 +598,7 @@ function PersonFormInner({
               />
               {warnings.badgeNo && (
                 <p
-                  className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1 leading-snug"
+                  className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-snug"
                   aria-live="polite"
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -620,7 +620,7 @@ function PersonFormInner({
                 groups={activeGroups}
                 disabled={loading}
               />
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 {t.personForm.groupOptionalHelp}
               </p>
             </div>
@@ -655,14 +655,14 @@ function PersonFormInner({
             variant="outline"
             onClick={onCancel}
             disabled={loading}
-            className="flex-1 sm:flex-initial sm:min-w-24 text-xs sm:text-sm active:scale-[0.96] transition-transform"
+            className="flex-1 sm:flex-initial sm:min-w-24"
           >
             {sessionAddedCount > 0 ? "সম্পন্ন" : t.personForm.cancel}
           </Button>
           <Button
             type="submit"
             disabled={loading}
-            className="flex-1 sm:flex-initial sm:min-w-28 text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
+            className="flex-1 sm:flex-initial sm:min-w-28"
           >
             {loading ? (
               <span className="flex items-center gap-1.5">
@@ -723,7 +723,7 @@ export function PersonSheetForm({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-lg sm:rounded-xl"
+        className="w-full sm:max-w-2xl max-h-[92vh] p-0 flex flex-col gap-0 overflow-hidden border border-border bg-card rounded-xl"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <div className="flex items-center justify-between gap-3">

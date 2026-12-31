@@ -17,7 +17,10 @@ import {
   Users,
   ArrowUp,
   ArrowDown,
+  Rows3,
+  AlignJustify,
 } from "lucide-react";
+import { useTableDensity } from "@/lib/use-table-density";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   DndContext,
@@ -51,8 +54,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import { cn } from "@/lib/utils";
-import { getBadgeColorClass } from "@/lib/badge-colors";
+import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
 import { Label } from "@/components/ui/label";
 import {
   Tooltip,
@@ -128,6 +133,9 @@ interface SortableReportRowProps {
   isPending: boolean;
   departmentBadgePrefix?: string;
   isHighlighted?: boolean;
+  rowHeightClass?: string;
+  isSelected?: boolean;
+  onToggleSelect?: (shiftKey: boolean) => void;
   onCellUpdated: (
     personId: string,
     field: keyof GroupReportRow,
@@ -158,6 +166,9 @@ function SortableReportRow({
   isPending,
   departmentBadgePrefix,
   isHighlighted = false,
+  rowHeightClass = "h-[46px]",
+  isSelected = false,
+  onToggleSelect,
   onCellUpdated,
   onPromoteToTop,
   onMoveStep,
@@ -179,6 +190,7 @@ function SortableReportRow({
   });
 
   const isAssistant = row.membershipRole === "assistant_group_leader";
+  const shiftKeyRef = useRef(false);
 
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(
@@ -199,16 +211,43 @@ function SortableReportRow({
             style={style}
             className={
               isDragging
-                ? "bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md"
+                ? `${rowHeightClass} bg-muted [&>td]:bg-muted border-y-2 border-primary [&>td]:border-y-2 [&>td]:border-primary font-medium z-50 shadow-md`
                 : isHighlighted
-                ? "bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary font-medium transition-colors duration-1000"
+                ? `${rowHeightClass} bg-primary/20 hover:bg-primary/25 border-l-4 border-l-primary font-medium transition-colors duration-1000`
+                : isSelected
+                ? `${rowHeightClass} bg-primary/8 hover:bg-primary/12 border-l-2 border-l-primary transition-colors`
                 : isAssistant
-                ? "bg-primary/5 hover:bg-primary/10 border-l-4 border-l-primary font-medium"
-                : "hover:bg-muted/40 transition-colors"
+                ? `${rowHeightClass} bg-primary/5 hover:bg-primary/10 focus-within:bg-primary/12 border-l-4 border-l-primary font-medium`
+                : `${rowHeightClass} hover:bg-muted/40 focus-within:bg-muted/25 transition-colors`
             }
           />
         }
       >
+        {/* Selection checkbox column */}
+        {onToggleSelect && (
+          <TableCell
+            className="w-14 p-0 text-center select-none"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => {
+              shiftKeyRef.current = e.shiftKey;
+            }}
+            onKeyDown={(e) => {
+              shiftKeyRef.current = e.shiftKey;
+            }}
+          >
+            <div className="flex items-center justify-center">
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={() => {
+                  onToggleSelect(shiftKeyRef.current);
+                  shiftKeyRef.current = false;
+                }}
+                aria-label={`${row.name} নির্বাচন করুন`}
+              />
+            </div>
+          </TableCell>
+        )}
+
         {/* Drag handle column */}
       {canManage && (
         <TableCell className="w-10 text-center px-1">
@@ -239,19 +278,19 @@ function SortableReportRow({
         </TableCell>
       )}
 
-      {/* ক্র. নং (Non-editable, auto serial) */}
-      <TableCell className="w-16 text-center font-mono font-bold">
+      {/* ক্র. নং (Right-aligned tabular) */}
+      <TableCell className="w-14 text-right pr-3 font-mono tabular-nums text-xs font-semibold text-muted-foreground">
         {enToBnDigits(originalIndex + 1)}
       </TableCell>
 
-      {/* ব্যাজ নং (Inline editable) */}
-      <TableCell className="w-28 text-center font-mono font-semibold p-1">
+      {/* ব্যাজ নং (Inline editable, right-aligned tabular) */}
+      <TableCell className="w-28 text-right font-mono font-semibold p-1 pr-2">
         <InlineEditableCell
           personId={row.personId}
           field="badgeNoOriginal"
           value={row.badgeNo}
           canEdit={canEdit}
-          align="center"
+          align="right"
           placeholder="নেই"
           badgePrefix={departmentBadgePrefix}
           onSuccess={(newVal) =>
@@ -260,48 +299,52 @@ function SortableReportRow({
         />
       </TableCell>
 
-      {/* ধরন (Derived from designation/badge, non-editable) */}
-      <TableCell className="w-24 text-center">
+      {/* ধরন (Quiet neutral chip + 6px crimson dot) */}
+      <TableCell className="w-24 text-left px-2">
         <span
           className={cn(
-            "inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold select-none",
+            "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border text-xs font-medium select-none",
             getBadgeColorClass(row.badgeTypeLabel)
           )}
         >
-          {row.badgeTypeLabel}
+          <span
+            aria-hidden="true"
+            className={cn("size-1.5 rounded-full shrink-0", getBadgeDotColorClass(row.badgeTypeLabel))}
+          />
+          <span>{row.badgeTypeLabel}</span>
         </span>
       </TableCell>
 
-      {/* আইডি নং (Inline editable) */}
-      <TableCell className="w-32 text-center font-mono uppercase text-xs p-1">
+      {/* আইডি নং (Left-aligned monospace) */}
+      <TableCell className="w-32 text-left font-mono uppercase text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="ansarId"
           value={row.ansarId}
           canEdit={canEdit}
-          align="center"
+          align="left"
           onSuccess={(newVal) =>
             onCellUpdated(row.personId, "ansarId", newVal)
           }
         />
       </TableCell>
 
-      {/* কোড নং (Inline editable) */}
-      <TableCell className="w-28 text-center font-mono uppercase text-xs p-1">
+      {/* কোড নং (Left-aligned monospace) */}
+      <TableCell className="w-28 text-left font-mono uppercase text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="codeNo"
           value={row.codeNo}
           canEdit={canEdit}
-          align="center"
+          align="left"
           onSuccess={(newVal) =>
             onCellUpdated(row.personId, "codeNo", newVal)
           }
         />
       </TableCell>
 
-      {/* নাম ও ভূমিকা (Inline editable name, assistant badge removed as requested) */}
-      <TableCell className="w-48 p-1">
+      {/* নাম ও ভূমিকা (Sticky on narrow screens, Inline editable name) */}
+      <TableCell className="w-48 p-1 sticky left-0 z-10 bg-card lg:static lg:bg-transparent">
         <InlineEditableCell
           personId={row.personId}
           field="fullName"
@@ -314,14 +357,14 @@ function SortableReportRow({
         />
       </TableCell>
 
-      {/* মোবাইল নং (Inline editable) */}
-      <TableCell className="w-36 text-center font-mono text-xs p-1">
+      {/* মোবাইল নং (Left-aligned tabular) */}
+      <TableCell className="w-36 text-left font-mono tabular-nums text-xs p-1">
         <InlineEditableCell
           personId={row.personId}
           field="phone"
           value={row.phone}
           canEdit={canEdit}
-          align="center"
+          align="left"
           renderValue={(val) => (val ? formatBangladeshiPhone(val) : "—")}
           onSuccess={(newVal) =>
             onCellUpdated(row.personId, "phone", newVal)
@@ -838,6 +881,9 @@ export function GroupReportPreviewTable({
     );
   });
 
+  const visibleRowIds = useMemo(() => filteredRows.map(getRowId), [filteredRows]);
+  const selection = useRangeSelection({ visibleIds: visibleRowIds });
+
   const originalIndexMap = useMemo(() => {
     const map = new Map<string, number>();
     for (let i = 0; i < tableRows.length; i++) {
@@ -846,10 +892,12 @@ export function GroupReportPreviewTable({
     return map;
   }, [tableRows]);
 
-  const totalColumns = 9 + (canManage ? 2 : 0);
+  const totalColumns = 10 + (canManage ? 2 : 0);
 
   const parentRef = useRef<HTMLDivElement>(null);
-  const ROW_HEIGHT = 48;
+  const { density, toggleDensity } = useTableDensity("comfortable");
+  const ROW_HEIGHT = density === "compact" ? 36 : 46;
+  const rowHeightClass = density === "compact" ? "h-[36px]" : "h-[46px]";
 
   const rowVirtualizer = useVirtualizer({
     count: filteredRows.length,
@@ -858,6 +906,10 @@ export function GroupReportPreviewTable({
     overscan: 8,
     initialRect: { width: 1000, height: 800 },
   });
+
+  useEffect(() => {
+    rowVirtualizer.measure();
+  }, [ROW_HEIGHT, rowVirtualizer]);
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
@@ -873,17 +925,17 @@ export function GroupReportPreviewTable({
       : 0;
 
   return (
-    <div className="flex flex-col h-full min-h-0 gap-3">
-      {/* Search Bar & Total Members Count */}
-      <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    <div className="flex flex-col h-full min-h-0 gap-2.5">
+      {/* Compact Search Bar & Smart Badge Controls */}
+      <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 flex-1">
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input
               placeholder={t.people.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 text-base sm:text-sm h-9"
+              className="pl-8 text-base sm:text-[13px] h-8"
             />
           </div>
 
@@ -891,17 +943,17 @@ export function GroupReportPreviewTable({
             <button
               type="button"
               onClick={() => setShowMissingBadgeOnly(!showMissingBadgeOnly)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors border ${
+              className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium transition-colors border ${
                 showMissingBadgeOnly
-                  ? "bg-amber-600 text-white border-amber-700 shadow-sm"
-                  : "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
+                  ? "bg-secondary text-foreground border-foreground/30 font-semibold"
+                  : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)] hover:opacity-85"
               }`}
               title={t.groupDetails.missingBadgeAlert}
             >
-              <AlertCircle className="h-3.5 w-3.5" />
+              <AlertCircle className="size-3.5" />
               <span>{enToBnDigits(missingBadgeCount)} {t.groupDetails.missingBadgeAlert}</span>
               {showMissingBadgeOnly && (
-                <span className="text-[10px] bg-black/20 px-1 py-0.2 rounded font-mono">
+                <span className="text-xs bg-muted px-1.5 py-0 rounded-sm font-mono">
                   {t.groupDetails.missingBadgeActive}
                 </span>
               )}
@@ -909,14 +961,35 @@ export function GroupReportPreviewTable({
           )}
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-3 text-sm text-muted-foreground font-medium shrink-0">
+        <div className="flex items-center justify-between sm:justify-end gap-3 text-[13px] text-muted-foreground font-medium shrink-0">
           <span>
             {t.groupDetails.totalAnsars}{" "}
-            <span className="font-mono font-bold text-foreground tabular-nums">
+            <span className="font-mono font-semibold text-foreground tabular-nums">
               {enToBnDigits(tableRows.length)}
             </span>{" "}
             {t.common.personCount}
           </span>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            onClick={toggleDensity}
+            aria-pressed={density === "compact"}
+            aria-label={
+              density === "compact"
+                ? "স্বাভাবিক সারির উচ্চতায় যান"
+                : "কমপ্যাক্ট সারির উচ্চতায় যান"
+            }
+            title={density === "compact" ? "স্বাভাবিক সারি" : "কমপ্যাক্ট সারি"}
+            className="text-muted-foreground hover:text-foreground shrink-0"
+          >
+            {density === "compact" ? (
+              <Rows3 className="size-3.5" />
+            ) : (
+              <AlignJustify className="size-3.5" />
+            )}
+          </Button>
 
           {canManage && groupId && (
             <div className="flex items-center gap-1.5">
@@ -925,12 +998,11 @@ export function GroupReportPreviewTable({
                 variant="outline"
                 size="sm"
                 onClick={() => setSmartBadgeOpen(true)}
-                className="h-8 gap-1.5 text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5 hover:border-primary/50 active:scale-[0.96] transition-transform"
               >
-                <IdCard className="h-3.5 w-3.5" />
+                <IdCard className="size-3.5 text-muted-foreground" />
                 <span>{t.groupDetails.assignBadge}</span>
                 {missingBadgeCount > 0 && (
-                  <span className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
+                  <span className="inline-flex items-center justify-center rounded-sm px-1.5 py-0 text-xs font-mono font-semibold tabular-nums bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
                     {enToBnDigits(missingBadgeCount)}
                   </span>
                 )}
@@ -941,11 +1013,11 @@ export function GroupReportPreviewTable({
                   render={
                     <Button
                       variant="outline"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-foreground active:scale-[0.96] transition-transform"
+                      size="icon-sm"
+                      className="text-muted-foreground hover:text-foreground"
                       title={t.groupDetails.assignBadge}
                     >
-                      <MoreHorizontal className="h-3.5 w-3.5" />
+                      <MoreHorizontal className="size-3.5" />
                       <span className="sr-only">{t.groupDetails.moreOptions}</span>
                     </Button>
                   }
@@ -974,10 +1046,34 @@ export function GroupReportPreviewTable({
         </div>
       </div>
 
+      {selection.selectedIds.length > 0 && (
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-foreground tabular-nums">
+              {enToBnDigits(selection.selectedIds.length)} জন নির্বাচিত
+            </span>
+            {selection.hiddenSelectedCount > 0 && (
+              <span className="text-muted-foreground tabular-nums">
+                ({enToBnDigits(selection.visibleSelectedCount)} জন দৃশ্যমান)
+              </span>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={selection.clearAll}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            নির্বাচন বাতিল
+          </Button>
+        </div>
+      )}
+
       {/* Virtualized Table Container */}
       <div
         ref={parentRef}
-        className="flex-1 min-h-0 rounded-md border bg-card overflow-auto relative"
+        className="flex-1 min-h-0 rounded-lg border border-border bg-card overflow-auto relative"
       >
         <DndContext
           id={groupId ? `group-report-dnd-${groupId}` : "group-report-dnd"}
@@ -991,20 +1087,38 @@ export function GroupReportPreviewTable({
             strategy={verticalListSortingStrategy}
           >
             <Table className="table-fixed min-w-[1050px] w-full">
-              <TableHeader className="sticky top-0 z-20 bg-muted/95 border-b border-border shadow-2xs backdrop-blur-none">
-                <TableRow>
+              <TableHeader className="sticky top-0 z-20 bg-muted/65 border-b border-border">
+                <TableRow className="h-10 hover:bg-transparent">
+                  <TableHead className="w-14 p-0 text-center">
+                    <div className="flex items-center justify-center">
+                      <SelectionHeaderMenu
+                        visibleIds={visibleRowIds}
+                        totalSelectedCount={selection.selectedIds.length}
+                        visibleSelectedCount={selection.visibleSelectedCount}
+                        allVisibleSelected={selection.allVisibleSelected}
+                        someVisibleSelected={selection.someVisibleSelected}
+                        onToggleAllVisible={selection.toggleAllVisible}
+                        onSelectAllVisible={selection.selectAllVisible}
+                        onInvertVisible={selection.invertVisible}
+                        onClearAll={selection.clearAll}
+                        onApplyInterval={selection.applyInterval}
+                        locale="bn"
+                        ariaLabel="দৃশ্যমান সকল সদস্য নির্বাচন করুন"
+                      />
+                    </div>
+                  </TableHead>
                   {canManage && (
                     <TableHead className="w-10 text-center px-1">
                       <span className="sr-only">{t.groups.dragDropTip}</span>
                     </TableHead>
                   )}
-                  <TableHead className="w-16 text-center">{t.groupDetails.tableColSerial}</TableHead>
-                  <TableHead className="w-28 text-center">{t.groupDetails.tableColBadge}</TableHead>
-                  <TableHead className="w-24 text-center">{t.designations.badgeType}</TableHead>
-                  <TableHead className="w-32 text-center">{t.groupDetails.tableColAnsarId}</TableHead>
-                  <TableHead className="w-28 text-center">{t.groupDetails.tableColCode}</TableHead>
-                  <TableHead className="w-48 text-left">{t.groupDetails.tableColName}</TableHead>
-                  <TableHead className="w-36 text-center">{t.groupDetails.tableColPhone}</TableHead>
+                  <TableHead className="w-14 text-right pr-3">{t.groupDetails.tableColSerial}</TableHead>
+                  <TableHead className="w-28 text-right pr-3">{t.groupDetails.tableColBadge}</TableHead>
+                  <TableHead className="w-24 text-left px-2">{t.designations.badgeType}</TableHead>
+                  <TableHead className="w-32 text-left">{t.groupDetails.tableColAnsarId}</TableHead>
+                  <TableHead className="w-28 text-left">{t.groupDetails.tableColCode}</TableHead>
+                  <TableHead className="w-48 text-left sticky left-0 z-30 bg-muted/85 lg:static lg:bg-transparent">{t.groupDetails.tableColName}</TableHead>
+                  <TableHead className="w-36 text-left">{t.groupDetails.tableColPhone}</TableHead>
                   <TableHead className="w-36 text-left">{t.groupDetails.tableColFather}</TableHead>
                   <TableHead className="w-36 text-left">{t.groupDetails.tableColMother}</TableHead>
                   {canManage && (
@@ -1079,6 +1193,11 @@ export function GroupReportPreviewTable({
                           isPending={isPending}
                           isHighlighted={
                             row.personId === highlightedPersonId
+                          }
+                          rowHeightClass={rowHeightClass}
+                          isSelected={selection.selectedSet.has(rowId)}
+                          onToggleSelect={(shiftKey) =>
+                            selection.toggleRow(rowId, virtualRow.index, shiftKey)
                           }
                           onCellUpdated={handleCellUpdated}
                           onPromoteToTop={handlePromoteToTop}

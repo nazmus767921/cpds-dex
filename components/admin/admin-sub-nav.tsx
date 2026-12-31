@@ -39,8 +39,8 @@ export function AdminSubNav() {
   const { locale } = useI18n();
 
   return (
-    <div className="border-b border-border mb-6">
-      <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto pb-px">
+    <div className="max-w-5xl border-b border-border mb-6">
+      <div className="flex items-center gap-1.5 overflow-x-auto -mb-px">
         {adminTabs.map((tab) => {
           const isActive =
             pathname === tab.href || pathname.startsWith(`${tab.href}/`);
@@ -52,14 +52,19 @@ export function AdminSubNav() {
               key={tab.href}
               href={tab.href}
               className={cn(
-                "inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap transition-colors duration-150 rounded-t-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex items-center gap-2 px-3 py-2.5 text-[13.5px] font-medium border-b-2 whitespace-nowrap transition-colors duration-150 rounded-t-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
-                  ? "border-primary text-foreground font-semibold"
+                  ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              <Icon className="size-3.5 sm:size-4 shrink-0" />
+              <Icon
+                className={cn(
+                  "size-4 shrink-0 transition-colors",
+                  isActive ? "text-primary" : "text-muted-foreground"
+                )}
+              />
               <span>{title}</span>
             </Link>
           );

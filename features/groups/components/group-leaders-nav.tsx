@@ -4,7 +4,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Search, X, Users, ChevronRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 import { extractBadgeSuffix } from "@/domain/groups/group-badge-helpers";
 import { compareBadgeNumbers } from "@/domain/people/badge-sorter";
@@ -39,7 +38,6 @@ export function GroupLeadersNavContent({
   const [query, setQuery] = useState("");
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
-  // Sort groups naturally by leader badge number, tiebreak by sortOrder
   const sortedGroups = useMemo(() => {
     return [...groups].sort((a, b) => {
       const cmp = compareBadgeNumbers(
@@ -51,7 +49,6 @@ export function GroupLeadersNavContent({
     });
   }, [groups]);
 
-  // Real-time client search by leader name, badge number, suffix, or computed slug
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return sortedGroups;
@@ -69,7 +66,6 @@ export function GroupLeadersNavContent({
     });
   }, [sortedGroups, query]);
 
-  // Auto-scroll active group into view on initial mount and route change
   useEffect(() => {
     if (activeItemRef.current) {
       activeItemRef.current.scrollIntoView({
@@ -80,7 +76,7 @@ export function GroupLeadersNavContent({
   }, [activeGroupId]);
 
   return (
-    <div className={cn("flex flex-col h-full bg-card select-none", className)}>
+    <div className={cn("flex flex-col h-full bg-muted/20 select-none", className)}>
       {/* Search Bar & Header */}
       <div className="p-3 border-b border-border space-y-2 shrink-0">
         <div className="flex items-center justify-between">
@@ -88,7 +84,7 @@ export function GroupLeadersNavContent({
             <Users className="size-3.5 text-muted-foreground" />
             <span>গ্রুপ তালিকা</span>
           </div>
-          <Badge variant="secondary" className="font-mono tabular-nums text-[11px] px-1.5 py-0">
+          <Badge variant="secondary" className="font-mono tabular-nums text-xs px-1.5 py-0">
             {`${enToBnDigits(groups.length)}টি`}
           </Badge>
         </div>
@@ -99,7 +95,7 @@ export function GroupLeadersNavContent({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="নাম বা ব্যাজ দিয়ে খুঁজুন..."
-            className="h-8 pl-8 pr-7 text-base sm:text-xs bg-background/50 focus-visible:ring-1"
+            className="h-8 pl-8 pr-7 text-base sm:text-xs bg-card focus-visible:ring-1"
           />
           {query.length > 0 && (
             <button
@@ -114,14 +110,14 @@ export function GroupLeadersNavContent({
         </div>
 
         {query.trim().length > 0 && (
-          <div className="text-[11px] text-muted-foreground font-mono tabular-nums px-0.5">
+          <div className="text-xs text-muted-foreground font-mono tabular-nums px-0.5">
             {`${enToBnDigits(filteredGroups.length)}টি গ্রুপ পাওয়া গেছে`}
           </div>
         )}
       </div>
 
       {/* Scrollable Group Leaders List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1 min-h-0">
+      <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 min-h-0">
         {filteredGroups.length === 0 ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             কোনো গ্রুপ পাওয়া যায়নি
@@ -139,33 +135,40 @@ export function GroupLeadersNavContent({
                 prefetch={true}
                 onClick={onItemClick}
                 className={cn(
-                  "group flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors duration-100 outline-none select-none",
-                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                  "group relative flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden",
+                  "focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "bg-primary/10 text-primary font-medium border border-primary/40"
-                    : "border border-transparent text-foreground hover:bg-muted/70 hover:text-foreground"
+                    ? "bg-card text-foreground font-medium border border-primary/30"
+                    : "border border-transparent text-foreground/80 hover:bg-muted/80 hover:text-foreground"
                 )}
                 title={`গ্রুপ লিডার: ${g.leader.fullName} | ব্যাজ: ${g.leader.badgeNoOriginal || "নেই"} | সদস্য: ${enToBnDigits(g.memberCount)} জন`}
               >
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
+                  />
+                )}
+
                 {/* 2nd Part of Badge Number */}
                 <span
                   className={cn(
-                    "inline-flex items-center justify-center min-w-[1.75rem] h-5 px-1 rounded font-mono tabular-nums text-[11px] font-semibold border shrink-0 leading-none",
+                    "inline-flex items-center justify-center min-w-[1.75rem] h-5 px-1 rounded-sm font-mono tabular-nums text-xs font-semibold border shrink-0 leading-none",
                     isActive
-                      ? "border-primary/40 bg-background text-primary"
-                      : "border-border/70 bg-muted/40 text-muted-foreground group-hover:border-border"
+                      ? "border-primary/35 bg-[var(--status-success-bg)] text-primary"
+                      : "border-border bg-card text-muted-foreground"
                   )}
                 >
                   {badgeSuffix}
                 </span>
 
                 {/* Leader Name */}
-                <span className="truncate flex-1 font-medium leading-relaxed">
+                <span className="truncate flex-1 font-medium leading-snug">
                   {g.leader.fullName}
                 </span>
 
-                {/* Member Count Pill */}
-                <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0 pl-1">
+                {/* Member Count */}
+                <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0 pl-1">
                   {enToBnDigits(g.memberCount)}
                 </span>
               </Link>
@@ -178,7 +181,7 @@ export function GroupLeadersNavContent({
 }
 
 /**
- * Desktop Left Sidebar for navigating through group leaders.
+ * Flush Desktop Master-Detail Pane for navigating through group leaders.
  */
 export function GroupLeadersSidebar({
   groups,
@@ -192,7 +195,7 @@ export function GroupLeadersSidebar({
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col w-64 xl:w-72 shrink-0 border border-border rounded-lg overflow-hidden bg-card lg:h-full lg:max-h-full",
+        "hidden lg:flex flex-col w-56 xl:w-64 shrink-0 border-r border-border overflow-hidden bg-muted/20 lg:h-full lg:max-h-full",
         className
       )}
       aria-label="গ্রুপ লিডার নেভিগেশন"
@@ -225,20 +228,20 @@ export function GroupLeadersMobileDrawer({
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="h-9 gap-2 px-3 text-xs font-normal border-border w-full justify-between bg-card hover:bg-accent"
+        className="h-9 gap-2 px-3 text-[13px] font-normal border-border w-full justify-between bg-muted/30 hover:bg-muted/60"
         aria-label="সকল গ্রুপ তালিকা দেখুন"
       >
         <div className="flex items-center gap-2 truncate">
           <Users className="size-3.5 text-muted-foreground shrink-0" />
           <span className="text-muted-foreground text-xs">গ্রুপ:</span>
-          <span className="font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded border bg-muted/60 text-[11px] shrink-0">
+          <span className="font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded-sm border border-border bg-card text-xs shrink-0">
             {currentBadgeSuffix}
           </span>
           <span className="truncate font-medium text-foreground">
             {currentLeaderName}
           </span>
         </div>
-        <div className="flex items-center gap-1 shrink-0 text-muted-foreground text-[11px]">
+        <div className="flex items-center gap-1 shrink-0 text-muted-foreground text-xs font-mono tabular-nums">
           <span>{`${enToBnDigits(groups.length)}টি`}</span>
           <ChevronRight className="size-3.5" />
         </div>
@@ -249,7 +252,7 @@ export function GroupLeadersMobileDrawer({
           <SheetHeader className="sr-only">
             <SheetTitle>গ্রুপ লিডার নেভিগেশন</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-hidden pt-6">
+          <div className="flex-1 overflow-hidden">
             <GroupLeadersNavContent
               groups={groups}
               activeGroupId={activeGroupId}

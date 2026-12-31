@@ -1,38 +1,31 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Hind_Siliguri } from "next/font/google"
+import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { LanguageProvider } from "@/lib/i18n"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { Toaster } from "@/components/ui/sonner"
-import { DesktopDownloadListener } from "@/components/layout/download-toast-listener"
-import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone"
+import "./globals.css";
+import { ThemeProvider } from "@/components/theme-provider";
+import { LanguageProvider } from "@/lib/i18n";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/sonner";
+import { DesktopDownloadListener } from "@/components/layout/download-toast-listener";
+import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone";
 import { cn } from "@/lib/utils";
 import { Agentation } from "agentation";
 
 const geistSans = Geist({
   subsets: ["latin"],
   variable: "--font-geist-sans",
-})
+});
 
-const geistHeading = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist-heading",
-})
-
-const hindSiliguri = Hind_Siliguri({
+const notoBengali = Noto_Sans_Bengali({
   subsets: ["bengali"],
-  variable: "--font-hind-siliguri",
+  variable: "--font-noto-bengali",
   weight: ["400", "500", "600", "700"],
-})
+});
 
-const fontMono = Geist_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
-})
-
-
+  variable: "--font-geist-mono",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -56,13 +49,18 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html
       lang="bn"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", geistSans.variable, hindSiliguri.variable, geistHeading.variable)}
+      className={cn(
+        "antialiased font-sans",
+        geistSans.variable,
+        notoBengali.variable,
+        geistMono.variable
+      )}
     >
       <body>
         <ThemeProvider>
@@ -71,12 +69,12 @@ export default function RootLayout({
               {children}
               <DesktopDownloadListener />
               <GlobalFileDropzone />
-              <Toaster richColors position="top-right" />
+              <Toaster position="bottom-right" />
             </TooltipProvider>
           </LanguageProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === "development" && <Agentation endpoint="http://localhost:3000" />}
       </body>
     </html>
-  )
+  );
 }

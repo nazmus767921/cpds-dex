@@ -67,35 +67,33 @@ export function GroupHeaderCard({
   const isReady = readinessIssues.length === 0;
 
   return (
-    <div className="space-y-4">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+    <div className="space-y-2.5 pb-2.5 border-b border-border">
+      {/* Compact Group Identity & Action Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Leader & Assistant Info */}
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2.5 min-w-0">
           <Button
             variant="outline"
-            size="sm"
-            className="h-9 w-9 p-0 shrink-0 mt-0.5 active:scale-[0.96] transition-transform"
+            size="icon-sm"
+            className="shrink-0 mt-0.5"
             nativeButton={false}
             render={
               <Link href="/groups">
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowLeft className="size-4" />
                 <span className="sr-only">{t.groupDetails.backToGroups}</span>
               </Link>
             }
           />
-          <div className="space-y-1.5">
+          <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-semibold text-foreground flex items-center gap-2">
-                <span>{t.groupDetails.groupLeader}: {group.leader.fullName}</span>
+              <h1 className="text-lg sm:text-xl font-semibold text-foreground leading-snug">
+                {t.groupDetails.groupLeader}: {group.leader.fullName}
               </h1>
               {group.leader.badgeNoOriginal && (
-                <Badge
-                  variant="outline"
-                  className="font-mono text-xs bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 font-semibold tabular-nums"
-                >
-                  {t.groupDetails.badge}: {group.leader.badgeNoOriginal}
-                </Badge>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-0.5 rounded-sm border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] font-semibold tabular-nums">
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--badge-group-leader-dot)]" />
+                  <span>{t.groupDetails.badge}: {group.leader.badgeNoOriginal}</span>
+                </span>
               )}
               {group.leader.phone && (
                 <span className="font-mono text-xs text-muted-foreground tabular-nums hidden md:inline">
@@ -107,14 +105,14 @@ export function GroupHeaderCard({
                   render={
                     <button
                       type="button"
-                      className="inline-flex items-center text-muted-foreground hover:text-foreground focus:outline-none"
+                      className="inline-flex items-center text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
                       aria-label={t.groupDetails.reportRuleInfo}
                     >
-                      <Info className="size-4 text-muted-foreground hover:text-primary transition-colors" />
+                      <Info className="size-3.5 text-muted-foreground hover:text-primary transition-colors" />
                     </button>
                   }
                 />
-                <TooltipContent side="right" className="max-w-xs text-xs">
+                <TooltipContent side="right" className="max-w-xs">
                   {t.groupDetails.reportRuleTooltip}
                 </TooltipContent>
               </Tooltip>
@@ -129,12 +127,12 @@ export function GroupHeaderCard({
                     <span>{t.groupDetails.assistantLeaderTitle}: {group.assistantLeader.fullName}</span>
                   </span>
                   {group.assistantLeader.badgeNoOriginal && (
-                    <Badge variant="outline" className="font-mono text-[11px] py-0 h-4.5 tabular-nums">
+                    <Badge variant="secondary" className="font-mono text-xs py-0 tabular-nums">
                       {t.groupDetails.badge}: {group.assistantLeader.badgeNoOriginal}
                     </Badge>
                   )}
                   {group.assistantLeader.phone && (
-                    <span className="font-mono text-[11px] tabular-nums hidden sm:inline">
+                    <span className="font-mono text-xs tabular-nums hidden sm:inline">
                       {formatBangladeshiPhone(group.assistantLeader.phone)}
                     </span>
                   )}
@@ -142,7 +140,7 @@ export function GroupHeaderCard({
                     <button
                       type="button"
                       onClick={() => setChangeAssistantOpen(true)}
-                      className="text-[11px] font-medium text-primary hover:underline hover:text-primary/80 transition-colors ml-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-1 active:scale-[0.96]"
+                      className="text-xs font-medium text-primary hover:underline ml-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm px-1"
                     >
                       {t.groupDetails.changeAssistantAction}
                     </button>
@@ -150,8 +148,8 @@ export function GroupHeaderCard({
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-2">
-                  <span className="text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 font-medium text-xs">
-                    <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="text-[var(--status-warning)] inline-flex items-center gap-1 font-medium text-xs">
+                    <AlertTriangle className="size-3.5 shrink-0" />
                     <span>{t.groupDetails.noAssistantAssigned}</span>
                   </span>
                   {canManage && (
@@ -160,7 +158,7 @@ export function GroupHeaderCard({
                       variant="outline"
                       size="xs"
                       onClick={() => setChangeAssistantOpen(true)}
-                      className="h-5 px-1.5 text-[11px] font-medium border-dashed border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/10 active:scale-[0.96] transition-transform"
+                      className="h-6 px-2 text-xs border-[var(--status-warning-border)] text-[var(--status-warning)] hover:bg-[var(--status-warning-bg)]"
                     >
                       + {t.groupDetails.setAssistantAction}
                     </Button>
@@ -171,52 +169,43 @@ export function GroupHeaderCard({
           </div>
         </div>
 
-        {/* Top-Right: Readiness Chip, Download Menu, Secondary Actions */}
+        {/* Top-Right Uniform h-8 (32px) Controls */}
         <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-          {/* Readiness Chip */}
           {isReady ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+            <Badge variant="success" className="h-7 px-2.5 gap-1.5">
+              <CheckCircle2 className="size-3.5" />
               <span>{t.groupDetails.readyBadge}</span>
-            </span>
+            </Badge>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
-              <AlertTriangle className="h-3.5 w-3.5" />
+            <Badge variant="warning" className="h-7 px-2.5 gap-1.5">
+              <AlertTriangle className="size-3.5" />
               <span>{t.groupDetails.needsFixBadge}</span>
-            </span>
+            </Badge>
           )}
 
-          {/* Download Menu */}
           <GroupDownloadMenu
             groupId={group.id}
             exportSlug={group.computedExportSlug}
             previewRows={previewRows}
           />
 
-          {/* Add Member Button */}
           {canManage && onAddMember && (
-            <Button
-              size="sm"
-              onClick={onAddMember}
-              className="gap-1.5 font-medium text-xs sm:text-sm h-9"
-            >
-              <UserPlus className="h-4 w-4" />
+            <Button size="sm" onClick={onAddMember}>
+              <UserPlus className="size-3.5" />
               <span>{t.groupDetails.addAnsar}</span>
             </Button>
           )}
 
-          {/* Secondary Actions Menu (⋯) */}
           {canUpdate && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
                     variant="outline"
-                    size="icon"
-                    className="h-9 w-9 active:scale-[0.96] transition-transform"
+                    size="icon-sm"
                     aria-label={t.groupDetails.moreOptions}
                   >
-                    <MoreHorizontal className="h-4 w-4" />
+                    <MoreHorizontal className="size-4" />
                   </Button>
                 }
               />
@@ -226,7 +215,7 @@ export function GroupHeaderCard({
                     onClick={() => setEditLeaderOpen(true)}
                     className="cursor-pointer gap-2"
                   >
-                    <UserCog className="h-4 w-4" />
+                    <UserCog className="size-4 text-muted-foreground" />
                     <span>{t.groupDetails.changeLeader}</span>
                   </DropdownMenuItem>
                   {canManage && (
@@ -234,7 +223,7 @@ export function GroupHeaderCard({
                       onClick={() => setChangeAssistantOpen(true)}
                       className="cursor-pointer gap-2"
                     >
-                      <UserCheck className="h-4 w-4 text-primary" />
+                      <UserCheck className="size-4 text-muted-foreground" />
                       <span>{t.groupDetails.changeAssistantAction}</span>
                     </DropdownMenuItem>
                   )}
@@ -242,7 +231,7 @@ export function GroupHeaderCard({
                     onClick={() => setEditSlugOpen(true)}
                     className="cursor-pointer gap-2"
                   >
-                    <FileSpreadsheet className="h-4 w-4" />
+                    <FileSpreadsheet className="size-4 text-muted-foreground" />
                     <span>{t.groupDetails.changeSlug}</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -252,61 +241,46 @@ export function GroupHeaderCard({
         </div>
       </div>
 
-      {/* Readiness Warning Banner (if not ready) */}
+      {/* Compact Inline Readiness Strip (Zero Double-Box Bloat) */}
       {!isReady && (
-        <div className="bg-amber-500/10 border border-amber-500/25 rounded-lg p-3 text-xs text-amber-900 dark:text-amber-300 space-y-2">
-          <div className="font-semibold flex items-center gap-1.5">
-            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>{t.groupDetails.readinessIssuesTitle}</span>
-          </div>
-          <div className="space-y-1.5">
+        <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {readinessIssues.map((issue, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-background/80 dark:bg-background/60 border border-amber-500/25 rounded-md px-3 py-2"
-              >
-                <div className="flex items-center gap-2 text-muted-foreground font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
-                  <span>
-                    {issue.code === "GROUP_MISSING_ASSISTANT_LEADER"
-                      ? t.groupDetails.issueMissingAssistant
-                      : issue.code === "GROUP_NO_MEMBERS"
-                      ? t.groupDetails.issueNoMembers
-                      : issue.messageBn}
-                  </span>
-                </div>
+              <div key={idx} className="inline-flex items-center gap-2 text-foreground">
+                <span className="size-1.5 rounded-full bg-[var(--status-warning-dot)] shrink-0" />
+                <span className="font-medium">
+                  {issue.code === "GROUP_MISSING_ASSISTANT_LEADER"
+                    ? t.groupDetails.issueMissingAssistant
+                    : issue.code === "GROUP_NO_MEMBERS"
+                    ? t.groupDetails.issueNoMembers
+                    : issue.messageBn}
+                </span>
                 {issue.code === "GROUP_MISSING_ASSISTANT_LEADER" && canManage && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="xs"
                     onClick={() => setChangeAssistantOpen(true)}
-                    className="h-6 px-2.5 text-[11px] font-semibold self-start sm:self-auto bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 active:scale-[0.96] transition-transform shrink-0"
+                    className="font-semibold text-primary hover:underline"
                   >
-                    {t.groupDetails.setAssistantAction}
-                  </Button>
+                    {t.groupDetails.setAssistantAction} →
+                  </button>
                 )}
                 {issue.code === "GROUP_NO_MEMBERS" && canManage && onAddMember && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="xs"
                     onClick={onAddMember}
-                    className="h-6 px-2.5 text-[11px] font-semibold self-start sm:self-auto bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 active:scale-[0.96] transition-transform shrink-0"
+                    className="font-semibold text-primary hover:underline"
                   >
-                    {t.groupDetails.addAnsar}
-                  </Button>
+                    {t.groupDetails.addAnsar} →
+                  </button>
                 )}
                 {issue.code === "GROUP_MISSING_LEADER" && canUpdate && (
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="xs"
                     onClick={() => setEditLeaderOpen(true)}
-                    className="h-6 px-2.5 text-[11px] font-semibold self-start sm:self-auto bg-background border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 active:scale-[0.96] transition-transform shrink-0"
+                    className="font-semibold text-primary hover:underline"
                   >
-                    {t.groupDetails.changeLeader}
-                  </Button>
+                    {t.groupDetails.changeLeader} →
+                  </button>
                 )}
               </div>
             ))}

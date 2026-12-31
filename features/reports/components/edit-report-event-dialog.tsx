@@ -111,7 +111,7 @@ export function EditReportEventDialog({
         return;
       }
 
-      toast.success("অনুষ্ঠানের তথ্য সফলভাবে হালনাগাদ করা হয়েছে");
+      toast.success("অনুষ্ঠানের তথ্য হালনাগাদ করা হয়েছে");
       onSaved?.(res.data);
       onOpenChange(false);
     } catch {
@@ -230,7 +230,7 @@ export function EditReportEventDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                  className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() =>
                     setFormData((prev) => ({
                       ...prev,
@@ -244,7 +244,7 @@ export function EditReportEventDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-destructive"
+                  className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
                   onClick={() =>
                     setFormData((prev) => ({
                       ...prev,
@@ -267,17 +267,17 @@ export function EditReportEventDialog({
               }
               placeholder={t.reports.reportFooterPlaceholder}
             />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t.reports.reportFooterHelp}
             </p>
           </div>
 
-          <div className="flex items-center justify-between rounded-none border border-border p-2.5 bg-muted/20">
+          <div className="flex items-center justify-between rounded-lg border border-border p-3 bg-muted/25">
             <div className="space-y-0.5">
               <Label htmlFor="footerOnAllPages" className="text-xs font-semibold cursor-pointer">
                 {t.reports.footerOnAllPagesLabel}
               </Label>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t.reports.footerOnAllPagesHelp}
               </p>
             </div>

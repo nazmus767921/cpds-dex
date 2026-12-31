@@ -272,14 +272,14 @@ export function GroupExportDialog({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="flex items-center justify-center gap-1.5 border-emerald-600/30 text-emerald-800 hover:bg-emerald-500/10 text-xs"
+                className="flex items-center justify-center gap-1.5 text-xs"
                 onClick={() => handleDownload("single-xlsx")}
                 disabled={isBusy}
               >
                 {loadingType === "single-xlsx" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>{t.reports.exportExcel}</span>
               </Button>
@@ -304,14 +304,14 @@ export function GroupExportDialog({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="flex items-center justify-center gap-1.5 border-emerald-600/30 text-emerald-800 hover:bg-emerald-500/10 text-xs"
+                className="flex items-center justify-center gap-1.5 text-xs"
                 onClick={() => handleDownload("all-xlsx")}
                 disabled={isBusy}
               >
                 {loadingType === "all-xlsx" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -327,7 +327,7 @@ export function GroupExportDialog({
                 {loadingType === "all-pdf" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDown className="h-3.5 w-3.5 text-rose-600" />
+                  <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>{locale === "en" ? "PDF Book" : "PDF বুক"}</span>
               </Button>

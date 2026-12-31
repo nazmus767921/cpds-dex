@@ -1076,3 +1076,62 @@ export async function bulkClearPeopleBadges(
     return { count: validIds.length };
   });
 }
+
+export async function bulkAssignPeopleBadges(
+  assignments: Array<{ personId: string; badgeNo: string }>,
+  actor: AuthenticatedActor
+) {
+  assertPermission(actor, "people:update");
+  if (!assignments || assignments.length === 0) {
+    return { count: 0 };
+  }
+
+  return await db.transaction(async (tx) => {
+    const personIds = assignments.map((a) => a.personId);
+    const existingRows = await tx
+      .select({
+        id: people.id,
+        badgeNoOriginal: people.badgeNoOriginal,
+      })
+      .from(people)
+      .where(inArray(people.id, personIds));
+
+    const existingMap = new Map(
+      existingRows.map((row) => [row.id, row.badgeNoOriginal])
+    );
+
+    let updatedCount = 0;
+
+    for (const item of assignments) {
+      if (!existingMap.has(item.personId)) continue;
+      const cleanBadge = item.badgeNo.trim();
+      if (!cleanBadge) continue;
+
+      const sortKey = computeBadgeSortKey(cleanBadge);
+      const beforeBadge = existingMap.get(item.personId) ?? null;
+
+      await tx
+        .update(people)
+        .set({
+          badgeNoOriginal: cleanBadge,
+          badgeSortKey: sortKey,
+          updatedById: actor.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(people.id, item.personId));
+
+      await recordAuditEvent(tx, {
+        actorUserId: actor.id,
+        action: "person.badge_assigned",
+        entityType: "person",
+        entityId: item.personId,
+        beforeState: { badgeNoOriginal: beforeBadge },
+        afterState: { badgeNoOriginal: cleanBadge },
+      });
+
+      updatedCount += 1;
+    }
+
+    return { count: updatedCount };
+  });
+}

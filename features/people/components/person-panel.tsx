@@ -45,7 +45,7 @@ import {
   AlertCircle,
   SlidersHorizontal,
 } from "lucide-react";
-import { getBadgeColorClass } from "@/lib/badge-colors";
+import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
@@ -160,12 +160,16 @@ function TableMatchedBadgePill({
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center rounded px-2.5 py-0.5 text-xs font-semibold select-none shrink-0",
+        "inline-flex items-center gap-1.5 justify-center rounded-sm border px-2 py-0.5 text-xs font-medium select-none shrink-0",
         getBadgeColorClass(colorType),
         className
       )}
     >
-      {label}
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 rounded-full shrink-0", getBadgeDotColorClass(colorType))}
+      />
+      <span>{label}</span>
     </span>
   );
 }
@@ -394,7 +398,7 @@ function DossierInlineField({
             {canEdit && (
               <span className="inline-flex items-center gap-1 shrink-0">
                 {!displayValue && (
-                  <span className="text-[11px] text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
+                  <span className="text-xs text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
                     যোগ করুন
                   </span>
                 )}
@@ -438,7 +442,7 @@ function DossierInlineField({
 
       {warningMessage && (
         <p
-          className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1 leading-[1.55] pt-0.5"
+          className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-[1.55] pt-0.5"
           aria-live="polite"
         >
           <AlertCircle className="size-3.5 shrink-0" />
@@ -643,7 +647,7 @@ function DossierBadgeInlineField({
               {badgePrefix}
             </span>
           ) : (
-            <span className="bg-amber-500/10 text-amber-800 dark:text-amber-300 font-medium text-xs px-2 border-r border-border h-full flex items-center shrink-0">
+            <span className="bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-medium text-xs px-2 border-r border-border h-full flex items-center shrink-0">
               ব্যতিক্রমী
             </span>
           )}
@@ -679,7 +683,7 @@ function DossierBadgeInlineField({
             className={cn(
               "h-full px-2 flex items-center justify-center transition-colors shrink-0 border-l border-border/60",
               isCustomMode
-                ? "text-amber-700 dark:text-amber-400 hover:text-amber-800"
+                ? "text-[var(--status-warning)] hover:opacity-80"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -733,7 +737,7 @@ function DossierBadgeInlineField({
             {canEdit && (
               <span className="inline-flex items-center gap-1 shrink-0">
                 {!value && (
-                  <span className="text-[11px] font-sans text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
+                  <span className="text-xs font-sans text-muted-foreground opacity-0 group-hover/field:opacity-100 transition-opacity">
                     ব্যাজ দিন
                   </span>
                 )}
@@ -774,7 +778,7 @@ function DossierBadgeInlineField({
 
       {warningMessage && (
         <p
-          className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-1 leading-[1.55] pt-0.5"
+          className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-[1.55] pt-0.5"
           aria-live="polite"
         >
           <AlertCircle className="size-3.5 shrink-0" />
@@ -1170,16 +1174,44 @@ export function PersonPanel({
   }
 
   async function handleRemoveMembership() {
-    if (!localPerson || !localPerson.activeGroup?.membershipId) return;
+    const prevGroup = localPerson?.activeGroup;
+    if (!localPerson || !prevGroup?.membershipId || !prevGroup.groupId) {
+      return;
+    }
+    const groupId = prevGroup.groupId;
+    const membershipId = prevGroup.membershipId;
+    const personId = localPerson.id;
+    const personName = localPerson.fullName;
     setIsGroupMutating(true);
     try {
       const res = await removeMemberFromGroupAction({
-        groupId: localPerson.activeGroup.groupId,
-        membershipId: localPerson.activeGroup.membershipId,
+        groupId,
+        membershipId,
       });
       if (res.success) {
         applyLocalPatch({ activeGroup: null, updatedAt: new Date() });
-        toast.success(`${localPerson.fullName}-কে গ্রুপ থেকে সরানো হয়েছে`);
+        toast.success(`${personName}-কে গ্রুপ থেকে সরানো হয়েছে`, {
+          action: {
+            label: "পূর্বাবস্থা",
+            onClick: async () => {
+              const undoRes = await addMemberToGroupAction({
+                groupId,
+                personId,
+                membershipRole:
+                  prevGroup.role === "assistant_group_leader"
+                    ? "assistant_group_leader"
+                    : "regular_member",
+              });
+              if (undoRes.success) {
+                applyLocalPatch({ activeGroup: prevGroup, updatedAt: new Date() });
+                toast.success(`${personName}-কে পুনরায় গ্রুপে যুক্ত করা হয়েছে`);
+                onPersonUpdated();
+              } else {
+                toast.error(undoRes.error || "পূর্বাবস্থায় ফিরিয়ে আনা যায়নি।");
+              }
+            },
+          },
+        });
         setRemoveDialogOpen(false);
         onPersonUpdated();
       } else {
@@ -1194,23 +1226,39 @@ export function PersonPanel({
 
   async function handleToggleArchive() {
     if (!localPerson) return;
+    const personId = localPerson.id;
+    const personName = localPerson.fullName;
     setIsArchiving(true);
     try {
       if (isArchived) {
-        const res = await restorePersonAction(localPerson.id);
+        const res = await restorePersonAction(personId);
         if (res.success) {
           applyLocalPatch({ status: "active", updatedAt: new Date() });
-          toast.success(`${localPerson.fullName}-কে সক্রিয় করা হয়েছে`);
+          toast.success(`${personName}-কে সক্রিয় করা হয়েছে`);
           setArchiveDialogOpen(false);
           onPersonUpdated();
         } else {
           toast.error("সক্রিয় করতে ব্যর্থ হয়েছে।");
         }
       } else {
-        const res = await archivePersonAction(localPerson.id);
+        const res = await archivePersonAction(personId);
         if (res.success) {
           applyLocalPatch({ status: "archived", updatedAt: new Date() });
-          toast.success(`${localPerson.fullName}-কে আর্কাইভ করা হয়েছে`);
+          toast.success(`${personName}-কে আর্কাইভ করা হয়েছে`, {
+            action: {
+              label: "পূর্বাবস্থা",
+              onClick: async () => {
+                const undoRes = await restorePersonAction(personId);
+                if (undoRes.success) {
+                  applyLocalPatch({ status: "active", updatedAt: new Date() });
+                  toast.success(`${personName}-কে পুনরায় সক্রিয় করা হয়েছে`);
+                  onPersonUpdated();
+                } else {
+                  toast.error("পূর্বাবস্থায় ফিরিয়ে আনা যায়নি।");
+                }
+              },
+            },
+          });
           setArchiveDialogOpen(false);
           onPersonUpdated();
         } else {

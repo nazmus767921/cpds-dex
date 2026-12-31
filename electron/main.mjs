@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -90,6 +91,19 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
+function toBengaliDigits(value) {
+  const bn = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  return String(value ?? "").replace(/\d/g, (d) => bn[Number(d)] ?? d);
+}
+
+function getAppVersionBn() {
+  try {
+    return toBengaliDigits(app.getVersion() || "1.0.0");
+  } catch {
+    return "১.০.০";
+  }
+}
+
 function buildSplashDataUrl() {
   const logoUrl = getLogoDataUrl();
   const badgeHtml = logoUrl
@@ -103,23 +117,25 @@ function buildSplashDataUrl() {
 <title>CPDS DEX — চন্দ্রপাড়া পাক দরবার শরীফ</title>
 <style>
   :root {
-    --bg: #ffffff;
-    --border: #e5e7eb;
-    --text: #171717;
-    --text-muted: #525252;
-    --text-sub: #737373;
-    --primary: #059669;
-    --track: #f3f4f6;
+    --bg: #f6f5f2;
+    --surface: #ffffff;
+    --border: #dddcd6;
+    --text: #161817;
+    --text-muted: #4b4f4d;
+    --text-sub: #6b706d;
+    --primary: #155c42;
+    --track: #e6e5df;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #141414;
-      --border: #282828;
-      --text: #f5f5f5;
-      --text-muted: #a3a3a3;
-      --text-sub: #737373;
-      --primary: #10b981;
-      --track: #262626;
+      --bg: #131615;
+      --surface: #1b1f1d;
+      --border: #2a2f2c;
+      --text: #f1f2f0;
+      --text-muted: #a8aca9;
+      --text-sub: #7b807d;
+      --primary: #52b788;
+      --track: #262b28;
     }
   }
   * {
@@ -133,7 +149,7 @@ function buildSplashDataUrl() {
     overflow: hidden;
     background: var(--bg);
     color: var(--text);
-    font-family: "Hind Siliguri", "Segoe UI", "Nirmala UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Noto Sans Bengali", "Segoe UI", "Nirmala UI", -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-user-select: none;
     user-select: none;
     -webkit-app-region: drag;
@@ -175,8 +191,8 @@ function buildSplashDataUrl() {
   }
   h1 {
     font-size: 17px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--text);
     margin-bottom: 2px;
     line-height: 1.3;
@@ -281,7 +297,7 @@ function buildSplashDataUrl() {
       <span class="dot"></span>
       <span>অফলাইন মোড (PGlite)</span>
     </div>
-    <div>সংস্করণ ১.০.০</div>
+    <div>সংস্করণ ${escapeHtml(getAppVersionBn())}</div>
   </div>
 
   <script>
@@ -407,6 +423,7 @@ function buildErrorDataUrl(errorMessage, stderrLog) {
     ${stderrLog ? `<div class="error-box">${escapeHtml(stderrLog.slice(-500))}</div>` : ""}
   </div>
   <div class="actions">
+    <span style="margin-right:auto;font-size:11px;color:var(--text-muted);align-self:center;">সংস্করণ ${escapeHtml(getAppVersionBn())}</span>
     <button onclick="window.close()">অ্যাপ বন্ধ করুন</button>
   </div>
 </body>
@@ -896,43 +913,65 @@ async function createMainWindow() {
     getFreePort(),
   ]);
 
-  const standaloneDir = getStandaloneDir();
-  const serverEntry = path.join(standaloneDir, "server.js");
+  const isDevMode =
+    !app.isPackaged &&
+    (process.argv.includes("--dev") || process.env.ELECTRON_DEV === "1");
 
-  if (!fs.existsSync(serverEntry)) {
-    if (splashWindow && !splashWindow.isDestroyed()) {
-      await splashWindow.loadURL(
-        buildErrorDataUrl("সার্ভার ফাইল পাওয়া যায়নি", serverEntry)
-      );
-    } else {
-      dialog.showErrorBox(
-        "CPDS DEX চালু করা যায়নি",
-        `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
-      );
-      app.quit();
+  if (isDevMode) {
+    nextBaseUrl = `http://localhost:${nextPort}`;
+    const projectRoot = path.resolve(__dirname, "..");
+    const nextBin = path.join(projectRoot, "node_modules", "next", "dist", "bin", "next");
+    nextProcess = spawn("node", [nextBin, "dev", "-p", String(nextPort)], {
+      cwd: projectRoot,
+      env: {
+        ...process.env,
+        NODE_ENV: "development",
+        CPDS_DATA_DIR: dataDir,
+        REPORT_STORAGE_DIR: reportsDir,
+        CPDS_BACKUPS_DIR: backupsDir,
+        CPDS_PDF_BRIDGE_URL: `http://127.0.0.1:${pdfPort}/render-pdf`,
+        CPDS_IPC_TOKEN: ipcToken,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } else {
+    nextBaseUrl = `http://127.0.0.1:${nextPort}`;
+    const standaloneDir = getStandaloneDir();
+    const serverEntry = path.join(standaloneDir, "server.js");
+
+    if (!fs.existsSync(serverEntry)) {
+      if (splashWindow && !splashWindow.isDestroyed()) {
+        await splashWindow.loadURL(
+          buildErrorDataUrl("সার্ভার ফাইল পাওয়া যায়নি", serverEntry)
+        );
+      } else {
+        dialog.showErrorBox(
+          "CPDS DEX চালু করা যায়নি",
+          `সার্ভার ফাইল পাওয়া যায়নি:\n${serverEntry}`
+        );
+        app.quit();
+      }
+      return;
     }
-    return;
+
+    nextProcess = utilityProcess.fork(serverEntry, [], {
+      cwd: standaloneDir,
+      execArgv: ["--max-old-space-size=512"],
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        HOSTNAME: "127.0.0.1",
+        PORT: String(nextPort),
+        CPDS_DATA_DIR: dataDir,
+        REPORT_STORAGE_DIR: reportsDir,
+        CPDS_BACKUPS_DIR: backupsDir,
+        CPDS_MIGRATIONS_DIR: path.join(standaloneDir, "drizzle", "migrations"),
+        CPDS_PDF_BRIDGE_URL: `http://127.0.0.1:${pdfPort}/render-pdf`,
+        CPDS_IPC_TOKEN: ipcToken,
+      },
+      stdio: "pipe",
+    });
   }
-
-  nextBaseUrl = `http://127.0.0.1:${nextPort}`;
-
-  nextProcess = utilityProcess.fork(serverEntry, [], {
-    cwd: standaloneDir,
-    execArgv: ["--max-old-space-size=512"],
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      HOSTNAME: "127.0.0.1",
-      PORT: String(nextPort),
-      CPDS_DATA_DIR: dataDir,
-      REPORT_STORAGE_DIR: reportsDir,
-      CPDS_BACKUPS_DIR: backupsDir,
-      CPDS_MIGRATIONS_DIR: path.join(standaloneDir, "drizzle", "migrations"),
-      CPDS_PDF_BRIDGE_URL: `http://127.0.0.1:${pdfPort}/render-pdf`,
-      CPDS_IPC_TOKEN: ipcToken,
-    },
-    stdio: "pipe",
-  });
 
   let stderrLog = "";
   nextProcess.stdout?.on("data", (chunk) => {
@@ -1023,7 +1062,13 @@ app.on("before-quit", (event) => {
       .catch(() => {})
       .finally(() => {
         if (nextProcess) {
-          nextProcess.kill();
+          if (process.platform === "win32" && nextProcess.pid) {
+            spawn("taskkill", ["/pid", String(nextProcess.pid), "/T", "/F"], {
+              stdio: "ignore",
+            });
+          } else {
+            nextProcess.kill();
+          }
           nextProcess = null;
         }
         if (pdfServer) {

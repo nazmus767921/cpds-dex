@@ -235,14 +235,14 @@ export function ExportReportDialog({
             type="button"
             variant="outline"
             size="sm"
-            className="flex items-center gap-1.5 border-emerald-600/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs"
+            className="flex items-center gap-1.5 text-xs"
             onClick={() => handleDownload("xlsx")}
             disabled={isBusy}
           >
             {isExportingExcel ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
             )}
             <span>{t.reports.exportExcel}</span>
           </Button>

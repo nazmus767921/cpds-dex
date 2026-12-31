@@ -142,7 +142,7 @@ export function ImportMappingStep({
               variant="outline"
               onClick={onBack}
               disabled={isValidating}
-              className="active:scale-[0.96] transition-transform"
+              className=""
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {locale === "en" ? "Previous" : "পূর্ববর্তী"}
@@ -152,7 +152,7 @@ export function ImportMappingStep({
               type="button"
               disabled={isValidating || missingRequired.length > 0}
               onClick={handleValidate}
-              className="active:scale-[0.96] transition-transform"
+              className=""
             >
               {isValidating ? t.imports.validatingState : (locale === "en" ? "Next: Preview & Results" : "পরবর্তী: প্রিভিউ ও ফলাফল")}
               <ArrowRight className="h-4 w-4 ml-2" />

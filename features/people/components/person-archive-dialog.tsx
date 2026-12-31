@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -30,21 +31,47 @@ export function PersonArchiveDialog({
 }: PersonArchiveDialogProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t, locale } = useI18n();
 
   if (!person) return null;
 
   const isArchived = person.status === "archived";
-  const { t, locale } = useI18n();
 
   async function handleConfirm() {
     if (!person) return;
+    const targetId = person.id;
+    const targetName = person.fullName;
     setLoading(true);
     setError(null);
     try {
       if (isArchived) {
-        await restorePersonAction(person.id);
+        await restorePersonAction(targetId);
+        toast.success(
+          locale === "en"
+            ? `${targetName} restored to active list`
+            : `${targetName}-কে সক্রিয় তালিকায় ফেরানো হয়েছে`
+        );
       } else {
-        await archivePersonAction(person.id);
+        await archivePersonAction(targetId);
+        toast.success(
+          locale === "en"
+            ? `${targetName} archived`
+            : `${targetName}-কে আর্কাইভ করা হয়েছে`,
+          {
+            action: {
+              label: locale === "en" ? "Undo" : "পূর্বাবস্থা",
+              onClick: async () => {
+                await restorePersonAction(targetId);
+                onSuccess();
+                toast.success(
+                  locale === "en"
+                    ? `${targetName} restored`
+                    : `${targetName}-কে পুনরায় সক্রিয় করা হয়েছে`
+                );
+              },
+            },
+          }
+        );
       }
       onSuccess();
       onOpenChange(false);
@@ -60,12 +87,22 @@ export function PersonArchiveDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-foreground">
-            {isArchived ? (locale === "en" ? "Confirm Record Restoration" : "রেকর্ড পুনর্বহাল নিশ্চিত করুন") : (locale === "en" ? "Confirm Record Archive" : "রেকর্ড আর্কাইভ নিশ্চিত করুন")}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
             {isArchived
-              ? (locale === "en" ? `Are you sure you want to restore "${person.fullName}" to active status?` : `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড পুনরায় সক্রিয় করতে চান?`)
-              : (locale === "en" ? `Are you sure you want to archive "${person.fullName}"? Historical audit logs and generated reports will remain intact.` : `আপনি কি নিশ্চিত যে "${person.fullName}"-এর রেকর্ড আর্কাইভ করতে চান? আর্কাইভ করা হলেও অতীতের অডিট এবং রিপোর্ট সংক্রান্ত তথ্য অপরিবর্তিত থাকবে।`)}
+              ? locale === "en"
+                ? `Restore ${person.fullName}`
+                : `${person.fullName}-কে সক্রিয় করুন`
+              : locale === "en"
+                ? `Archive ${person.fullName}`
+                : `${person.fullName}-কে আর্কাইভ করুন`}
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
+            {isArchived
+              ? locale === "en"
+                ? `"${person.fullName}" will return to the active personnel directory.`
+                : `"${person.fullName}" পুনরায় সক্রিয় আনসার তালিকায় ফিরে আসবেন।`
+              : locale === "en"
+                ? `"${person.fullName}" will be moved out of the active directory and current group. Historical audit logs and reports remain intact.`
+                : `"${person.fullName}" সক্রিয় তালিকা ও বর্তমান গ্রুপ থেকে সরে যাবেন। অতীতের অডিট লগ এবং সংরক্ষিত রিপোর্ট অপরিবর্তিত থাকবে।`}
           </DialogDescription>
         </DialogHeader>
 
@@ -88,7 +125,17 @@ export function PersonArchiveDialog({
             onClick={handleConfirm}
             disabled={loading}
           >
-            {loading ? (locale === "en" ? "Processing..." : "প্রক্রিয়াধীন...") : isArchived ? (locale === "en" ? "Restore" : "সক্রিয় করুন") : (locale === "en" ? "Archive" : "আর্কাইভ করুন")}
+            {loading
+              ? locale === "en"
+                ? "Processing…"
+                : "প্রক্রিয়াধীন…"
+              : isArchived
+                ? locale === "en"
+                  ? "Restore Record"
+                  : "সক্রিয় করুন"
+                : locale === "en"
+                  ? "Archive Record"
+                  : "আর্কাইভ করুন"}
           </Button>
         </DialogFooter>
       </DialogContent>

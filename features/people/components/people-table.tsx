@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useCallback, useState, useMemo, useTransition } from "react";
+import { useRef, useCallback, useState, useMemo, useTransition, useEffect } from "react";
 import Link from "next/link";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,16 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -65,9 +75,14 @@ import {
   ChevronsUpDown,
   X,
   Check,
+  Eye,
 } from "lucide-react";
 import { toast } from "sonner";
-import { getBadgeColorClass } from "@/lib/badge-colors";
+import {
+  getBadgeColorClass,
+  getBadgeDotColorClass,
+  getDualCueBadgeLabel,
+} from "@/lib/badge-colors";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
 import type { DesignationOption } from "./person-sheet-form";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -81,6 +96,8 @@ import {
   removeMemberFromGroupAction,
 } from "@/features/groups/actions/group-actions";
 import { useI18n } from "@/lib/i18n";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 
 export interface PeopleTableProps {
   items: PersonItem[];
@@ -88,6 +105,7 @@ export interface PeopleTableProps {
   pageSize: number;
   filter?: string;
   selectedIds?: string[];
+  onSelectionChange?: (nextIds: string[]) => void;
   onToggleSelect?: (id: string) => void;
   onToggleSelectAll?: () => void;
   canEdit: boolean;
@@ -100,10 +118,12 @@ export interface PeopleTableProps {
   designations?: DesignationOption[];
   activeGroups?: GroupOptionSummary[];
   onPersonUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
+  density?: "compact" | "comfortable";
 }
 
-const ROW_HEIGHT = 50;
-const HEADER_HEIGHT = 44;
+const COMPACT_ROW_HEIGHT = 36;
+const COMFORTABLE_ROW_HEIGHT = 46;
+const HEADER_HEIGHT = 40;
 
 function InlineBadgeColorSelector({
   person,
@@ -121,16 +141,24 @@ function InlineBadgeColorSelector({
 
   const currentColor = person.badgeTypeLabel || "লাল";
   const badgeColorClass = getBadgeColorClass(currentColor);
+  const dotClass = getBadgeDotColorClass(currentColor);
+  const dualCueText = getDualCueBadgeLabel(
+    currentColor,
+    person.designationNameBn,
+    person.activeGroup?.role === "assistant_group_leader"
+  );
 
   if (!canEdit || person.status === "archived") {
     return (
       <span
         className={cn(
-          "inline-flex items-center justify-center font-bold text-xs px-2.5 py-0.5 rounded-full border shadow-none select-none",
+          "inline-flex items-center gap-1.5 font-medium text-xs px-2 py-0.5 rounded-sm border select-none max-w-full truncate",
           badgeColorClass
         )}
+        title={dualCueText}
       >
-        {currentColor}
+        <span aria-hidden="true" className={cn("size-1.5 rounded-full shrink-0", dotClass)} />
+        <span className="truncate">{dualCueText}</span>
       </span>
     );
   }
@@ -166,8 +194,8 @@ function InlineBadgeColorSelector({
           });
           toast.success(
             locale === "en"
-              ? "Badge color updated successfully"
-              : "ব্যাজের ধরন পরিবর্তন করা হয়েছে"
+              ? "Designation & badge type updated"
+              : "পদবি ও ব্যাজের ধরন পরিবর্তন করা হয়েছে"
           );
         } else {
           toast.error(res.error || "ব্যাজের ধরন পরিবর্তন করা যায়নি");
@@ -183,72 +211,56 @@ function InlineBadgeColorSelector({
       <DropdownMenuTrigger
         disabled={isPending}
         className={cn(
-          "inline-flex items-center justify-center font-medium text-xs px-2 py-0.5 rounded-md border transition-[opacity,background-color,border-color] duration-150 cursor-pointer hover:opacity-85 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "inline-flex items-center gap-1.5 font-medium text-xs px-2 py-0.5 rounded-sm border transition-[opacity,background-color,border-color] duration-150 cursor-pointer hover:opacity-85 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-w-full truncate",
           badgeColorClass,
           isPending && "opacity-50 pointer-events-none"
         )}
         aria-label={
           locale === "en"
-            ? `Change badge color (${currentColor})`
-            : `ব্যাজের রঙ পরিবর্তন করুন (${currentColor})`
+            ? `Change designation & badge (${dualCueText})`
+            : `পদবি ও ব্যাজ পরিবর্তন করুন (${dualCueText})`
         }
       >
-        <span>{currentColor}</span>
+        <span aria-hidden="true" className={cn("size-1.5 rounded-full shrink-0", dotClass)} />
+        <span className="truncate">{dualCueText}</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="center" className="min-w-28 p-1">
+      <DropdownMenuContent align="start" className="min-w-48 p-1">
         <DropdownMenuGroup>
-          {/* 1. কমলা (Group Leader) */}
           <DropdownMenuItem
             onClick={() => handleSelectColor("কমলা", orangeDes?.id ?? null)}
-            className="cursor-pointer justify-center py-1 rounded"
+            className="cursor-pointer gap-2 py-1.5"
           >
-            <span
-              className={cn(
-                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
-                getBadgeColorClass("কমলা")
-              )}
-            >
-              কমলা
-            </span>
+            <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("কমলা"))} />
+            <span className="flex-1">গ্রুপ লিডার</span>
+            <span className="text-muted-foreground text-xs">কমলা</span>
           </DropdownMenuItem>
 
-          {/* 2. সবুজ (Deputy Head) */}
           <DropdownMenuItem
             onClick={() => handleSelectColor("সবুজ", greenDes?.id ?? null)}
-            className="cursor-pointer justify-center py-1 rounded"
+            className="cursor-pointer gap-2 py-1.5"
           >
-            <span
-              className={cn(
-                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
-                getBadgeColorClass("সবুজ")
-              )}
-            >
-              সবুজ
-            </span>
+            <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("সবুজ"))} />
+            <span className="flex-1">উপ-প্রধান</span>
+            <span className="text-muted-foreground text-xs">সবুজ</span>
           </DropdownMenuItem>
 
-          {/* 3. হলুদ (Assistant Deputy Head) */}
           {yellowDesList.length > 1 ? (
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="py-1 justify-center rounded">
-                <span
-                  className={cn(
-                    "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
-                    getBadgeColorClass("হলুদ")
-                  )}
-                >
-                  হলুদ
-                </span>
+              <DropdownMenuSubTrigger className="gap-2 py-1.5">
+                <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
+                <span className="flex-1">সহকারী উপ-প্রধান</span>
+                <span className="text-muted-foreground text-xs">হলুদ</span>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-36 p-1">
+              <DropdownMenuSubContent className="min-w-44 p-1">
                 <DropdownMenuGroup>
                   {yellowDesList.map((yd) => (
                     <DropdownMenuItem
                       key={yd.id}
                       onClick={() => handleSelectColor("হলুদ", yd.id)}
-                      className="cursor-pointer text-xs py-1"
+                      className="cursor-pointer gap-2 py-1.5"
                     >
-                      {yd.nameBn}
+                      <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
+                      <span>{yd.nameBn}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuGroup>
@@ -257,32 +269,21 @@ function InlineBadgeColorSelector({
           ) : (
             <DropdownMenuItem
               onClick={() => handleSelectColor("হলুদ", yellowDesList[0]?.id ?? null)}
-              className="cursor-pointer justify-center py-1 rounded"
+              className="cursor-pointer gap-2 py-1.5"
             >
-              <span
-                className={cn(
-                  "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
-                  getBadgeColorClass("হলুদ")
-                )}
-              >
-                হলুদ
-              </span>
+              <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("হলুদ"))} />
+              <span className="flex-1">সহকারী উপ-প্রধান</span>
+              <span className="text-muted-foreground text-xs">হলুদ</span>
             </DropdownMenuItem>
           )}
 
-          {/* 4. লাল (General Ansar) */}
           <DropdownMenuItem
             onClick={() => handleSelectColor("লাল", null)}
-            className="cursor-pointer justify-center py-1 rounded"
+            className="cursor-pointer gap-2 py-1.5"
           >
-            <span
-              className={cn(
-                "w-full text-center font-bold text-xs px-2.5 py-0.5 rounded-full border",
-                getBadgeColorClass("লাল")
-              )}
-            >
-              লাল
-            </span>
+            <span className={cn("size-2 rounded-full shrink-0", getBadgeDotColorClass("লাল"))} />
+            <span className="flex-1">আনসার (সাধারণ)</span>
+            <span className="text-muted-foreground text-xs">লাল</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -302,8 +303,9 @@ function InlineGroupSelect({
   onUpdated?: (personId: string, patch: Partial<PersonItem>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
 
   const isLeader = person.activeGroup?.isLeader;
   const isTopRole =
@@ -312,12 +314,10 @@ function InlineGroupSelect({
 
   if (isLeader) {
     return (
-      <Badge
-        variant="outline"
-        className="text-xs px-2 py-0.5 bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20 max-w-full truncate font-medium select-none"
-      >
-        {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
-      </Badge>
+      <span className="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-sm border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] max-w-full truncate font-medium select-none">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-[var(--badge-group-leader-dot)] shrink-0" />
+        <span className="truncate">{locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}</span>
+      </span>
     );
   }
 
@@ -342,7 +342,7 @@ function InlineGroupSelect({
             </span>
           )}
           {person.activeGroup.role === "assistant_group_leader" && (
-            <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold shrink-0">
+            <span className="text-xs text-[var(--status-danger)] font-semibold shrink-0">
               ({locale === "en" ? "Assistant" : "সহকারী"})
             </span>
           )}
@@ -419,8 +419,13 @@ function InlineGroupSelect({
     });
   };
 
-  const handleRemoveFromGroup = (e: React.MouseEvent) => {
+  const handleRemoveButtonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!person.activeGroup?.membershipId || !person.activeGroup?.groupId || isPending) return;
+    setRemoveDialogOpen(true);
+  };
+
+  const handleRemoveFromGroup = () => {
     if (!person.activeGroup?.membershipId || !person.activeGroup?.groupId || isPending) return;
 
     startTransition(async () => {
@@ -431,6 +436,7 @@ function InlineGroupSelect({
         });
         if (res.success) {
           onUpdated?.(person.id, { activeGroup: null });
+          setRemoveDialogOpen(false);
           toast.success(
             locale === "en" ? "Removed from group" : "গ্রুপ থেকে সরানো হয়েছে"
           );
@@ -444,6 +450,7 @@ function InlineGroupSelect({
   };
 
   return (
+    <>
     <Popover open={open} onOpenChange={setOpen}>
       <div className="inline-flex items-center gap-1 max-w-full">
         <PopoverTrigger
@@ -468,12 +475,12 @@ function InlineGroupSelect({
                     {person.activeGroup.leaderName}
                   </span>
                   {person.activeGroup.leaderBadge && (
-                    <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                    <span className="font-mono text-xs text-muted-foreground shrink-0">
                       ({person.activeGroup.leaderBadge})
                     </span>
                   )}
                   {person.activeGroup.role === "assistant_group_leader" && (
-                    <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium shrink-0">
+                    <span className="text-xs text-[var(--status-danger)] font-medium shrink-0">
                       ({locale === "en" ? "Assistant" : "সহকারী"})
                     </span>
                   )}
@@ -491,10 +498,10 @@ function InlineGroupSelect({
           <button
             type="button"
             disabled={isPending}
-            onClick={handleRemoveFromGroup}
+            onClick={handleRemoveButtonClick}
             title={locale === "en" ? "Remove from group" : "গ্রুপ থেকে অপসারণ করুন"}
             aria-label={locale === "en" ? "Remove from group" : "গ্রুপ থেকে অপসারণ করুন"}
-            className="h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer"
+            className="h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X className="h-3 w-3" />
           </button>
@@ -551,7 +558,7 @@ function InlineGroupSelect({
                       <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="font-medium truncate">{g.leaderName}</span>
                       {g.leaderBadge && (
-                        <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                        <span className="font-mono text-xs text-muted-foreground shrink-0">
                           ({g.leaderBadge})
                         </span>
                       )}
@@ -567,6 +574,32 @@ function InlineGroupSelect({
         </Command>
       </PopoverContent>
     </Popover>
+    <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t.dossier.removeConfirmTitle}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {locale === "en"
+              ? `${person.fullName} will be removed from ${person.activeGroup?.leaderName ? `${person.activeGroup.leaderName}'s group` : "the current group"}. You can re-assign them at any time.`
+              : `${person.fullName}-কে ${person.activeGroup?.leaderName ? `${person.activeGroup.leaderName}-এর গ্রুপ` : "বর্তমান গ্রুপ"} থেকে অপসারণ করা হবে। প্রয়োজন হলে পরে পুনরায় গ্রুপে যুক্ত করা যাবে।`}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isPending}>{t.common.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => {
+              e.preventDefault();
+              handleRemoveFromGroup();
+            }}
+            disabled={isPending}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            {isPending ? t.dossier.removing : t.dossier.removeAction}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 
@@ -576,10 +609,12 @@ export function PeopleTable({
   pageSize,
   filter = "all",
   selectedIds = [],
+  onSelectionChange,
   onToggleSelect,
   onToggleSelectAll,
   canEdit,
   canArchive,
+  onView,
   onEdit,
   onArchive,
   departmentPrefix,
@@ -587,10 +622,16 @@ export function PeopleTable({
   designations = [],
   activeGroups = [],
   onPersonUpdated,
+  density = "comfortable",
 }: PeopleTableProps) {
   const { locale, t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const rowHeight =
+    density === "compact" ? COMPACT_ROW_HEIGHT : COMFORTABLE_ROW_HEIGHT;
+  const rowHeightClass =
+    density === "compact" ? "h-[36px] max-h-[36px]" : "h-[46px] max-h-[46px]";
 
   const getItemKey = useCallback(
     (index: number) => items[index]?.id ?? index,
@@ -600,14 +641,28 @@ export function PeopleTable({
   const rowVirtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     scrollMargin: HEADER_HEIGHT,
     overscan: 12,
     getItemKey,
     initialRect: { width: 1200, height: 800 },
   });
 
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  useEffect(() => {
+    rowVirtualizer.measure();
+  }, [rowHeight, rowVirtualizer]);
+
+  const visibleIds = useMemo(() => items.map((i) => i.id), [items]);
+  const selectionEnabled = Boolean(onSelectionChange || onToggleSelect);
+  const shiftKeyRef = useRef(false);
+
+  const selection = useRangeSelection({
+    visibleIds,
+    selectedIds,
+    onSelectionChange,
+  });
+
+  const selectedSet = selection.selectedSet;
 
   if (items.length === 0) {
     return (
@@ -636,13 +691,8 @@ export function PeopleTable({
     );
   }
 
-  const allSelected =
-    items.length > 0 &&
-    selectedIds.length >= items.length &&
-    items.every((i) => selectedSet.has(i.id));
-
-  // 1 (checkbox) + 9 content columns = 10 columns total
-  const totalColumns = (onToggleSelect ? 1 : 0) + 9;
+  // 1 (checkbox) + 9 content columns + 1 dossier inspect column = 11 columns total
+  const totalColumns = (selectionEnabled ? 1 : 0) + 10;
 
   const virtualRows = rowVirtualizer.getVirtualItems();
   const totalSize = rowVirtualizer.getTotalSize();
@@ -660,8 +710,8 @@ export function PeopleTable({
       : 0;
 
   const stickyHeaderCellClass = cn(
-    "sticky top-0 z-20 select-none transition-colors duration-150 ease-out",
-    isScrolled ? "bg-muted" : "bg-card"
+    "sticky top-0 z-20 select-none border-b border-border transition-colors duration-150 ease-out",
+    isScrolled ? "bg-muted" : "bg-muted/45"
   );
 
   return (
@@ -673,48 +723,71 @@ export function PeopleTable({
           setIsScrolled(scrolled);
         }
       }}
-      className="flex-1 h-full min-h-[460px] md:min-h-[580px] overflow-auto rounded-md border border-border bg-card relative"
+      className="flex-1 h-full min-h-[420px] overflow-auto bg-card relative"
     >
-      <Table noContainer className="table-fixed min-w-[1280px] w-full border-collapse">
-        <TableHeader className="sticky top-0 z-20 bg-card">
-          <TableRow className="bg-muted/40 hover:bg-muted/40 h-11">
-            {onToggleSelect && (
-              <TableHead className={`w-10 p-0 text-center ${stickyHeaderCellClass}`}>
+      <Table noContainer className="table-fixed min-w-[1260px] w-full border-collapse">
+        <TableHeader className="sticky top-0 z-20 bg-muted/45">
+          <TableRow className="hover:bg-transparent h-10 border-b border-border">
+            {selectionEnabled && (
+              <TableHead className={`w-14 p-0 text-center ${stickyHeaderCellClass}`}>
                 <div className="flex items-center justify-center">
-                  <Checkbox
-                    checked={allSelected}
-                    onCheckedChange={onToggleSelectAll}
-                    aria-label="সকল আনসার নির্বাচন করুন"
-                  />
+                  {onSelectionChange ? (
+                    <SelectionHeaderMenu
+                      visibleIds={visibleIds}
+                      totalSelectedCount={selection.selectedIds.length}
+                      visibleSelectedCount={selection.visibleSelectedCount}
+                      allVisibleSelected={selection.allVisibleSelected}
+                      someVisibleSelected={selection.someVisibleSelected}
+                      onToggleAllVisible={selection.toggleAllVisible}
+                      onSelectAllVisible={selection.selectAllVisible}
+                      onInvertVisible={selection.invertVisible}
+                      onClearAll={selection.clearAll}
+                      onApplyInterval={selection.applyInterval}
+                      locale={locale === "en" ? "en" : "bn"}
+                      ariaLabel="সকল আনসার নির্বাচন করুন"
+                    />
+                  ) : (
+                    <Checkbox
+                      checked={selection.allVisibleSelected}
+                      indeterminate={selection.someVisibleSelected && !selection.allVisibleSelected}
+                      onCheckedChange={onToggleSelectAll}
+                      aria-label="সকল আনসার নির্বাচন করুন"
+                    />
+                  )}
                 </div>
               </TableHead>
             )}
-            <TableHead className={`w-14 text-center font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-14 text-right pr-3 font-medium ${stickyHeaderCellClass}`}>
               {t("people.colSerial", "ক্র. নং")}
             </TableHead>
-            <TableHead className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-44 text-left font-medium sticky left-0 z-30 lg:static ${stickyHeaderCellClass}`}>
               {t("people.colName", "নাম")}
             </TableHead>
-            <TableHead className={`w-32 text-center font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-32 text-left font-medium ${stickyHeaderCellClass}`}>
               {t("people.colAnsarId", "আইডি নং")}
             </TableHead>
-            <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
-              {locale === "en" ? "Batch Type" : "ব্যাজ ধরন"}
+            <TableHead className={`w-40 text-left font-medium ${stickyHeaderCellClass}`}>
+              {locale === "en" ? "Badge Type" : "ব্যাজ ধরন"}
             </TableHead>
-            <TableHead className={`w-28 text-center font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-28 text-right pr-3 font-medium ${stickyHeaderCellClass}`}>
               {t("people.colBadgeNo", "ব্যাজ নং")}
             </TableHead>
-            <TableHead className={`w-44 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-44 text-left font-medium ${stickyHeaderCellClass}`}>
               {t("people.colGroup", "গ্রুপ")}
             </TableHead>
-            <TableHead className={`w-36 text-center font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-36 text-left font-medium ${stickyHeaderCellClass}`}>
               {t("people.colPhone", "মোবাইল নং")}
             </TableHead>
-            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-36 text-left font-medium ${stickyHeaderCellClass}`}>
               {locale === "en" ? "Father's Name" : "পিতার নাম"}
             </TableHead>
-            <TableHead className={`w-36 text-left font-semibold ${stickyHeaderCellClass}`}>
+            <TableHead className={`w-36 text-left font-medium ${stickyHeaderCellClass}`}>
               {locale === "en" ? "Mother's Name" : "মাতার নাম"}
+            </TableHead>
+            <TableHead className={`w-11 text-center p-0 ${stickyHeaderCellClass}`}>
+              <span className="sr-only">
+                {locale === "en" ? "Inspect Dossier" : "ডসিয়ার দেখুন"}
+              </span>
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -743,35 +816,52 @@ export function PeopleTable({
                   render={
                     <TableRow
                       data-index={virtualRow.index}
-                      className={`transition-colors hover:bg-muted/50 h-[50px] max-h-[50px] box-border ${
+                      className={`group/row transition-colors hover:bg-muted/40 focus-within:bg-muted/25 ${rowHeightClass} box-border ${
                         isArchived ? "opacity-60 bg-muted/20" : ""
-                      } ${isSelected ? "bg-primary/5" : ""}`}
+                      } ${isSelected ? "bg-primary/8 border-l-2 border-l-primary" : ""}`}
                     />
                   }
                 >
-                  {onToggleSelect && (
+                  {selectionEnabled && (
                     <TableCell
-                      className="w-10 p-0 text-center h-[50px]"
+                      className={`w-14 p-0 text-center select-none ${rowHeightClass}`}
                       onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => {
+                        shiftKeyRef.current = e.shiftKey;
+                      }}
+                      onKeyDown={(e) => {
+                        shiftKeyRef.current = e.shiftKey;
+                      }}
                     >
                       <div className="flex items-center justify-center">
                         <Checkbox
                           checked={isSelected}
-                          onCheckedChange={() => onToggleSelect(person.id)}
+                          onCheckedChange={() => {
+                            if (onSelectionChange) {
+                              selection.toggleRow(
+                                person.id,
+                                virtualRow.index,
+                                shiftKeyRef.current
+                              );
+                            } else {
+                              onToggleSelect?.(person.id);
+                            }
+                            shiftKeyRef.current = false;
+                          }}
                           aria-label={`${person.fullName} নির্বাচন করুন`}
                         />
                       </div>
                     </TableCell>
                   )}
 
-                  {/* 1. ক্র. নং (Serial No) */}
-                  <TableCell className="w-14 text-center font-mono tabular-nums text-muted-foreground py-1.5 h-[50px] select-none">
+                  {/* 1. ক্র. নং (Serial No - Right Aligned Tabular) */}
+                  <TableCell className={`w-14 text-right pr-3 font-mono tabular-nums text-xs text-muted-foreground py-1 ${rowHeightClass} select-none`}>
                     {enToBnDigits(serialNo)}
                   </TableCell>
 
-                  {/* 2. নাম (Full Name - Inline Editable) */}
+                  {/* 2. নাম (Full Name - Sticky on narrow screens, Inline Editable) */}
                   <TableCell
-                    className="w-44 font-medium text-foreground p-1 h-[50px]"
+                    className={`w-44 font-medium text-foreground p-1 ${rowHeightClass} sticky left-0 z-10 bg-card group-hover/row:bg-muted/40 lg:static lg:bg-transparent lg:group-hover/row:bg-transparent`}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -786,9 +876,9 @@ export function PeopleTable({
                     />
                   </TableCell>
 
-                  {/* 3. আইডি নং (Ansar ID - Inline Editable) */}
+                  {/* 3. আইডি নং (Ansar ID - Left Aligned Monospace) */}
                   <TableCell
-                    className="w-32 text-center font-mono text-sm uppercase p-1 h-[50px]"
+                    className="w-32 text-left font-mono uppercase p-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -796,7 +886,7 @@ export function PeopleTable({
                       field="ansarId"
                       value={person.ansarId}
                       canEdit={canEdit && !isArchived}
-                      align="center"
+                      align="left"
                       placeholder="—"
                       onSuccess={(newVal) =>
                         onPersonUpdated?.(person.id, { ansarId: newVal })
@@ -804,9 +894,9 @@ export function PeopleTable({
                     />
                   </TableCell>
 
-                  {/* 4. ব্যাজ ধরন (Badge Type - Inline Color Selector) */}
+                  {/* 4. ব্যাজ ধরন (Dual-Cue Dot + Role/Color Selector) */}
                   <TableCell
-                    className="w-36 text-center p-1 h-[50px]"
+                    className="w-40 text-left px-2 py-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineBadgeColorSelector
@@ -817,9 +907,9 @@ export function PeopleTable({
                     />
                   </TableCell>
 
-                  {/* 5. ব্যাজ নং (Batch Number - Inline Editable with Prefix) */}
+                  {/* 5. ব্যাজ নং (Badge Number - Right Aligned Tabular) */}
                   <TableCell
-                    className="w-28 text-center font-mono font-semibold p-1 h-[50px]"
+                    className="w-28 text-right font-mono font-semibold p-1 pr-2 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -827,7 +917,7 @@ export function PeopleTable({
                       field="badgeNoOriginal"
                       value={person.badgeNoOriginal}
                       canEdit={canEdit && !isArchived}
-                      align="center"
+                      align="right"
                       placeholder="—"
                       badgePrefix={departmentPrefix}
                       onSuccess={(newVal) => onBadgeUpdated?.(person.id, newVal)}
@@ -836,7 +926,7 @@ export function PeopleTable({
 
                   {/* 6. গ্রুপ (Group - Inline Select) */}
                   <TableCell
-                    className="w-44 p-1 h-[50px]"
+                    className="w-44 p-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineGroupSelect
@@ -847,9 +937,9 @@ export function PeopleTable({
                     />
                   </TableCell>
 
-                  {/* 7. মোবাইল নং (Mobile Number - Inline Editable) */}
+                  {/* 7. মোবাইল নং (Mobile Number - Left Aligned Tabular) */}
                   <TableCell
-                    className="w-36 text-center font-mono tabular-nums text-sm p-1 h-[50px]"
+                    className="w-36 text-left font-mono tabular-nums p-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -857,7 +947,7 @@ export function PeopleTable({
                       field="phone"
                       value={person.phone}
                       canEdit={canEdit && !isArchived}
-                      align="center"
+                      align="left"
                       placeholder="—"
                       onSuccess={(newVal) =>
                         onPersonUpdated?.(person.id, { phone: newVal })
@@ -867,7 +957,7 @@ export function PeopleTable({
 
                   {/* 8. পিতার নাম (Father's Name - Inline Editable) */}
                   <TableCell
-                    className="w-36 text-left text-sm p-1 h-[50px]"
+                    className="w-36 text-left p-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -884,7 +974,7 @@ export function PeopleTable({
 
                   {/* 9. মাতার নাম (Mother's Name - Inline Editable) */}
                   <TableCell
-                    className="w-36 text-left text-sm p-1 h-[50px]"
+                    className="w-36 text-left p-1 h-[46px]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <InlineEditableCell
@@ -898,6 +988,30 @@ export function PeopleTable({
                       }
                     />
                   </TableCell>
+
+                  {/* 10. ডসিয়ার দেখুন (Keyboard-Accessible Spotlight Dossier Trigger) */}
+                  <TableCell
+                    className="w-11 p-0 text-center h-[46px]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onView(person)}
+                      aria-label={
+                        locale === "en"
+                          ? `Inspect dossier for ${person.fullName}`
+                          : `${person.fullName} এর বিস্তারিত ডসিয়ার দেখুন`
+                      }
+                      title={
+                        locale === "en"
+                          ? "Open Dossier"
+                          : "বিস্তারিত ডসিয়ার খুলুন"
+                      }
+                      className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground/70 hover:text-foreground hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                    >
+                      <Eye className="size-3.5" aria-hidden="true" />
+                    </button>
+                  </TableCell>
                 </ContextMenuTrigger>
 
                 <ContextMenuContent className="w-56 text-xs">
@@ -905,6 +1019,15 @@ export function PeopleTable({
                     <ContextMenuLabel className="truncate max-w-[200px]">
                       {person.fullName}
                     </ContextMenuLabel>
+                    <ContextMenuItem
+                      onClick={() => onView(person)}
+                      className="cursor-pointer gap-2"
+                    >
+                      <Eye className="size-3.5 text-muted-foreground" />
+                      <span>
+                        {locale === "en" ? "Open Dossier" : "বিস্তারিত ডসিয়ার দেখুন"}
+                      </span>
+                    </ContextMenuItem>
                     {canEdit && !isArchived && (
                       <ContextMenuItem
                         onClick={() => onEdit(person)}
@@ -912,7 +1035,7 @@ export function PeopleTable({
                       >
                         <Edit className="size-3.5 text-muted-foreground" />
                         <span>
-                          {locale === "en" ? "Edit Profile" : "তথ্য সম্পাদনা করুন"}
+                          {locale === "en" ? "Edit Full Form" : "ফর্মে সম্পাদনা করুন"}
                         </span>
                         <ContextMenuShortcut>Enter</ContextMenuShortcut>
                       </ContextMenuItem>

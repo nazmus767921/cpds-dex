@@ -76,19 +76,19 @@ function GroupDirectorySkeleton() {
         <div className="flex items-center gap-1.5 flex-wrap">
           <Button variant="secondary" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>সব</span>
-            <span className="text-[10px] tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
+            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
               <Skeleton className="h-3 w-4 inline-block" />
             </span>
           </Button>
           <Button variant="outline" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>সহকারী প্রয়োজন</span>
-            <span className="text-[10px] tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
+            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
               <Skeleton className="h-3 w-4 inline-block" />
             </span>
           </Button>
           <Button variant="outline" size="sm" disabled className="h-8 text-xs gap-1.5">
             <span>আনসার নেই</span>
-            <span className="text-[10px] tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
+            <span className="text-xs tabular-nums font-mono px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
               <Skeleton className="h-3 w-4 inline-block" />
             </span>
           </Button>

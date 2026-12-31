@@ -168,7 +168,7 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     expect(html).not.toContain("data-inline-editable");
   });
 
-  it("renders empty state without error when items array is empty", () => {
+  it("renders EmptyState without error when items array is empty", () => {
     const html = renderToString(
       <PeopleTable
         items={[]}
@@ -184,5 +184,24 @@ describe("PeopleTable - Inline Cell Badge Edit", () => {
     );
 
     expect(html).toContain("কোনো আনসার পাওয়া যায়নি");
+  });
+
+  it("renders keyboard-accessible Spotlight Dossier inspect button and dual-cue role+color label", () => {
+    const html = renderToString(
+      <PeopleTable
+        items={[samplePerson]}
+        page={1}
+        pageSize={50}
+        canEdit={true}
+        canArchive={true}
+        departmentPrefix="১৬/"
+        onView={() => {}}
+        onEdit={() => {}}
+        onArchive={() => {}}
+      />
+    );
+
+    expect(html).toContain("আনসার · লাল");
+    expect(html).toContain("মোঃ রফিকুল ইসলাম এর বিস্তারিত ডসিয়ার দেখুন");
   });
 });

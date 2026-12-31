@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,11 +12,16 @@ import {
   FileSpreadsheet,
   SlidersHorizontal,
   Users,
+  UserMinus,
   Archive,
   Trash2,
+  Hash,
   Loader2,
   Download,
+  Rows3,
+  AlignJustify,
 } from "lucide-react";
+import { useTableDensity } from "@/lib/use-table-density";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +67,7 @@ import {
   type GroupOptionSummary,
 } from "./person-panel";
 import { PersonArchiveDialog } from "./person-archive-dialog";
+import { SmartBadgeAssignDialog } from "@/features/groups/components/smart-badge-assign-dialog";
 import {
   getPeopleAction,
   getPersonAction,
@@ -69,7 +75,10 @@ import {
   bulkClearPeopleBadgesAction,
   exportPeopleCsvAction,
 } from "../actions/people-actions";
-import { addMembersToGroupAction } from "@/features/groups/actions/group-actions";
+import {
+  addMembersToGroupAction,
+  bulkRemoveMembersFromGroupsAction,
+} from "@/features/groups/actions/group-actions";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
 import type { PeopleFilterType } from "../schemas/people-schemas";
@@ -151,6 +160,10 @@ export function PeopleDirectoryClient({
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archivingPerson, setArchivingPerson] = useState<PersonItem | null>(null);
 
+  // Bulk remove from group dialog
+  const [bulkRemoveGroupOpen, setBulkRemoveGroupOpen] = useState(false);
+  const [isBulkRemovingGroup, setIsBulkRemovingGroup] = useState(false);
+
   // Bulk archive dialog
   const [bulkArchiveOpen, setBulkArchiveOpen] = useState(false);
   const [isBulkArchiving, setIsBulkArchiving] = useState(false);
@@ -158,8 +171,75 @@ export function PeopleDirectoryClient({
   // Bulk clear badges dialog
   const [bulkClearBadgesOpen, setBulkClearBadgesOpen] = useState(false);
   const [isBulkClearingBadges, setIsBulkClearingBadges] = useState(false);
+
+  // Bulk assign badges dialog
+  const [bulkAssignBadgesOpen, setBulkAssignBadgesOpen] = useState(false);
+
+  const selectedBadgeRows = useMemo(() => {
+    if (selectedIds.length === 0) return [];
+    const selectedSet = new Set(selectedIds);
+    return items
+      .filter((item) => selectedSet.has(item.id))
+      .map((item) => ({
+        personId: item.id,
+        name: item.fullName,
+        badgeNo: item.badgeNoOriginal,
+        membershipRole: item.designationNameBn ?? undefined,
+      }));
+  }, [items, selectedIds]);
   const [isExporting, setIsExporting] = useState(false);
   const [isBulkExporting, setIsBulkExporting] = useState(false);
+  const { density, toggleDensity } = useTableDensity("comfortable");
+
+  // Restore saved people directory preferences when URL has no explicit query params
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.has("filter") ||
+      params.has("q") ||
+      params.has("designation") ||
+      params.has("pageSize")
+    ) {
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem("cpds-people-prefs");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        filterChip?: string;
+        pageSize?: number;
+      };
+      if (
+        saved.filterChip === "archived" ||
+        saved.filterChip === "unassigned" ||
+        saved.filterChip === "no-badge" ||
+        saved.filterChip === "duplicate-badge"
+      ) {
+        setFilterChip(saved.filterChip);
+      }
+      if (
+        typeof saved.pageSize === "number" &&
+        [25, 50, 100, 5000].includes(saved.pageSize)
+      ) {
+        setPageSize(saved.pageSize);
+      }
+    } catch {
+      // Ignore invalid localStorage payload
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        "cpds-people-prefs",
+        JSON.stringify({ filterChip, pageSize })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [filterChip, pageSize]);
 
   // Clear ?action=new if present
   useEffect(() => {
@@ -393,6 +473,61 @@ export function PeopleDirectoryClient({
     }
   }
 
+  async function handleBulkRemoveFromGroupConfirm() {
+    if (selectedIds.length === 0) return;
+    setIsBulkRemovingGroup(true);
+    try {
+      const res = await bulkRemoveMembersFromGroupsAction({
+        personIds: selectedIds,
+      });
+      if (!res.success) {
+        toast.error(res.error || "গ্রুপ থেকে সরাতে ব্যর্থ হয়েছে।");
+        return;
+      }
+
+      const count = res.data?.count ?? 0;
+      const skippedLeaderCount = res.data?.skippedLeaderCount ?? 0;
+      const skippedUnassignedCount = res.data?.skippedUnassignedCount ?? 0;
+
+      if (count > 0) {
+        const skipNotes: string[] = [];
+        if (skippedLeaderCount > 0) {
+          skipNotes.push(
+            locale === "en"
+              ? `${skippedLeaderCount} leader(s) skipped`
+              : `${enToBnDigits(skippedLeaderCount)} জন গ্রুপ লিডার বাদ`
+          );
+        }
+        if (skippedUnassignedCount > 0) {
+          skipNotes.push(
+            locale === "en"
+              ? `${skippedUnassignedCount} unassigned skipped`
+              : `${enToBnDigits(skippedUnassignedCount)} জন গ্রুপবিহীন বাদ`
+          );
+        }
+        const suffix = skipNotes.length > 0 ? ` (${skipNotes.join(", ")})` : "";
+        toast.success(
+          locale === "en"
+            ? `Removed ${count} member(s) from their groups${suffix}`
+            : `${enToBnDigits(count)} জন আনসারকে গ্রুপ থেকে সরানো হয়েছে${suffix}`
+        );
+      } else {
+        toast.error(
+          locale === "en"
+            ? "No selected members could be removed from a group."
+            : "নির্বাচিত কোনো আনসারকে গ্রুপ থেকে সরানো সম্ভব হয়নি (গ্রুপ লিডার বা গ্রুপবিহীন)।"
+        );
+      }
+      setSelectedIds([]);
+      setBulkRemoveGroupOpen(false);
+      handleSuccess();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "একটি ত্রুটি ঘটেছে।");
+    } finally {
+      setIsBulkRemovingGroup(false);
+    }
+  }
+
   async function handleBulkArchiveConfirm() {
     if (selectedIds.length === 0) return;
     setIsBulkArchiving(true);
@@ -470,7 +605,7 @@ export function PeopleDirectoryClient({
       URL.revokeObjectURL(url);
 
       toast.success(
-        locale === "en" ? "CSV exported successfully" : "CSV ফাইল সফলভাবে ডাউনলোড হয়েছে"
+        locale === "en" ? "CSV exported" : "CSV ফাইল ডাউনলোড হয়েছে"
       );
     } catch (err) {
       toast.error(
@@ -504,34 +639,34 @@ export function PeopleDirectoryClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => handleExportCsv(false)}
             disabled={isExporting}
-            className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
           >
             {isExporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <Download className="h-4 w-4" />
+              <Download className="size-3.5 text-muted-foreground" />
             )}
             {locale === "en" ? "Export CSV" : "এক্সপোর্ট CSV"}
           </Button>
 
           <Button
             variant="outline"
-            className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform"
+            size="sm"
             render={<Link href="/imports/new" />}
             nativeButton={false}
           >
-            <FileSpreadsheet className="h-4 w-4" />
+            <FileSpreadsheet className="size-3.5 text-muted-foreground" />
             {locale === "en" ? "Import from File" : "ফাইল থেকে আনুন"}
           </Button>
 
           {canCreate && (
-            <Button onClick={handleCreateClick} className="gap-1.5 text-xs sm:text-sm active:scale-[0.96] transition-transform">
-              <Plus className="h-4 w-4" />
+            <Button size="sm" onClick={handleCreateClick}>
+              <Plus className="size-3.5" />
               {locale === "en" ? "New Ansar" : "নতুন আনসার"}
             </Button>
           )}
@@ -568,20 +703,21 @@ export function PeopleDirectoryClient({
                     : "Archived"
                   : chip.label;
 
+              const isSelectedChip = filterChip === chip.key;
               return (
                 <Button
                   key={chip.key}
-                  variant={filterChip === chip.key ? "default" : "outline"}
+                  variant={isSelectedChip ? "secondary" : "outline"}
                   size="sm"
                   onClick={() => {
                     setFilterChip(chip.key);
                     setPage(1);
                   }}
-                  className={`h-8 text-xs whitespace-nowrap rounded-md px-3 active:scale-[0.96] transition-transform ${
-                    filterChip === chip.key
-                      ? ""
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={
+                    isSelectedChip
+                      ? "border-foreground/25 bg-secondary text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground font-normal"
+                  }
                 >
                   {chipLabel}
                 </Button>
@@ -595,12 +731,16 @@ export function PeopleDirectoryClient({
                   <Button
                     variant={designationFilter !== "all" ? "secondary" : "outline"}
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-md px-3 whitespace-nowrap active:scale-[0.96] transition-transform"
+                    className={
+                      designationFilter !== "all"
+                        ? "border-foreground/25 font-semibold"
+                        : "text-muted-foreground font-normal"
+                    }
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <SlidersHorizontal className="size-3.5" />
                     {locale === "en" ? "More Filters" : "আরও ফিল্টার"}
                     {designationFilter !== "all" && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                      <span className="size-1.5 rounded-full bg-primary" />
                     )}
                   </Button>
                 }
@@ -649,29 +789,62 @@ export function PeopleDirectoryClient({
 
             <Button
               variant="outline"
-              size="icon"
+              size="icon-sm"
+              onClick={toggleDensity}
+              aria-pressed={density === "compact"}
+              aria-label={
+                density === "compact"
+                  ? locale === "en"
+                    ? "Switch to comfortable row height"
+                    : "স্বাভাবিক সারির উচ্চতায় যান"
+                  : locale === "en"
+                    ? "Switch to compact row height"
+                    : "কমপ্যাক্ট সারির উচ্চতায় যান"
+              }
+              title={
+                density === "compact"
+                  ? locale === "en"
+                    ? "Comfortable rows (46px)"
+                    : "স্বাভাবিক সারি"
+                  : locale === "en"
+                    ? "Compact rows (36px)"
+                    : "কমপ্যাক্ট সারি"
+              }
+              className="shrink-0"
+            >
+              {density === "compact" ? (
+                <Rows3 className="size-3.5" />
+              ) : (
+                <AlignJustify className="size-3.5" />
+              )}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon-sm"
               onClick={() =>
                 loadPeople(page, debouncedSearch, filterChip, designationFilter, pageSize)
               }
               disabled={isPending}
               title={locale === "en" ? "Refresh list" : "রিফ্রেশ করুন"}
-              className="h-8 w-8 rounded-md shrink-0 active:scale-[0.96] transition-transform"
+              className="shrink-0"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isPending ? "animate-spin" : ""}`} />
+              <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
               <span className="sr-only">রিফ্রেশ</span>
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Directory Table and Floating Bulk Action Container */}
-      <div className={`flex-1 min-h-0 flex flex-col relative transition-opacity duration-150 ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
+      {/* Unified Rounded Table + Docked Pagination Frame */}
+      <div className={`flex-1 min-h-0 flex flex-col rounded-xl border border-border bg-card overflow-hidden relative transition-opacity duration-150 ${isPending ? "opacity-60 pointer-events-none" : ""}`}>
         <PeopleTable
           items={items}
           page={page}
           pageSize={pageSize}
           filter={filterChip}
           selectedIds={selectedIds}
+          onSelectionChange={setSelectedIds}
           onToggleSelect={handleToggleSelect}
           onToggleSelectAll={handleToggleSelectAll}
           canEdit={canEdit}
@@ -684,37 +857,48 @@ export function PeopleDirectoryClient({
           designations={designations}
           activeGroups={activeGroups}
           onPersonUpdated={handlePersonFieldOptimisticUpdate}
+          density={density}
         />
 
-        {/* Floating Bulk Action Bar (Docked just above the pinned pagination bar) */}
-        {selectedIds.length > 0 && (
-          <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3 shadow-md animate-in fade-in slide-in-from-bottom-2 duration-150">
-            <div className="flex items-center gap-2">
-              <Badge variant="default" className="text-xs tabular-nums">
+        {/* Floating Bulk Action Bar */}
+        {selectedIds.length > 0 && (() => {
+          const visibleIdSet = new Set(items.map((i) => i.id));
+          const onPageCount = selectedIds.filter((id) => visibleIdSet.has(id)).length;
+          const offPageCount = selectedIds.length - onPageCount;
+          return (
+          <div className="absolute bottom-14 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-popover px-4 py-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="default" className="tabular-nums">
                 {locale === "en" ? `${enToBnDigits(selectedIds.length)} selected` : `${enToBnDigits(selectedIds.length)} জন নির্বাচিত`}
               </Badge>
+              {offPageCount > 0 && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {locale === "en"
+                    ? `(${onPageCount} visible)`
+                    : `(${enToBnDigits(onPageCount)} জন দৃশ্যমান)`}
+                </span>
+              )}
               <Button
                 variant="ghost"
-                size="sm"
+                size="xs"
                 onClick={() => setSelectedIds([])}
-                className="text-xs text-muted-foreground h-7 active:scale-[0.96] transition-transform"
+                className="text-muted-foreground"
               >
                 {locale === "en" ? "Clear selection" : "নির্বাচন বাতিল"}
               </Button>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handleExportCsv(true)}
                 disabled={isBulkExporting}
-                className="h-8 text-xs active:scale-[0.96] transition-transform"
               >
                 {isBulkExporting ? (
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                  <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <Download className="h-3.5 w-3.5 mr-1.5" />
+                  <Download className="size-3.5" />
                 )}
                 {locale === "en" ? "Export Selected" : "নির্বাচিত রপ্তানি"}
               </Button>
@@ -723,22 +907,21 @@ export function PeopleDirectoryClient({
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={
-                      <Button size="sm" className="h-8 text-xs gap-1.5 active:scale-[0.96] transition-transform">
-                        <Users className="h-3.5 w-3.5" />
+                      <Button size="sm">
+                        <Users className="size-3.5" />
                         {locale === "en" ? "Assign to Group" : "গ্রুপে দিন"}
                       </Button>
                     }
                   />
                   <DropdownMenuContent align="end" className="w-60 max-h-64 overflow-y-auto">
                     <DropdownMenuGroup>
-                      <DropdownMenuLabel className="text-xs text-muted-foreground">
+                      <DropdownMenuLabel>
                         {locale === "en" ? "Select Group" : "গ্রুপ নির্বাচন করুন"}
                       </DropdownMenuLabel>
                       {activeGroups.map((g) => (
                         <DropdownMenuItem
                           key={g.id}
                           onClick={() => handleBulkAssign(g.id, g.leaderName)}
-                          className="text-xs"
                         >
                           {locale === "en" ? "Leader: " : "লিডার: "}{g.leaderName} {g.leaderBadge ? `(${g.leaderBadge})` : ""}
                         </DropdownMenuItem>
@@ -752,10 +935,33 @@ export function PeopleDirectoryClient({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setBulkClearBadgesOpen(true)}
-                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 active:scale-[0.96] transition-transform"
+                  onClick={() => setBulkRemoveGroupOpen(true)}
+                  className="text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                  <UserMinus className="size-3.5" />
+                  {locale === "en" ? "Remove from Group" : "গ্রুপ থেকে সরান"}
+                </Button>
+              )}
+
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkAssignBadgesOpen(true)}
+                >
+                  <Hash className="size-3.5" />
+                  {locale === "en" ? "Assign Badges" : "ব্যাজ দিন"}
+                </Button>
+              )}
+
+              {canEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setBulkClearBadgesOpen(true)}
+                  className="text-destructive hover:bg-destructive/10 border-destructive/30"
+                >
+                  <Trash2 className="size-3.5" />
                   {locale === "en" ? "Clear Badges" : "ব্যাজ মুছুন"}
                 </Button>
               )}
@@ -765,89 +971,92 @@ export function PeopleDirectoryClient({
                   variant="outline"
                   size="sm"
                   onClick={() => setBulkArchiveOpen(true)}
-                  className="h-8 text-xs text-destructive hover:bg-destructive/10 border-destructive/30 active:scale-[0.96] transition-transform"
+                  className="text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <Archive className="h-3.5 w-3.5 mr-1.5" />
+                  <Archive className="size-3.5" />
                   {locale === "en" ? "Archive" : "আর্কাইভ"}
                 </Button>
               )}
             </div>
           </div>
-        )}
-      </div>
+          );
+        })()}
 
-      {/* Pinned Pagination Bar & Page Size Control */}
-      {total > 0 && (
-        <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-1.5 px-3 bg-card/40 rounded-b-md mt-0.5">
-          <div className="flex items-center gap-4 flex-wrap">
-            <div className="text-sm text-muted-foreground">
-              {locale === "en" ? (
-                <>
-                  Page <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> of{" "}
-                  <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (Total{" "}
-                  <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> persons)
-                </>
-              ) : (
-                <>
-                  পৃষ্ঠা <span className="font-medium tabular-nums">{enToBnDigits(page)}</span> /{" "}
-                  <span className="font-medium tabular-nums">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
-                  <span className="font-medium tabular-nums">{enToBnDigits(total)}</span> জন)
-                </>
-              )}
-            </div>
+        {/* Docked Pagination Footer inside the Table Card */}
+        {total > 0 && (
+          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-2 px-3.5 bg-muted/25">
+            <div className="flex items-center gap-4 flex-wrap">
+              <div className="text-[13px] text-muted-foreground">
+                {locale === "en" ? (
+                  <>
+                    Page <span className="font-medium tabular-nums text-foreground">{enToBnDigits(page)}</span> of{" "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(Math.max(1, totalPages))}</span> (Total{" "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> persons)
+                  </>
+                ) : (
+                  <>
+                    পৃষ্ঠা <span className="font-medium tabular-nums text-foreground">{enToBnDigits(page)}</span> /{" "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(Math.max(1, totalPages))}</span> (মোট{" "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> জন)
+                  </>
+                )}
+              </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">{locale === "en" ? "Per page:" : "প্রতি পেজে:"}</span>
-              <div className="w-28">
-                <Select
-                  value={String(pageSize)}
-                  onValueChange={(val) => {
-                    if (!val) return;
-                    const newSize = Number(val);
-                    setPageSize(newSize);
-                    setPage(1);
-                  }}
-                  disabled={isPending}
-                >
-                  <SelectTrigger className="h-8 w-full">
-                    <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : String(pageSize)} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">২৫</SelectItem>
-                    <SelectItem value="50">৫০</SelectItem>
-                    <SelectItem value="100">১০০</SelectItem>
-                    <SelectItem value="200">২০০</SelectItem>
-                    <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  {locale === "en" ? "Per page:" : "প্রতি পেজে:"}
+                </span>
+                <div className="w-24">
+                  <Select
+                    value={String(pageSize)}
+                    onValueChange={(val) => {
+                      if (!val) return;
+                      const newSize = Number(val);
+                      setPageSize(newSize);
+                      setPage(1);
+                    }}
+                    disabled={isPending}
+                  >
+                    <SelectTrigger size="sm" className="w-full text-xs">
+                      <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : String(pageSize)} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="25">২৫</SelectItem>
+                      <SelectItem value="50">৫০</SelectItem>
+                      <SelectItem value="100">১০০</SelectItem>
+                      <SelectItem value="200">২০০</SelectItem>
+                      <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPage((prev) => Math.max(1, prev - 1));
-              }}
-              disabled={page <= 1 || isPending}
-            >
-              <ChevronLeft className="h-4 w-4 mr-1" /> {locale === "en" ? "Previous" : "পূর্ববর্তী"}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPage((prev) => Math.min(totalPages, prev + 1));
-              }}
-              disabled={page >= totalPages || isPending}
-            >
-              {locale === "en" ? "Next" : "পরবর্তী"} <ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setPage((prev) => Math.max(1, prev - 1));
+                }}
+                disabled={page <= 1 || isPending}
+              >
+                <ChevronLeft className="size-3.5" /> {locale === "en" ? "Previous" : "পূর্ববর্তী"}
+              </Button>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setPage((prev) => Math.min(totalPages, prev + 1));
+                }}
+                disabled={page >= totalPages || isPending}
+              >
+                {locale === "en" ? "Next" : "পরবর্তী"} <ChevronRight className="size-3.5" />
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Slide-over Create / Edit Form */}
       <PersonSheetForm
@@ -899,14 +1108,57 @@ export function PeopleDirectoryClient({
         onSuccess={handleSuccess}
       />
 
+      {/* Bulk Remove from Group Confirmation Dialog */}
+      <AlertDialog open={bulkRemoveGroupOpen} onOpenChange={setBulkRemoveGroupOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {locale === "en"
+                ? `Remove ${selectedIds.length} member(s) from their groups`
+                : `${enToBnDigits(selectedIds.length)} জন আনসারকে গ্রুপ থেকে সরান`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {locale === "en"
+                ? `Selected members will be removed from their current groups. Group leaders and unassigned personnel will be skipped automatically. You can re-assign them at any time.`
+                : `নির্বাচিত আনসারদের বর্তমান গ্রুপ থেকে অপসারণ করা হবে। গ্রুপ লিডার ও গ্রুপবিহীন সদস্যদের স্বয়ংক্রিয়ভাবে বাদ রাখা হবে। প্রয়োজন হলে পরে পুনরায় গ্রুপে যুক্ত করা যাবে।`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isBulkRemovingGroup}>
+              {t.common.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleBulkRemoveFromGroupConfirm();
+              }}
+              disabled={isBulkRemovingGroup}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+            >
+              {isBulkRemovingGroup ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {t.dossier.removing}
+                </>
+              ) : locale === "en" ? (
+                `Remove ${selectedIds.length} from Group`
+              ) : (
+                `${enToBnDigits(selectedIds.length)} জনকে সরান`
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Bulk Archive Confirmation Dialog */}
       <AlertDialog open={bulkArchiveOpen} onOpenChange={setBulkArchiveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>একাধিক আনসার আর্কাইভ করুন</AlertDialogTitle>
+            <AlertDialogTitle>
+              {enToBnDigits(selectedIds.length)} জন আনসার আর্কাইভ করুন
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              আপনি কি নিশ্চিতভাবে নির্বাচিত {enToBnDigits(selectedIds.length)} জন আনসারকে আর্কাইভ করতে চান?
-              এদের সক্রিয় তালিকা ও গ্রুপ থেকে সরানো হবে।
+              নির্বাচিত {enToBnDigits(selectedIds.length)} জন আনসার সক্রিয় তালিকা ও গ্রুপ থেকে সরে যাবেন। পরে আর্কাইভ ফিল্টার থেকে পুনরায় সক্রিয় করা যাবে।
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -919,7 +1171,7 @@ export function PeopleDirectoryClient({
               disabled={isBulkArchiving}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isBulkArchiving ? "আর্কাইভ হচ্ছে..." : "আর্কাইভ করুন"}
+              {isBulkArchiving ? "আর্কাইভ হচ্ছে…" : `${enToBnDigits(selectedIds.length)} জন আর্কাইভ করুন`}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -930,10 +1182,10 @@ export function PeopleDirectoryClient({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base sm:text-lg">
-              নির্বাচিত আনসারদের ব্যাজ নম্বর মুছবেন?
+              {enToBnDigits(selectedIds.length)} জনের ব্যাজ নম্বর মুছুন
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs sm:text-sm">
-              আপনি {enToBnDigits(selectedIds.length)} জন নির্বাচিত আনসারের ব্যাজ নম্বর মুছে ফেলতে যাচ্ছেন। এর ফলে তাদের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।
+              নির্বাচিত {enToBnDigits(selectedIds.length)} জন আনসারের ব্যাজ নম্বর ফাঁকা হয়ে যাবে। এই পরিবর্তন পূর্বাবস্থায় ফেরানো যাবে না।
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -949,15 +1201,27 @@ export function PeopleDirectoryClient({
               {isBulkClearingBadges ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  মুছা হচ্ছে...
+                  মুছা হচ্ছে…
                 </>
               ) : (
-                "হ্যাঁ, ব্যাজ মুছুন"
+                `${enToBnDigits(selectedIds.length)} জনের ব্যাজ মুছুন`
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Bulk Assign Badges Dialog */}
+      <SmartBadgeAssignDialog
+        open={bulkAssignBadgesOpen}
+        onOpenChange={setBulkAssignBadgesOpen}
+        rows={selectedBadgeRows}
+        defaultPrefix={departmentPrefix}
+        onSuccess={() => {
+          setSelectedIds([]);
+          handleSuccess();
+        }}
+      />
     </div>
   );
 }

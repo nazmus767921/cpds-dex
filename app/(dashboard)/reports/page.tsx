@@ -110,11 +110,11 @@ function ReportCentreSkeleton() {
             </CardContent>
             <CardFooter className="p-4 pt-0 flex gap-2">
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                <FileText className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
             </CardFooter>
@@ -142,11 +142,11 @@ function ReportCentreSkeleton() {
             </CardContent>
             <CardFooter className="p-4 pt-0 flex gap-2">
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                <FileText className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
             </CardFooter>
@@ -174,15 +174,15 @@ function ReportCentreSkeleton() {
             </CardContent>
             <CardFooter className="p-4 pt-0 grid grid-cols-3 gap-2">
               <Button variant="outline" size="sm" disabled className="h-9 text-xs gap-1 px-2">
-                <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                <FileText className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled className="h-9 text-xs gap-1 px-2">
-                <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
               <Button variant="outline" size="sm" disabled className="h-9 text-xs gap-1 px-2">
-                <Archive className="size-3.5 text-purple-600 dark:text-purple-400" />
+                <Archive className="size-3.5 text-muted-foreground" />
                 <span>ZIP</span>
               </Button>
             </CardFooter>
@@ -210,11 +210,11 @@ function ReportCentreSkeleton() {
             </CardContent>
             <CardFooter className="p-4 pt-0 flex gap-2">
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                <FileText className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled className="flex-1 h-9 text-xs gap-1.5">
-                <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
             </CardFooter>

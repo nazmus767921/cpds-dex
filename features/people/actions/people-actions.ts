@@ -9,6 +9,7 @@ import {
 import {
   archivePerson,
   bulkArchivePeople,
+  bulkAssignPeopleBadges,
   bulkClearPeopleBadges,
   checkDuplicateWarnings,
   createPerson,
@@ -21,6 +22,7 @@ import {
   exportPeopleCsv,
   type ExportPeopleCsvParams,
 } from "../services/people-export-service";
+import { z } from "zod";
 import { getActiveGroupsSummary } from "@/features/groups/services/group-service";
 import {
   createPersonSchema,
@@ -104,6 +106,56 @@ export async function bulkClearPeopleBadgesAction(ids: string[]) {
   revalidatePath("/groups");
   revalidatePath("/reports");
   return { success: true, count: result.count };
+}
+
+const bulkAssignPeopleBadgesSchema = z.object({
+  assignments: z
+    .array(
+      z.object({
+        personId: z.string().min(1),
+        badgeNo: z.string().trim().min(1, "ব্যাজ নম্বর খালি হতে পারে না।"),
+      })
+    )
+    .min(1, "কমপক্ষে একজন আনসার নির্বাচন করুন।"),
+});
+
+export async function bulkAssignPeopleBadgesAction(rawInput: {
+  assignments: Array<{ personId: string; badgeNo: string }>;
+}): Promise<
+  | { success: true; data: { count: number } }
+  | { success: false; error: string }
+> {
+  try {
+    const actor = await getCurrentActor();
+    const verifiedActor = assertAuthenticatedActor(actor);
+    assertPermission(verifiedActor, "people:update");
+
+    const parsed = bulkAssignPeopleBadgesSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট।",
+      };
+    }
+
+    const result = await bulkAssignPeopleBadges(
+      parsed.data.assignments,
+      verifiedActor
+    );
+
+    revalidatePath("/people");
+    revalidatePath("/groups");
+    revalidatePath("/reports");
+    return { success: true, data: { count: result.count } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error:
+        err instanceof Error
+          ? err.message
+          : "ব্যাজ নম্বর সংরক্ষণ করতে সমস্যা হয়েছে।",
+    };
+  }
 }
 
 export async function getPersonAction(id: string) {

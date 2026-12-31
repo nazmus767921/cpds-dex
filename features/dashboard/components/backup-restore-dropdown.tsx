@@ -147,14 +147,13 @@ export function BackupRestoreDropdown({
             <Button
               size="sm"
               variant="outline"
-              className="gap-1.5 h-8 text-xs sm:text-sm font-medium active:scale-[0.96] transition-transform"
               aria-label={
                 isEn
                   ? "Backup and Restore options"
                   : "ব্যাকআপ ও রিস্টোর অপশন"
               }
             >
-              <DatabaseBackup className="size-3.5 text-primary" aria-hidden="true" />
+              <DatabaseBackup className="size-3.5 text-muted-foreground" aria-hidden="true" />
               <span>{isEn ? "Backup & Restore" : "ব্যাকআপ ও রিস্টোর"}</span>
               <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
             </Button>
@@ -173,8 +172,8 @@ export function BackupRestoreDropdown({
               onClick={() => fileInputRef.current?.click()}
               className="cursor-pointer gap-2"
             >
-              <Upload className="size-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-              <span>{isEn ? "Restore Backup..." : "ব্যাকআপ পুনরুদ্ধার..."}</span>
+              <Upload className="size-4 text-[var(--status-warning)]" aria-hidden="true" />
+              <span>{isEn ? "Restore Backup…" : "ব্যাকআপ পুনরুদ্ধার…"}</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
@@ -184,7 +183,7 @@ export function BackupRestoreDropdown({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-amber-500" aria-hidden="true" />
+              <AlertTriangle className="size-5 text-[var(--status-warning)]" aria-hidden="true" />
               <span>{t.settings.restoreBackupTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -239,7 +238,7 @@ export function BackupRestoreDropdown({
               size="sm"
               onClick={handleConfirmRestore}
               disabled={isRestoring}
-              className="gap-1.5 active:scale-[0.96] transition-transform"
+              className="gap-1.5"
             >
               {isRestoring && (
                 <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />

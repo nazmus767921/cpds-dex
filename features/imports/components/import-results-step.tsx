@@ -24,8 +24,8 @@ export function ImportResultsStep({
     <div className="space-y-6 max-w-xl mx-auto py-8">
       <Card className="text-center">
         <CardHeader className="pb-4">
-          <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/50 flex items-center justify-center mb-2">
-            <CheckCircle2 className="w-10 h-10 text-emerald-600 dark:text-emerald-400" />
+          <div className="mx-auto w-12 h-12 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] flex items-center justify-center mb-2">
+            <CheckCircle2 className="w-6 h-6 text-[var(--status-success)]" />
           </div>
           <CardTitle className="text-2xl">{t.imports.resultsSuccessTitle}</CardTitle>
           <CardDescription>

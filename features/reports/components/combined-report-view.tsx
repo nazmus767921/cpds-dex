@@ -11,6 +11,7 @@ import {
   Calendar,
   Building2,
   Users,
+  Printer,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ export function CombinedReportView({
 }: CombinedReportViewProps) {
   const { locale } = useI18n();
   const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
+  const [printFrameMode, setPrintFrameMode] = useState(false);
 
   const eventMetadata = useMemo(
     () => formatReportEventForExport(initialEvent),
@@ -116,8 +118,20 @@ export function CombinedReportView({
           </div>
         </div>
 
-        {/* Action Buttons: Direct PDF & Excel Download */}
-        <div className="flex items-center gap-2.5 self-start sm:self-center shrink-0">
+        {/* Action Buttons: A4 Print Frame Toggle, Direct PDF & Excel Download */}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+          <Button
+            type="button"
+            variant={printFrameMode ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setPrintFrameMode((prev) => !prev)}
+            aria-pressed={printFrameMode}
+            className="gap-1.5"
+          >
+            <Printer className="size-3.5 text-muted-foreground" />
+            <span>{locale === "en" ? "A4 Sheet Preview" : "A4 মুদ্রণ ফ্রেম"}</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -130,18 +144,16 @@ export function CombinedReportView({
                 locale === "en" ? "Combined Report PDF" : "সম্মিলিত তালিকা PDF"
               )
             }
-            className="h-9 px-3.5 text-xs font-medium gap-2 active:scale-[0.96] transition-transform"
           >
             {downloadingAction === "combined-pdf" ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+              <FileText className="size-3.5 text-muted-foreground" />
             )}
             <span>{locale === "en" ? "Download PDF" : "PDF ডাউনলোড"}</span>
           </Button>
 
           <Button
-            variant="outline"
             size="sm"
             disabled={downloadingAction !== null}
             onClick={() =>
@@ -152,12 +164,11 @@ export function CombinedReportView({
                 locale === "en" ? "Combined Report Excel" : "সম্মিলিত তালিকা Excel"
               )
             }
-            className="h-9 px-3.5 text-xs font-medium gap-2 active:scale-[0.96] transition-transform"
           >
             {downloadingAction === "combined-xlsx" ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <FileSpreadsheet className="size-3.5" />
             )}
             <span>{locale === "en" ? "Download Excel" : "Excel ডাউনলোড"}</span>
           </Button>
@@ -174,7 +185,7 @@ export function CombinedReportView({
             className={`size-4 shrink-0 ${
               criticalErrors.length > 0
                 ? "text-destructive"
-                : "text-amber-500 dark:text-amber-400"
+                : "text-[var(--status-warning)]"
             }`}
           />
           <div className="ml-2 flex-1">
@@ -184,7 +195,7 @@ export function CombinedReportView({
                   ? "Readiness Notices Detected"
                   : "রিপোর্টে সতর্কতা ও পর্যবেক্ষণ"}
               </span>
-              <Badge variant="outline" className="text-[11px] font-mono tabular-nums">
+              <Badge variant="outline" className="text-xs font-mono tabular-nums">
                 {enToBnDigits(payload.readiness.issues.length)}{" "}
                 {locale === "en" ? "notices" : "টি বিষয়"}
               </Badge>
@@ -198,7 +209,7 @@ export function CombinedReportView({
                   </div>
                 ))}
                 {payload.readiness.issues.length > 3 && (
-                  <p className="text-[11px] text-muted-foreground pt-0.5">
+                  <p className="text-xs text-muted-foreground pt-0.5">
                     {locale === "en"
                       ? `... and ${enToBnDigits(payload.readiness.issues.length - 3)} more items visible in Report Centre.`
                       : `... এবং আরও ${enToBnDigits(payload.readiness.issues.length - 3)}টি বিষয় মূল রিপোর্ট সেন্টারে দৃশ্যমান।`}
@@ -210,8 +221,31 @@ export function CombinedReportView({
         </Alert>
       )}
 
-      {/* Virtualized Roster Preview Table */}
-      <div className="flex-1 min-h-[500px] flex flex-col overflow-hidden w-full">
+      {/* Virtualized Roster Preview Table — Fluid Viewport or A4 Document Sheet Frame */}
+      <div
+        className={
+          printFrameMode
+            ? "flex-1 min-h-[500px] flex flex-col overflow-hidden mx-auto w-full max-w-[920px] rounded-xl border border-border bg-card p-5 sm:p-7 shadow-[0_6px_24px_-8px_rgba(12,18,15,0.12)]"
+            : "flex-1 min-h-[500px] flex flex-col overflow-hidden w-full"
+        }
+      >
+        {printFrameMode && (
+          <div className="text-center border-b border-border pb-4 mb-4 space-y-1 shrink-0">
+            <p className="text-xs font-medium text-muted-foreground">
+              বিসমিল্লাহির রাহমানির রাহিম
+            </p>
+            <h2 className="text-base sm:text-lg font-bold text-foreground">
+              চন্দ্রপাড়া পাক দরবার শরীফ
+            </h2>
+            <p className="text-xs sm:text-sm font-medium text-foreground">
+              {eventMetadata.eventName} — {eventMetadata.divisionName}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              তারিখ: {formatIsoToBnDate(eventMetadata.reportDate)} • মোট{" "}
+              {enToBnDigits(payload.rows.length)} জন আনসার
+            </p>
+          </div>
+        )}
         <CombinedReportPreviewTable
           rows={payload.rows}
           metadata={eventMetadata}

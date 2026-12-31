@@ -71,7 +71,7 @@ export function DesignationsCatalogueClient({
             if (a.reportPriority !== b.reportPriority) return a.reportPriority - b.reportPriority;
             return (a.positionOrder ?? 0) - (b.positionOrder ?? 0);
           }));
-          setMessage(`সফলভাবে "${res.designation.nameBn}" তৈরি করা হয়েছে।`);
+          setMessage(`"${res.designation.nameBn}" তৈরি করা হয়েছে।`);
         }
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : String(err));
@@ -87,7 +87,7 @@ export function DesignationsCatalogueClient({
         const res = await deleteAssistantDeputyPositionAction(target.id);
         if (res.success) {
           setDesignations((prev) => prev.filter((d) => d.id !== target.id));
-          setMessage(`সফলভাবে "${target.nameBn}" পদবি মুছে ফেলা হয়েছে।`);
+          setMessage(`"${target.nameBn}" পদবি মুছে ফেলা হয়েছে।`);
           setDeleteTarget(null);
         }
       } catch (err: unknown) {
@@ -98,7 +98,7 @@ export function DesignationsCatalogueClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-5xl">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -119,7 +119,7 @@ export function DesignationsCatalogueClient({
           <Button
             onClick={handleAddAssistantDeputy}
             disabled={isPending}
-            className="gap-2 active:scale-[0.96] transition-transform"
+            className="gap-2"
           >
             <Plus className="h-4 w-4" />
             {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
@@ -128,7 +128,7 @@ export function DesignationsCatalogueClient({
       </div>
 
       {message && (
-        <Alert className="border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200">
+        <Alert variant="success">
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
@@ -241,7 +241,7 @@ export function DesignationsCatalogueClient({
               variant="destructive"
               disabled={isPending}
               onClick={() => deleteTarget && handleDeleteAssistantDeputy(deleteTarget)}
-              className="active:scale-[0.96] transition-transform"
+              className="h-9"
             >
               {isPending ? t.designations.deletingState : t.common.delete}
             </AlertDialogAction>

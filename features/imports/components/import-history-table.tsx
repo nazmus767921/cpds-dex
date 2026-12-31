@@ -36,13 +36,13 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
     switch (status) {
       case "committed":
         return (
-          <Badge className="bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/25 font-medium">
+          <Badge className="bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)] font-medium">
             {t.imports.statusCommitted}
           </Badge>
         );
       case "validated":
         return (
-          <Badge className="bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/25 font-medium">
+          <Badge className="bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)] font-medium">
             {t.imports.statusValidated}
           </Badge>
         );
@@ -71,7 +71,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
         {canImport && (
           <Link
             href="/imports/new"
-            className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-2 active:scale-[0.96] transition-transform")}
+            className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-2")}
           >
             <PlusCircle className="size-4" />
             {t.nav.importFromFile}
@@ -123,7 +123,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {enToBnDigits(b.totalRows)}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-[var(--status-success)] font-semibold">
                       {enToBnDigits(b.committedRows)}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">

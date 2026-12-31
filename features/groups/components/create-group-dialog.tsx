@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition, useMemo } from "react";
+import { useState, useEffect, useTransition, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -30,6 +30,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -61,7 +63,8 @@ export function CreateGroupDialog({
   defaultOpen = false,
 }: CreateGroupDialogProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const bulkShiftKeyRef = useRef(false);
   const [open, setOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState<"single" | "bulk">("single");
 
@@ -248,46 +251,36 @@ export function CreateGroupDialog({
     });
   };
 
-  // Bulk selection toggles
-  const handleToggleBulk = (candidate: CandidateLeader) => {
-    setSelectedBulkMap((prev) => {
-      const next = new Map(prev);
-      if (next.has(candidate.id)) {
-        next.delete(candidate.id);
-      } else {
-        next.set(candidate.id, candidate);
+  const visibleBulkIds = useMemo(
+    () => filteredBulkCandidates.map((c) => c.id),
+    [filteredBulkCandidates]
+  );
+
+  const bulkCandidateLookup = useMemo(() => {
+    const map = new Map<string, CandidateLeader>(selectedBulkMap);
+    for (const c of eligibleLeaders) map.set(c.id, c);
+    for (const c of bulkSearchResults) map.set(c.id, c);
+    return map;
+  }, [selectedBulkMap, eligibleLeaders, bulkSearchResults]);
+
+  const bulkSelection = useRangeSelection({
+    visibleIds: visibleBulkIds,
+    selectedIds: selectedBulkIds,
+    onSelectionChange: (nextIds) => {
+      const next = new Map<string, CandidateLeader>();
+      for (const id of nextIds) {
+        const candidate = bulkCandidateLookup.get(id);
+        if (candidate) next.set(id, candidate);
       }
-      return next;
-    });
+      setSelectedBulkMap(next);
+    },
+  });
+
+  // Bulk selection toggles
+  const handleToggleBulk = (candidate: CandidateLeader, index: number) => {
+    bulkSelection.toggleRow(candidate.id, index, bulkShiftKeyRef.current);
+    bulkShiftKeyRef.current = false;
   };
-
-  const handleSelectAllBulk = () => {
-    const allSelected =
-      filteredBulkCandidates.length > 0 &&
-      filteredBulkCandidates.every((c) => selectedBulkMap.has(c.id));
-
-    if (allSelected) {
-      setSelectedBulkMap((prev) => {
-        const next = new Map(prev);
-        for (const c of filteredBulkCandidates) {
-          next.delete(c.id);
-        }
-        return next;
-      });
-    } else {
-      setSelectedBulkMap((prev) => {
-        const next = new Map(prev);
-        for (const c of filteredBulkCandidates) {
-          next.set(c.id, c);
-        }
-        return next;
-      });
-    }
-  };
-
-  const isAllBulkSelected =
-    filteredBulkCandidates.length > 0 &&
-    filteredBulkCandidates.every((c) => selectedBulkMap.has(c.id));
 
   const totalCount = totalEligibleCount ?? eligibleLeaders.length;
 
@@ -295,7 +288,7 @@ export function CreateGroupDialog({
     <>
       <Button
         onClick={() => handleOpenChange(true)}
-        className="gap-2 shrink-0 active:scale-[0.96] transition-transform"
+        className="gap-2 shrink-0"
       >
         <Plus className="h-4 w-4" />
         <span>{t.groups.newGroup}</span>
@@ -366,7 +359,7 @@ export function CreateGroupDialog({
                 {selectedBulkIds.length > 0 && (
                   <span
                     className={cn(
-                      "ml-1 px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-semibold shrink-0 transition-colors",
+                      "ml-1 px-1.5 py-0.5 rounded-full text-xs tabular-nums font-semibold shrink-0 transition-colors",
                       activeTab === "bulk"
                         ? "bg-primary text-primary-foreground"
                         : "bg-muted-foreground/20 text-foreground"
@@ -399,7 +392,7 @@ export function CreateGroupDialog({
                           {selectedLeaderRecord.fullName}
                         </div>
                       </div>
-                      <Badge className="text-orange-800 bg-orange-500/10 border-orange-500/20 dark:text-orange-300 dark:bg-orange-950/40 dark:border-orange-800/40 text-xs font-medium px-2.5 py-0.5 shadow-none shrink-0">
+                      <Badge className="bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] border-[var(--badge-group-leader-border)] text-xs font-medium px-2.5 py-0.5 shadow-none shrink-0">
                         কমলা (গ্রুপ লিডার)
                       </Badge>
                     </div>
@@ -431,7 +424,7 @@ export function CreateGroupDialog({
                         variant="ghost"
                         size="sm"
                         onClick={() => setSelectedLeaderRecord(null)}
-                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5 active:scale-[0.96] transition-transform"
+                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
                       >
                         {t.groupDetails.chooseOtherLeader}
                       </Button>
@@ -448,7 +441,7 @@ export function CreateGroupDialog({
                         >
                           {t.groupDetails.searchLeader}
                         </Label>
-                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                        <span className="text-xs text-muted-foreground tabular-nums">
                           {t.groupDetails.totalEligible} {enToBnDigits(totalCount)} {t.common.personCount}
                         </span>
                       </div>
@@ -499,7 +492,7 @@ export function CreateGroupDialog({
                                   handleOpenChange(false);
                                   router.push("/groups");
                                 }}
-                                className="text-xs h-8 active:scale-[0.96] transition-transform"
+                                className="text-xs h-8"
                               >
                                 {t.groupDetails.backToGroups}
                               </Button>
@@ -519,7 +512,7 @@ export function CreateGroupDialog({
                             {/* Anchored Badge Slot */}
                             <div className="shrink-0 w-16 text-center">
                               {c.badgeNoOriginal ? (
-                                <span className="inline-block w-full px-1.5 py-0.5 rounded border border-orange-500/25 bg-orange-500/10 text-orange-800 dark:text-orange-300 text-[11px] font-mono tabular-nums font-medium">
+                                <span className="inline-block w-full px-1.5 py-0.5 rounded-sm border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] text-xs font-mono tabular-nums font-medium">
                                   {c.badgeNoOriginal}
                                 </span>
                               ) : (
@@ -569,14 +562,14 @@ export function CreateGroupDialog({
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
                     disabled={isPending}
-                    className="text-xs h-9 active:scale-[0.96] transition-transform"
+                    className="text-xs h-9"
                   >
                     {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
                     disabled={!selectedLeaderRecord || isPending}
-                    className="gap-2 text-xs h-9 active:scale-[0.96] transition-transform"
+                    className="gap-2 text-xs h-9"
                   >
                     {isPending ? (
                       t.groupDetails.creatingGroup
@@ -640,12 +633,21 @@ export function CreateGroupDialog({
 
                   {/* Bulk Master Toolbar */}
                   <div className="flex items-center justify-between px-3 py-2 bg-muted/40 border border-border rounded-t-md text-xs">
-                    <label className="flex items-center gap-2.5 cursor-pointer font-medium text-foreground select-none">
-                      <Checkbox
-                        checked={isAllBulkSelected}
-                        onCheckedChange={handleSelectAllBulk}
+                    <div className="flex items-center gap-2 font-medium text-foreground select-none">
+                      <SelectionHeaderMenu
+                        visibleIds={visibleBulkIds}
+                        totalSelectedCount={bulkSelection.selectedIds.length}
+                        visibleSelectedCount={bulkSelection.visibleSelectedCount}
+                        allVisibleSelected={bulkSelection.allVisibleSelected}
+                        someVisibleSelected={bulkSelection.someVisibleSelected}
+                        onToggleAllVisible={bulkSelection.toggleAllVisible}
+                        onSelectAllVisible={bulkSelection.selectAllVisible}
+                        onInvertVisible={bulkSelection.invertVisible}
+                        onClearAll={bulkSelection.clearAll}
+                        onApplyInterval={bulkSelection.applyInterval}
+                        locale={locale === "en" ? "en" : "bn"}
                         disabled={filteredBulkCandidates.length === 0}
-                        aria-label="তালিকার সবগুলো নির্বাচন করুন"
+                        ariaLabel="তালিকার সবগুলো নির্বাচন করুন"
                       />
                       <span>
                         {t.groupDetails.selectAll}
@@ -653,15 +655,22 @@ export function CreateGroupDialog({
                           ? ` (${enToBnDigits(filteredBulkCandidates.length)})`
                           : ""}
                       </span>
-                    </label>
-                    {selectedBulkIds.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedBulkMap(new Map())}
-                        className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted active:scale-[0.96] transition-transform"
-                      >
-                        {t.groupDetails.deselectAll}
-                      </button>
+                    </div>
+                    {bulkSelection.selectedIds.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        {bulkSelection.hiddenSelectedCount > 0 && (
+                          <span className="text-muted-foreground tabular-nums">
+                            {enToBnDigits(bulkSelection.visibleSelectedCount)}/{enToBnDigits(bulkSelection.selectedIds.length)}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={bulkSelection.clearAll}
+                          className="text-xs text-muted-foreground hover:text-foreground underline decoration-dotted"
+                        >
+                          {t.groupDetails.deselectAll}
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -688,7 +697,7 @@ export function CreateGroupDialog({
                                 handleOpenChange(false);
                                 router.push("/groups");
                               }}
-                              className="text-xs h-8 active:scale-[0.96] transition-transform"
+                              className="text-xs h-8"
                             >
                               {t.groupDetails.backToGroups}
                             </Button>
@@ -696,11 +705,17 @@ export function CreateGroupDialog({
                         )}
                       </div>
                     ) : (
-                      filteredBulkCandidates.map((c) => {
-                        const isChecked = selectedBulkMap.has(c.id);
+                      filteredBulkCandidates.map((c, idx) => {
+                        const isChecked = bulkSelection.selectedSet.has(c.id);
                         return (
                           <label
                             key={c.id}
+                            onPointerDown={(e) => {
+                              bulkShiftKeyRef.current = e.shiftKey;
+                            }}
+                            onKeyDown={(e) => {
+                              bulkShiftKeyRef.current = e.shiftKey;
+                            }}
                             className={`px-3 py-2.5 flex items-center gap-3 cursor-pointer select-none transition-colors border-b border-border/50 last:border-b-0 ${
                               isChecked
                                 ? "bg-primary/5 hover:bg-primary/10"
@@ -709,7 +724,7 @@ export function CreateGroupDialog({
                           >
                             <Checkbox
                               checked={isChecked}
-                              onCheckedChange={() => handleToggleBulk(c)}
+                              onCheckedChange={() => handleToggleBulk(c, idx)}
                               aria-label={`${t.common.select} ${c.fullName}`}
                               className="shrink-0"
                             />
@@ -717,7 +732,7 @@ export function CreateGroupDialog({
                             {/* Anchored Badge Slot */}
                             <div className="shrink-0 w-16 text-center">
                               {c.badgeNoOriginal ? (
-                                <span className="inline-block w-full px-1.5 py-0.5 rounded border border-orange-500/25 bg-orange-500/10 text-orange-800 dark:text-orange-300 text-[11px] font-mono tabular-nums font-medium">
+                                <span className="inline-block w-full px-1.5 py-0.5 rounded-sm border border-[var(--badge-group-leader-border)] bg-[var(--badge-group-leader-bg)] text-[var(--badge-group-leader)] text-xs font-mono tabular-nums font-medium">
                                   {c.badgeNoOriginal}
                                 </span>
                               ) : (
@@ -762,14 +777,14 @@ export function CreateGroupDialog({
                     variant="outline"
                     onClick={() => handleOpenChange(false)}
                     disabled={isPending}
-                    className="text-xs h-9 active:scale-[0.96] transition-transform"
+                    className="text-xs h-9"
                   >
                     {t.groupDetails.cancel}
                   </Button>
                   <Button
                     type="submit"
                     disabled={selectedBulkIds.length === 0 || isPending}
-                    className="gap-2 text-xs h-9 active:scale-[0.96] transition-transform"
+                    className="gap-2 text-xs h-9"
                   >
                     {isPending ? (
                       t.groupDetails.creatingGroup

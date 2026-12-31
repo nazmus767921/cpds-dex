@@ -371,7 +371,7 @@ export function CombinedReportPreviewTable({
                     <TableCell className="w-[9%] text-center py-2 h-[56px] px-1">
                       <span
                         className={cn(
-                          "inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold select-none truncate max-w-full",
+                          "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold select-none truncate max-w-full",
                           getBadgeColorClass(row.badgeTypeLabel)
                         )}
                       >

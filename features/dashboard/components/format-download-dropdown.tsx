@@ -62,13 +62,12 @@ export function FormatDownloadDropdown({
             variant="outline"
             size="sm"
             disabled={isDownloading}
-            className="h-8 gap-1.5 text-xs sm:text-sm font-medium active:scale-[0.96] transition-transform"
             aria-label={isEn ? "Download Format options" : "ফরম্যাট ডাউনলোড অপশন"}
           >
             {isDownloading ? (
-              <Loader2 className="size-3.5 text-primary animate-spin" aria-hidden="true" />
+              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <FileDown className="size-3.5 text-primary" aria-hidden="true" />
+              <FileDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
             )}
             <span>{isEn ? "Download Format" : "ফরম্যাট ডাউনলোড"}</span>
             <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
@@ -82,7 +81,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <FileText className="size-4 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <FileText className="size-4 text-muted-foreground" aria-hidden="true" />
             <span>{isEn ? "PDF Format" : "PDF ফরম্যাট"}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -90,7 +89,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <FileSpreadsheet className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <FileSpreadsheet className="size-4 text-muted-foreground" aria-hidden="true" />
             <span>{isEn ? "Excel Format" : "Excel ফরম্যাট"}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

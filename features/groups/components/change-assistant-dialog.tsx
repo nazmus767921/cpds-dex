@@ -183,7 +183,7 @@ export function ChangeAssistantDialog({
                           {isCurrentAssistant && (
                             <Badge
                               variant="outline"
-                              className={`text-[10px] ${
+                              className={`text-xs ${
                                 isSelected
                                   ? "border-primary-foreground/40 text-primary-foreground"
                                   : "border-primary/40 text-primary"
@@ -228,14 +228,13 @@ export function ChangeAssistantDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
-              className="active:scale-[0.96] transition-transform"
             >
               {t.groupDetails.cancel}
             </Button>
             <Button
               type="submit"
               disabled={isPending || !selectedPersonId}
-              className="gap-1.5 active:scale-[0.96] transition-transform"
+              className="gap-1.5"
             >
               <ShieldCheck className="h-4 w-4" />
               <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>

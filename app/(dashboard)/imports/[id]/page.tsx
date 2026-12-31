@@ -71,9 +71,9 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
   const getStatusBadge = (status: ImportBatchStatus) => {
     switch (status) {
       case "committed":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.statusCommitted}</Badge>;
+        return <Badge variant="success">{t.imports.statusCommitted}</Badge>;
       case "validated":
-        return <Badge className="bg-blue-600 hover:bg-blue-700">{t.imports.statusValidated}</Badge>;
+        return <Badge variant="info">{t.imports.statusValidated}</Badge>;
       case "staged":
         return <Badge variant="outline">{t.imports.statusStaged}</Badge>;
       case "cancelled":
@@ -88,9 +88,9 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
   const getRowStateBadge = (state: string) => {
     switch (state) {
       case "valid":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.filterValid}</Badge>;
+        return <Badge variant="success">{t.imports.filterValid}</Badge>;
       case "warning":
-        return <Badge className="bg-amber-500 hover:bg-amber-600">{t.imports.warningRowsMetric}</Badge>;
+        return <Badge variant="warning">{t.imports.warningRowsMetric}</Badge>;
       case "duplicate":
         return <Badge variant="destructive">{t.imports.duplicateRowsMetric}</Badge>;
       case "invalid":
@@ -101,7 +101,7 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-5xl">
       <SetBreadcrumbTitle title={batch.sourceFilename || t.imports.viewBatchAction} segment={id} />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -125,37 +125,39 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
         </div>
       </div>
 
-      {/* Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Card className="p-4">
-          <span className="text-xs text-muted-foreground font-medium block">{t.imports.totalRowsMetric}</span>
-          <span className="text-2xl font-bold tabular-nums">{enToBnDigits(batch.totalRows)}</span>
-        </Card>
-        <Card className="p-4 border-emerald-200 dark:border-emerald-900 bg-emerald-50/20">
-          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium block">{t.imports.validRowsMetric}</span>
-          <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {enToBnDigits(batch.validRows)}
-          </span>
-        </Card>
-        <Card className="p-4 border-amber-200 dark:border-amber-900 bg-amber-50/20">
-          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium block">{t.imports.warningRowsMetric}</span>
-          <span className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-            {enToBnDigits(batch.warningRows)}
-          </span>
-        </Card>
-        <Card className="p-4 border-red-200 dark:border-red-900 bg-red-50/20">
-          <span className="text-xs text-red-800 dark:text-red-400 font-medium block">{t.imports.errorDuplicateMetric}</span>
-          <span className="text-2xl font-bold text-red-700 dark:text-red-400 tabular-nums">
-            {enToBnDigits(batch.invalidRows + batch.duplicateRows)}
-          </span>
-        </Card>
-        <Card className="p-4 bg-muted/40">
-          <span className="text-xs text-muted-foreground font-medium block">{t.imports.committedPersonnelMetric}</span>
-          <span className="text-2xl font-bold text-emerald-600 tabular-nums">
-            {enToBnDigits(batch.committedRows)}
-          </span>
-        </Card>
-      </div>
+      {/* Unified 5-Column Hairline Metrics Strip */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-5 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-border">
+          <div className="sm:pr-4">
+            <span className="text-xs text-muted-foreground font-medium block">{t.imports.totalRowsMetric}</span>
+            <span className="text-2xl font-semibold font-mono tabular-nums mt-1 block">{enToBnDigits(batch.totalRows)}</span>
+          </div>
+          <div className="sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium block">{t.imports.validRowsMetric}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-success)] tabular-nums mt-1 block">
+              {enToBnDigits(batch.validRows)}
+            </span>
+          </div>
+          <div className="sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium block">{t.imports.warningRowsMetric}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-warning)] tabular-nums mt-1 block">
+              {enToBnDigits(batch.warningRows)}
+            </span>
+          </div>
+          <div className="sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium block">{t.imports.errorDuplicateMetric}</span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-danger)] tabular-nums mt-1 block">
+              {enToBnDigits(batch.invalidRows + batch.duplicateRows)}
+            </span>
+          </div>
+          <div className="sm:pl-4">
+            <span className="text-xs text-muted-foreground font-medium block">{t.imports.committedPersonnelMetric}</span>
+            <span className="text-2xl font-semibold font-mono text-primary tabular-nums mt-1 block">
+              {enToBnDigits(batch.committedRows)}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Rows Table */}
       <Card>
@@ -205,7 +207,7 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
                       </TableCell>
                       <TableCell>
                         {r.committedPersonId ? (
-                          <Badge variant="outline" className="text-emerald-600 border-emerald-300">
+                          <Badge variant="outline" className="text-[var(--status-success)] border-[var(--status-success-border)] bg-[var(--status-success-bg)]">
                             {t.imports.savedBadge}
                           </Badge>
                         ) : (
@@ -214,13 +216,13 @@ async function ImportBatchDetailLoader({ params }: PageProps) {
                       </TableCell>
                       <TableCell className="text-xs">
                         {issuesList.length > 0 ? (
-                          <ul className="list-disc list-inside text-red-600 space-y-0.5">
+                          <ul className="list-disc list-inside text-[var(--status-danger)] space-y-0.5">
                             {issuesList.map((issue, idx) => (
                               <li key={idx}>{issue.message_bn}</li>
                             ))}
                           </ul>
                         ) : (
-                          <span className="text-emerald-600 flex items-center gap-1">
+                          <span className="text-[var(--status-success)] flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
                           </span>
                         )}

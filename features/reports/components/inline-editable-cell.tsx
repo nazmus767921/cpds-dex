@@ -260,8 +260,18 @@ export function InlineEditableCell({
 
   if (!canEdit) {
     return (
-      <span className={cn("inline-flex items-center h-7 text-xs", className)}>
-        {renderValue ? renderValue(value) : value || placeholder}
+      <span
+        className={cn(
+          "inline-flex items-center h-7 text-[13px] w-full min-w-0",
+          align === "center" && "justify-center text-center",
+          align === "right" && "justify-end text-right",
+          align === "left" && "justify-start text-left",
+          className
+        )}
+      >
+        <span className="truncate min-w-0">
+          {renderValue ? renderValue(value) : value || placeholder}
+        </span>
       </span>
     );
   }
@@ -278,14 +288,14 @@ export function InlineEditableCell({
             }
             handleSave();
           }}
-          className="relative flex items-center h-7 w-full min-w-0 rounded border border-primary bg-background shadow-2xs ring-1 ring-primary/40 focus-within:ring-primary overflow-hidden"
+          className="relative flex items-center h-7 w-full min-w-0 rounded-sm border border-primary bg-card ring-2 ring-primary/25 overflow-hidden"
         >
           {!isCustomMode ? (
-            <span className="bg-muted/70 font-mono text-xs font-semibold text-muted-foreground select-none px-1.5 border-r border-border h-full flex items-center shrink-0">
+            <span className="bg-muted/70 font-mono text-xs font-semibold text-muted-foreground select-none px-1.5 border-r border-border h-full flex items-center shrink-0 tabular-nums">
               {badgePrefix}
             </span>
           ) : (
-            <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium text-[10px] px-1 border-r border-border h-full flex items-center shrink-0">
+            <span className="bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-medium text-xs px-1.5 border-r border-border h-full flex items-center shrink-0">
               কাস্টম
             </span>
           )}
@@ -295,12 +305,13 @@ export function InlineEditableCell({
             type="text"
             value={isCustomMode ? currentVal : suffix}
             disabled={isPending}
-            maxLength={isCustomMode ? 20 : 3}
+            maxLength={isCustomMode ? 20 : 4}
             onChange={handleSuffixChange}
             onKeyDown={handleKeyDown}
             placeholder={isCustomMode ? `${badgePrefix}১` : "১"}
             className={cn(
-              "h-full w-full min-w-0 bg-transparent text-xs font-mono font-semibold px-1 text-center focus:outline-none tabular-nums text-foreground",
+              "h-full w-full min-w-0 bg-transparent text-base sm:text-xs font-mono font-semibold px-1.5 focus:outline-none tabular-nums text-foreground",
+              align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left",
               inputClassName
             )}
           />
@@ -323,7 +334,7 @@ export function InlineEditableCell({
             className={cn(
               "h-full px-1 flex items-center justify-center transition-colors shrink-0",
               isCustomMode
-                ? "text-amber-600 dark:text-amber-400 hover:text-amber-700"
+                ? "text-[var(--status-warning)]"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -359,7 +370,7 @@ export function InlineEditableCell({
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           className={cn(
-            "h-7 text-xs px-2 py-0 border-primary shadow-2xs ring-1 ring-primary/40 focus-visible:ring-1 focus-visible:ring-primary bg-background text-foreground w-full min-w-0 font-inherit",
+            "h-7 rounded-sm text-base sm:text-[13px] px-2 py-0 border-primary ring-2 ring-primary/25 focus-visible:ring-2 focus-visible:ring-primary/30 bg-card text-foreground w-full min-w-0 font-inherit",
             align === "center" && "text-center",
             align === "right" && "text-right",
             inputClassName
@@ -375,24 +386,17 @@ export function InlineEditableCell({
   }
 
   return (
-    <div
+    <button
+      type="button"
       data-inline-cell-wrapper="true"
       data-inline-editable="true"
-      role="button"
-      tabIndex={0}
       onClick={() => setIsEditing(true)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          setIsEditing(true);
-        }
-      }}
       className={cn(
-        "group/inline-cell relative flex items-center h-7 w-full min-w-0 rounded border border-transparent px-2 text-xs cursor-pointer select-none transition-colors duration-250 ease-out",
+        "group/inline-cell relative flex items-center h-7 w-full min-w-0 rounded-sm border border-transparent px-2 text-[13px] cursor-pointer select-none transition-[background-color,border-color,color] duration-150 ease-out",
         justSaved
-          ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-900 dark:text-emerald-200"
-          : "hover:bg-muted/80 hover:border-border/80",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+          ? "bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]"
+          : "hover:bg-muted/80 hover:border-border",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         align === "center" && "justify-center text-center",
         align === "right" && "justify-end text-right",
         align === "left" && "justify-start text-left",
@@ -403,18 +407,23 @@ export function InlineEditableCell({
       <span
         className={cn(
           "truncate min-w-0",
-          !currentVal && "text-muted-foreground italic"
+          !currentVal && "text-muted-foreground"
         )}
       >
         {renderValue ? renderValue(currentVal) : currentVal || placeholder}
       </span>
-      {isPending ? (
-        <Loader2 className="size-2.5 shrink-0 animate-spin text-primary ml-1.5" />
-      ) : justSaved ? (
-        <Check className="size-2.5 shrink-0 text-emerald-600 dark:text-emerald-400 ml-1.5" />
-      ) : (
-        <Pencil className="size-2.5 shrink-0 text-muted-foreground/0 group-hover/inline-cell:text-muted-foreground/60 transition-opacity ml-1.5" />
-      )}
-    </div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center"
+      >
+        {isPending ? (
+          <Loader2 className="size-2.5 animate-spin text-primary" />
+        ) : justSaved ? (
+          <Check className="size-2.5 text-[var(--status-success-dot)]" />
+        ) : (
+          <Pencil className="size-2.5 text-muted-foreground opacity-0 group-hover/inline-cell:opacity-70 transition-opacity bg-muted/90 rounded-xs" />
+        )}
+      </span>
+    </button>
   );
 }

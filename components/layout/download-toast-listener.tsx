@@ -15,7 +15,7 @@ export function DesktopDownloadListener() {
       toast.success(
         <div className="flex flex-col gap-1.5 w-full">
           <div className="font-semibold text-xs sm:text-sm flex items-center gap-1.5 text-foreground">
-            <FileCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <FileCheck className="size-4 text-[var(--status-success)] shrink-0" />
             <span className="truncate">{fileName} সংরক্ষিত হয়েছে</span>
           </div>
           <div className="flex items-center gap-2 mt-1">

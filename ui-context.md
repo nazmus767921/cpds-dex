@@ -1,10 +1,10 @@
 # UI Context & Design System — People Information Management & Organizational Reporting System
 
-**Version:** 2.0.0  
+**Version:** 3.0.0  
 **Status:** Active & Authoritative  
 **Target Platform:** Next.js 16 App Router, Tailwind CSS v4, shadcn/ui & Base UI primitives  
-**Typography Core:** Geist + Hind Siliguri (`--font-sans`, Latin + Bengali), Geist + Hind Siliguri (`--font-heading`), Geist Mono (`--font-mono`)  
-**Design Standards:** Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
+**Typography Core:** Geist + Noto Sans Bengali (`--font-sans`, `--font-heading`), Geist Mono + Noto Sans Bengali (`--font-mono`)  
+**Design Standards:** Heritage Pine & Warm Archival Stone · Studio Inset-Sheet Shell · Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
 
 ---
 
@@ -16,8 +16,8 @@ It is a **working tool**, not a marketing landing page, consumer social feed, or
 
 ### 1.1 Brand Identity Pillars
 1. **Institutional Dignity & Tactical Quiet:** Crisp, opaque surfaces with razor-sharp structural borders (`border-border`), calibrated elevation, and purposeful whitespace. We eliminate blurry glassmorphism, faux-translucent materials, and decorative gimmicks.
-2. **One Governed Palette:** The interface is built on one ground, one ink, and one primary brand accent (Institutional Emerald: `oklch(0.508 0.118 165.612)` / `#059669`), complemented by explicit designation status tokens. Brand identity is reinforced through consistent typographic hierarchy and structural execution, not neon accents or rainbow chrome.
-3. **Dual-Cue Visual Communication:** Never convey meaning, designation, or operational status through color alone. Every badge, indicator, or state must couple color with an explicit Bengali label (e.g., `উপ-প্রধান (সবুজ)`, `সহকারী উপ-প্রধান (হলুদ)`).
+2. **One Governed Palette (Heritage Pine & Warm Archival Stone):** The interface is built on warm archival stone neutrals (`--sidebar` matte frame, `--background` workspace sheet, `--card` elevated crisp paper), deep forest-charcoal ink (`--foreground`), and one primary brand accent (Heritage Pine: `oklch(0.415 0.092 158)` light / `oklch(0.69 0.115 158)` dark), complemented by explicit designation status tokens.
+3. **Dual-Cue Visual Communication & Quiet Regular Badges:** Never convey meaning, designation, or operational status through color alone. Every badge pairs a `6px` solid status dot with its Bengali role/color label (e.g., `উপ-প্রধান · সবুজ`, `আনসার · লাল`). High-frequency regular `লাল` rows use a quiet neutral stone chip with a `6px` crimson dot so colored pixels stay `<= 5%`.
 4. **Bengali-First Typography:** Protect conjuncts (যুক্তাক্ষর), top matras (মাত্রা), and bottom vowel modifiers (উ-কার, ঋ-কার, হসন্ত) by enforcing adequate line-height (`line-height >= 1.55`) and avoiding `uppercase` or wide `tracking` transformations on Bengali glyphs.
 5. **Data & Action First:** Working screens get straight to the work. Eliminate giant decorative hero headers or patronizing greetings ("স্বাগতম! 👋"). Place the primary task within one click of the first screen.
 6. **Print & PDF Integrity:** Official printed reports and PDFs are first-class product artifacts that follow strict print layouts with locally bundled fonts.
@@ -107,9 +107,8 @@ Official reports and UI roster views require specific badge colors tied to roles
 ## 5. Typography & Bengali Invariants
 
 ### 5.1 Font Stack
-- **Body & Controls:** `Geist` (Latin) + `Hind Siliguri` (Bengali subset, Google Font), with fallback to system sans-serif.
-- **Headings:** `Geist` (Latin) + `Hind Siliguri` (Bengali fallback) via `--font-heading`.
-- **Monospace & Code:** `Geist Mono` for IDs, Ansar IDs, timestamps, and numeric code alignment.
+- **Body, Headings & Controls:** `Geist` (Latin) + `Noto Sans Bengali` (Bengali subset, weights 400–700), with fallback to system sans-serif.
+- **Monospace & Code (`--font-mono`):** `Geist Mono` (Latin/ASCII) + `Noto Sans Bengali` (Bengali numeral fallback with `tabular-nums`, preventing Windows `Nirmala UI` fallback bleed).
 - **Exported Reports (PDF/XLSX):** `Bornomala` (locally bundled TTFs), independent of the UI font stack.
 
 ### 5.2 Strict Rules for Bengali Typography

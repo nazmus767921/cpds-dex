@@ -115,7 +115,8 @@ describe("PersonPanel — Centered Spotlight Dossier Modal with Inline Edit", ()
     expect(html).not.toContain("ব্যাজ ক্যাটাগরি (স্বয়ংক্রিয়)");
     expect(html).not.toContain("tel:");
     expect(html).not.toContain("পদবি কপি করুন");
-    expect(html).toContain("rounded px-2.5 py-0.5 text-xs");
+    expect(html).toContain("rounded-sm border px-2 py-0.5 text-xs");
+    expect(html).toContain("bg-[var(--badge-group-leader-dot)]");
     expect(html).toContain("১৬/২৫");
     expect(html).toContain("ANSAR-001");
     expect(html).toContain('data-dossier-editable-trigger="true"');

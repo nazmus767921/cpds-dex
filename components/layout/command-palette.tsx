@@ -217,7 +217,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/people?action=new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <UserPlus className="h-4 w-4 text-primary" />
+              <UserPlus className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionNewPerson}</span>
             </CommandItem>
             <CommandItem
@@ -225,7 +225,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/groups?action=new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <UsersRound className="h-4 w-4 text-primary" />
+              <UsersRound className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionNewGroup}</span>
             </CommandItem>
             <CommandItem
@@ -233,7 +233,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/imports/new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <FileSpreadsheet className="h-4 w-4 text-primary" />
+              <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionImport}</span>
             </CommandItem>
             <CommandItem
@@ -241,7 +241,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/reports")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <FileText className="h-4 w-4 text-primary" />
+              <FileText className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionReports}</span>
             </CommandItem>
             <CommandItem

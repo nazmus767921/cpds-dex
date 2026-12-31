@@ -1,29 +1,40 @@
-import { sql, eq, and, isNotNull, like } from "drizzle-orm";
+import { eq, and, isNotNull } from "drizzle-orm";
 import { db } from "@/server/db";
 import { people } from "@/server/db/schema";
 import {
   assertPermission,
   type AuthenticatedActor,
 } from "@/server/authorization";
-import { computeBadgeSortKey } from "@/domain/people/badge-sorter";
+import { bnToEnDigits, computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { recordAuditEvent } from "@/features/audit/services/audit-service";
 
-export async function getPrefixMemberCount(prefix: string): Promise<number> {
-  const cleanPrefix = prefix.trim();
-  if (!cleanPrefix) return 0;
+function normalizePrefix(value: string): string {
+  return bnToEnDigits(value.trim()).toLowerCase();
+}
 
-  const [res] = await db
-    .select({ count: sql<number>`count(*)::int` })
+export async function getPrefixMemberCount(prefix: string): Promise<number> {
+  const normalizedPrefix = normalizePrefix(prefix);
+  if (!normalizedPrefix) return 0;
+
+  const activeMembers = await db
+    .select({ badgeNoOriginal: people.badgeNoOriginal })
     .from(people)
     .where(
       and(
         eq(people.status, "active"),
-        isNotNull(people.badgeNoOriginal),
-        like(people.badgeNoOriginal, `${cleanPrefix}%`)
+        isNotNull(people.badgeNoOriginal)
       )
     );
 
-  return res?.count ?? 0;
+  let count = 0;
+  for (const member of activeMembers) {
+    if (!member.badgeNoOriginal) continue;
+    if (normalizePrefix(member.badgeNoOriginal).startsWith(normalizedPrefix)) {
+      count++;
+    }
+  }
+
+  return count;
 }
 
 export async function batchSyncDepartmentBadgePrefix(
@@ -34,13 +45,14 @@ export async function batchSyncDepartmentBadgePrefix(
 
   const cleanOld = params.oldPrefix.trim();
   const cleanNew = params.newPrefix.trim();
+  const normalizedOld = normalizePrefix(cleanOld);
 
   if (!cleanOld || !cleanNew || cleanOld === cleanNew) {
     return { scannedCount: 0, updatedCount: 0 };
   }
 
   return await db.transaction(async (tx) => {
-    const matchingMembers = await tx
+    const activeMembers = await tx
       .select({
         id: people.id,
         badgeNoOriginal: people.badgeNoOriginal,
@@ -49,20 +61,32 @@ export async function batchSyncDepartmentBadgePrefix(
       .where(
         and(
           eq(people.status, "active"),
-          isNotNull(people.badgeNoOriginal),
-          like(people.badgeNoOriginal, `${cleanOld}%`)
+          isNotNull(people.badgeNoOriginal)
         )
       );
 
+    let scannedCount = 0;
     let updatedCount = 0;
     const now = new Date();
 
-    for (const member of matchingMembers) {
-      if (!member.badgeNoOriginal || !member.badgeNoOriginal.startsWith(cleanOld)) {
+    for (const member of activeMembers) {
+      if (!member.badgeNoOriginal) {
         continue;
       }
 
-      const suffix = member.badgeNoOriginal.slice(cleanOld.length);
+      const trimmedBadge = member.badgeNoOriginal.trim();
+      if (!normalizePrefix(trimmedBadge).startsWith(normalizedOld)) {
+        continue;
+      }
+
+      scannedCount++;
+
+      // Skip rows that already use the exact target prefix string
+      if (trimmedBadge.startsWith(cleanNew)) {
+        continue;
+      }
+
+      const suffix = trimmedBadge.slice(cleanOld.length);
       const newBadge = `${cleanNew}${suffix}`;
       const newSortKey = computeBadgeSortKey(newBadge);
 
@@ -88,7 +112,7 @@ export async function batchSyncDepartmentBadgePrefix(
     });
 
     return {
-      scannedCount: matchingMembers.length,
+      scannedCount,
       updatedCount,
     };
   });

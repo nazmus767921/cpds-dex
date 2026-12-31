@@ -13,6 +13,7 @@ import {
   setAssistantGroupLeader,
   demoteAssistantGroupLeader,
   removeMemberFromGroup,
+  bulkRemoveMembersFromGroups,
   transferMember,
   reorderGroupMembers,
   reorderGroups,
@@ -30,6 +31,7 @@ import {
   addMembersToGroupSchema,
   setAssistantLeaderSchema,
   removeMemberSchema,
+  bulkRemoveMembersSchema,
   transferMemberSchema,
   reorderGroupMembersSchema,
   reorderGroupsSchema,
@@ -43,6 +45,7 @@ import {
   type AddMembersToGroupInput,
   type SetAssistantLeaderInput,
   type RemoveMemberInput,
+  type BulkRemoveMembersInput,
   type TransferMemberInput,
   type ReorderGroupMembersInput,
   type ReorderGroupsInput,
@@ -328,6 +331,44 @@ export async function removeMemberFromGroupAction(
     revalidatePath("/groups");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function bulkRemoveMembersFromGroupsAction(
+  rawInput: BulkRemoveMembersInput
+): Promise<
+  ActionResult<{
+    count: number;
+    skippedLeaderCount: number;
+    skippedUnassignedCount: number;
+    affectedGroupIds: string[];
+  }>
+> {
+  try {
+    const actor = await getCurrentActor();
+    if (!actor) {
+      return { success: false, error: "লগইন করা আবশ্যক।" };
+    }
+    assertPermission(actor, "groups:assign");
+
+    const parsed = bulkRemoveMembersSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "অবৈধ ইনপুট ডাটা।",
+      };
+    }
+
+    const result = await bulkRemoveMembersFromGroups(parsed.data.personIds, actor);
+    revalidatePath("/people");
+    revalidatePath("/groups");
+    revalidatePath("/reports");
+    for (const groupId of result.affectedGroupIds) {
+      revalidatePath(`/groups/${groupId}`);
+    }
+    return { success: true, data: result };
   } catch (err) {
     return handleError(err);
   }

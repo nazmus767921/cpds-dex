@@ -142,9 +142,9 @@ export function ImportPreviewStep({
   const getStatusBadge = (state: string) => {
     switch (state) {
       case "valid":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">{t.imports.filterValid}</Badge>;
+        return <Badge variant="success">{t.imports.filterValid}</Badge>;
       case "warning":
-        return <Badge className="bg-amber-500 hover:bg-amber-600">{t.imports.warningRowsMetric}</Badge>;
+        return <Badge variant="warning">{t.imports.warningRowsMetric}</Badge>;
       case "duplicate":
         return <Badge variant="destructive">{t.imports.duplicateRowsMetric}</Badge>;
       case "invalid":
@@ -156,37 +156,51 @@ export function ImportPreviewStep({
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <Card className="p-4 flex flex-col justify-between shadow-none border border-border">
-          <span className="text-xs text-muted-foreground font-medium">{t.imports.totalRowsMetric}</span>
-          <span className="text-2xl font-bold tabular-nums">{enToBnDigits(summary.totalRows)}</span>
-        </Card>
-        <Card className="p-4 flex flex-col justify-between shadow-none border border-emerald-500/25 bg-emerald-500/5">
-          <span className="text-xs text-emerald-800 dark:text-emerald-400 font-medium">{t.imports.validRowsMetric}</span>
-          <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {enToBnDigits(summary.validRows)}
-          </span>
-        </Card>
-        <Card className="p-4 flex flex-col justify-between shadow-none border border-amber-500/25 bg-amber-500/5">
-          <span className="text-xs text-amber-800 dark:text-amber-400 font-medium">{t.imports.warningRowsMetric}</span>
-          <span className="text-2xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-            {enToBnDigits(summary.warningRows)}
-          </span>
-        </Card>
-        <Card className="p-4 flex flex-col justify-between shadow-none border border-red-500/25 bg-red-500/5">
-          <span className="text-xs text-red-800 dark:text-red-400 font-medium">{t.imports.invalidRowsMetric}</span>
-          <span className="text-2xl font-bold text-red-700 dark:text-red-400 tabular-nums">
-            {enToBnDigits(summary.invalidRows)}
-          </span>
-        </Card>
-        <Card className="p-4 flex flex-col justify-between shadow-none border border-orange-500/25 bg-orange-500/5">
-          <span className="text-xs text-orange-800 dark:text-orange-400 font-medium">{t.imports.duplicateRowsMetric}</span>
-          <span className="text-2xl font-bold text-orange-700 dark:text-orange-400 tabular-nums">
-            {enToBnDigits(summary.duplicateRows)}
-          </span>
-        </Card>
-      </div>
+      {/* Unified 5-Column Hairline Validation Metrics Strip */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-5 gap-y-4 sm:gap-y-0 sm:divide-x sm:divide-border">
+          <div className="flex flex-col justify-between sm:pr-4">
+            <span className="text-xs text-muted-foreground font-medium">{t.imports.totalRowsMetric}</span>
+            <span className="text-2xl font-semibold font-mono tabular-nums text-foreground mt-1">{enToBnDigits(summary.totalRows)}</span>
+          </div>
+          <div className="flex flex-col justify-between sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-[var(--status-success-dot)]" aria-hidden="true" />
+              {t.imports.validRowsMetric}
+            </span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-success)] tabular-nums mt-1">
+              {enToBnDigits(summary.validRows)}
+            </span>
+          </div>
+          <div className="flex flex-col justify-between sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-[var(--status-warning-dot)]" aria-hidden="true" />
+              {t.imports.warningRowsMetric}
+            </span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-warning)] tabular-nums mt-1">
+              {enToBnDigits(summary.warningRows)}
+            </span>
+          </div>
+          <div className="flex flex-col justify-between sm:px-4">
+            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-[var(--status-danger-dot)]" aria-hidden="true" />
+              {t.imports.invalidRowsMetric}
+            </span>
+            <span className="text-2xl font-semibold font-mono text-[var(--status-danger)] tabular-nums mt-1">
+              {enToBnDigits(summary.invalidRows)}
+            </span>
+          </div>
+          <div className="flex flex-col justify-between sm:pl-4">
+            <span className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-[var(--badge-group-leader-dot)]" aria-hidden="true" />
+              {t.imports.duplicateRowsMetric}
+            </span>
+            <span className="text-2xl font-semibold font-mono text-[var(--badge-group-leader)] tabular-nums mt-1">
+              {enToBnDigits(summary.duplicateRows)}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
 
       {error && (
         <Alert variant="destructive">
@@ -198,7 +212,7 @@ export function ImportPreviewStep({
 
       {/* Partial import explanation banner */}
       <Alert className="bg-muted/50 border-border">
-        <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
           <div>
             <AlertTitle className="text-sm font-semibold">{t.imports.partialPolicyTitle}</AlertTitle>
@@ -211,7 +225,7 @@ export function ImportPreviewStep({
             variant="outline"
             size="xs"
             onClick={onBack}
-            className="text-xs shrink-0 self-start sm:self-center active:scale-[0.96] transition-transform"
+            className="text-xs shrink-0 self-start sm:self-center"
           >
             {t.imports.reviewColumnsBtn}
           </Button>
@@ -241,7 +255,7 @@ export function ImportPreviewStep({
               type="button"
               onClick={() => setFilter("valid")}
               className={`px-3 py-1 rounded-sm font-medium transition-colors ${
-                filter === "valid" ? "bg-background shadow-xs text-emerald-600" : "text-muted-foreground"
+                filter === "valid" ? "bg-background shadow-xs text-[var(--status-success)]" : "text-muted-foreground"
               }`}
             >
               {t.imports.filterValid} ({enToBnDigits(eligibleToCommitCount)})
@@ -250,7 +264,7 @@ export function ImportPreviewStep({
               type="button"
               onClick={() => setFilter("issues")}
               className={`px-3 py-1 rounded-sm font-medium transition-colors ${
-                filter === "issues" ? "bg-background shadow-xs text-red-600" : "text-muted-foreground"
+                filter === "issues" ? "bg-background shadow-xs text-[var(--status-danger)]" : "text-muted-foreground"
               }`}
             >
               {t.imports.filterIssues} ({enToBnDigits(summary.invalidRows + summary.duplicateRows)})
@@ -296,11 +310,11 @@ export function ImportPreviewStep({
                           </TableCell>
                           <TableCell>{getStatusBadge(r.validationState)}</TableCell>
                           <TableCell className="font-medium text-sm">
-                            {r.mappedPayload?.name || <span className="text-red-500 italic">{t.imports.missingBadgePlaceholder}</span>}
+                            {r.mappedPayload?.name || <span className="text-destructive font-normal">{t.imports.missingBadgePlaceholder}</span>}
                           </TableCell>
                           <TableCell className="font-mono text-xs">
                             {r.mappedPayload?.ansar_id || (
-                              <span className="text-red-500 italic">{t.imports.missingBadgePlaceholder}</span>
+                              <span className="text-destructive font-normal">{t.imports.missingBadgePlaceholder}</span>
                             )}
                           </TableCell>
                           <TableCell className="font-mono text-xs">
@@ -311,13 +325,13 @@ export function ImportPreviewStep({
                           </TableCell>
                           <TableCell className="text-xs">
                             {issuesList.length > 0 ? (
-                              <ul className="list-disc list-inside text-red-600 dark:text-red-400 space-y-0.5">
+                              <ul className="list-disc list-inside text-[var(--status-danger)] space-y-0.5">
                                 {issuesList.map((issue, idx) => (
                                   <li key={idx}>{issue.message_bn}</li>
                                 ))}
                               </ul>
                             ) : (
-                              <span className="text-emerald-600 flex items-center gap-1">
+                              <span className="text-[var(--status-success)] flex items-center gap-1">
                                 <CheckCircle2 className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
                               </span>
                             )}
@@ -344,7 +358,6 @@ export function ImportPreviewStep({
                 size="sm"
                 onClick={onBack}
                 disabled={isCommitting || isCancelling}
-                className="active:scale-[0.96] transition-transform"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t.imports.changeMappingBtn}
@@ -355,7 +368,7 @@ export function ImportPreviewStep({
                 size="sm"
                 onClick={() => setCancelDialogOpen(true)}
                 disabled={isCommitting || isCancelling}
-                className="text-muted-foreground hover:text-destructive active:scale-[0.96] transition-transform"
+                className="text-muted-foreground hover:text-destructive"
               >
                 {t.imports.cancelImportBtn}
               </Button>
@@ -365,7 +378,7 @@ export function ImportPreviewStep({
               type="button"
               disabled={isCommitting || isCancelling || eligibleToCommitCount === 0}
               onClick={handleCommit}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white w-full sm:w-auto active:scale-[0.96] transition-transform"
+              className="w-full sm:w-auto"
             >
               {isCommitting
                 ? t.imports.savingCommit
@@ -389,7 +402,6 @@ export function ImportPreviewStep({
               variant="destructive"
               onClick={handleCancelConfirm}
               disabled={isCancelling}
-              className="active:scale-[0.96] transition-transform"
             >
               {isCancelling ? t.imports.cancellingState : t.imports.cancelModalConfirm}
             </AlertDialogAction>

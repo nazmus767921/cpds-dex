@@ -100,7 +100,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <FileDown className="h-4 w-4 text-red-500" />
+              <FileDown className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.exportPdf}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -108,7 +108,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+              <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.exportExcel}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -117,7 +117,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <Printer className="h-4 w-4 text-sky-500" />
+              <Printer className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.printPreview}</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>

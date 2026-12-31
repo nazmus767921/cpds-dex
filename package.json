@@ -20,6 +20,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local ./node_modules/drizzle-kit/bin.cjs migrate",
     "db:studio": "node --env-file-if-exists=.env.local ./node_modules/drizzle-kit/bin.cjs studio",
     "desktop:prepare": "bun run build && node scripts/desktop/prepare-standalone.mjs",
+    "desktop:dev": "electron . --dev",
     "desktop:start": "electron .",
     "desktop:dist": "bun run desktop:prepare && electron-builder --win --x64"
   },

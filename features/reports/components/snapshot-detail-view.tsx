@@ -167,26 +167,26 @@ export function SnapshotDetailView({
                 <a
                   href={`/api/reports/history/${detail.id}/download?format=pdf`}
                   download
-                  className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
+                  className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <FileText className="size-3.5 text-rose-600" />
+                  <FileText className="size-3.5 text-muted-foreground" />
                   <span>{t.reports.exportPdf}</span>
                 </a>
                 <a
                   href={`/api/reports/history/${detail.id}/download?format=xlsx`}
                   download
-                  className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
+                  className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <FileSpreadsheet className="size-3.5 text-emerald-600" />
+                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                   <span>{t.reports.exportExcel}</span>
                 </a>
                 {detail.reportType === "group_all" && (
                   <a
                     href={`/api/reports/history/${detail.id}/download?format=zip`}
                     download
-                    className={buttonVariants({ variant: "outline", size: "sm", className: "h-8 text-xs gap-1.5 flex-1 sm:flex-none" })}
+                    className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                   >
-                    <Archive className="size-3.5 text-purple-600" />
+                    <Archive className="size-3.5 text-muted-foreground" />
                     <span>{locale === "en" ? "Download ZIP" : "ZIP ডাউনলোড"}</span>
                   </a>
                 )}
@@ -198,14 +198,14 @@ export function SnapshotDetailView({
         <CardContent className="p-0">
           <div className="px-5 py-2.5 bg-muted/30 border-b border-border flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+              <ShieldCheck className="size-4 text-primary shrink-0" />
               <span>
                 {locale === "en"
                   ? `Immutable snapshot record (Total ${enToBnDigits(rows.length)} personnel included)`
                   : `অপরিবর্তনীয় স্ন্যাপশট রেকর্ড (মোট ${enToBnDigits(rows.length)} জন অন্তর্ভুক্ত)`}
               </span>
             </span>
-            <span className="font-mono text-[11px]">
+            <span className="font-mono text-xs">
               {locale === "en" ? "ID: " : "আইডি: "}{detail.snapshot.id}
             </span>
           </div>
@@ -258,11 +258,11 @@ export function SnapshotDetailView({
                           {row.serialNoBn || row.serialNo || idx + 1}
                         </TableCell>
                         <TableCell className="px-4 py-2 font-mono font-semibold text-foreground">
-                          {row.badgeNoOriginal || row.badgeNo || "-"}
+                          {row.badgeNoOriginal || row.badgeNo || "—"}
                         </TableCell>
                         <TableCell className="px-4 py-2">
                           <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold select-none ${getBadgeColorClass(
+                            className={`inline-flex items-center px-2 py-0.5 rounded-sm border text-xs font-medium select-none ${getBadgeColorClass(
                               row.badgeTypeLabel
                             )}`}
                           >
@@ -270,23 +270,23 @@ export function SnapshotDetailView({
                           </span>
                         </TableCell>
                         <TableCell className="px-4 py-2 font-medium text-foreground">
-                          {row.name || "-"}
+                          {row.name || "—"}
                           {row.groupLabel && (
-                            <span className="block text-[10px] text-muted-foreground font-mono">
+                            <span className="block text-xs text-muted-foreground font-mono">
                               {row.groupLabel}
                             </span>
                           )}
                         </TableCell>
-                        <TableCell className="px-4 py-2 font-mono text-[11px] text-muted-foreground uppercase">
-                          <div>আইডি: {row.ansarId || "-"}</div>
-                          <div>কার্ড: {row.codeNo || "-"}</div>
+                        <TableCell className="px-4 py-2 text-xs text-muted-foreground">
+                          <div>আইডি: <span className="font-mono uppercase">{row.ansarId || "—"}</span></div>
+                          <div>কার্ড: <span className="font-mono uppercase">{row.codeNo || "—"}</span></div>
                         </TableCell>
-                        <TableCell className="px-4 py-2 font-mono text-[11px] text-muted-foreground">
-                          {row.phone ? formatBangladeshiPhone(row.phone) : "-"}
+                        <TableCell className="px-4 py-2 font-mono tabular-nums text-xs text-muted-foreground">
+                          {row.phone ? formatBangladeshiPhone(row.phone) : "—"}
                         </TableCell>
-                        <TableCell className="px-4 py-2 text-muted-foreground text-[11px]">
-                          <div>পিতা: {row.fatherName || "-"}</div>
-                          <div>মাতা: {row.motherName || "-"}</div>
+                        <TableCell className="px-4 py-2 text-muted-foreground text-xs">
+                          <div>পিতা: {row.fatherName || "—"}</div>
+                          <div>মাতা: {row.motherName || "—"}</div>
                         </TableCell>
                         <TableCell className="px-4 py-2 text-muted-foreground">
                           {row.designationName || (row.membershipRole === "assistant_group_leader" ? "সহকারী গ্রুপ লিডার" : "সদস্য")}

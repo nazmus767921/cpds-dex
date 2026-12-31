@@ -145,7 +145,7 @@ export function QuickCreateMemberDialog({
     >
       <DialogContent
         showCloseButton={false}
-        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card shadow-2xl rounded-lg sm:rounded-xl"
+        className="w-full max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden border border-border bg-card rounded-xl"
       >
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/15 text-left shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground font-heading">
@@ -285,14 +285,14 @@ export function QuickCreateMemberDialog({
               variant="outline"
               onClick={() => handleOpenChange(false)}
               disabled={isPending}
-              className="h-9 text-xs sm:text-sm min-w-20 active:scale-[0.96] transition-transform"
+              className="h-9 text-xs sm:text-sm min-w-20"
             >
               {t.personForm.cancel}
             </Button>
             <Button
               type="submit"
               disabled={isPending || !fullName.trim() || !ansarId.trim()}
-              className="h-9 text-xs sm:text-sm min-w-36 bg-primary text-primary-foreground hover:bg-primary/90 active:scale-[0.96] transition-transform"
+              className="h-9 text-xs sm:text-sm min-w-36 bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isPending ? (
                 <>

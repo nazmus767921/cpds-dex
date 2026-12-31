@@ -153,7 +153,7 @@ export function PrefixedBadgeInput({
   return (
     <InputGroup
       className={cn(
-        "h-9 w-full rounded-md border border-input bg-background transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring overflow-hidden",
+        "h-9 w-full rounded-md border border-input bg-card transition-[color,border-color] duration-150 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 overflow-hidden",
         disabled && "opacity-50 pointer-events-none cursor-not-allowed",
         className
       )}
@@ -161,7 +161,7 @@ export function PrefixedBadgeInput({
       {!isCustomMode && (
         <InputGroupAddon
           align="inline-start"
-          className="bg-muted/60 font-mono text-sm font-semibold text-muted-foreground select-none px-3 border-r border-border h-full flex items-center shrink-0 tracking-tight"
+          className="bg-muted/65 font-mono text-sm font-semibold text-muted-foreground select-none px-3 border-r border-border h-full flex items-center shrink-0 tabular-nums"
         >
           {prefix}
         </InputGroupAddon>
@@ -170,7 +170,7 @@ export function PrefixedBadgeInput({
       {isCustomMode && (
         <InputGroupAddon
           align="inline-start"
-          className="bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium text-xs px-2.5 border-r border-border h-full flex items-center shrink-0"
+          className="bg-[var(--status-warning-bg)] text-[var(--status-warning)] font-medium text-xs px-2.5 border-r border-border h-full flex items-center shrink-0"
         >
           কাস্টম
         </InputGroupAddon>
@@ -184,10 +184,7 @@ export function PrefixedBadgeInput({
         onBlur={onBlur}
         placeholder={isCustomMode ? "যেমন: ১৬/১ বা HQ-01" : placeholder}
         disabled={disabled}
-        className={cn(
-          "tabular-nums px-3 font-medium text-base sm:text-sm h-full",
-          !isCustomMode && isBengaliText(prefix) && "font-bengali"
-        )}
+        className="font-mono tabular-nums px-3 font-medium text-base sm:text-sm h-full"
       />
 
       <InputGroupAddon align="inline-end" className="pr-1.5 shrink-0">
@@ -200,9 +197,9 @@ export function PrefixedBadgeInput({
                 onClick={toggleCustomMode}
                 disabled={disabled}
                 className={cn(
-                  "size-7 transition-colors rounded-sm relative before:absolute before:-inset-1.5",
+                  "size-7 transition-colors rounded-sm relative",
                   isCustomMode
-                    ? "text-amber-600 dark:text-amber-400"
+                    ? "text-[var(--status-warning)]"
                     : "text-muted-foreground hover:text-foreground"
                 )}
                 aria-label="ব্যতিক্রমী ফরম্যাট (Custom Format)"

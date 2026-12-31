@@ -117,7 +117,7 @@ export function TransferMemberDialog({
 
       const targetLeader = selectedGroup?.leader.fullName || "নতুন";
       toast.success(
-        `${personName} সফলভাবে ${targetLeader}-এর গ্রুপে স্থানান্তরিত হয়েছেন`
+        `${personName} ${targetLeader}-এর গ্রুপে স্থানান্তরিত হয়েছেন`
       );
       handleClose(false);
       router.refresh();
@@ -145,7 +145,7 @@ export function TransferMemberDialog({
                 {personBadgeNo && (
                   <Badge
                     variant="outline"
-                    className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-4.5 bg-background font-medium"
+                    className="font-mono tabular-nums text-xs px-1.5 py-0 h-5 bg-background font-medium"
                   >
                     {locale === "en" ? `Badge ${personBadgeNo}` : `ব্যাজ ${personBadgeNo}`}
                   </Badge>
@@ -195,7 +195,7 @@ export function TransferMemberDialog({
             <div className="py-10 text-center text-xs text-muted-foreground space-y-1">
               <Users className="h-8 w-8 mx-auto text-muted-foreground/40 stroke-[1.5]" />
               <p className="font-medium text-foreground">{locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}</p>
-              <p className="text-[11px]">
+              <p className="text-xs">
                 {searchQuery.trim()
                   ? locale === "en"
                     ? `No active leader matches "${searchQuery}".`
@@ -250,14 +250,14 @@ export function TransferMemberDialog({
                         {g.leader.badgeNoOriginal && (
                           <Badge
                             variant="outline"
-                            className="font-mono tabular-nums text-[10px] px-1.5 py-0 h-4 bg-muted/40 font-medium shrink-0"
+                            className="font-mono tabular-nums text-xs px-1.5 py-0 h-5 bg-muted/40 font-medium shrink-0"
                           >
                             ব্যাজ {g.leader.badgeNoOriginal}
                           </Badge>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         {g.leader.ansarId && (
                           <span>আইডি: {g.leader.ansarId}</span>
                         )}
@@ -278,7 +278,7 @@ export function TransferMemberDialog({
                   <div className="shrink-0">
                     <Badge
                       variant={isSelected ? "default" : "secondary"}
-                      className="font-mono tabular-nums text-[11px] px-2 py-0.5"
+                      className="font-mono tabular-nums text-xs px-2 py-0.5"
                     >
                       {locale === "en" ? `${enToBnDigits(g.memberCount)} members` : `${enToBnDigits(g.memberCount)} জন আনসার`}
                     </Badge>
@@ -291,13 +291,13 @@ export function TransferMemberDialog({
 
         {/* Footer */}
         <DialogFooter className="p-3.5 bg-muted/20 border-t flex flex-row items-center justify-between gap-2 sm:gap-2">
-          <div className="text-[11px] text-muted-foreground hidden sm:flex items-center gap-1.5 font-mono">
-            <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px] shadow-2xs">
+          <div className="text-xs text-muted-foreground hidden sm:flex items-center gap-1.5 font-mono">
+            <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
               Esc
             </kbd>
             <span>{t.groupDetails.cancel}</span>
             <span className="text-muted-foreground/40">•</span>
-            <kbd className="px-1.5 py-0.5 bg-background border rounded text-[10px] shadow-2xs">
+            <kbd className="px-1.5 py-0.5 bg-background border rounded text-xs">
               ↵
             </kbd>
             <span>{locale === "en" ? "Transfer" : "স্থানান্তর"}</span>

@@ -18,19 +18,24 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col border-r border-sidebar-border bg-sidebar select-none shrink-0 transition-[width] duration-200",
-        collapsed ? "w-16" : "w-60"
+        "hidden md:flex flex-col bg-sidebar select-none shrink-0",
+        collapsed ? "w-16" : "w-58"
       )}
       aria-busy="true"
       aria-label="নেভিগেশন লোড হচ্ছে"
     >
-      <div className="flex h-14 items-center gap-3 px-4 border-b border-sidebar-border">
-        <div className="size-8 rounded-md bg-muted motion-safe:animate-pulse" />
-        {!collapsed && <div className="h-4 w-28 bg-muted motion-safe:animate-pulse rounded" />}
+      <div className="flex h-13 items-center gap-2.5 px-3">
+        <div className="size-7 rounded-md bg-muted motion-safe:animate-pulse" />
+        {!collapsed && (
+          <div className="h-4 w-28 bg-muted motion-safe:animate-pulse rounded-sm" />
+        )}
       </div>
-      <div className="flex-1 p-3 space-y-2">
+      <div className="flex-1 px-2.5 py-2 space-y-1.5">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-9 rounded-md bg-muted/60 motion-safe:animate-pulse" />
+          <div
+            key={i}
+            className="h-8.5 rounded-md bg-muted/60 motion-safe:animate-pulse"
+          />
         ))}
       </div>
     </aside>
@@ -39,11 +44,11 @@ function AppSidebarFallback({ collapsed }: { collapsed?: boolean }) {
 
 function AppHeaderFallback() {
   return (
-    <header className="h-14 border-b border-border bg-card flex items-center justify-between px-4 sm:px-6 shrink-0">
-      <div className="h-4 w-40 bg-muted motion-safe:animate-pulse rounded" />
+    <header className="h-13 bg-sidebar flex items-center justify-between px-4 sm:px-5 shrink-0">
+      <div className="h-4 w-36 bg-muted motion-safe:animate-pulse rounded-sm" />
       <div className="flex items-center gap-2">
-        <div className="h-8 w-24 bg-muted motion-safe:animate-pulse rounded" />
-        <div className="size-8 rounded-full bg-muted motion-safe:animate-pulse" />
+        <div className="h-8 w-28 bg-muted motion-safe:animate-pulse rounded-md" />
+        <div className="size-8 rounded-md bg-muted motion-safe:animate-pulse" />
       </div>
     </header>
   );
@@ -53,7 +58,6 @@ export function AppShell({ children, actor }: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Restore sidebar collapsed preference from localStorage
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -63,7 +67,7 @@ export function AppShell({ children, actor }: AppShellProps) {
         });
       }
     } catch {
-      // Ignore localStorage errors (e.g. private mode)
+      // Ignore localStorage errors
     }
   }, []);
 
@@ -79,11 +83,9 @@ export function AppShell({ children, actor }: AppShellProps) {
     });
   }, []);
 
-  // Global keyboard shortcut: Cmd+B / Ctrl+B to toggle sidebar
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
-        // Avoid intercepting inside input / textarea
         const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
         if (tag === "input" || tag === "textarea") return;
 
@@ -107,7 +109,8 @@ export function AppShell({ children, actor }: AppShellProps) {
       >
         মূল কনটেন্টে যান
       </a>
-      <div className="fixed inset-0 flex h-dvh w-full overflow-hidden bg-background">
+      {/* Studio L-Frame Outer Plane (--sidebar) */}
+      <div className="fixed inset-0 flex h-dvh w-full overflow-hidden bg-sidebar">
         <Suspense fallback={<AppSidebarFallback collapsed={sidebarCollapsed} />}>
           <AppSidebar
             actorRole={actor?.role}
@@ -117,6 +120,7 @@ export function AppShell({ children, actor }: AppShellProps) {
             onToggleCollapse={toggleSidebarCollapse}
           />
         </Suspense>
+
         <div className="flex flex-1 flex-col overflow-hidden min-w-0">
           <Suspense fallback={<AppHeaderFallback />}>
             <AppHeader
@@ -127,12 +131,16 @@ export function AppShell({ children, actor }: AppShellProps) {
               onToggleCollapse={toggleSidebarCollapse}
             />
           </Suspense>
+
+          {/* Inset Elevated Workspace Sheet */}
           <main
             id="main-content"
             tabIndex={-1}
-            className="relative flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-7 scroll-pt-16 bg-background flex flex-col min-h-0 outline-none"
+            className="relative flex-1 overflow-y-auto bg-background border-t border-border md:border md:rounded-xl md:mr-2 md:mb-2 px-4 py-4 sm:px-5 sm:py-5 lg:px-6 scroll-pt-14 flex flex-col min-h-0 outline-none"
           >
-            <div className="w-full max-w-[1600px] mx-auto flex-1 flex flex-col min-h-0">{children}</div>
+            <div className="w-full max-w-[1600px] mx-auto flex-1 flex flex-col min-h-0">
+              {children}
+            </div>
           </main>
         </div>
       </div>

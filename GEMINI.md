@@ -30,7 +30,7 @@ This repository is indexed in `.trail/cache/` (875+ nodes, 2440 edges).
 
 ## 4. Brand Design Integrity, Visual Consistency & Zero AI Slop (via /better-interface & /design-taste-frontend)
 All visual designs must project institutional authority, quiet tactical precision, and total visual consistency as documented in `ui-context.md`:
-- **Institutional Brand Palette:** One Ground, One Ink, and Institutional Emerald (`--primary`) as the sole brand accent. Keep colored pixels <= 5% on operational screens.
+- **Institutional Brand Palette:** One Ground, One Ink, and Heritage Pine (`--primary`) as the sole brand accent. Keep colored pixels <= 5% on operational screens.
 - **Dual-Cue Invariant:** Never communicate role, designation, or status via color alone. Always couple digital indicators with the explicit Bengali label (e.g. `উপ-প্রধান (সবুজ)`).
 - **Strictly Banned AI Slop Tells:**
   - ❌ NO Gradients (on backgrounds, buttons, or text).

@@ -131,7 +131,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               variant="outline"
               size="sm"
               onClick={downloadSampleCsv}
-              className="w-full sm:w-auto active:scale-[0.96] transition-transform"
+              className="w-full sm:w-auto"
             >
               <Download className="h-4 w-4 mr-2" />
               {t.imports.downloadSampleCsv}
@@ -141,7 +141,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               type="button"
               disabled={!file || isUploading}
               onClick={handleUpload}
-              className="w-full sm:w-auto active:scale-[0.96] transition-transform"
+              className="w-full sm:w-auto"
             >
               {isUploading ? t.imports.uploadingState : t.imports.processAndProceed}
             </Button>

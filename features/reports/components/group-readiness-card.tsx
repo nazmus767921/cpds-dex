@@ -44,7 +44,7 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
             <div className="text-xs text-muted-foreground font-mono">
               ব্যাজ নং: {payload.leader?.badgeNo || "নেই"}
             </div>
-            <div className="text-[11px] text-muted-foreground italic pt-1">
+            <div className="text-xs text-muted-foreground pt-1">
               *মুদ্রিত প্রতিবেদনে লিডার অন্তর্ভুক্ত থাকবেন না
             </div>
           </div>
@@ -52,14 +52,14 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
           {/* Assistant Leader Card */}
           <div className="p-3 rounded-lg border bg-muted/20 space-y-1">
             <div className="text-xs text-muted-foreground flex items-center gap-1 font-medium">
-              <Users className="h-3.5 w-3.5 text-amber-600" />
+              <Users className="h-3.5 w-3.5 text-[var(--status-warning)]" />
               <span>সহকারী গ্রুপ লিডার (তালিকার ১ম সারি)</span>
             </div>
             <div className="font-bold text-foreground">
               {payload.assistantLeader ? (
                 payload.assistantLeader.name
               ) : (
-                <span className="text-amber-600">নির্ধারিত নেই</span>
+                <span className="text-[var(--status-warning)]">নির্ধারিত নেই</span>
               )}
             </div>
             <div className="text-xs text-muted-foreground font-mono">
@@ -77,11 +77,11 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
             </div>
             <div className="text-xs flex items-center gap-1">
               {!hasErrors && !hasWarnings ? (
-                <span className="text-emerald-700 flex items-center gap-1">
+                <span className="text-[var(--status-success)] flex items-center gap-1">
                   <CheckCircle2 className="h-3.5 w-3.5" /> রিপোর্ট প্রস্তুত
                 </span>
               ) : (
-                <span className="text-amber-700 flex items-center gap-1">
+                <span className="text-[var(--status-warning)] flex items-center gap-1">
                   <AlertTriangle className="h-3.5 w-3.5" /> ঠিক করা দরকার
                 </span>
               )}
@@ -97,12 +97,12 @@ export function GroupReadinessCard({ payload }: GroupReadinessCardProps) {
           <Alert
             key={idx}
             variant={isError ? "destructive" : "default"}
-            className={!isError ? "border-amber-500/50 bg-amber-500/10 text-amber-900" : undefined}
+            className={!isError ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]" : undefined}
           >
             {isError ? (
               <AlertCircle className="h-4 w-4" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-700" />
+              <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
             )}
             <AlertTitle className="font-bold text-sm">
               {isError ? "রিপোর্ট ব্লকিং সমস্যা" : "সতর্কতা নোটিশ"}

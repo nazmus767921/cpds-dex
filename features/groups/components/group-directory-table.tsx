@@ -221,7 +221,7 @@ function SortableGroupRow({
               <span>•</span>
             )}
             {group.leader.ansarId && (
-              <span className="uppercase text-[11px]">{group.leader.ansarId}</span>
+              <span className="uppercase text-xs">{group.leader.ansarId}</span>
             )}
           </div>
         </div>
@@ -255,7 +255,7 @@ function SortableGroupRow({
               {group.assistantLeader.badgeNoOriginal && (
                 <Badge
                   variant="outline"
-                  className="font-mono text-[11px] px-1.5 py-0 text-muted-foreground shrink-0"
+                  className="font-mono text-xs px-1.5 py-0 text-muted-foreground shrink-0"
                 >
                   {group.assistantLeader.badgeNoOriginal}
                 </Badge>
@@ -268,7 +268,7 @@ function SortableGroupRow({
             )}
           </div>
         ) : (
-          <span className="inline-flex items-center text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+          <span className="inline-flex items-center text-xs text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-2 py-0.5 rounded-md border border-[var(--status-warning-border)]">
             নিযুক্ত নেই
           </span>
         )}
@@ -284,7 +284,7 @@ function SortableGroupRow({
             {enToBnDigits(group.memberCount)} জন
           </Badge>
           {group.missingBadgeCount > 0 && (
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md border border-amber-500/20 whitespace-nowrap">
+            <span className="text-xs font-medium text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-1.5 py-0.5 rounded-md border border-[var(--status-warning-border)] whitespace-nowrap">
               {enToBnDigits(group.missingBadgeCount)} বাকি
             </span>
           )}
@@ -321,7 +321,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileText className="size-3.5 text-rose-500 shrink-0" />
+            <FileText className="size-3.5 text-muted-foreground shrink-0" />
             <span>{locale === "en" ? "Download Group PDF" : "গ্রুপের পিডিএফ ডাউনলোড"}</span>
           </ContextMenuItem>
 
@@ -331,7 +331,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileSpreadsheet className="size-3.5 text-emerald-600 shrink-0" />
+            <FileSpreadsheet className="size-3.5 text-muted-foreground shrink-0" />
             <span>{locale === "en" ? "Download Group Excel" : "গ্রুপের এক্সেল ডাউনলোড"}</span>
           </ContextMenuItem>
         </ContextMenuGroup>
@@ -426,7 +426,21 @@ export function GroupDirectoryTable({
     setTableGroups(groups);
   }, [groups]);
 
-  // Sync URL when filter changes
+  // Restore persisted group filter when URL has no explicit filter
+  useEffect(() => {
+    if (initialFilter && initialFilter !== "all") return;
+    try {
+      const saved = window.localStorage.getItem("cpds-groups-filter");
+      if (saved === "needs-assistant" || saved === "empty") {
+        setFilterChip(saved);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Sync URL & localStorage when filter changes
   useEffect(() => {
     const params = new URLSearchParams();
     if (filterChip && filterChip !== "all") {
@@ -436,6 +450,11 @@ export function GroupDirectoryTable({
     const nextUrl = query ? `/groups?${query}` : "/groups";
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", nextUrl);
+      try {
+        window.localStorage.setItem("cpds-groups-filter", filterChip);
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, [filterChip]);
 
@@ -639,24 +658,22 @@ export function GroupDirectoryTable({
               return (
                 <Button
                   key={chip.key}
-                  variant={isSelected ? "default" : "outline"}
+                  variant={isSelected ? "secondary" : "outline"}
                   size="sm"
                   onClick={() => handleFilterChange(chip.key)}
-                  className={`h-8 text-xs whitespace-nowrap rounded-md px-3 gap-1.5 active:scale-[0.96] transition-transform ${
+                  className={
                     isSelected
-                      ? "shadow-none font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                      ? "border-foreground/25 bg-secondary text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground font-normal"
+                  }
                 >
                   <span>{chipTitle}</span>
                   <span
-                    className={`font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-md ${
+                    className={`font-mono tabular-nums text-xs px-1.5 py-0 rounded-sm ${
                       isSelected
-                        ? "bg-primary-foreground/20 text-primary-foreground font-bold"
+                        ? "bg-card border border-border text-foreground font-semibold"
                         : chip.key === "needs-assistant" && count > 0
-                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold"
-                        : chip.key === "empty" && count > 0
-                        ? "bg-muted text-muted-foreground font-semibold"
+                        ? "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)] font-semibold"
                         : "bg-muted text-muted-foreground font-normal"
                     }`}
                   >
@@ -810,82 +827,79 @@ export function GroupDirectoryTable({
                   </TableBody>
                 </Table>
               </DndContext>
-            </div>
-          </CardContent>
-        </Card>
+            </div >
+            {/* Docked Pagination Bar inside the Table Card */}
+            {total > 0 && (
+              <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-2 px-3.5 bg-muted/25">
+                <div className="flex items-center gap-4 flex-wrap">
+                  <div className="text-[13px] text-muted-foreground">
+                    {locale === "en" ? "Page " : "পৃষ্ঠা "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(page)}</span>
+                    {locale === "en" ? " of " : " / "}
+                    <span className="font-medium tabular-nums text-foreground">{enToBnDigits(Math.max(1, totalPages))}</span>
+                    {locale === "en" ? (
+                      <> (Total <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> groups)</>
+                    ) : (
+                      <> (মোট <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> টি গ্রুপ)</>
+                    )}
+                  </div>
 
-        {/* Pinned Pagination Bar & Page Size Control */}
-        {total > 0 && (
-          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-border py-1.5 px-3 mt-0.5 bg-card/60">
-            <div className="flex items-center gap-4 flex-wrap">
-              <div className="text-xs sm:text-sm text-muted-foreground">
-                {locale === "en" ? "Page " : "পৃষ্ঠা "}
-                <span className="font-medium tabular-nums text-foreground">{enToBnDigits(page)}</span>
-                {locale === "en" ? " of " : " / "}
-                <span className="font-medium tabular-nums text-foreground">{enToBnDigits(Math.max(1, totalPages))}</span>
-                {locale === "en" ? (
-                  <> (Total <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> groups)</>
-                ) : (
-                  <> (মোট <span className="font-medium tabular-nums text-foreground">{enToBnDigits(total)}</span> টি গ্রুপ)</>
-                )}
-              </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">
+                      {locale === "en" ? "Per page:" : "প্রতি পেজে:"}
+                    </span>
+                    <div className="w-24">
+                      <Select
+                        value={String(pageSize)}
+                        onValueChange={(val) => {
+                          if (!val) return;
+                          const newSize = Number(val);
+                          setPageSize(newSize);
+                          setPage(1);
+                        }}
+                      >
+                        <SelectTrigger size="sm" className="text-xs w-full">
+                          <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : enToBnDigits(pageSize)} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="25">{enToBnDigits(25)}</SelectItem>
+                          <SelectItem value="50">{enToBnDigits(50)}</SelectItem>
+                          <SelectItem value="100">{enToBnDigits(100)}</SelectItem>
+                          <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
-                  {locale === "en" ? "Per page:" : "প্রতি পেজে:"}
-                </span>
-                <div className="w-24">
-                  <Select
-                    value={String(pageSize)}
-                    onValueChange={(val) => {
-                      if (!val) return;
-                      const newSize = Number(val);
-                      setPageSize(newSize);
-                      setPage(1);
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => {
+                      setPage((prev) => Math.max(1, prev - 1));
                     }}
+                    disabled={page <= 1}
                   >
-                    <SelectTrigger className="h-7 text-xs w-full">
-                      <SelectValue placeholder={pageSize >= 5000 ? (locale === "en" ? "All" : "সবগুলো") : enToBnDigits(pageSize)} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="25">{enToBnDigits(25)}</SelectItem>
-                      <SelectItem value="50">{enToBnDigits(50)}</SelectItem>
-                      <SelectItem value="100">{enToBnDigits(100)}</SelectItem>
-                      <SelectItem value="5000">{locale === "en" ? "All" : "সবগুলো"}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    <ChevronLeft className="size-3.5" />
+                    {locale === "en" ? "Previous" : "পূর্ববর্তী"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => {
+                      setPage((prev) => Math.min(totalPages, prev + 1));
+                    }}
+                    disabled={page >= totalPages}
+                  >
+                    {locale === "en" ? "Next" : "পরবর্তী"}
+                    <ChevronRight className="size-3.5" />
+                  </Button>
                 </div>
               </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs px-2.5 active:scale-[0.96] transition-transform"
-                onClick={() => {
-                  setPage((prev) => Math.max(1, prev - 1));
-                }}
-                disabled={page <= 1}
-              >
-                <ChevronLeft className="h-3.5 w-3.5 mr-1" />
-                {locale === "en" ? "Previous" : "পূর্ববর্তী"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 text-xs px-2.5 active:scale-[0.96] transition-transform"
-                onClick={() => {
-                  setPage((prev) => Math.min(totalPages, prev + 1));
-                }}
-                disabled={page >= totalPages}
-              >
-                {locale === "en" ? "Next" : "পরবর্তী"}
-                <ChevronRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            </div>
-          </div>
-        )}
+            )}
+          </CardContent>
+        </Card>
       </div>
     </TooltipProvider>
   );

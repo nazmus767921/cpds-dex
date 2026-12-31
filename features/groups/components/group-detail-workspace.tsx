@@ -86,7 +86,7 @@ export function GroupDetailWorkspace({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 w-full flex flex-col gap-3 h-full min-h-0">
+      <div className="flex-1 min-w-0 w-full flex flex-col gap-2.5 h-full min-h-0">
         {/* Top Header Card (Leader info, Readiness chip, Download/Print menu, ⋯ options, Add member button, Readiness warning, Assistant summary) */}
         <div className="shrink-0">
           <GroupHeaderCard

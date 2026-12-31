@@ -144,7 +144,7 @@ export function BadgeAuditSection({
       toast.success(
         isEn
           ? "Missing badges Excel downloaded successfully"
-          : "মিসিং ব্যাজ এক্সেল সফলভাবে ডাউনলোড হয়েছে"
+          : "মিসিং ব্যাজ এক্সেল ডাউনলোড হয়েছে"
       );
     } catch (err) {
       toast.error(
@@ -199,47 +199,53 @@ export function BadgeAuditSection({
       </CardHeader>
 
       <CardContent className="p-4 sm:p-5 space-y-4">
-        {/* KPI Strip (4 Metrics) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground block">
+        {/* 4-Column Baseline-Aligned Hairline KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-4 lg:gap-y-0 lg:divide-x lg:divide-border rounded-lg border border-border bg-muted/20 p-4">
+          <div className="space-y-1 lg:pr-4">
+            <span className="text-xs font-medium text-muted-foreground block">
               {isEn ? "Highest Badge No." : "সর্বোচ্চ ব্যাজ নং"}
             </span>
-            <div className="text-lg sm:text-xl font-bold font-mono tabular-nums text-foreground">
+            <div className="text-xl font-semibold font-mono tabular-nums text-foreground">
               {selectedPrefix}
               {stats.maxBadgeNumberBn}
             </div>
           </div>
 
-          <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground block">
+          <div className="space-y-1 lg:px-4">
+            <span className="text-xs font-medium text-muted-foreground block">
               {isEn ? "Assigned Badges" : "বরাদ্দকৃত ব্যাজ"}
             </span>
-            <div className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-              {stats.assignedCountBn} {isEn ? "issued" : "টি"}
+            <div className="text-xl font-semibold font-mono tabular-nums text-foreground">
+              {stats.assignedCountBn}
+              <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
+                {isEn ? "issued" : "টি"}
+              </span>
             </div>
           </div>
 
-          <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground block">
+          <div className="space-y-1 lg:px-4">
+            <span className="text-xs font-medium text-muted-foreground block">
               {isEn ? "Missing Sequence Numbers" : "বাদ পড়া / মিসিং ব্যাজ"}
             </span>
             <div
-              className={`text-lg sm:text-xl font-bold font-mono tabular-nums ${
+              className={`text-xl font-semibold font-mono tabular-nums ${
                 stats.missingCount > 0
-                  ? "text-amber-600 dark:text-amber-400"
+                  ? "text-[var(--status-warning)]"
                   : "text-foreground"
               }`}
             >
-              {stats.missingCountBn} {isEn ? "missing" : "টি"}
+              {stats.missingCountBn}
+              <span className="text-xs font-normal text-muted-foreground ml-1.5 font-sans">
+                {isEn ? "missing" : "টি"}
+              </span>
             </div>
           </div>
 
-          <div className="p-3 rounded-md border border-border bg-muted/20 space-y-1">
-            <span className="text-[11px] font-medium text-muted-foreground block">
+          <div className="space-y-1 lg:pl-4">
+            <span className="text-xs font-medium text-muted-foreground block">
               {isEn ? "Sequence Coverage" : "ধারাবাহিক কভারেজ"}
             </span>
-            <div className="text-lg sm:text-xl font-bold font-mono tabular-nums text-foreground">
+            <div className="text-xl font-semibold font-mono tabular-nums text-foreground">
               {enToBnDigits(stats.coverageRate)}%
             </div>
           </div>
@@ -275,12 +281,11 @@ export function BadgeAuditSection({
               size="sm"
               onClick={handleCopy}
               disabled={stats.missingCount === 0}
-              className="h-8 text-xs gap-1.5"
             >
               {hasCopied ? (
-                <Check className="size-3.5 text-emerald-600" />
+                <Check className="size-3.5 text-[var(--status-success-dot)]" />
               ) : (
-                <Copy className="size-3.5" />
+                <Copy className="size-3.5 text-muted-foreground" />
               )}
               <span>{hasCopied ? (isEn ? "Copied" : "কপি হয়েছে") : (isEn ? "Copy List" : "কপি করুন")}</span>
             </Button>
@@ -291,9 +296,8 @@ export function BadgeAuditSection({
               size="sm"
               onClick={handleDownloadExcel}
               disabled={isExportingExcel || stats.missingCount === 0}
-              className="h-8 text-xs gap-1.5"
             >
-              <FileSpreadsheet className="size-3.5 text-emerald-600" />
+              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
               <span>{isExportingExcel ? (isEn ? "Exporting..." : "ডাউনলোড হচ্ছে...") : (isEn ? "Excel Export" : "এক্সেল ডাউনলোড")}</span>
             </Button>
           </div>
@@ -301,8 +305,8 @@ export function BadgeAuditSection({
 
         {/* Missing Badges Display Grid / Chips */}
         {stats.missingCount === 0 ? (
-          <div className="p-4 rounded-md border border-emerald-500/20 bg-emerald-500/5 text-emerald-800 dark:text-emerald-300 flex items-center gap-2.5 text-xs sm:text-sm">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <div className="p-3.5 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)] flex items-center gap-2.5 text-xs sm:text-sm">
+            <CheckCircle2 className="size-4 shrink-0 text-[var(--status-success-dot)]" />
             <span>
               {isEn
                 ? "No sequence gaps found — all badges from 1 to the highest badge number are allocated."
@@ -323,13 +327,13 @@ export function BadgeAuditSection({
               </span>
             </div>
 
-            <div className="max-h-48 overflow-y-auto p-3 rounded-md border border-border bg-muted/10 flex flex-wrap gap-1.5">
+            <div className="max-h-48 overflow-y-auto p-3 rounded-lg border border-border bg-muted/15 flex flex-wrap gap-1.5">
               {viewMode === "range"
                 ? stats.missingRanges.map((range) => (
                     <Badge
                       key={`${range.start}-${range.end}`}
-                      variant="outline"
-                      className="font-mono text-xs px-2 py-0.5 border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                      variant="warning"
+                      className="font-mono text-xs"
                     >
                       {range.labelBn}
                     </Badge>
@@ -338,7 +342,7 @@ export function BadgeAuditSection({
                     <Badge
                       key={badgeBn}
                       variant="outline"
-                      className="font-mono text-xs px-2 py-0.5 border-border bg-card text-foreground"
+                      className="font-mono text-xs"
                     >
                       {badgeBn}
                     </Badge>

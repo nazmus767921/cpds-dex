@@ -96,4 +96,43 @@ describe("DashboardView Locale Rendering", () => {
     expect(html).toContain("2 personnel not assigned to any group");
     expect(html).toContain("Report Readiness Progress");
   });
+
+  it("renders groupsSummary attention queue and recentRuns when provided", () => {
+    const html = ReactDOMServer.renderToString(
+      <I18nContext.Provider value={createMockI18n("bn")}>
+        <DashboardView
+          {...mockProps}
+          groupsSummary={[
+            {
+              groupId: "g-ready",
+              leaderName: "মোঃ প্রস্তুত লিডার",
+              leaderBadge: "১৬/১",
+              totalMembers: 12,
+              issueCount: 0,
+            },
+            {
+              groupId: "g-attention",
+              leaderName: "মোঃ মনোযোগ লিডার",
+              leaderBadge: "১৬/২",
+              totalMembers: 8,
+              issueCount: 3,
+            },
+          ]}
+          recentRuns={[
+            {
+              id: "run-1",
+              reportType: "combined_roster",
+              eventName: "বার্ষিক ওরস মোবারক ২০২৬",
+              rowCount: 45,
+              createdAt: new Date("2026-11-06T10:00:00Z"),
+            },
+          ]}
+        />
+      </I18nContext.Provider>
+    );
+
+    expect(html).toContain("মোঃ মনোযোগ লিডার");
+    expect(html).toContain("মোঃ প্রস্তুত লিডার");
+    expect(html).toContain("বার্ষিক ওরস মোবারক ২০২৬");
+  });
 });

@@ -1404,6 +1404,118 @@ export async function removeMemberFromGroup(
 }
 
 /**
+ * Soft removes multiple members from their active groups and normalizes affected rosters.
+ * Group leaders and personnel without an active group membership are safely skipped.
+ */
+export async function bulkRemoveMembersFromGroups(
+  personIds: string[],
+  actor: AuthenticatedActor
+): Promise<{
+  count: number;
+  skippedLeaderCount: number;
+  skippedUnassignedCount: number;
+  affectedGroupIds: string[];
+}> {
+  assertPermission(actor, "groups:assign");
+
+  const uniquePersonIds = Array.from(new Set(personIds));
+  if (uniquePersonIds.length === 0) {
+    return {
+      count: 0,
+      skippedLeaderCount: 0,
+      skippedUnassignedCount: 0,
+      affectedGroupIds: [],
+    };
+  }
+
+  return await db.transaction(async (tx) => {
+    const activeMemberships = await tx
+      .select({
+        id: groupMemberships.id,
+        groupId: groupMemberships.groupId,
+        personId: groupMemberships.personId,
+        status: groupMemberships.status,
+        leaderPersonId: groups.leaderPersonId,
+      })
+      .from(groupMemberships)
+      .innerJoin(groups, eq(groupMemberships.groupId, groups.id))
+      .where(
+        and(
+          inArray(groupMemberships.personId, uniquePersonIds),
+          eq(groupMemberships.status, "active")
+        )
+      );
+
+    const activePersonIds = new Set(activeMemberships.map((m) => m.personId));
+    const skippedUnassignedCount = uniquePersonIds.filter(
+      (id) => !activePersonIds.has(id)
+    ).length;
+
+    const leaderPersonIds = new Set<string>();
+    const removable: typeof activeMemberships = [];
+
+    for (const m of activeMemberships) {
+      if (m.leaderPersonId === m.personId) {
+        leaderPersonIds.add(m.personId);
+      } else {
+        removable.push(m);
+      }
+    }
+
+    if (removable.length === 0) {
+      return {
+        count: 0,
+        skippedLeaderCount: leaderPersonIds.size,
+        skippedUnassignedCount,
+        affectedGroupIds: [],
+      };
+    }
+
+    const now = new Date();
+    const removableIds = removable.map((m) => m.id);
+
+    await tx
+      .update(groupMemberships)
+      .set({
+        status: "inactive",
+        leftAt: now,
+        updatedAt: now,
+      })
+      .where(inArray(groupMemberships.id, removableIds));
+
+    const affectedGroupIds = Array.from(new Set(removable.map((m) => m.groupId)));
+
+    for (const groupId of affectedGroupIds) {
+      await normalizeGroupRosterRolesAndOrders(groupId, tx);
+    }
+
+    for (const m of removable) {
+      await recordAuditEvent(tx, {
+        actorUserId: actor.id,
+        action: "group_membership.removed",
+        entityType: "group_membership",
+        entityId: m.id,
+        beforeState: {
+          groupId: m.groupId,
+          personId: m.personId,
+          status: m.status,
+        },
+        afterState: {
+          status: "inactive",
+        },
+      });
+    }
+
+    return {
+      count: removable.length,
+      skippedLeaderCount: leaderPersonIds.size,
+      skippedUnassignedCount,
+      affectedGroupIds,
+    };
+  });
+}
+
+/**
  * Atomically transfers a member from one group to another.
  */
 export async function transferMember(

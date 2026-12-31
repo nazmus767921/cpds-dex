@@ -32,7 +32,7 @@ export default function GlobalError({
           </div>
 
           {error.digest && (
-            <div className="rounded border border-border bg-muted/40 px-3 py-1.5 font-mono text-[11px] text-muted-foreground select-all">
+            <div className="rounded border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground select-all">
               ত্রুটি শনাক্তকারী (Digest): {error.digest}
             </div>
           )}

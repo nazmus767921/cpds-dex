@@ -84,19 +84,19 @@ interface ReportCentreViewProps {
 const TYPE_CONFIG: Record<string, { label: string; badgeClass: string }> = {
   combined: {
     label: "সম্মিলিত তালিকা",
-    badgeClass: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+    badgeClass: "bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]",
   },
   leadership: {
     label: "শীর্ষ নেতৃত্ব তালিকা",
-    badgeClass: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+    badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]",
   },
   group_single: {
     label: "একক গ্রুপ",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
   },
   group_all: {
     label: "সকল গ্রুপ",
-    badgeClass: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30",
+    badgeClass: "bg-secondary text-secondary-foreground border-border",
   },
 };
 
@@ -190,7 +190,7 @@ export function ReportCentreView({
                 variant="outline"
                 size="sm"
                 onClick={() => setEditDialogOpen(true)}
-                className="shrink-0 gap-1.5 h-8 text-xs active:scale-[0.96] transition-transform"
+                className="shrink-0 gap-1.5 h-8 text-xs"
               >
                 <Edit2 className="size-3.5" />
                 <span>{locale === "en" ? "Edit Settings" : "সম্পাদনা"}</span>
@@ -203,45 +203,45 @@ export function ReportCentreView({
       {/* ② প্রস্তুতি Section */}
       <div>
         {combinedPayload.readiness.isReady ? (
-          <div className="p-3.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-800 dark:text-emerald-300">
+          <div className="p-3.5 rounded-xl border border-[var(--status-success-border)] bg-[var(--status-success-bg)] flex items-center justify-between gap-3 text-xs sm:text-sm text-[var(--status-success)]">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="size-4 shrink-0 text-[var(--status-success-dot)]" />
               <span className="font-medium">
                 {locale === "en"
                   ? "All good — no issues found, reports are ready to download."
                   : "সব ঠিক আছে — কোনো সমস্যা নেই, রিপোর্ট ডাউনলোডের জন্য প্রস্তুত।"}
               </span>
             </div>
-            <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs shrink-0">
+            <Badge variant="success" className="shrink-0">
               {locale === "en" ? "Ready" : "প্রস্তুত"}
             </Badge>
           </div>
         ) : (
-          <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5 text-amber-900 dark:text-amber-200 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
-                <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="p-4 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-foreground space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm text-[var(--status-warning)]">
+                <AlertTriangle className="size-4 shrink-0 text-[var(--status-warning-dot)]" />
                 <span>
                   {locale === "en"
                     ? `${enToBnDigits(groupedIssues.length)} item(s) need attention`
                     : `${enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার`}
                 </span>
               </div>
-              <span className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+              <span className="text-xs text-muted-foreground">
                 {locale === "en" ? "Download is available despite warnings" : "সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে"}
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 pt-0.5">
               {groupedIssues.map((issue) => (
                 <div
                   key={issue.code}
-                  className="flex items-center justify-between gap-2 p-2 rounded-md bg-card border border-amber-500/20 text-xs shadow-none"
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-card border border-[var(--status-warning-border)] text-xs"
                 >
-                  <span className="text-foreground line-clamp-1">{issue.summaryBn}</span>
+                  <span className="text-foreground truncate">{issue.summaryBn}</span>
                   <Link
                     href={issue.href}
-                    className="text-primary hover:underline font-medium text-[11px] whitespace-nowrap shrink-0 active:scale-[0.96] transition-transform inline-block"
+                    className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0"
                   >
                     {issue.actionTextBn}
                   </Link>
@@ -252,114 +252,104 @@ export function ReportCentreView({
         )}
       </div>
 
-      {/* ③ রিপোর্ট ডাউনলোড Section (3 Cards) */}
+      {/* ③ রিপোর্ট ডাউনলোড Section (Balanced 2×2 Executive Export Matrix) */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground/80">
+        <h2 className="text-sm font-semibold text-foreground">
           {locale === "en" ? "Report Downloads" : "রিপোর্ট ডাউনলোড"}
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Card 1: সম্মিলিত তালিকা */}
-          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
-            <CardHeader className="p-4 pb-2">
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="p-5 pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Combined Roster" : "সম্মিলিত তালিকা"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
+                <Badge variant="secondary" className="font-mono tabular-nums">
                   {enToBnDigits(combinedPayload.readiness.totalIncludedRows)} {locale === "en" ? "persons" : "জন"}
                 </Badge>
               </div>
-              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+              <CardDescription>
                 {locale === "en" ? "Complete roster of all personnel and leaders across 4 tiers" : "৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও আনসারের পূর্ণাঙ্গ তালিকা"}
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="p-4 pt-2">
+            <CardFooter className="p-5 pt-2 flex flex-wrap items-center gap-2">
               <Link
                 href="/reports/combined"
                 className={buttonVariants({
                   variant: "secondary",
                   size: "sm",
-                  className: "w-full text-xs h-8 gap-1.5 active:scale-[0.96] transition-transform",
+                  className: "border border-border",
                 })}
               >
-                <Eye className="size-3.5" />
-                <span>{locale === "en" ? "Preview Roster" : "তালিকায় নজর দিন (প্রিভিউ)"}</span>
+                <Eye className="size-3.5 text-muted-foreground" />
+                <span>{locale === "en" ? "Preview" : "প্রিভিউ দেখুন"}</span>
               </Link>
-            </CardContent>
-
-            <CardFooter className="p-4 pt-0 flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={downloadingAction !== null}
-                onClick={() =>
-                  handleDownload(
-                    "combined-pdf",
-                    "/api/reports/combined/pdf",
-                    "combined-report.pdf",
-                    "সম্মিলিত তালিকা PDF"
-                  )
-                }
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
-              >
-                {downloadingAction === "combined-pdf" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
-                )}
-                <span>PDF</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={downloadingAction !== null}
-                onClick={() =>
-                  handleDownload(
-                    "combined-xlsx",
-                    "/api/reports/combined/xlsx",
-                    "combined-report.xlsx",
-                    "সম্মিলিত তালিকা Excel"
-                  )
-                }
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
-              >
-                {downloadingAction === "combined-xlsx" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span>Excel</span>
-              </Button>
+              <div className="flex items-center gap-2 ml-auto">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={downloadingAction !== null}
+                  onClick={() =>
+                    handleDownload(
+                      "combined-pdf",
+                      "/api/reports/combined/pdf",
+                      "combined-report.pdf",
+                      "সম্মিলিত তালিকা PDF"
+                    )
+                  }
+                >
+                  {downloadingAction === "combined-pdf" ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>PDF</span>
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={downloadingAction !== null}
+                  onClick={() =>
+                    handleDownload(
+                      "combined-xlsx",
+                      "/api/reports/combined/xlsx",
+                      "combined-report.xlsx",
+                      "সম্মিলিত তালিকা Excel"
+                    )
+                  }
+                >
+                  {downloadingAction === "combined-xlsx" ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <FileSpreadsheet className="size-3.5" />
+                  )}
+                  <span>Excel</span>
+                </Button>
+              </div>
             </CardFooter>
           </Card>
 
           {/* Card 2: শীর্ষ নেতৃত্ব ও গ্রুপ লিডার */}
-          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
-            <CardHeader className="p-4 pb-2">
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="p-5 pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Leadership Roster" : "শীর্ষ নেতৃত্ব ও গ্রুপ লিডার"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
+                <Badge variant="secondary" className="font-mono tabular-nums">
                   {enToBnDigits(leadershipCount)} {locale === "en" ? "leaders" : "জন"}
                 </Badge>
               </div>
-              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+              <CardDescription>
                 {locale === "en"
                   ? "Roster of Deputy Head, Assistant Deputy Heads, and Group Leaders only"
                   : "শুধুমাত্র উপ-প্রধান, সহকারী উপ-প্রধান ও গ্রুপ লিডারদের সমন্বয়ে প্রস্তুত তালিকা"}
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="p-4 pt-2">
-              <div className="text-xs text-muted-foreground/80 py-2 border-y border-border/50 text-center font-medium">
-                {locale === "en" ? "Official 3-tier leadership list" : "অফিসিয়াল ৩-স্তরের নেতৃত্ব তালিকা"}
-              </div>
-            </CardContent>
-
-            <CardFooter className="p-4 pt-0 flex gap-2">
+            <CardFooter className="p-5 pt-2 flex items-center justify-end gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -372,12 +362,11 @@ export function ReportCentreView({
                     "শীর্ষ নেতৃত্ব তালিকা PDF"
                   )
                 }
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "leadership-pdf" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                  <FileText className="size-3.5 text-muted-foreground" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -393,41 +382,34 @@ export function ReportCentreView({
                     "শীর্ষ নেতৃত্ব তালিকা Excel"
                   )
                 }
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "leadership-xlsx" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
             </CardFooter>
           </Card>
 
-          {/* Card 2: সকল গ্রুপ */}
-          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
-            <CardHeader className="p-4 pb-2">
+          {/* Card 3: সকল গ্রুপ */}
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="p-5 pb-3">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
                 </CardTitle>
-                <Badge variant="secondary" className="font-mono tabular-nums text-xs font-medium">
+                <Badge variant="secondary" className="font-mono tabular-nums">
                   {enToBnDigits(allGroups.length)} {locale === "en" ? "groups" : "টি গ্রুপ"}
                 </Badge>
               </div>
-              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+              <CardDescription>
                 {locale === "en" ? "Individual group rosters compiled into a single document or ZIP" : "প্রত্যেকটি গ্রুপের আনসার তালিকা একক নথিতে বা জিপ ফাইলে"}
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="p-4 pt-2">
-              <div className="text-xs text-muted-foreground">
-                {locale === "en" ? "Download all active groups in one click" : "সকল সক্রিয় গ্রুপ এক ক্লিকে ডাউনলোড করুন"}
-              </div>
-            </CardContent>
-
-            <CardFooter className="p-4 pt-0 grid grid-cols-3 gap-2">
+            <CardFooter className="p-5 pt-2 flex items-center justify-end gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -440,12 +422,11 @@ export function ReportCentreView({
                     "সকল গ্রুপ PDF"
                   )
                 }
-                className="h-9 text-xs gap-1 px-2 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "all-pdf" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
+                  <FileText className="size-3.5 text-muted-foreground" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -461,12 +442,11 @@ export function ReportCentreView({
                     "সকল গ্রুপ Excel"
                   )
                 }
-                className="h-9 text-xs gap-1 px-2 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "all-xlsx" ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -482,7 +462,6 @@ export function ReportCentreView({
                     "সকল গ্রুপ ZIP"
                   )
                 }
-                className="h-9 text-xs gap-1 px-2 active:scale-[0.96] transition-transform"
               >
                 {downloadingAction === "all-zip" ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -494,188 +473,188 @@ export function ReportCentreView({
             </CardFooter>
           </Card>
 
-          {/* Card 3: একটি গ্রুপ */}
-          <Card className="flex flex-col justify-between hover:border-primary/40 transition-colors">
-            <CardHeader className="p-4 pb-2">
+          {/* Card 4: একটি গ্রুপ (Full Comfortable Combobox Width in 2-Col Grid) */}
+          <Card className="flex flex-col justify-between">
+            <CardHeader className="p-5 pb-2">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-base font-semibold text-foreground">
                   {locale === "en" ? "Single Group" : "একটি গ্রুপ"}
                 </CardTitle>
-                <Badge variant="outline" className="text-xs font-normal">
+                <Badge variant="outline" className="font-normal">
                   {locale === "en" ? "Single Selection" : "একক নির্বাচন"}
                 </Badge>
               </div>
-              <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
+              <CardDescription>
                 {locale === "en" ? "Download roster for a specific group" : "নির্দিষ্ট গ্রুপের আনসার তালিকা সরাসরি ডাউনলোড করুন"}
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="p-4 pt-2">
-              <Popover open={groupComboboxOpen} onOpenChange={setGroupComboboxOpen}>
-                <PopoverTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={groupComboboxOpen}
-                      aria-label={locale === "en" ? "Select group" : "গ্রুপ নির্বাচন করুন"}
-                      className="w-full justify-between h-9 px-3 text-xs font-normal text-left bg-background hover:bg-muted/40 focus-visible:ring-1 border-border rounded-md shadow-none active:scale-[0.98] transition-transform"
-                    >
-                      {selectedGroup ? (
-                        <span className="flex items-center gap-1.5 truncate min-w-0 flex-1">
-                          <Users className="size-3.5 text-muted-foreground shrink-0" />
-                          <span className="font-medium text-foreground truncate">
-                            {selectedGroup.leader?.name || selectedGroup.exportSlug || selectedGroup.groupName}
+            <CardFooter className="p-5 pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="flex-1 min-w-0">
+                <Popover open={groupComboboxOpen} onOpenChange={setGroupComboboxOpen}>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        role="combobox"
+                        aria-expanded={groupComboboxOpen}
+                        aria-label={locale === "en" ? "Select group" : "গ্রুপ নির্বাচন করুন"}
+                        className="w-full justify-between px-3 font-normal text-left bg-card"
+                      >
+                        {selectedGroup ? (
+                          <span className="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                            <Users className="size-3.5 text-muted-foreground shrink-0" />
+                            <span className="font-medium text-foreground truncate">
+                              {selectedGroup.leader?.name || selectedGroup.exportSlug || selectedGroup.groupName}
+                            </span>
+                            {selectedGroup.leader?.badgeNo && (
+                              <Badge
+                                variant="secondary"
+                                className="font-mono tabular-nums text-xs px-1.5 py-0 shrink-0 font-normal"
+                              >
+                                {locale === "en"
+                                  ? `Badge ${enToBnDigits(selectedGroup.leader.badgeNo)}`
+                                  : `ব্যাজ ${enToBnDigits(selectedGroup.leader.badgeNo)}`}
+                              </Badge>
+                            )}
                           </span>
-                          {selectedGroup.leader?.badgeNo && (
-                            <Badge
-                              variant="outline"
-                              className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-5 bg-muted/50 text-muted-foreground shrink-0 border-border font-normal"
-                            >
-                              {locale === "en"
-                                ? `Badge ${enToBnDigits(selectedGroup.leader.badgeNo)}`
-                                : `ব্যাজ ${enToBnDigits(selectedGroup.leader.badgeNo)}`}
-                            </Badge>
-                          )}
-                          <span className="text-[11px] text-muted-foreground shrink-0 ml-auto mr-1 font-mono tabular-nums">
-                            {enToBnDigits(selectedGroup.totalMembers)} {locale === "en" ? "members" : "জন"}
+                        ) : (
+                          <span className="text-muted-foreground flex items-center gap-1.5 truncate">
+                            <Search className="size-3.5 text-muted-foreground/70 shrink-0" />
+                            <span>{locale === "en" ? "Select group (leader or badge)..." : "গ্রুপ বাছুন (লিডার বা ব্যাজ)..."}</span>
                           </span>
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground flex items-center gap-1.5 truncate">
-                          <Search className="size-3.5 text-muted-foreground/70 shrink-0" />
-                          <span>{locale === "en" ? "Select group (leader or badge)..." : "গ্রুপ বাছুন (লিডার বা ব্যাজ)..."}</span>
-                        </span>
-                      )}
-                      <ChevronsUpDown className="size-3.5 shrink-0 opacity-50 ml-1" />
-                    </Button>
-                  }
-                />
-                <PopoverContent
-                  className="w-[--anchor-width] min-w-[300px] sm:min-w-[340px] p-0 border border-border bg-popover text-popover-foreground shadow-md rounded-md"
-                  align="start"
-                  side="bottom"
-                  sideOffset={4}
-                >
-                  <Command
-                    filter={(value, search) => {
-                      const term = search.toLowerCase().trim();
-                      if (!term) return 1;
-                      const termEn = bnToEnDigits(term);
-                      const termBn = enToBnDigits(term);
-                      const val = value.toLowerCase();
-                      if (val.includes(term) || val.includes(termEn) || val.includes(termBn)) {
-                        return 1;
-                      }
-                      return 0;
-                    }}
+                        )}
+                        <ChevronsUpDown className="size-3.5 shrink-0 opacity-50 ml-1" />
+                      </Button>
+                    }
+                  />
+                  <PopoverContent
+                    className="w-[--anchor-width] min-w-[300px] sm:min-w-[340px] p-0 border border-border bg-popover text-popover-foreground shadow-md rounded-lg"
+                    align="start"
+                    side="bottom"
+                    sideOffset={4}
                   >
-                    <CommandInput
-                      placeholder={locale === "en" ? "Search by leader name or badge..." : "লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."}
-                      className="h-9 text-xs"
-                    />
-                    <CommandList className="max-h-60 overflow-y-auto">
-                      <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
-                        {locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {allGroups.map((g) => {
-                          const isSelected = g.groupId === selectedGroupId;
-                          const badgeBn = g.leader?.badgeNo ? enToBnDigits(g.leader.badgeNo) : "";
-                          const badgeEn = g.leader?.badgeNo ? bnToEnDigits(g.leader.badgeNo) : "";
-                          const leaderName = g.leader?.name || g.exportSlug || g.groupName;
-                          const searchToken = `${leaderName} ${badgeBn} ${badgeEn} ${g.groupName} ${g.exportSlug}`.toLowerCase();
+                    <Command
+                      filter={(value, search) => {
+                        const term = search.toLowerCase().trim();
+                        if (!term) return 1;
+                        const termEn = bnToEnDigits(term);
+                        const termBn = enToBnDigits(term);
+                        const val = value.toLowerCase();
+                        if (val.includes(term) || val.includes(termEn) || val.includes(termBn)) {
+                          return 1;
+                        }
+                        return 0;
+                      }}
+                    >
+                      <CommandInput
+                        placeholder={locale === "en" ? "Search by leader name or badge..." : "লিডারের নাম বা ব্যাজ দিয়ে খুঁজুন..."}
+                        className="h-9 text-xs"
+                      />
+                      <CommandList className="max-h-60 overflow-y-auto">
+                        <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+                          {locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
+                        </CommandEmpty>
+                        <CommandGroup>
+                          {allGroups.map((g) => {
+                            const isSelected = g.groupId === selectedGroupId;
+                            const badgeBn = g.leader?.badgeNo ? enToBnDigits(g.leader.badgeNo) : "";
+                            const badgeEn = g.leader?.badgeNo ? bnToEnDigits(g.leader.badgeNo) : "";
+                            const leaderName = g.leader?.name || g.exportSlug || g.groupName;
+                            const searchToken = `${leaderName} ${badgeBn} ${badgeEn} ${g.groupName} ${g.exportSlug}`.toLowerCase();
 
-                          return (
-                            <CommandItem
-                              key={g.groupId}
-                              value={searchToken}
-                              onSelect={() => {
-                                setSelectedGroupId(g.groupId);
-                                setGroupComboboxOpen(false);
-                              }}
-                              className="flex items-center justify-between py-2 px-2.5 cursor-pointer text-xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
-                                <Check
-                                  className={cn(
-                                    "size-3.5 shrink-0 text-primary",
-                                    isSelected ? "opacity-100" : "opacity-0"
+                            return (
+                              <CommandItem
+                                key={g.groupId}
+                                value={searchToken}
+                                onSelect={() => {
+                                  setSelectedGroupId(g.groupId);
+                                  setGroupComboboxOpen(false);
+                                }}
+                                className="flex items-center justify-between py-2 px-2.5 cursor-pointer text-xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+                                  <Check
+                                    className={cn(
+                                      "size-3.5 shrink-0 text-primary",
+                                      isSelected ? "opacity-100" : "opacity-0"
+                                    )}
+                                  />
+                                  <span className="font-medium text-foreground truncate">
+                                    {leaderName}
+                                  </span>
+                                  {g.leader?.badgeNo && (
+                                    <Badge
+                                      variant="secondary"
+                                      className="font-mono tabular-nums text-xs px-1.5 py-0 shrink-0 font-normal"
+                                    >
+                                      {locale === "en" ? `Badge ${badgeBn}` : `ব্যাজ ${badgeBn}`}
+                                    </Badge>
                                   )}
-                                />
-                                <span className="font-medium text-foreground truncate">
-                                  {leaderName}
+                                </div>
+                                <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">
+                                  {enToBnDigits(g.totalMembers)} {locale === "en" ? "members" : "জন"}
                                 </span>
-                                {g.leader?.badgeNo && (
-                                  <Badge
-                                    variant="outline"
-                                    className="font-mono tabular-nums text-[11px] px-1.5 py-0 h-5 bg-muted/40 text-muted-foreground shrink-0 border-border font-normal"
-                                  >
-                                    {locale === "en" ? `Badge ${badgeBn}` : `ব্যাজ ${badgeBn}`}
-                                  </Badge>
-                                )}
-                              </div>
-                              <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
-                                {enToBnDigits(g.totalMembers)} {locale === "en" ? "members" : "জন"}
-                              </span>
-                            </CommandItem>
-                          );
-                        })}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </CardContent>
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandGroup>
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
 
-            <CardFooter className="p-4 pt-0 flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!selectedGroupId || downloadingAction !== null}
-                onClick={() => {
-                  if (!selectedGroupId) return;
-                  const fallback = `${selectedGroup?.exportSlug || "group"}.pdf`;
-                  handleDownload(
-                    `group-pdf-${selectedGroupId}`,
-                    `/api/reports/groups/${selectedGroupId}/pdf`,
-                    fallback,
-                    "গ্রুপ PDF"
-                  );
-                }}
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
-              >
-                {downloadingAction === `group-pdf-${selectedGroupId}` ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <FileText className="size-3.5 text-rose-600 dark:text-rose-400" />
-                )}
-                <span>PDF</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!selectedGroupId || downloadingAction !== null}
-                onClick={() => {
-                  if (!selectedGroupId) return;
-                  const fallback = `${selectedGroup?.exportSlug || "group"}.xlsx`;
-                  handleDownload(
-                    `group-xlsx-${selectedGroupId}`,
-                    `/api/reports/groups/${selectedGroupId}/xlsx`,
-                    fallback,
-                    "গ্রুপ Excel"
-                  );
-                }}
-                className="flex-1 h-9 text-xs gap-1.5 active:scale-[0.96] transition-transform"
-              >
-                {downloadingAction === `group-xlsx-${selectedGroupId}` ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span>Excel</span>
-              </Button>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!selectedGroupId || downloadingAction !== null}
+                  onClick={() => {
+                    if (!selectedGroupId) return;
+                    const fallback = `${selectedGroup?.exportSlug || "group"}.pdf`;
+                    handleDownload(
+                      `group-pdf-${selectedGroupId}`,
+                      `/api/reports/groups/${selectedGroupId}/pdf`,
+                      fallback,
+                      "গ্রুপ PDF"
+                    );
+                  }}
+                  className="flex-1 sm:flex-initial"
+                >
+                  {downloadingAction === `group-pdf-${selectedGroupId}` ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>PDF</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!selectedGroupId || downloadingAction !== null}
+                  onClick={() => {
+                    if (!selectedGroupId) return;
+                    const fallback = `${selectedGroup?.exportSlug || "group"}.xlsx`;
+                    handleDownload(
+                      `group-xlsx-${selectedGroupId}`,
+                      `/api/reports/groups/${selectedGroupId}/xlsx`,
+                      fallback,
+                      "গ্রুপ Excel"
+                    );
+                  }}
+                  className="flex-1 sm:flex-initial"
+                >
+                  {downloadingAction === `group-xlsx-${selectedGroupId}` ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>Excel</span>
+                </Button>
+              </div>
             </CardFooter>
           </Card>
         </div>
@@ -698,7 +677,7 @@ export function ReportCentreView({
           </div>
           <Link
             href="/reports/history"
-            className="text-xs text-primary hover:underline inline-flex items-center gap-1 font-medium active:scale-[0.96] transition-transform"
+            className="text-xs text-primary hover:underline inline-flex items-center gap-1 font-medium"
           >
             <span>{locale === "en" ? "View all" : "সব দেখুন"}</span>
             <ArrowRight className="size-3" />
@@ -742,7 +721,7 @@ export function ReportCentreView({
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={`text-[11px] font-medium ${typeCfg.badgeClass}`}
+                            className={`text-xs font-medium ${typeCfg.badgeClass}`}
                           >
                             {typeCfg.label}
                           </Badge>
@@ -751,7 +730,7 @@ export function ReportCentreView({
                           <div className="font-semibold text-foreground line-clamp-1">
                             {run.eventName}
                           </div>
-                          <div className="text-[11px] text-muted-foreground line-clamp-1">
+                          <div className="text-xs text-muted-foreground line-clamp-1">
                             {run.divisionName}
                           </div>
                         </TableCell>
@@ -766,7 +745,7 @@ export function ReportCentreView({
                         <TableCell className="text-right whitespace-nowrap">
                           <Link
                             href={`/reports/history/${run.id}`}
-                            className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5 active:scale-[0.96] transition-transform"
+                            className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5"
                           >
                             <span>{locale === "en" ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
                             <ArrowRight className="size-3" />

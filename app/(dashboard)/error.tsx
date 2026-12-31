@@ -47,7 +47,7 @@ export default function DashboardError({
           </div>
 
           {error.digest && (
-            <div className="rounded border border-border bg-muted/40 px-3 py-1.5 font-mono text-[11px] text-muted-foreground select-all text-left">
+            <div className="rounded border border-border bg-muted/40 px-3 py-1.5 font-mono text-xs text-muted-foreground select-all text-left">
               <span className="font-semibold text-foreground">Error Digest:</span> {error.digest}
             </div>
           )}

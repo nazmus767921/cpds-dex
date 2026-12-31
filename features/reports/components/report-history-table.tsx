@@ -28,20 +28,24 @@ interface ReportHistoryTableProps {
 }
 
 const TYPE_CONFIG: Record<
-  ReportType,
+  string,
   { label: string; badgeClass: string }
 > = {
   combined: {
     label: "সম্মিলিত",
-    badgeClass: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+    badgeClass: "bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]",
+  },
+  leadership: {
+    label: "শীর্ষ নেতৃত্ব",
+    badgeClass: "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]",
   },
   group_single: {
     label: "একক গ্রুপ",
-    badgeClass: "bg-blue-500/10 text-blue-700 border-blue-500/30",
+    badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
   },
   group_all: {
     label: "সকল গ্রুপ",
-    badgeClass: "bg-muted text-foreground border-border",
+    badgeClass: "bg-secondary text-secondary-foreground border-border",
   },
 };
 
@@ -187,7 +191,7 @@ export function ReportHistoryTable({
                       <div className="font-semibold text-foreground text-xs sm:text-sm">
                         {run.eventName}
                       </div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         {run.divisionName} • {run.reportDate}
                       </div>
                     </TableCell>
@@ -205,8 +209,8 @@ export function ReportHistoryTable({
                       <div className="font-medium text-foreground">
                         {run.creatorName ?? "সিস্টেম"}
                       </div>
-                      <div className="text-[11px] font-mono text-muted-foreground">
-                        {run.creatorEmail ?? "-"}
+                      <div className="text-xs font-mono text-muted-foreground">
+                        {run.creatorEmail ?? "—"}
                       </div>
                     </TableCell>
                     <TableCell className="px-4 py-3 text-right whitespace-nowrap">

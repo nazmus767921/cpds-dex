@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 export function TopProgressBar() {
@@ -10,16 +10,15 @@ export function TopProgressBar() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Navigation completed or search params changed
     if (visible) {
       setProgress(100);
       const timer = setTimeout(() => {
         setVisible(false);
         setProgress(0);
-      }, 250);
+      }, 220);
       return () => clearTimeout(timer);
     }
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, visible]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
@@ -30,9 +29,7 @@ export function TopProgressBar() {
       if (interval) clearInterval(interval);
       interval = setInterval(() => {
         setProgress((prev) => {
-          if (prev >= 88) {
-            return prev;
-          }
+          if (prev >= 88) return prev;
           if (prev < 60) return prev + 12;
           return prev + 4;
         });
@@ -45,12 +42,12 @@ export function TopProgressBar() {
       setTimeout(() => {
         setVisible(false);
         setProgress(0);
-      }, 250);
+      }, 220);
     }
 
     function handleAnchorClick(e: MouseEvent) {
       if (e.defaultPrevented) return;
-      if (e.button !== 0) return; // Only main left click
+      if (e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
       const target = (e.target as HTMLElement).closest("a");
@@ -61,13 +58,18 @@ export function TopProgressBar() {
       const url = new URL(target.href, window.location.href);
       if (url.origin !== window.location.origin) return;
 
-      // Don't trigger for hash-only jumps on the same page
-      if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash !== window.location.hash) {
+      if (
+        url.pathname === window.location.pathname &&
+        url.search === window.location.search &&
+        url.hash !== window.location.hash
+      ) {
         return;
       }
 
-      // If navigating to a different page or query
-      if (url.pathname !== window.location.pathname || url.search !== window.location.search) {
+      if (
+        url.pathname !== window.location.pathname ||
+        url.search !== window.location.search
+      ) {
         startProgress();
       }
     }
@@ -93,12 +95,12 @@ export function TopProgressBar() {
       aria-valuenow={progress}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none bg-transparent"
+      className="fixed top-0 left-0 right-0 z-50 h-[2.5px] pointer-events-none bg-transparent overflow-hidden"
     >
       <div
-        className="h-full bg-primary transition-[width,opacity] duration-200 ease-out"
+        className="h-full w-full origin-left bg-primary transition-[transform,opacity] duration-200 ease-out"
         style={{
-          width: `${progress}%`,
+          transform: `scaleX(${progress / 100})`,
           opacity: visible ? 1 : 0,
         }}
       />

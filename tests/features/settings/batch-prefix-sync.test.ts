@@ -62,21 +62,30 @@ describe("batch-prefix-sync-service", () => {
     ).rejects.toThrow();
   });
 
-  it("counts members matching a specific prefix", async () => {
+  it("counts members matching a specific prefix across Bengali/English digits and leading whitespace", async () => {
     mockDb.select.mockReturnValue({
       from: () => ({
-        where: () => Promise.resolve([{ count: 42 }]),
+        where: () =>
+          Promise.resolve([
+            { badgeNoOriginal: "১৬/১" },
+            { badgeNoOriginal: "16/2" },
+            { badgeNoOriginal: " ১৬/৩" },
+            { badgeNoOriginal: "১৭/১" },
+            { badgeNoOriginal: null },
+          ]),
       }),
     });
 
     const count = await getPrefixMemberCount("১৬/");
-    expect(count).toBe(42);
+    expect(count).toBe(3);
   });
 
-  it("safely re-prefixes members matching oldPrefix and updates badgeSortKey", async () => {
+  it("safely re-prefixes members matching oldPrefix across digit scripts and updates badgeSortKey", async () => {
     const peopleRows = [
       { id: "p1", badgeNoOriginal: "১৬/১" },
-      { id: "p2", badgeNoOriginal: "১৬/২৪" },
+      { id: "p2", badgeNoOriginal: "16/24" },
+      { id: "p3", badgeNoOriginal: " ১৬/৫" },
+      { id: "p4", badgeNoOriginal: "১৭/৯" },
     ];
 
     mockDb.select.mockReturnValue({
@@ -95,10 +104,10 @@ describe("batch-prefix-sync-service", () => {
       newPrefix: "১৭/",
     });
 
-    expect(result.scannedCount).toBe(2);
-    expect(result.updatedCount).toBe(2);
+    expect(result.scannedCount).toBe(3);
+    expect(result.updatedCount).toBe(3);
 
-    expect(setFn).toHaveBeenCalledTimes(2);
+    expect(setFn).toHaveBeenCalledTimes(3);
     expect(setFn).toHaveBeenNthCalledWith(
       1,
       expect.objectContaining({
@@ -108,7 +117,13 @@ describe("batch-prefix-sync-service", () => {
     expect(setFn).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
-        badgeNoOriginal: "১৭/২৪",
+        badgeNoOriginal: "১৭/24",
+      })
+    );
+    expect(setFn).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({
+        badgeNoOriginal: "১৭/৫",
       })
     );
 
@@ -117,6 +132,38 @@ describe("batch-prefix-sync-service", () => {
       expect.objectContaining({
         action: "person.batch_prefix_sync",
         actorUserId: "admin-1",
+      })
+    );
+  });
+
+  it("normalizes ASCII prefix badges to Bengali while skipping badges already using target prefix", async () => {
+    const peopleRows = [
+      { id: "p1", badgeNoOriginal: "16/1" },
+      { id: "p2", badgeNoOriginal: "১৬/2" },
+    ];
+
+    mockDb.select.mockReturnValue({
+      from: () => ({
+        where: () => Promise.resolve(peopleRows),
+      }),
+    });
+
+    const setFn = vi.fn().mockReturnValue({
+      where: vi.fn().mockResolvedValue(undefined),
+    });
+    mockDb.update.mockReturnValue({ set: setFn });
+
+    const result = await batchSyncDepartmentBadgePrefix(adminActor, {
+      oldPrefix: "16/",
+      newPrefix: "১৬/",
+    });
+
+    expect(result.scannedCount).toBe(2);
+    expect(result.updatedCount).toBe(1);
+    expect(setFn).toHaveBeenCalledTimes(1);
+    expect(setFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        badgeNoOriginal: "১৬/1",
       })
     );
   });

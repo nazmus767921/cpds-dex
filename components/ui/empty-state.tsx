@@ -35,20 +35,20 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex min-h-[220px] flex-col items-center justify-center rounded-lg border border-dashed border-border/70 p-8 text-center animate-in fade-in-50",
+        "flex min-h-[200px] flex-col items-center justify-center rounded-xl border border-border bg-muted/20 p-8 text-center",
         className
       )}
     >
       {Icon && (
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 mb-3 text-muted-foreground">
-          <Icon className="h-6 w-6 stroke-[1.5]" />
+        <div className="mb-3 flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground">
+          <Icon className="size-4.5 stroke-[1.75]" aria-hidden="true" />
         </div>
       )}
-      <h3 className="text-base font-semibold text-foreground">
+      <h3 className="text-sm sm:text-base font-semibold text-foreground">
         {title}
       </h3>
       {description && (
-        <p className="mt-1.5 max-w-sm text-xs sm:text-sm text-muted-foreground leading-normal">
+        <p className="mt-1 max-w-sm text-xs sm:text-[13px] text-muted-foreground leading-relaxed text-pretty">
           {description}
         </p>
       )}
@@ -60,14 +60,13 @@ export function EmptyState({
                 render={<Link href={action.href} />}
                 nativeButton={false}
                 size="sm"
-                className="gap-1.5 shadow-2xs"
               >
-                {action.icon && <action.icon className="h-4 w-4" />}
+                {action.icon && <action.icon className="size-3.5" aria-hidden="true" />}
                 {action.label}
               </Button>
             ) : (
-              <Button size="sm" onClick={action.onClick} className="gap-1.5 shadow-2xs">
-                {action.icon && <action.icon className="h-4 w-4" />}
+              <Button size="sm" onClick={action.onClick}>
+                {action.icon && <action.icon className="size-3.5" aria-hidden="true" />}
                 {action.label}
               </Button>
             ))}

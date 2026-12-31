@@ -14,7 +14,76 @@ import { GroupDetailWorkspace } from "@/features/groups/components/group-detail-
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { buildGroupReportPayload } from "@/domain/reports/group-engine";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
-import GroupDetailLoading from "@/app/(dashboard)/groups/[id]/loading";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function GroupDetailSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="গ্রুপ রস্টার লোড হচ্ছে"
+      className="flex-1 flex flex-col gap-2.5 min-h-0 h-full"
+    >
+      {/* Header Skeleton matching GroupHeaderCard */}
+      <div className="pb-2.5 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <Skeleton className="size-8 rounded-md shrink-0" />
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-6 w-52 rounded-sm" />
+              <Skeleton className="h-5 w-16 rounded-sm" />
+            </div>
+            <Skeleton className="h-4 w-44 rounded-sm" />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-7 w-20 rounded-sm" />
+          <Skeleton className="h-8 w-24 rounded-md" />
+          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="size-8 rounded-md" />
+        </div>
+      </div>
+
+      {/* Express Check-in Skeleton */}
+      <div className="rounded-lg border border-border bg-muted/25 px-2.5 py-1.5 flex items-center gap-2">
+        <Skeleton className="h-4 w-24 rounded-sm hidden md:block" />
+        <Skeleton className="h-8 flex-1 rounded-md" />
+        <Skeleton className="h-8 w-28 rounded-md" />
+        <Skeleton className="h-8 w-24 rounded-md" />
+      </div>
+
+      {/* Roster Toolbar Skeleton */}
+      <div className="flex items-center justify-between gap-2.5">
+        <Skeleton className="h-8 w-64 rounded-md" />
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-24 rounded-sm" />
+          <Skeleton className="h-8 w-28 rounded-md" />
+        </div>
+      </div>
+
+      {/* Virtualized Ledger Frame Skeleton */}
+      <div className="flex-1 min-h-0 rounded-lg border border-border bg-card overflow-hidden">
+        <div className="h-10 bg-muted/65 border-b border-border px-3 flex items-center gap-4">
+          <Skeleton className="h-3.5 w-10 rounded-sm" />
+          <Skeleton className="h-3.5 w-20 rounded-sm" />
+          <Skeleton className="h-3.5 w-16 rounded-sm" />
+          <Skeleton className="h-3.5 w-28 rounded-sm" />
+          <Skeleton className="h-3.5 w-40 rounded-sm" />
+        </div>
+        <div className="divide-y divide-border">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((row) => (
+            <div key={row} className="h-[44px] px-3 flex items-center gap-4">
+              <Skeleton className="h-3.5 w-8 rounded-sm" />
+              <Skeleton className="h-4 w-16 rounded-sm" />
+              <Skeleton className="h-4 w-14 rounded-sm" />
+              <Skeleton className="h-3.5 w-24 rounded-sm" />
+              <Skeleton className="h-4 w-44 rounded-sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface GroupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -106,7 +175,7 @@ async function GroupDetailLoader({ params, searchParams }: GroupDetailPageProps)
 
 export default function GroupDetailPage(props: GroupDetailPageProps) {
   return (
-    <Suspense fallback={<GroupDetailLoading />}>
+    <Suspense fallback={<GroupDetailSkeleton />}>
       <GroupDetailLoader {...props} />
     </Suspense>
   );

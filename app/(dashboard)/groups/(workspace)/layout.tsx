@@ -9,21 +9,19 @@ export function GroupLeadersSidebarSkeleton() {
     <aside
       aria-busy="true"
       aria-label="গ্রুপ তালিকা লোড হচ্ছে"
-      className="w-full lg:w-72 shrink-0 border border-border bg-card rounded-lg p-3 space-y-3 lg:h-full"
+      className="hidden lg:flex flex-col w-56 xl:w-64 shrink-0 border-r border-border bg-muted/25 p-3 space-y-2.5 lg:h-full"
     >
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-0.5">
         <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-4 w-12" />
+        <Skeleton className="h-4 w-10" />
       </div>
       <Skeleton className="h-8 w-full rounded-md" />
-      <div className="space-y-1.5 pt-1">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="p-2 border border-border/50 rounded-md space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-3 w-8" />
-            </div>
-            <Skeleton className="h-3 w-20" />
+      <div className="space-y-1 pt-1">
+        {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <div key={i} className="h-8 px-2 rounded-md flex items-center gap-2">
+            <Skeleton className="h-5 w-7 rounded-sm shrink-0" />
+            <Skeleton className="h-3.5 flex-1" />
+            <Skeleton className="h-3 w-5 shrink-0" />
           </div>
         ))}
       </div>
@@ -48,14 +46,14 @@ export default function GroupsWorkspaceLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col lg:flex-row items-stretch gap-4 flex-1 min-h-0">
-      {/* Desktop Sticky Left Navigation Sidebar - PERSISTENT across all group page transitions */}
+    <div className="flex flex-col lg:flex-row items-stretch flex-1 min-h-0 rounded-xl border border-border bg-card overflow-hidden">
+      {/* Persistent Flush Master-Detail Group Leaders Pane */}
       <Suspense fallback={<GroupLeadersSidebarSkeleton />}>
         <GroupLeadersSidebarLoader />
       </Suspense>
 
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 w-full flex flex-col min-h-0">
+      {/* Main Group Roster Detail Pane */}
+      <div className="flex-1 min-w-0 w-full flex flex-col min-h-0 p-3 sm:p-4 bg-card">
         {children}
       </div>
     </div>

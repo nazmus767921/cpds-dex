@@ -75,6 +75,14 @@ export const removeMemberSchema = z.object({
 
 export type RemoveMemberInput = z.infer<typeof removeMemberSchema>;
 
+export const bulkRemoveMembersSchema = z.object({
+  personIds: z
+    .array(z.string().uuid("অবৈধ সদস্য আইডি।"))
+    .min(1, "কমপক্ষে একজন সদস্য নির্বাচন করতে হবে।"),
+});
+
+export type BulkRemoveMembersInput = z.infer<typeof bulkRemoveMembersSchema>;
+
 export const transferMemberSchema = z.object({
   sourceGroupId: z.string().uuid("অবৈধ উৎস গ্রুপ আইডি।"),
   targetGroupId: z.string().uuid("অবৈধ গন্তব্য গ্রুপ আইডি।"),

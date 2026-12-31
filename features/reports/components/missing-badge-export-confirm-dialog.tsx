@@ -33,7 +33,7 @@ export function MissingBadgeExportConfirmDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="max-w-md">
         <AlertDialogHeader>
-          <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-500">
+          <div className="flex items-center gap-2.5 text-[var(--status-warning)]">
             <AlertTriangle className="h-5 w-5 shrink-0" />
             <AlertDialogTitle className="text-base sm:text-lg font-bold">
               {t.reports.missingBadgeDialogTitle}
@@ -59,7 +59,7 @@ export function MissingBadgeExportConfirmDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="h-9 text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white"
+            className="h-9 text-xs sm:text-sm"
           >
             {t.reports.missingBadgeConfirm}
           </AlertDialogAction>

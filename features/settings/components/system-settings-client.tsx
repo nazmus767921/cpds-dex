@@ -187,7 +187,7 @@ export function SystemSettingsClient({
       if (res.success) {
         setSettings(res.data);
         setSavedPrefix(res.data.departmentBadgePrefix);
-        toast.success("সিস্টেম সেটিংস সফলভাবে সংরক্ষিত হয়েছে");
+        toast.success("সিস্টেম সেটিংস সংরক্ষিত হয়েছে");
 
         const countRes = await getPrefixCountAction(
           res.data.departmentBadgePrefix
@@ -209,7 +209,7 @@ export function SystemSettingsClient({
       );
       if (res.success) {
         toast.success(
-          `মোট ${enToBnDigits(res.data.updatedCount)} জন আনসারের ব্যাজ নম্বর সফলভাবে আপডেট করা হয়েছে`
+          `মোট ${enToBnDigits(res.data.updatedCount)} জন আনসারের ব্যাজ নম্বর আপডেট করা হয়েছে`
         );
         setSavedPrefix(departmentBadgePrefix.trim());
         setSyncDialogOpen(false);
@@ -321,7 +321,7 @@ export function SystemSettingsClient({
     departmentBadgePrefix.trim().length > 0;
 
   return (
-    <div className="space-y-6 max-w-4xl pb-12 font-sans">
+    <div className="space-y-6 max-w-5xl pb-12 font-sans">
       <div className="space-y-1">
         <h1 className="text-xl sm:text-2xl font-semibold text-foreground font-heading text-balance">
           {t.settings.title}
@@ -414,7 +414,7 @@ export function SystemSettingsClient({
                 className="font-mono text-base sm:text-sm font-semibold tracking-tight tabular-nums max-w-[200px] h-9"
                 required
               />
-              <p className="text-[11px] sm:text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t.settings.prefixHelp}
               </p>
             </div>
@@ -422,7 +422,7 @@ export function SystemSettingsClient({
             <div
               className={`rounded-md border p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
                 prefixChanged
-                  ? "border-amber-500/30 bg-amber-500/10 dark:bg-amber-950/20"
+                  ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]"
                   : "border-border/70 bg-muted/20"
               }`}
             >
@@ -431,7 +431,7 @@ export function SystemSettingsClient({
                   <RefreshCw
                     className={`size-3.5 shrink-0 ${
                       prefixChanged
-                        ? "text-amber-600 dark:text-amber-400"
+                        ? "text-[var(--status-warning)]"
                         : "text-muted-foreground"
                     }`}
                   />
@@ -458,7 +458,7 @@ export function SystemSettingsClient({
                     </>
                   )}
                   {prefixChanged && (
-                    <span className="block text-amber-700 dark:text-amber-300 font-medium mt-0.5">
+                    <span className="block text-[var(--status-warning)] font-medium mt-0.5">
                       {locale === "en" ? (
                         <>
                           You changed the prefix (&apos;{savedPrefix}&apos; → &apos;{departmentBadgePrefix.trim()}&apos;). You can batch convert existing badges to the new prefix.
@@ -481,7 +481,7 @@ export function SystemSettingsClient({
                 size="sm"
                 onClick={() => setSyncDialogOpen(true)}
                 disabled={isSyncing || memberCount === 0 || !prefixChanged}
-                className="shrink-0 text-xs h-8 gap-1.5 active:scale-[0.96] transition-transform"
+                className="shrink-0 text-xs h-8 gap-1.5"
               >
                 <RefreshCw
                   className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`}
@@ -593,7 +593,7 @@ export function SystemSettingsClient({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground active:scale-[0.96] transition-transform"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                       onClick={() => setReportFooter("উপ-প্রধান/সহকারী উপ-প্রধান")}
                     >
                       {t.common.default}
@@ -602,7 +602,7 @@ export function SystemSettingsClient({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive active:scale-[0.96] transition-transform"
+                      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
                       onClick={() => setReportFooter("")}
                     >
                       {t.common.clear}
@@ -616,17 +616,17 @@ export function SystemSettingsClient({
                   placeholder={t.reports.reportFooterPlaceholder}
                   className="h-9 text-base sm:text-sm"
                 />
-                <p className="text-[11px] sm:text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {t.settings.reportFooterHelp}
                 </p>
               </div>
 
-              <div className="flex items-center justify-between rounded-none border border-border p-3 bg-muted/20">
+              <div className="flex items-center justify-between rounded-lg border border-border p-3.5 bg-muted/25 md:col-span-2">
                 <div className="space-y-0.5">
                   <Label htmlFor="settingsFooterOnAllPages" className="text-xs sm:text-sm font-medium cursor-pointer">
                     {t.settings.footerOnAllPagesLabel}
                   </Label>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {t.settings.footerOnAllPagesHelp}
                   </p>
                 </div>
@@ -646,7 +646,7 @@ export function SystemSettingsClient({
             <Button
               type="submit"
               disabled={isSaving}
-              className="gap-2 min-w-[140px] ml-auto active:scale-[0.96] transition-transform"
+              className="gap-2 min-w-[140px] ml-auto"
             >
               {isSaving ? (
                 <>
@@ -692,7 +692,7 @@ export function SystemSettingsClient({
               nativeButton={false}
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs active:scale-[0.96] transition-transform"
+              className="gap-1.5 text-xs"
             >
               <Download className="size-3.5" />
               <span>{t.settings.downloadBackup}</span>
@@ -704,7 +704,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={() => restoreInputRef.current?.click()}
               disabled={isDataPending}
-              className="gap-1.5 text-xs active:scale-[0.96] transition-transform"
+              className="gap-1.5 text-xs"
             >
               <Upload className="size-3.5" />
               <span>{t.settings.restoreBackup}</span>
@@ -716,7 +716,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={() => setResetDialogOpen(true)}
               disabled={isDataPending}
-              className="gap-1.5 text-xs sm:ml-auto active:scale-[0.96] transition-transform"
+              className="gap-1.5 text-xs sm:ml-auto"
             >
               <Trash2 className="size-3.5" />
               <span>{t.settings.startNewCycle}</span>
@@ -726,11 +726,11 @@ export function SystemSettingsClient({
           <p className="text-xs text-muted-foreground leading-relaxed">
             {locale === "en" ? (
               <>
-                An automatic backup copy of current data is saved to your computer&apos;s <code className="font-mono text-[11px]">Documents/CPDS Backups</code> folder before restoring or starting a new cycle.
+                An automatic backup copy of current data is saved to your computer&apos;s <code className="font-mono text-xs">Documents/CPDS Backups</code> folder before restoring or starting a new cycle.
               </>
             ) : (
               <>
-                ব্যাকআপ পুনরুদ্ধার বা নতুন সাইকেল শুরু করার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় কপি আপনার কম্পিউটারের <code className="font-mono text-[11px]">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হয়।
+                ব্যাকআপ পুনরুদ্ধার বা নতুন সাইকেল শুরু করার আগে বর্তমান তথ্যের একটি স্বয়ংক্রিয় কপি আপনার কম্পিউটারের <code className="font-mono text-xs">Documents/CPDS Backups</code> ফোল্ডারে সংরক্ষিত হয়।
               </>
             )}
           </p>
@@ -742,7 +742,7 @@ export function SystemSettingsClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-amber-500" />
+              <AlertTriangle className="size-5 text-[var(--status-warning)]" />
               <span>{t.settings.batchSyncTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -792,7 +792,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleBatchSync}
               disabled={isSyncing}
-              className="gap-1.5 active:scale-[0.96] transition-transform"
+              className="gap-1.5"
             >
               {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.batchSyncConfirmBtn}</span>
@@ -806,7 +806,7 @@ export function SystemSettingsClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-amber-500" />
+              <AlertTriangle className="size-5 text-[var(--status-warning)]" />
               <span>{t.settings.restoreBackupTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -854,7 +854,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleConfirmRestore}
               disabled={isDataPending}
-              className="gap-1.5 active:scale-[0.96] transition-transform"
+              className="gap-1.5"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.restoreBackupConfirmBtn}</span>
@@ -906,7 +906,7 @@ export function SystemSettingsClient({
               size="sm"
               onClick={handleConfirmNewCycle}
               disabled={isDataPending}
-              className="gap-1.5 active:scale-[0.96] transition-transform"
+              className="gap-1.5"
             >
               {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
               <span>{t.settings.newCycleModalConfirmBtn}</span>

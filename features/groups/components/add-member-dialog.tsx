@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, Check, X, Loader2, UserPlus } from "lucide-react";
+import { Search, X, Loader2, UserPlus } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { SelectionHeaderMenu } from "@/components/shared/selection-header-menu";
 import {
   addMembersToGroupAction,
   removeMemberFromGroupAction,
@@ -46,17 +49,48 @@ export function AddMemberDialog({
   onOpenChange,
 }: AddMemberDialogProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [selectedPersons, setSelectedPersons] = useState<CandidateLeader[]>([]);
   const [isPending, startTransition] = useTransition();
+  const shiftKeyRef = useRef(false);
 
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CandidateLeader[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const candidates = query.trim()
-    ? searchResults
-    : eligibleCandidates.slice(0, 15);
+  const candidates = useMemo(
+    () => (query.trim() ? searchResults : eligibleCandidates.slice(0, 15)),
+    [query, searchResults, eligibleCandidates]
+  );
+
+  const visibleIds = useMemo(() => candidates.map((c) => c.id), [candidates]);
+  const selectedIds = useMemo(
+    () => selectedPersons.map((p) => p.id),
+    [selectedPersons]
+  );
+
+  const candidateLookup = useMemo(() => {
+    const map = new Map<string, CandidateLeader>();
+    for (const p of selectedPersons) map.set(p.id, p);
+    for (const c of eligibleCandidates) map.set(c.id, c);
+    for (const c of searchResults) map.set(c.id, c);
+    return map;
+  }, [selectedPersons, eligibleCandidates, searchResults]);
+
+  const handleSelectionChange = (nextIds: string[]) => {
+    const nextPersons: CandidateLeader[] = [];
+    for (const id of nextIds) {
+      const person = candidateLookup.get(id);
+      if (person) nextPersons.push(person);
+    }
+    setSelectedPersons(nextPersons);
+  };
+
+  const selection = useRangeSelection({
+    visibleIds,
+    selectedIds,
+    onSelectionChange: handleSelectionChange,
+  });
 
   // Debounced server search
   useEffect(() => {
@@ -133,7 +167,7 @@ export function AddMemberDialog({
                   membershipId: mId,
                 });
               }
-              toast.success("আনসার সংযোজন সফলভাবে পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
+              toast.success("আনসার সংযোজন পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে");
               router.refresh();
             },
           },
@@ -200,7 +234,7 @@ export function AddMemberDialog({
                 >
                   <span className="font-medium text-foreground">{p.fullName}</span>
                   {p.badgeNoOriginal && (
-                    <span className="font-mono text-muted-foreground text-[10px]">
+                    <span className="font-mono text-muted-foreground text-xs">
                       ({p.badgeNoOriginal})
                     </span>
                   )}
@@ -219,6 +253,36 @@ export function AddMemberDialog({
 
           {/* Candidates List */}
           <div className="border rounded-md overflow-hidden bg-background">
+            <div className="flex items-center justify-between px-3 py-1.5 bg-muted/40 border-b border-border text-xs">
+              <div className="flex items-center gap-2">
+                <SelectionHeaderMenu
+                  visibleIds={visibleIds}
+                  totalSelectedCount={selection.selectedIds.length}
+                  visibleSelectedCount={selection.visibleSelectedCount}
+                  allVisibleSelected={selection.allVisibleSelected}
+                  someVisibleSelected={selection.someVisibleSelected}
+                  onToggleAllVisible={selection.toggleAllVisible}
+                  onSelectAllVisible={selection.selectAllVisible}
+                  onInvertVisible={selection.invertVisible}
+                  onClearAll={selection.clearAll}
+                  onApplyInterval={selection.applyInterval}
+                  locale={locale === "en" ? "en" : "bn"}
+                  disabled={isSearching || candidates.length === 0}
+                  ariaLabel="দৃশ্যমান সকল আনসার নির্বাচন করুন"
+                />
+                <span className="font-medium text-foreground">
+                  {t.groupDetails.selectAll}
+                </span>
+              </div>
+              {selection.selectedIds.length > 0 && (
+                <span className="text-muted-foreground tabular-nums">
+                  {enToBnDigits(selection.selectedIds.length)} জন নির্বাচিত
+                  {selection.hiddenSelectedCount > 0
+                    ? ` (${enToBnDigits(selection.visibleSelectedCount)} দৃশ্যমান)`
+                    : ""}
+                </span>
+              )}
+            </div>
             <Command shouldFilter={false}>
               <CommandList className="max-h-64 overflow-y-auto p-1">
                 {isSearching ? (
@@ -232,25 +296,38 @@ export function AddMemberDialog({
                   </CommandEmpty>
                 ) : (
                   <CommandGroup>
-                    {candidates.map((c) => {
-                      const isSelected = selectedPersons.some((p) => p.id === c.id);
+                    {candidates.map((c, idx) => {
+                      const isSelected = selection.selectedSet.has(c.id);
                       return (
                         <CommandItem
                           key={c.id}
                           value={c.id}
-                          onSelect={() => toggleCandidate(c)}
-                          className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm"
+                          onSelect={() => {
+                            selection.toggleRow(c.id, idx, shiftKeyRef.current);
+                            shiftKeyRef.current = false;
+                          }}
+                          className="flex items-center gap-3 p-2.5 rounded-lg cursor-pointer hover:bg-muted/70 transition-colors text-xs sm:text-sm select-none"
                         >
                           {/* Checkbox */}
-                          <div
-                            className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                              isSelected
-                                ? "bg-primary border-primary text-primary-foreground"
-                                : "border-muted-foreground/30 bg-background"
-                            }`}
+                          <span
+                            className="inline-flex items-center justify-center shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                            onPointerDown={(e) => {
+                              shiftKeyRef.current = e.shiftKey;
+                            }}
+                            onKeyDown={(e) => {
+                              shiftKeyRef.current = e.shiftKey;
+                            }}
                           >
-                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                          </div>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => {
+                                selection.toggleRow(c.id, idx, shiftKeyRef.current);
+                                shiftKeyRef.current = false;
+                              }}
+                              aria-label={`${c.fullName} নির্বাচন করুন`}
+                            />
+                          </span>
 
                           {/* Member Info: 2-line clean layout */}
                           <div className="flex-1 min-w-0 space-y-0.5">
@@ -262,7 +339,7 @@ export function AddMemberDialog({
                               {c.badgeNoOriginal && (
                                 <Badge
                                   variant="outline"
-                                  className="font-mono text-[11px] font-medium px-1.5 py-0 h-5 shrink-0 bg-muted/30"
+                                  className="font-mono text-xs font-medium px-1.5 py-0 h-5 shrink-0 bg-muted/30"
                                 >
                                   {c.badgeNoOriginal}
                                 </Badge>
