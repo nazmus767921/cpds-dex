@@ -898,6 +898,12 @@ function setupIpcHandlers(backupsDir, reportsDir) {
     if (!app.isPackaged) return;
     isQuitting = true;
     await performGracefulShutdown();
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      saveWindowState(mainWindow);
+      mainWindow.removeAllListeners("close");
+      mainWindow.destroy();
+      mainWindow = null;
+    }
     autoUpdater.quitAndInstall(false, true);
   });
 }
@@ -947,6 +953,15 @@ async function createMainWindow() {
 
   mainWindow.on("close", () => {
     saveWindowState(mainWindow);
+  });
+
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+    if (pdfWorkerWindow && !pdfWorkerWindow.isDestroyed()) {
+      pdfWorkerWindow.destroy();
+      pdfWorkerWindow = null;
+    }
+    app.quit();
   });
 
   // Native Context Menu for text selection & inputs
