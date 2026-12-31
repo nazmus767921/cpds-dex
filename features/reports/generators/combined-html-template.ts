@@ -147,7 +147,7 @@ export function generateCombinedReportHtml(
 
     @page {
       size: A4 portrait;
-      margin: 8mm 8mm 8mm 8mm;
+      margin: 8mm 8mm 5mm 8mm;
     }
 
     * {
@@ -171,8 +171,8 @@ export function generateCombinedReportHtml(
 
     .report-page {
       width: 100%;
-      height: 279mm;
-      max-height: 279mm;
+      height: 283mm;
+      max-height: 283mm;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -208,7 +208,7 @@ export function generateCombinedReportHtml(
       font-weight: 700;
       line-height: 1.6;
       padding-top: 2px;
-      margin-bottom: 12px;
+      margin-bottom: 18px;
     }
 
     .invocation-left { text-align: left; }
@@ -323,7 +323,7 @@ export function generateCombinedReportHtml(
     }
 
     .blank-format .invocations {
-      margin-bottom: 6px;
+      margin-bottom: 18px;
       padding-top: 0px;
       line-height: 1.3;
     }
@@ -338,7 +338,7 @@ export function generateCombinedReportHtml(
     }
 
     .blank-format .report-footer {
-      padding-bottom: 0.5mm;
+      padding-bottom: 0;
     }
 
     .blank-format .report-table td {
@@ -354,7 +354,7 @@ export function generateCombinedReportHtml(
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      padding-bottom: 1.5mm;
+      padding-bottom: 0;
     }
 
     .signature-box {

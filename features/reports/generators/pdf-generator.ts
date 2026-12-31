@@ -67,7 +67,7 @@ export async function renderHtmlToPdf(
       printBackground: true,
       margin: {
         top: "8mm",
-        bottom: "8mm",
+        bottom: "5mm",
         left: "8mm",
         right: "8mm",
       },

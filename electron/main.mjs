@@ -528,14 +528,14 @@ async function renderHtmlWithElectron(html) {
     try {
       const pdfWin = getOrCreatePdfWorker();
       await pdfWin.loadFile(tempFile);
-      // 8mm = 0.315 inches
+      // 8mm = 0.315 inches, 5mm = 0.197 inches
       const pdfBuffer = await pdfWin.webContents.printToPDF({
         pageSize: "A4",
         printBackground: true,
         margins: {
           marginType: "custom",
           top: 0.315,
-          bottom: 0.315,
+          bottom: 0.197,
           left: 0.315,
           right: 0.315,
         },

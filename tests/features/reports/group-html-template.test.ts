@@ -151,10 +151,10 @@ describe("Group HTML/CSS Report Template Engine (Phase 7)", () => {
     expect(html).not.toContain("border-bottom: 1.5px solid #000;");
 
     // Rule 3: Footer positioned at the page bottom respecting margins and dashed line removed
-    expect(html).toContain("margin: 8mm 8mm 8mm 8mm;");
-    expect(html).toContain("height: 279mm;");
+    expect(html).toContain("margin: 8mm 8mm 5mm 8mm;");
+    expect(html).toContain("height: 283mm;");
     expect(html).toContain("margin-top: auto;");
-    expect(html).toContain("padding-bottom: 1.5mm;");
+    expect(html).toContain("padding-bottom: 0;");
     expect(html).not.toContain("border-top: 1px dashed #000;");
 
     // Clean page break without bleed
@@ -174,7 +174,7 @@ describe("Group HTML/CSS Report Template Engine (Phase 7)", () => {
     expect(html).not.toContain("2026-11-04");
 
     // Rule 5: Balanced space below invocations and top headroom to prevent diacritic clipping
-    expect(html).toContain("margin-bottom: 12px;");
+    expect(html).toContain("margin-bottom: 18px;");
     expect(html).toContain("line-height: 1.6;");
     expect(html).toContain("padding-top: 4px;");
   });

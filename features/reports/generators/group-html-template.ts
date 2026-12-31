@@ -161,7 +161,7 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
 
     @page {
       size: A4 portrait;
-      margin: 8mm 8mm 8mm 8mm;
+      margin: 8mm 8mm 5mm 8mm;
     }
 
     * {
@@ -185,8 +185,8 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
 
     .report-page {
       width: 100%;
-      height: 279mm;
-      max-height: 279mm;
+      height: 283mm;
+      max-height: 283mm;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
@@ -222,7 +222,7 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
       font-weight: 700;
       line-height: 1.6;
       padding-top: 2px;
-      margin-bottom: 12px;
+      margin-bottom: 18px;
     }
 
     .invocation-left { text-align: left; }
@@ -352,7 +352,7 @@ function wrapDocumentHtml(pageHtmls: string[]): string {
       display: flex;
       justify-content: center;
       align-items: flex-end;
-      padding-bottom: 1.5mm;
+      padding-bottom: 0;
     }
 
     .signature-box {
