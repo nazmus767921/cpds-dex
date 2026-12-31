@@ -677,6 +677,8 @@ export function GroupDirectoryTable({
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
+              data-page-search="primary"
+              aria-keyshortcuts="Control+F"
               placeholder={locale === "en" ? "Search by leader, assistant, or badge..." : "লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."}
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}

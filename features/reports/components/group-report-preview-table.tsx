@@ -1246,6 +1246,8 @@ export function GroupReportPreviewTable({
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input
+              data-page-search="primary"
+              aria-keyshortcuts="Control+F"
               placeholder={t.people.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -1475,11 +1477,16 @@ export function GroupReportPreviewTable({
       )}
 
       {/* Virtualized Table Container */}
-      <div
-        ref={parentRef}
-        className="flex-1 min-h-0 rounded-b-lg border border-border bg-card overflow-auto relative"
-      >
-        <DndContext
+      <div className="flex-1 min-h-0 flex flex-col rounded-b-lg border border-border bg-card overflow-hidden relative">
+        <div
+          ref={parentRef}
+          className={cn(
+            filteredRows.length === 0
+              ? "overflow-x-auto shrink-0"
+              : "flex-1 min-h-0 overflow-auto"
+          )}
+        >
+          <DndContext
           id={groupId ? `group-report-dnd-${groupId}` : "group-report-dnd"}
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -1549,37 +1556,7 @@ export function GroupReportPreviewTable({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredRows.length === 0 ? (
-                  <TableRow className="hover:bg-transparent border-0">
-                    <TableCell
-                      colSpan={totalColumns}
-                      className="border-0 p-0 text-center align-middle"
-                    >
-                      <EmptyState
-                        icon={searchQuery.trim() ? Search : Users}
-                        title={
-                          searchQuery.trim()
-                            ? t.command.notFound
-                            : t.groupDetails.emptyGroupMembers
-                        }
-                        description={
-                          searchQuery.trim()
-                            ? `"${searchQuery}" ${t.groupDetails.noAnsarsFoundForQuery}`
-                            : t.groupDetails.emptyGroupMembersDesc
-                        }
-                        action={
-                          searchQuery.trim()
-                            ? {
-                                label: t.groupDetails.resetSearch,
-                                onClick: () => setSearchQuery(""),
-                              }
-                            : undefined
-                        }
-                        className="border-0 rounded-none bg-transparent shadow-none py-10"
-                      />
-                    </TableCell>
-                  </TableRow>
-                ) : (
+                {filteredRows.length > 0 && (
                   <>
                     {paddingTop > 0 && (
                       <TableRow className="border-0 hover:bg-transparent">
@@ -1643,6 +1620,34 @@ export function GroupReportPreviewTable({
             </Table>
           </SortableContext>
         </DndContext>
+        </div>
+
+        {filteredRows.length === 0 && (
+          <div className="flex-1 flex items-center justify-center min-h-[240px] px-4">
+            <EmptyState
+              icon={searchQuery.trim() ? Search : Users}
+              title={
+                searchQuery.trim()
+                  ? t.command.notFound
+                  : t.groupDetails.emptyGroupMembers
+              }
+              description={
+                searchQuery.trim()
+                  ? `"${searchQuery}" ${t.groupDetails.noAnsarsFoundForQuery}`
+                  : t.groupDetails.emptyGroupMembersDesc
+              }
+              action={
+                searchQuery.trim()
+                  ? {
+                      label: t.groupDetails.resetSearch,
+                      onClick: () => setSearchQuery(""),
+                    }
+                  : undefined
+              }
+              className="border-0 rounded-none bg-transparent shadow-none py-10"
+            />
+          </div>
+        )}
       </div>
 
       {/* Transfer Member Dialog */}

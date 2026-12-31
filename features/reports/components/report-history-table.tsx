@@ -124,6 +124,8 @@ export function ReportHistoryTable({
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
+            data-page-search="primary"
+            aria-keyshortcuts="Control+F"
             type="search"
             placeholder={t.reports.searchByEvent}
             defaultValue={currentSearch}

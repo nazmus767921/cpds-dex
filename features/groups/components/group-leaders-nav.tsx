@@ -112,6 +112,8 @@ export function GroupLeadersNavContent({
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
+            data-page-search="secondary"
+            aria-keyshortcuts="Control+F"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="নাম বা ব্যাজ দিয়ে খুঁজুন..."

@@ -99,6 +99,43 @@ export function AppShell({ children, actor }: AppShellProps) {
 
         e.preventDefault();
         toggleSidebarCollapse();
+        return;
+      }
+
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        (e.code === "KeyF" || e.key.toLowerCase() === "f")
+      ) {
+        const openDialog = document.querySelector<HTMLElement>(
+          '[role="dialog"][data-open], [role="dialog"][data-state="open"], [data-slot="dialog-content"][data-open], [data-slot="dialog-content"][data-state="open"]'
+        );
+        const searchRoot: ParentNode = openDialog ?? document;
+        const candidates = Array.from(
+          searchRoot.querySelectorAll<HTMLInputElement>(
+            'input[data-page-search]:not([disabled])'
+          )
+        )
+          .filter((el) => el.getClientRects().length > 0 && el.tabIndex !== -1)
+          .sort((a, b) => {
+            const rank = (el: HTMLInputElement) =>
+              el.dataset.pageSearch === "secondary" ? 1 : 0;
+            return rank(a) - rank(b);
+          });
+        if (candidates.length === 0) return;
+
+        const currentIndex = candidates.indexOf(
+          document.activeElement as HTMLInputElement
+        );
+        const target =
+          currentIndex === -1
+            ? candidates[0]
+            : candidates[(currentIndex + 1) % candidates.length];
+
+        e.preventDefault();
+        target.focus();
+        target.select();
       }
     }
 

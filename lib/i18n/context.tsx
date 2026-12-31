@@ -1,7 +1,16 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import type { Locale, I18nContextType, I18nTranslate } from "./types";
 import { bn, type Translations } from "./locales/bn";
 import { en } from "./locales/en";
@@ -60,6 +69,34 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     }
     router.refresh();
   }, [router]);
+
+  const localeRef = useRef<Locale>(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    function handleLanguageShortcut(e: KeyboardEvent) {
+      if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey || e.repeat) {
+        return;
+      }
+      if (e.code !== "KeyL" && e.key.toLowerCase() !== "l") {
+        return;
+      }
+      e.preventDefault();
+      const nextLocale: Locale = localeRef.current === "bn" ? "en" : "bn";
+      setLocale(nextLocale);
+      toast.success(
+        nextLocale === "en"
+          ? "Language switched to English (EN)"
+          : "ভাষা বাংলা (BN) এ পরিবর্তিত হয়েছে",
+        { id: "language-switch", duration: 2000 }
+      );
+    }
+
+    window.addEventListener("keydown", handleLanguageShortcut);
+    return () => window.removeEventListener("keydown", handleLanguageShortcut);
+  }, [setLocale]);
 
   const t = useMemo(() => {
     const fn = (key: string, fallback?: string): string => {

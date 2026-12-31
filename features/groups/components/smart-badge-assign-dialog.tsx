@@ -38,15 +38,14 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import {
-  Hash,
   Loader2,
-  Sparkles,
   AlertCircle,
-  Filter,
   Check,
   Trash2,
   ListOrdered,
   ClipboardList,
+  RotateCcw,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -296,6 +295,19 @@ export function SmartBadgeAssignDialog({
     return assignmentPreview;
   }, [assignmentPreview, previewFilter]);
 
+  const formatCount = (n: number) =>
+    locale === "en" ? String(n) : enToBnDigits(n);
+
+  const formattedSuggestedBadge = `${prefix}${
+    isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber
+  }`;
+
+  const isSuggestedPresetActive =
+    activeTab === "sequence" &&
+    onlyUnassigned &&
+    skipNumbersInput.trim() === "" &&
+    (parseInt(bnToEnDigits(startNumber), 10) || 1) === suggestedStartNumber;
+
   // Quick 1-click Preset: Autofill unassigned
   const handleApplyQuickFillPreset = () => {
     setOnlyUnassigned(true);
@@ -305,7 +317,7 @@ export function SmartBadgeAssignDialog({
     setPreviewFilter("changes");
     toast.info(
       locale === "en"
-        ? `Suggested sequence activated for ${enToBnDigits(unassignedCount)} unassigned personnel`
+        ? `Suggested sequence activated for ${formatCount(unassignedCount)} unassigned personnel`
         : `অনুপস্থিত ${enToBnDigits(unassignedCount)} জনের জন্য প্রস্তাবিত ক্রম সক্রিয় করা হয়েছে`
     );
   };
@@ -333,7 +345,7 @@ export function SmartBadgeAssignDialog({
       if (res.success) {
         toast.success(
           locale === "en"
-            ? `Successfully saved badges for ${enToBnDigits(res.data.count)} personnel`
+            ? `Successfully saved badges for ${formatCount(res.data.count)} personnel`
             : `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর সফলভাবে সংরক্ষণ করা হয়েছে`
         );
         onSuccess?.();
@@ -356,7 +368,7 @@ export function SmartBadgeAssignDialog({
       if (res.success) {
         toast.success(
           locale === "en"
-            ? `Cleared badges for ${enToBnDigits(res.data.count)} personnel`
+            ? `Cleared badges for ${formatCount(res.data.count)} personnel`
             : `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
         );
         setConfirmClearOpen(false);
@@ -375,301 +387,400 @@ export function SmartBadgeAssignDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl sm:max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
-        {/* Authoritative Minimalist Header */}
-        <DialogHeader className="px-6 py-4 border-b bg-muted/20 shrink-0">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
-                {locale === "en" ? "Smart Badge Allocation" : "স্মার্ট ব্যাজ নম্বর বরাদ্দ"}
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                {groupId
-                  ? locale === "en"
-                    ? "Quickly allocate badges to group members via automatic sequence or pasted list."
-                    : "গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"
-                  : locale === "en"
-                  ? "Quickly allocate badges to selected personnel via automatic sequence or pasted list."
-                  : "নির্বাচিত আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"}
-              </DialogDescription>
-            </div>
-            {isLoadingOccupied && (
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2 py-1 rounded">
-                <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                <span>{locale === "en" ? "Validating..." : "যাচাই হচ্ছে..."}</span>
-              </span>
-            )}
-          </div>
-        </DialogHeader>
-
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          {/* Quick 1-Click Action Preset (Shown when members need badges) */}
-          {unassignedCount > 0 && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-lg border bg-muted/30">
-              <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span>
-                    {locale === "en"
-                      ? `Auto Sequence for ${enToBnDigits(unassignedCount)} Unassigned`
-                      : `অনুপস্থিত ${enToBnDigits(unassignedCount)} জনের জন্য স্বয়ংক্রিয় ক্রম`}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {locale === "en"
-                    ? `Keep current order and automatically fill starting from next available (${prefix}${isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber}).`
-                    : `বর্তমান ক্রম অক্ষুণ্ণ রেখে পরবর্তী খালি নম্বর (${prefix}${isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber} থেকে) স্বয়ংক্রিয়ভাবে পূরণ করুন।`}
-                </p>
+        <DialogContent className="max-w-2xl sm:max-w-3xl max-h-[90vh] flex flex-col gap-0 p-0 overflow-hidden">
+          {/* Authoritative Minimalist Header */}
+          <DialogHeader className="px-6 py-4 border-b border-border bg-card shrink-0">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <DialogTitle className="text-base sm:text-lg font-semibold text-foreground text-balance leading-snug">
+                  {locale === "en" ? "Smart Badge Allocation" : "স্মার্ট ব্যাজ নম্বর বরাদ্দ"}
+                </DialogTitle>
+                <DialogDescription className="text-xs sm:text-[13px] text-muted-foreground text-pretty leading-relaxed">
+                  {groupId
+                    ? locale === "en"
+                      ? "Allocate badges to group members using an automatic sequence or a pasted list."
+                      : "গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"
+                    : locale === "en"
+                    ? "Allocate badges to selected personnel using an automatic sequence or a pasted list."
+                    : "নির্বাচিত আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"}
+                </DialogDescription>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={handleApplyQuickFillPreset}
-                className="h-8 text-xs shrink-0 font-medium border-primary/30 hover:bg-primary/5 hover:border-primary/50 text-primary gap-1"
-              >
-                <Sparkles className="h-3 w-3" />
-                {locale === "en" ? "Apply Suggested Sequence" : "প্রস্তাবিত ক্রম সক্রিয় করুন"}
-              </Button>
+
+              <div className="shrink-0 flex items-center gap-2 pt-0.5">
+                {isLoadingOccupied ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    <span>{locale === "en" ? "Validating..." : "যাচাই হচ্ছে..."}</span>
+                  </span>
+                ) : (
+                  <div className="hidden sm:flex items-center gap-3 rounded-md border border-border/80 bg-muted/30 px-3 py-1.5 text-xs tabular-nums">
+                    <span className="text-muted-foreground">
+                      {locale === "en" ? "Total" : "মোট"}{" "}
+                      <strong className="font-semibold text-foreground">
+                        {formatCount(rows.length)}
+                      </strong>
+                    </span>
+                    <span className="h-3 w-px bg-border" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <span
+                        className={cn(
+                          "size-1.5 rounded-full shrink-0",
+                          unassignedCount > 0 ? "bg-[var(--status-warning)]" : "bg-primary"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {locale === "en" ? "Unassigned" : "ব্যাজবিহীন"}{" "}
+                        <strong className="font-semibold text-foreground">
+                          {formatCount(unassignedCount)}
+                        </strong>
+                      </span>
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
-          )}
+          </DialogHeader>
 
-          {/* Mode Tabs */}
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "sequence" | "paste")}>
-            <TabsList className="grid grid-cols-2 w-full p-1.5 pb-2 bg-muted/70 border border-border/70 rounded-lg mb-3 gap-1 h-auto group-data-horizontal/tabs:h-auto items-center">
-              <TabsTrigger
-                value="sequence"
-                className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
-                  activeTab === "sequence"
-                    ? "bg-card text-foreground font-semibold border border-border"
-                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
-                )}
+          {/* Modal Body */}
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-card">
+            {/* Unified Configuration Surface */}
+            <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-4">
+              {/* Mode Tabs — Native Base UI TabsList with sliding TabsIndicator */}
+              <Tabs
+                value={activeTab}
+                onValueChange={(v) => setActiveTab(v as "sequence" | "paste")}
+                className="gap-4"
               >
-                <ListOrdered
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-colors",
-                    activeTab === "sequence" ? "text-primary" : "text-muted-foreground"
-                  )}
-                />
-                <span className="truncate">
-                  {locale === "en" ? "Auto Sequence" : "স্বয়ংক্রিয় ক্রম (Sequence)"}
-                </span>
-              </TabsTrigger>
-              <TabsTrigger
-                value="paste"
-                className={cn(
-                  "h-8 w-full min-w-0 gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium px-2.5 sm:px-3 rounded-md transition-[color,background-color,border-color] duration-150 normal-case tracking-normal inline-flex items-center justify-center",
-                  activeTab === "paste"
-                    ? "bg-card text-foreground font-semibold border border-border"
-                    : "text-muted-foreground/80 hover:text-foreground hover:bg-card/40 border border-transparent"
+                <TabsList className="grid grid-cols-2 w-full h-9">
+                  <TabsTrigger value="sequence" className="gap-2 text-xs sm:text-[13px]">
+                    <ListOrdered className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      {locale === "en" ? "Auto Sequence" : "স্বয়ংক্রিয় ক্রম (Sequence)"}
+                    </span>
+                  </TabsTrigger>
+                  <TabsTrigger value="paste" className="gap-2 text-xs sm:text-[13px]">
+                    <ClipboardList className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      {locale === "en" ? "Paste List" : "তালিকা পেস্ট (Paste List)"}
+                    </span>
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Quick 1-Click Preset Strip (Calm, integrated, non-cluttered) */}
+                {unassignedCount > 0 && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-md border border-border/80 bg-card px-3.5 py-2.5">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-xs font-semibold text-foreground flex items-center gap-2 leading-normal">
+                        <span
+                          className="size-1.5 rounded-full bg-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="tabular-nums">
+                          {locale === "en"
+                            ? `Auto Sequence for ${formatCount(unassignedCount)} Unassigned`
+                            : `অনুপস্থিত ${enToBnDigits(unassignedCount)} জনের জন্য স্বয়ংক্রিয় ক্রম`}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed pl-3.5">
+                        {locale === "en" ? (
+                          <>
+                            Fill unassigned rows in current order starting from{" "}
+                            <span className="font-mono font-medium text-foreground tabular-nums">
+                              {formattedSuggestedBadge}
+                            </span>{" "}
+                            (occupied badges skipped automatically).
+                          </>
+                        ) : (
+                          <>
+                            বর্তমান ক্রম অক্ষুণ্ণ রেখে{" "}
+                            <span className="font-mono font-medium text-foreground tabular-nums">
+                              {formattedSuggestedBadge}
+                            </span>{" "}
+                            থেকে পরবর্তী খালি ব্যাজ স্বয়ংক্রিয়ভাবে পূরণ করুন।
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={isSuggestedPresetActive ? "secondary" : "outline"}
+                      onClick={handleApplyQuickFillPreset}
+                      className="shrink-0 self-start sm:self-center gap-1.5"
+                    >
+                      {isSuggestedPresetActive ? (
+                        <>
+                          <Check className="size-3.5 text-primary" />
+                          <span>
+                            {locale === "en" ? "Suggested Active" : "প্রস্তাবিত ক্রম সক্রিয়"}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <RotateCcw className="size-3 text-muted-foreground" />
+                          <span>
+                            {locale === "en" ? "Apply Suggested" : "প্রস্তাবিত ক্রম সক্রিয় করুন"}
+                          </span>
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 )}
-              >
-                <ClipboardList
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-colors",
-                    activeTab === "paste" ? "text-primary" : "text-muted-foreground"
-                  )}
-                />
-                <span className="truncate">
-                  {locale === "en" ? "Paste List" : "তালিকা পেস্ট (Paste List)"}
-                </span>
-              </TabsTrigger>
-            </TabsList>
 
-            {/* Sequence Tab */}
-            <TabsContent value="sequence" className="space-y-3 pt-3">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="badge-prefix" className="text-xs font-semibold">
-                    {locale === "en" ? "Badge Prefix" : "ব্যাজ প্রিফিক্স"}
-                  </Label>
-                  <Input
-                    id="badge-prefix"
-                    value={prefix}
-                    onChange={(e) => setPrefix(e.target.value)}
-                    placeholder="১৬/"
-                    className="h-9 text-base sm:text-sm tabular-nums"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {locale === "en" ? "e.g. 16/ or HQ-" : "যেমন: ১৬/ বা HQ-"}
-                  </p>
-                </div>
+                {/* Sequence Tab */}
+                <TabsContent value="sequence" className="mt-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="badge-prefix" className="text-xs font-medium text-foreground">
+                        {locale === "en" ? "Badge Prefix" : "ব্যাজ প্রিফিক্স"}
+                      </Label>
+                      <Input
+                        id="badge-prefix"
+                        value={prefix}
+                        onChange={(e) => setPrefix(e.target.value)}
+                        placeholder="১৬/"
+                        className="h-9 bg-card text-base sm:text-sm font-mono tabular-nums"
+                      />
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {locale === "en" ? "e.g. 16/ or HQ-" : "যেমন: ১৬/ বা HQ-"}
+                      </p>
+                    </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="badge-start" className="text-xs font-semibold">
-                      {locale === "en" ? "Start Number" : "শুরু নম্বর"}
-                    </Label>
-                    {suggestedStartNumber > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setStartNumber(
-                            isBengaliPrefix
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="badge-start" className="text-xs font-medium text-foreground">
+                          {locale === "en" ? "Start Number" : "শুরু নম্বর"}
+                        </Label>
+                        {suggestedStartNumber > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setStartNumber(
+                                isBengaliPrefix
+                                  ? enToBnDigits(suggestedStartNumber)
+                                  : String(suggestedStartNumber)
+                              )
+                            }
+                            className="text-[11px] font-medium text-primary hover:underline tabular-nums rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {locale === "en" ? "Suggested: " : "প্রস্তাবিত: "}
+                            {isBengaliPrefix
                               ? enToBnDigits(suggestedStartNumber)
-                              : String(suggestedStartNumber)
-                          )
-                        }
-                        className="text-xs text-primary hover:underline tabular-nums"
-                      >
-                        {locale === "en" ? "Suggested: " : "প্রস্তাবিত: "}
-                        {isBengaliPrefix ? enToBnDigits(suggestedStartNumber) : suggestedStartNumber}
-                      </button>
+                              : suggestedStartNumber}
+                          </button>
+                        )}
+                      </div>
+                      <Input
+                        id="badge-start"
+                        value={startNumber}
+                        onChange={(e) => setStartNumber(e.target.value)}
+                        placeholder="১"
+                        className="h-9 bg-card text-base sm:text-sm font-mono tabular-nums"
+                      />
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {locale === "en" ? "Bengali or English digits" : "বাংলা বা ইংরেজি সংখ্যা"}
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="badge-skips" className="text-xs font-medium text-foreground">
+                        {locale === "en" ? "Skip / Missing Numbers" : "অনুপস্থিত / বাদ পড়া নম্বর"}
+                      </Label>
+                      <Input
+                        id="badge-skips"
+                        value={skipNumbersInput}
+                        onChange={(e) => setSkipNumbersInput(e.target.value)}
+                        placeholder={locale === "en" ? "e.g. 13, 17" : "যেমন: ১৩, ১৭"}
+                        className="h-9 bg-card text-base sm:text-sm font-mono tabular-nums"
+                      />
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {locale === "en" ? "Separate with commas or spaces" : "কমা বা স্পেস দিয়ে লিখুন"}
+                      </p>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                {/* Paste Tab */}
+                <TabsContent value="paste" className="mt-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="badge-paste-area" className="text-xs font-medium text-foreground">
+                      {locale === "en" ? "Paste Badge Numbers List" : "ব্যাজ নম্বরের তালিকা পেস্ট করুন"}
+                    </Label>
+                    {pastedText.trim() && (
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="tabular-nums font-mono">
+                          {locale === "en"
+                            ? `${formatCount(generatedBadges.length)} detected`
+                            : `শনাক্তকৃত ব্যাজ: ${enToBnDigits(generatedBadges.length)} টি`}
+                        </Badge>
+                        <button
+                          type="button"
+                          onClick={() => setPastedText("")}
+                          className="text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {locale === "en" ? "Clear" : "মুছুন"}
+                        </button>
+                      </div>
                     )}
                   </div>
-                  <Input
-                    id="badge-start"
-                    value={startNumber}
-                    onChange={(e) => setStartNumber(e.target.value)}
-                    placeholder="১"
-                    className="h-9 text-base sm:text-sm tabular-nums"
+                  <Textarea
+                    id="badge-paste-area"
+                    value={pastedText}
+                    onChange={(e) => setPastedText(e.target.value)}
+                    placeholder={
+                      locale === "en"
+                        ? "16/1, 16/2, 16/3\nor separate with space/newline..."
+                        : "১৬/১, ১৬/২, ১৬/৩\nঅথবা স্পেস/নতুন লাইনে লিখুন..."
+                    }
+                    className="h-24 sm:h-28 bg-card text-base sm:text-sm font-mono leading-relaxed resize-none"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    {locale === "en" ? "Bengali or English numbers" : "বাংলা বা ইংরেজি সংখ্যা"}
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="badge-skips" className="text-xs font-semibold">
-                    {locale === "en" ? "Skip / Missing Numbers" : "অনুপস্থিত / বাদ পড়া নম্বর"}
-                  </Label>
-                  <Input
-                    id="badge-skips"
-                    value={skipNumbersInput}
-                    onChange={(e) => setSkipNumbersInput(e.target.value)}
-                    placeholder={locale === "en" ? "e.g. 13, 17" : "যেমন: ১৩, ১৭"}
-                    className="h-9 text-base sm:text-sm tabular-nums"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {locale === "en" ? "Separate with commas or spaces" : "কমা বা স্পেস দিয়ে লিখুন"}
-                  </p>
-                </div>
-              </div>
-            </TabsContent>
-
-            {/* Paste Tab */}
-            <TabsContent value="paste" className="space-y-2 pt-3">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="badge-paste-area" className="text-xs font-semibold">
-                  {locale === "en" ? "Paste Badge Numbers List" : "ব্যাজ নম্বরের তালিকা পেস্ট করুন"}
-                </Label>
-                {pastedText.trim() && (
-                  <Badge variant="outline" className="text-xs tabular-nums">
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
                     {locale === "en"
-                      ? `Detected Badges: ${enToBnDigits(generatedBadges.length)}`
-                      : `শনাক্তকৃত ব্যাজ: ${enToBnDigits(generatedBadges.length)} টি`}
-                  </Badge>
-                )}
-              </div>
-              <Textarea
-                id="badge-paste-area"
-                value={pastedText}
-                onChange={(e) => setPastedText(e.target.value)}
-                placeholder={
-                  locale === "en"
-                    ? "16/1, 16/2, 16/3\nor separate with space/newline..."
-                    : "১৬/১, ১৬/২, ১৬/৩\nঅথবা স্পেস/নতুন লাইনে লিখুন..."
-                }
-                className="h-24 sm:h-28 text-base sm:text-sm font-mono leading-relaxed resize-none"
-              />
-              <p className="text-xs text-muted-foreground">
-                {locale === "en"
-                  ? "Paste badges separated by comma, space or newline. Duplicates and badges used by others are automatically skipped."
-                  : "কমা, স্পেস বা নতুন লাইনে ব্যাজগুলো পেস্ট করুন। ডুপ্লিকেট ও অন্যের ব্যবহৃত ব্যাজ স্বয়ংক্রিয়ভাবে বাদ পড়বে।"}
-              </p>
-            </TabsContent>
-          </Tabs>
+                      ? "Separate badges by comma, space, or newline. Duplicates and badges already in use are skipped automatically."
+                      : "কমা, স্পেস বা নতুন লাইনে ব্যাজগুলো পেস্ট করুন। ডুপ্লিকেট ও অন্যের ব্যবহৃত ব্যাজ স্বয়ংক্রিয়ভাবে বাদ পড়বে।"}
+                  </p>
+                </TabsContent>
+              </Tabs>
 
-          {/* Allocation Options */}
-          <div className="flex items-center gap-2.5 pt-2 border-t">
-            <Checkbox
-              id="only-unassigned"
-              checked={onlyUnassigned}
-              onCheckedChange={(checked) => setOnlyUnassigned(Boolean(checked))}
-            />
-            <Label htmlFor="only-unassigned" className="text-xs font-medium cursor-pointer select-none">
-              {locale === "en"
-                ? "Assign badges only to unassigned personnel"
-                : "শুধুমাত্র ব্যাজবিহীন আনসারদের নতুন ব্যাজ দিন"}
-            </Label>
-          </div>
-
-          {/* Live Mapping Preview Section */}
-          <div className="space-y-2.5 pt-1">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg border bg-muted/20 p-2 sm:px-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                  {locale === "en" ? "Allocation Preview" : "বরাদ্দ প্রিভিউ"}
-                </span>
-                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                  {locale === "en"
-                    ? `${enToBnDigits(assignmentsToSave.length)} will receive new badges`
-                    : `${enToBnDigits(assignmentsToSave.length)} জন নতুন বরাদ্দ পাবেন`}
-                </span>
-                {rowSelection.selectedIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={rowSelection.clearAll}
-                    className="inline-flex items-center gap-1 rounded-full bg-muted border border-border px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted/80"
+              {/* Integrated Option Footer */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/70">
+                <div className="flex items-center gap-2.5">
+                  <Checkbox
+                    id="only-unassigned"
+                    checked={onlyUnassigned}
+                    onCheckedChange={(checked) => setOnlyUnassigned(Boolean(checked))}
+                  />
+                  <Label
+                    htmlFor="only-unassigned"
+                    className="text-xs font-medium text-foreground cursor-pointer select-none leading-normal"
                   >
-                    <span className="tabular-nums">
-                      {locale === "en"
-                        ? `Scoped to ${rowSelection.selectedIds.length} selected`
-                        : `${enToBnDigits(rowSelection.selectedIds.length)} জন নির্বাচিত`}
-                    </span>
-                    <span aria-hidden="true" className="text-muted-foreground">×</span>
-                  </button>
-                )}
-                {generatedBadges.length < targetMembers.length && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-2 py-0.5 text-xs font-medium text-[var(--status-warning)]">
-                    <AlertCircle className="h-3 w-3 shrink-0" />
                     {locale === "en"
-                      ? `${enToBnDigits(targetMembers.length - generatedBadges.length)} more needed`
-                      : `আরও ${enToBnDigits(targetMembers.length - generatedBadges.length)} টি প্রয়োজন`}
+                      ? "Assign badges only to unassigned personnel"
+                      : "শুধুমাত্র ব্যাজবিহীন আনসারদের নতুন ব্যাজ দিন"}
+                  </Label>
+                </div>
+
+                {!onlyUnassigned && currentlyAssignedCount > 0 && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--status-warning)]">
+                    <AlertCircle className="size-3 shrink-0" />
+                    <span>
+                      {locale === "en"
+                        ? "Existing badges may be replaced"
+                        : "বিদ্যমান ব্যাজ পরিবর্তিত হতে পারে"}
+                    </span>
                   </span>
                 )}
-              </div>
-
-              {/* View Filter Segmented Controls */}
-              <div className="inline-flex items-center rounded-lg border border-border bg-muted/80 p-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setPreviewFilter("all")}
-                  className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
-                    previewFilter === "all"
-                      ? "bg-card text-foreground border border-border"
-                      : "text-muted-foreground hover:text-foreground border border-transparent"
-                  }`}
-                >
-                  <span>{locale === "en" ? "All Personnel" : "সকল আনসার"}</span>
-                  <span className="rounded-sm px-1.5 py-0 text-xs tabular-nums font-mono bg-muted text-muted-foreground">
-                    {enToBnDigits(rows.length)}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewFilter("changes")}
-                  className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs font-medium transition-colors ${
-                    previewFilter === "changes"
-                      ? "bg-card text-foreground border border-border"
-                      : "text-muted-foreground hover:text-foreground border border-transparent"
-                  }`}
-                >
-                  <span>{locale === "en" ? "Changes Only" : "শুধু পরিবর্তন"}</span>
-                  <span className="rounded-sm px-1.5 py-0 text-xs tabular-nums font-mono bg-muted text-muted-foreground">
-                    {enToBnDigits(assignmentsToSave.length)}
-                  </span>
-                </button>
               </div>
             </div>
 
-            {/* Preview Table with Expanded Height and Seniority Role */}
-            <div className="border rounded-md max-h-60 sm:max-h-72 overflow-y-auto bg-card">
-              <Table className="text-xs">
-                <TableHeader className="bg-muted sticky top-0 z-10">
-                  <TableRow className="h-8">
+            {/* Fused Allocation Preview Card (Toolbar + Table as One Surface) */}
+            <div className="rounded-lg border border-border bg-card overflow-hidden">
+              {/* Integrated Preview Toolbar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 border-b border-border bg-muted/25">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-foreground">
+                    {locale === "en" ? "Allocation Preview" : "বরাদ্দ প্রিভিউ"}
+                  </span>
+
+                  <Badge
+                    variant={assignmentsToSave.length > 0 ? "success" : "secondary"}
+                    className="tabular-nums"
+                  >
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full shrink-0",
+                        assignmentsToSave.length > 0 ? "bg-primary" : "bg-muted-foreground/60"
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {locale === "en"
+                        ? `${formatCount(assignmentsToSave.length)} to assign`
+                        : `${enToBnDigits(assignmentsToSave.length)} জন নতুন বরাদ্দ পাবেন`}
+                    </span>
+                  </Badge>
+
+                  {rowSelection.selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={rowSelection.clearAll}
+                      aria-label={
+                        locale === "en"
+                          ? "Clear row selection filter"
+                          : "নির্বাচিত সারির ফিল্টার মুছুন"
+                      }
+                      className="inline-flex items-center gap-1 rounded-[4px] bg-card border border-border px-2 py-0.5 text-[11px] font-medium text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="tabular-nums">
+                        {locale === "en"
+                          ? `Scoped to ${formatCount(rowSelection.selectedIds.length)} selected`
+                          : `${enToBnDigits(rowSelection.selectedIds.length)} জন নির্বাচিত`}
+                      </span>
+                      <X className="size-3 text-muted-foreground" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {generatedBadges.length < targetMembers.length && (
+                    <Badge variant="warning" className="tabular-nums">
+                      <AlertCircle className="size-3 shrink-0" />
+                      <span>
+                        {locale === "en"
+                          ? `${formatCount(targetMembers.length - generatedBadges.length)} more needed`
+                          : `আরও ${enToBnDigits(targetMembers.length - generatedBadges.length)} টি প্রয়োজন`}
+                      </span>
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Concentric Segmented Filter Control */}
+                <div
+                  role="group"
+                  aria-label={locale === "en" ? "Filter preview rows" : "প্রিভিউ সারি ফিল্টার"}
+                  className="inline-flex items-center rounded-md border border-border/80 bg-muted/70 p-0.5 self-start sm:self-auto"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={previewFilter === "all"}
+                    onClick={() => setPreviewFilter("all")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      previewFilter === "all"
+                        ? "bg-card text-foreground border border-border/90"
+                        : "text-muted-foreground hover:text-foreground border border-transparent"
+                    )}
+                  >
+                    <span>{locale === "en" ? "All Personnel" : "সকল আনসার"}</span>
+                    <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                      {formatCount(rows.length)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={previewFilter === "changes"}
+                    onClick={() => setPreviewFilter("changes")}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      previewFilter === "changes"
+                        ? "bg-card text-foreground border border-border/90"
+                        : "text-muted-foreground hover:text-foreground border border-transparent"
+                    )}
+                  >
+                    <span>{locale === "en" ? "Changes Only" : "শুধু পরিবর্তন"}</span>
+                    <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                      {formatCount(assignmentsToSave.length)}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Preview Table */}
+              <Table
+                containerClassName="max-h-60 sm:max-h-72 overflow-y-auto"
+                className="text-xs"
+              >
+                <TableHeader className="bg-muted/95 sticky top-0 z-10">
+                  <TableRow className="h-8.5 hover:bg-muted/95">
                     <TableHead
                       className="w-14 p-0 text-center cursor-pointer select-none"
                       onClick={(e) => {
@@ -728,104 +839,160 @@ export function SmartBadgeAssignDialog({
                     <TableHead className="font-semibold">
                       {locale === "en" ? "Personnel Name" : "আনসারের নাম"}
                     </TableHead>
-                    <TableHead className="text-center font-semibold w-24">
+                    <TableHead className="text-center font-semibold w-28">
                       {locale === "en" ? "Previous Badge" : "পূর্বের ব্যাজ"}
                     </TableHead>
                     <TableHead className="text-center font-semibold w-28">
                       {locale === "en" ? "New Badge" : "নতুন বরাদ্দ"}
                     </TableHead>
-                    <TableHead className="text-right font-semibold w-24">
+                    <TableHead className="text-right font-semibold w-28">
                       {locale === "en" ? "Status" : "স্ট্যাটাস"}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className="[&_tr:last-child_td]:border-b-0">
                   {visiblePreviewRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-6 text-muted-foreground text-xs">
-                        {locale === "en" ? "No changes to display" : "কোনো পরিবর্তন প্রদর্শিত হওয়ার নেই"}
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="text-center py-8 px-4">
+                        <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                          <p className="text-xs">
+                            {locale === "en"
+                              ? "No badge changes to display for the current settings."
+                              : "বর্তমান সেটিংস অনুযায়ী কোনো পরিবর্তন প্রদর্শিত হওয়ার নেই।"}
+                          </p>
+                          {previewFilter === "changes" && rows.length > 0 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => setPreviewFilter("all")}
+                            >
+                              {locale === "en" ? "Show all personnel" : "সকল আনসার দেখুন"}
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (
                     visiblePreviewRows.map((item, idx) => {
                       const isRowSelected = rowSelection.selectedSet.has(item.personId);
                       const rowIndexInAll = rows.findIndex((r) => r.personId === item.personId);
+                      const isReplacement =
+                        item.status === "assigned" && Boolean(item.currentBadge);
+
                       return (
-                      <TableRow
-                        key={item.personId}
-                        className={`h-8.5 hover:bg-muted/30 ${isRowSelected ? "bg-primary/8" : ""}`}
-                      >
-                        <TableCell
-                          className="w-14 p-0 text-center select-none cursor-pointer"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if ((e.target as HTMLElement).closest('[data-slot="checkbox"]')) {
-                              return;
-                            }
-                            rowSelection.toggleRow(
-                              item.personId,
-                              rowIndexInAll >= 0 ? rowIndexInAll : idx,
-                              e.shiftKey
-                            );
-                          }}
-                          onPointerDown={(e) => {
-                            shiftKeyRef.current = e.shiftKey;
-                          }}
-                          onKeyDown={(e) => {
-                            shiftKeyRef.current = e.shiftKey;
-                          }}
+                        <TableRow
+                          key={item.personId}
+                          data-state={isRowSelected ? "selected" : undefined}
+                          className={cn(
+                            "h-9",
+                            item.status !== "assigned" && "text-muted-foreground"
+                          )}
                         >
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Checkbox
-                              checked={isRowSelected}
-                              onCheckedChange={() => {
-                                rowSelection.toggleRow(
-                                  item.personId,
-                                  rowIndexInAll >= 0 ? rowIndexInAll : idx,
-                                  shiftKeyRef.current
-                                );
-                                shiftKeyRef.current = false;
-                              }}
-                              aria-label={`${item.name} নির্বাচন করুন`}
-                            />
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-center font-mono tabular-nums text-muted-foreground text-xs">
-                          {enToBnDigits(idx + 1)}
-                        </TableCell>
-                        <TableCell className="font-medium text-foreground">{item.name}</TableCell>
-                        <TableCell className="text-center tabular-nums text-muted-foreground">
-                          {item.currentBadge || "—"}
-                        </TableCell>
-                        <TableCell className="text-center tabular-nums font-semibold">
-                          {item.newBadge ? (
-                            <span className={item.status === "assigned" ? "text-primary font-bold" : "text-muted-foreground"}>
-                              {item.newBadge}
-                            </span>
-                          ) : (
-                            <span className="text-destructive font-normal">
-                              {locale === "en" ? "Unassigned" : "অনির্ধারিত"}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {item.status === "assigned" ? (
-                            <Badge
-                              variant="outline"
-                              className="bg-primary/10 text-primary border-primary/20 text-xs py-0 font-medium"
-                            >
-                              {locale === "en" ? "New Badge" : "নতুন বরাদ্দ"}
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="secondary"
-                              className="text-xs py-0 text-muted-foreground"
-                            >
-                              {locale === "en" ? "Unchanged" : "অপরিবর্তিত"}
-                            </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
+                          <TableCell
+                            className="w-14 p-0 text-center select-none cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if ((e.target as HTMLElement).closest('[data-slot="checkbox"]')) {
+                                return;
+                              }
+                              rowSelection.toggleRow(
+                                item.personId,
+                                rowIndexInAll >= 0 ? rowIndexInAll : idx,
+                                e.shiftKey
+                              );
+                            }}
+                            onPointerDown={(e) => {
+                              shiftKeyRef.current = e.shiftKey;
+                            }}
+                            onKeyDown={(e) => {
+                              shiftKeyRef.current = e.shiftKey;
+                            }}
+                          >
+                            <div className="flex h-full w-full items-center justify-center">
+                              <Checkbox
+                                checked={isRowSelected}
+                                onCheckedChange={() => {
+                                  rowSelection.toggleRow(
+                                    item.personId,
+                                    rowIndexInAll >= 0 ? rowIndexInAll : idx,
+                                    shiftKeyRef.current
+                                  );
+                                  shiftKeyRef.current = false;
+                                }}
+                                aria-label={
+                                  locale === "en"
+                                    ? `Select ${item.name}`
+                                    : `${item.name} নির্বাচন করুন`
+                                }
+                              />
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center font-mono tabular-nums text-muted-foreground text-xs">
+                            {formatCount(idx + 1)}
+                          </TableCell>
+                          <TableCell
+                            className={cn(
+                              "font-medium leading-relaxed",
+                              item.status === "assigned"
+                                ? "text-foreground"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            {item.name}
+                          </TableCell>
+                          <TableCell className="text-center font-mono tabular-nums text-muted-foreground">
+                            {item.currentBadge || "—"}
+                          </TableCell>
+                          <TableCell className="text-center font-mono tabular-nums">
+                            {item.newBadge ? (
+                              <span
+                                className={cn(
+                                  item.status === "assigned"
+                                    ? isReplacement
+                                      ? "text-[var(--status-warning)] font-semibold"
+                                      : "text-primary font-semibold"
+                                    : "text-muted-foreground"
+                                )}
+                              >
+                                {item.newBadge}
+                              </span>
+                            ) : (
+                              <span className="text-destructive font-sans font-normal">
+                                {locale === "en" ? "Unassigned" : "অনির্ধারিত"}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {item.status === "assigned" ? (
+                              isReplacement ? (
+                                <Badge variant="warning">
+                                  <span
+                                    className="size-1.5 rounded-full bg-[var(--status-warning)] shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{locale === "en" ? "Replaced" : "পরিবর্তিত"}</span>
+                                </Badge>
+                              ) : (
+                                <Badge variant="success">
+                                  <span
+                                    className="size-1.5 rounded-full bg-primary shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{locale === "en" ? "New Badge" : "নতুন বরাদ্দ"}</span>
+                                </Badge>
+                              )
+                            ) : (
+                              <Badge variant="secondary" className="text-muted-foreground">
+                                <span
+                                  className="size-1.5 rounded-full bg-muted-foreground/50 shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span>{locale === "en" ? "Unchanged" : "অপরিবর্তিত"}</span>
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
                       );
                     })
                   )}
@@ -833,123 +1000,126 @@ export function SmartBadgeAssignDialog({
               </Table>
             </div>
           </div>
-        </div>
 
-        {/* Dialog Actions Footer */}
-        <DialogFooter className="px-6 py-3 border-t bg-muted/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center">
-            {groupId && currentlyAssignedCount > 0 && (
+          {/* Dialog Actions Footer */}
+          <DialogFooter className="px-6 py-3.5 border-t border-border bg-muted/20 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+            <div className="flex items-center">
+              {groupId && currentlyAssignedCount > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmClearOpen(true)}
+                  disabled={isPending || isClearing}
+                  className="h-9 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>{locale === "en" ? "Clear All Badges" : "সকল ব্যাজ মুছুন"}</span>
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-2.5 justify-end">
               <Button
                 type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setConfirmClearOpen(true)}
+                variant="outline"
+                onClick={() => onOpenChange(false)}
                 disabled={isPending || isClearing}
-                className="h-9 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
+                className="h-9 text-xs sm:text-sm"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>{locale === "en" ? "Clear All Badges" : "সকল ব্যাজ মুছুন"}</span>
+                {t.groupDetails.cancel}
               </Button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-2.5 justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isPending || isClearing}
-              className="h-9 text-xs sm:text-sm"
-            >
-              {t.groupDetails.cancel}
-            </Button>
-            <Button
-              type="button"
-              onClick={handleApply}
-              disabled={isPending || isClearing || assignmentsToSave.length === 0}
-              className="h-9 text-xs sm:text-sm gap-1.5"
-            >
-              {isPending ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {locale === "en" ? "Saving..." : "সংরক্ষণ হচ্ছে..."}
-                </>
-              ) : (
-                <>
-                  <Hash className="h-3.5 w-3.5" />
-                  {assignmentsToSave.length > 0
-                    ? locale === "en"
-                      ? `Confirm Badges for ${enToBnDigits(assignmentsToSave.length)}`
-                      : `${enToBnDigits(assignmentsToSave.length)} জনের ব্যাজ নিশ্চিত করুন`
-                    : locale === "en"
-                    ? "Confirm Allocation"
-                    : "বরাদ্দ নিশ্চিত করুন"}
-                </>
-              )}
-            </Button>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
-    {/* Clear Group Badges Confirmation Dialog */}
-    {groupId && (
-    <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-base sm:text-lg">
-            {locale === "en" ? "Clear all badges in this group?" : "গ্রুপের ব্যাজ নম্বর মুছবেন?"}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
-            <span>
-              {locale === "en"
-                ? "All badge numbers for this group will be cleared. A total of "
-                : "এই গ্রুপের আনসারদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট "}
-              <strong className="font-semibold tabular-nums text-foreground">
-                {enToBnDigits(currentlyAssignedCount)}
-              </strong>{" "}
-              {locale === "en"
-                ? "personnel will have their badge numbers cleared."
-                : "জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।"}
-            </span>
-            <span className="pt-2 flex items-center gap-2">
-              <Checkbox
-                id="smart-badge-include-leader"
-                checked={includeLeaderInClear}
-                onCheckedChange={(checked) => setIncludeLeaderInClear(Boolean(checked))}
-              />
-              <Label
-                htmlFor="smart-badge-include-leader"
-                className="text-xs font-normal text-foreground cursor-pointer select-none"
+              <Button
+                type="button"
+                onClick={handleApply}
+                disabled={isPending || isClearing || assignmentsToSave.length === 0}
+                className="h-9 text-xs sm:text-sm gap-1.5 tabular-nums"
               >
-                {locale === "en" ? "Also clear leader and assistant leader badges" : "লিডার ও সহকারী লিডারের ব্যাজ নম্বরও মুছুন"}
-              </Label>
-            </span>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isClearing}>{t.groupDetails.cancel}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault();
-              handleClearBadges();
-            }}
-            disabled={isClearing}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
-          >
-            {isClearing ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {locale === "en" ? "Clearing..." : "মুছা হচ্ছে..."}
-              </>
-            ) : (
-              locale === "en" ? "Yes, Clear Badges" : "হ্যাঁ, ব্যাজ মুছুন"
-            )}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-    )}
-  </>
+                {isPending ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    {locale === "en" ? "Saving..." : "সংরক্ষণ হচ্ছে..."}
+                  </>
+                ) : (
+                  <>
+                    <Check className="size-4" strokeWidth={2} />
+                    {assignmentsToSave.length > 0
+                      ? locale === "en"
+                        ? `Confirm Badges (${formatCount(assignmentsToSave.length)})`
+                        : `${enToBnDigits(assignmentsToSave.length)} জনের ব্যাজ নিশ্চিত করুন`
+                      : locale === "en"
+                      ? "Confirm Allocation"
+                      : "বরাদ্দ নিশ্চিত করুন"}
+                  </>
+                )}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Clear Group Badges Confirmation Dialog */}
+      {groupId && (
+        <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-base sm:text-lg">
+                {locale === "en" ? "Clear all badges in this group?" : "গ্রুপের ব্যাজ নম্বর মুছবেন?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-xs sm:text-sm space-y-3">
+                <span>
+                  {locale === "en"
+                    ? "All badge numbers for this group will be cleared. A total of "
+                    : "এই গ্রুপের আনসারদের ব্যাজ নম্বর মুছে ফেলা হবে। মোট "}
+                  <strong className="font-semibold tabular-nums text-foreground">
+                    {formatCount(currentlyAssignedCount)}
+                  </strong>{" "}
+                  {locale === "en"
+                    ? "personnel will have their badge numbers cleared."
+                    : "জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।"}
+                </span>
+                <span className="pt-2 flex items-center gap-2">
+                  <Checkbox
+                    id="smart-badge-include-leader"
+                    checked={includeLeaderInClear}
+                    onCheckedChange={(checked) => setIncludeLeaderInClear(Boolean(checked))}
+                  />
+                  <Label
+                    htmlFor="smart-badge-include-leader"
+                    className="text-xs font-normal text-foreground cursor-pointer select-none"
+                  >
+                    {locale === "en"
+                      ? "Also clear leader and assistant leader badges"
+                      : "লিডার ও সহকারী লিডারের ব্যাজ নম্বরও মুছুন"}
+                  </Label>
+                </span>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isClearing}>{t.groupDetails.cancel}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleClearBadges();
+                }}
+                disabled={isClearing}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 gap-1.5"
+              >
+                {isClearing ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" />
+                    {locale === "en" ? "Clearing..." : "মুছা হচ্ছে..."}
+                  </>
+                ) : locale === "en" ? (
+                  "Yes, Clear Badges"
+                ) : (
+                  "হ্যাঁ, ব্যাজ মুছুন"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   );
 }
