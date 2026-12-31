@@ -4,7 +4,7 @@
 **Status:** Active & Authoritative  
 **Target Platform:** Next.js 16 App Router, Tailwind CSS v4, shadcn/ui & Base UI primitives  
 **Typography Core:** Geist + Noto Sans Bengali (`--font-sans`, `--font-heading`), Geist Mono + Noto Sans Bengali (`--font-mono`)  
-**Design Standards:** Heritage Pine & Warm Archival Stone · Fused Command-Sheet Architecture & Full Hairline Data Grids · Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
+**Design Standards:** Alabaster & Petrol Teal (Light) / Obsidian Graphite & Luminous Pine (Dark) · Fused Command-Sheet Architecture & Full Hairline Data Grids · Anti-AI-Slop Craftsmanship (`/design-taste-frontend`) & Evidence-Based Verification (`/better-interface`)
 
 ---
 
@@ -16,7 +16,7 @@ It is a **working tool**, not a marketing landing page, consumer social feed, or
 
 ### 1.1 Brand Identity Pillars
 1. **Institutional Dignity & Tactical Quiet:** Crisp, opaque surfaces with razor-sharp structural borders (`border-border`), calibrated elevation, and purposeful whitespace. We eliminate blurry glassmorphism, faux-translucent materials, and decorative gimmicks.
-2. **One Governed Palette (Heritage Pine & Warm Archival Stone):** The interface is built on warm archival stone neutrals (`--sidebar` matte frame, `--background` workspace sheet, `--card` elevated crisp paper), deep forest-charcoal ink (`--foreground`), and one primary brand accent (Heritage Pine: `oklch(0.415 0.092 158)` light / `oklch(0.69 0.115 158)` dark), complemented by explicit designation status tokens.
+2. **One Governed Palette (Alabaster & Petrol Teal Light / Obsidian Graphite & Luminous Pine Dark):** The light interface is built on cool mineral alabaster neutrals (`--sidebar` matte frame `oklch(0.956 0.004 205)`, `--background` workspace sheet `oklch(0.986 0.002 205)`, `--card` elevated crisp paper `oklch(1 0 0)`), deep petrol-charcoal ink (`--foreground` `oklch(0.17 0.012 210)`), and one primary brand accent (Petrol Teal: `oklch(0.43 0.072 198)` light / Luminous Pine `oklch(0.69 0.115 158)` dark), complemented by explicit designation status tokens.
 3. **Dual-Cue Visual Communication & Quiet Regular Badges:** Never convey meaning, designation, or operational status through color alone. Every badge pairs a `6px` solid status dot with its Bengali role/color label (e.g., `উপ-প্রধান · সবুজ`, `আনসার · লাল`). High-frequency regular `লাল` rows use a quiet neutral stone chip with a `6px` crimson dot so colored pixels stay `<= 5%`.
 4. **Bengali-First Typography:** Protect conjuncts (যুক্তাক্ষর), top matras (মাত্রা), and bottom vowel modifiers (উ-কার, ঋ-কার, হসন্ত) by enforcing adequate line-height (`line-height >= 1.55`) and avoiding `uppercase` or wide `tracking` transformations on Bengali glyphs.
 5. **Data & Action First:** Working screens get straight to the work. Eliminate giant decorative hero headers or patronizing greetings ("স্বাগতম! 👋"). Place the primary task within one click of the first screen.
@@ -77,18 +77,19 @@ The color palette is authored using modern CSS color notation (`oklch`) in `app/
 
 | Token | Light Value | Dark Value | Purpose |
 |---|---|---|---|
-| `--background` | `oklch(1 0 0)` | `oklch(0.148 0.004 228.8)` | Page background |
-| `--foreground` | `oklch(0.148 0.004 228.8)` | `oklch(0.987 0.002 197.1)` | Primary text (Full ink, never washed-out grey) |
-| `--card` / `--popover` | `oklch(1 0 0)` | `oklch(0.20 0.008 223.9)` | Elevated surface / dialog cards |
-| `--primary` | `oklch(0.508 0.118 165.612)` | `oklch(0.62 0.13 165.6)` | Institutional Emerald brand action |
-| `--primary-foreground` | `oklch(0.985 0 0)` | `oklch(0.12 0.01 166.1)` | Text on primary button (WCAG AA passing) |
-| `--secondary` | `oklch(0.967 0.001 286.375)` | `oklch(0.274 0.006 286.033)` | Secondary neutral actions |
-| `--muted` | `oklch(0.963 0.002 197.1)` | `oklch(0.25 0.011 216.9)` | Subdued backgrounds / table headers |
-| `--muted-foreground` | `oklch(0.48 0.021 213.5)` | `oklch(0.75 0.014 214.4)` | Secondary text (>= 4.5:1 contrast) |
-| `--destructive` | `oklch(0.52 0.22 27.325)` | `oklch(0.65 0.20 25)` | Danger / destructive actions (>= 4.5:1) |
-| `--destructive-foreground` | `oklch(0.985 0 0)` | `oklch(0.985 0 0)` | Text on destructive buttons |
-| `--border` / `--input` | `oklch(0.90 0.005 214.3)` | `oklch(1 0 0 / 12%)` | Structural borders & input perimeters |
-| `--ring` | `oklch(0.45 0.09 165.6)` | `oklch(0.65 0.12 165.6)` | Focus ring (>= 3:1 non-text contrast) |
+| `--background` | `oklch(0.986 0.002 205)` | `oklch(0.162 0.004 150)` | Workspace sheet background |
+| `--foreground` | `oklch(0.17 0.012 210)` | `oklch(0.948 0.003 95)` | Primary text (18.34:1 on bg, full ink) |
+| `--card` / `--popover` | `oklch(1 0 0)` | `oklch(0.195 0.005 150)` | Elevated command sheets / dialog cards |
+| `--sidebar` | `oklch(0.956 0.004 205)` | `oklch(0.132 0.004 150)` | Outer matte shell & header |
+| `--primary` | `oklch(0.43 0.072 198)` | `oklch(0.69 0.115 158)` | Petrol Teal (Light) / Luminous Pine (Dark) brand action |
+| `--primary-foreground` | `oklch(0.99 0.002 205)` | `oklch(0.135 0.015 158)` | Text on primary button (7.61:1 light, WCAG AAA) |
+| `--secondary` | `oklch(0.946 0.005 205)` | `oklch(0.245 0.005 150)` | Secondary neutral actions |
+| `--muted` | `oklch(0.950 0.004 205)` | `oklch(0.235 0.005 150)` | Subdued backgrounds / table headers |
+| `--muted-foreground` | `oklch(0.455 0.014 210)` | `oklch(0.70 0.007 95)` | Secondary text (6.26:1 on muted, 6.96:1 on bg) |
+| `--destructive` | `oklch(0.50 0.195 26)` | `oklch(0.51 0.19 25)` | Danger / destructive actions (>= 4.5:1) |
+| `--destructive-foreground` | `oklch(0.988 0 0)` | `oklch(0.985 0 0)` | Text on destructive buttons |
+| `--border` / `--input` | `oklch(0.882 0.007 205)` / `oklch(0.845 0.008 205)` | `oklch(0.295 0.006 150)` / `oklch(0.36 0.006 150)` | Structural borders & input perimeters |
+| `--ring` | `oklch(0.43 0.072 198)` | `oklch(0.69 0.115 158)` | Focus ring (7.83:1 on card) |
 
 ### 4.2 Designation Badge Token Mapping
 
