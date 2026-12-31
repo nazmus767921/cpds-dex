@@ -33,6 +33,10 @@ let pdfWorkerWindow = null;
 let pdfRenderQueue = Promise.resolve();
 let isManualUpdateCheck = false;
 let updateCheckInitialized = false;
+let updateState = {
+  status: app.isPackaged ? "idle" : "unsupported",
+  currentVersion: app.getVersion(),
+};
 let isQuitting = false;
 let shutdownPromise = null;
 let splashHandoffComplete = false;
@@ -868,6 +872,34 @@ function setupIpcHandlers(backupsDir, reportsDir) {
       mainWindow.setProgressBar(typeof progress === "number" ? progress : -1);
     }
   });
+
+  ipcMain.handle("desktop:update-get-state", async () => {
+    return {
+      ...updateState,
+      currentVersion: app.getVersion(),
+    };
+  });
+
+  ipcMain.handle("desktop:update-check", async () => {
+    await checkForUpdatesManual();
+    return { ...updateState };
+  });
+
+  ipcMain.handle("desktop:update-download", async () => {
+    if (!app.isPackaged) return;
+    try {
+      await autoUpdater.downloadUpdate();
+    } catch (err) {
+      console.error("[updater] Manual download error:", err);
+    }
+  });
+
+  ipcMain.handle("desktop:update-install", async () => {
+    if (!app.isPackaged) return;
+    isQuitting = true;
+    await performGracefulShutdown();
+    autoUpdater.quitAndInstall(false, true);
+  });
 }
 
 async function createMainWindow() {
@@ -1102,6 +1134,71 @@ async function createMainWindow() {
   }
 }
 
+function normalizeReleaseNotes(rawNotes) {
+  if (!rawNotes) return undefined;
+
+  const stripHtml = (input) =>
+    String(input)
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+      .replace(/<li[^>]*>/gi, "• ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+
+  if (typeof rawNotes === "string") {
+    const cleaned = stripHtml(rawNotes);
+    return cleaned.length > 0 ? cleaned : undefined;
+  }
+
+  if (Array.isArray(rawNotes)) {
+    const parts = rawNotes
+      .map((entry) => {
+        if (!entry) return "";
+        const header = entry.version ? `v${entry.version}` : "";
+        const note = entry.note ? stripHtml(entry.note) : "";
+        return [header, note].filter(Boolean).join("\n");
+      })
+      .filter(Boolean);
+    return parts.length > 0 ? parts.join("\n\n") : undefined;
+  }
+
+  return undefined;
+}
+
+function broadcastUpdateState(patch) {
+  updateState = {
+    ...updateState,
+    ...patch,
+    currentVersion: app.getVersion(),
+  };
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (
+      updateState.status === "downloading" &&
+      typeof updateState.downloadPercent === "number"
+    ) {
+      mainWindow.setProgressBar(
+        Math.max(0, Math.min(1, updateState.downloadPercent / 100))
+      );
+    } else if (
+      updateState.status === "downloaded" ||
+      updateState.status === "error" ||
+      updateState.status === "not-available" ||
+      updateState.status === "idle"
+    ) {
+      mainWindow.setProgressBar(-1);
+    }
+
+    mainWindow.webContents.send("desktop:update-state", updateState);
+  }
+}
+
 function setupAutoUpdater() {
   if (!app.isPackaged || updateCheckInitialized) return;
   updateCheckInitialized = true;
@@ -1109,74 +1206,80 @@ function setupAutoUpdater() {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
+  autoUpdater.on("checking-for-update", () => {
+    broadcastUpdateState({
+      status: "checking",
+      errorMessage: undefined,
+      isManualCheck: isManualUpdateCheck,
+    });
+  });
+
   autoUpdater.on("update-available", (info) => {
-    if (!isManualUpdateCheck) return;
+    const manual = isManualUpdateCheck;
     isManualUpdateCheck = false;
 
-    const targetWin =
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    void dialog.showMessageBox(targetWin, {
-      type: "info",
-      buttons: ["ঠিক আছে"],
-      title: "নতুন আপডেট পাওয়া গেছে",
-      message: `CPDS DEX v${info.version} পাওয়া গেছে।`,
-      detail:
-        "আপডেটটি ব্যাকগ্রাউন্ডে ডাউনলোড হচ্ছে। ডাউনলোড সম্পন্ন হলে আপনাকে জানানো হবে।",
+    broadcastUpdateState({
+      status: "available",
+      availableVersion: info.version,
+      releaseName: info.releaseName || `v${info.version}`,
+      releaseDate: info.releaseDate,
+      releaseNotes: normalizeReleaseNotes(info.releaseNotes),
+      downloadPercent: 0,
+      errorMessage: undefined,
+      lastCheckedAt: new Date().toISOString(),
+      isManualCheck: manual,
     });
   });
 
-  autoUpdater.on("update-not-available", () => {
-    if (!isManualUpdateCheck) return;
+  autoUpdater.on("update-not-available", (info) => {
+    const manual = isManualUpdateCheck;
     isManualUpdateCheck = false;
 
-    const targetWin =
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    void dialog.showMessageBox(targetWin, {
-      type: "info",
-      buttons: ["ঠিক আছে"],
-      title: "আপডেট যাচাই",
-      message: "আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন।",
-      detail: `বর্তমান সংস্করণ: v${app.getVersion()}`,
+    broadcastUpdateState({
+      status: "not-available",
+      availableVersion: info?.version,
+      errorMessage: undefined,
+      lastCheckedAt: new Date().toISOString(),
+      isManualCheck: manual,
     });
   });
 
-  autoUpdater.on("update-downloaded", async (info) => {
+  autoUpdater.on("download-progress", (progress) => {
+    broadcastUpdateState({
+      status: "downloading",
+      downloadPercent: Math.round(progress.percent ?? 0),
+      transferredBytes: progress.transferred,
+      totalBytes: progress.total,
+      bytesPerSecond: progress.bytesPerSecond,
+    });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
     isManualUpdateCheck = false;
 
-    const targetWin =
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    const { response } = await dialog.showMessageBox(targetWin, {
-      type: "info",
-      buttons: ["এখনই রিস্টার্ট করুন", "পরে"],
-      defaultId: 0,
-      cancelId: 1,
-      title: "নতুন আপডেট প্রস্তুত",
-      message: `CPDS DEX v${info.version} ডাউনলোড সম্পন্ন হয়েছে।`,
-      detail:
-        "আপডেটটি ইনস্টল করতে অ্যাপটি রিস্টার্ট করুন। রিস্টার্ট করার আগে আপনার ডেটার স্বয়ংক্রিয় ব্যাকআপ সংরক্ষণ করা হবে।",
+    broadcastUpdateState({
+      status: "downloaded",
+      availableVersion: info.version,
+      releaseName: info.releaseName || `v${info.version}`,
+      releaseDate: info.releaseDate,
+      releaseNotes:
+        normalizeReleaseNotes(info.releaseNotes) ?? updateState.releaseNotes,
+      downloadPercent: 100,
+      errorMessage: undefined,
+      lastCheckedAt: new Date().toISOString(),
     });
-
-    if (response === 0) {
-      isQuitting = true;
-      await performGracefulShutdown();
-      autoUpdater.quitAndInstall(false, true);
-    }
   });
 
   autoUpdater.on("error", (err) => {
     console.error("[updater] Auto-update error:", err);
-    if (!isManualUpdateCheck) return;
+    const manual = isManualUpdateCheck;
     isManualUpdateCheck = false;
 
-    const targetWin =
-      mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-    void dialog.showMessageBox(targetWin, {
-      type: "warning",
-      buttons: ["ঠিক আছে"],
-      title: "আপডেট যাচাই করা যায়নি",
-      message: "এই মুহূর্তে নতুন আপডেট যাচাই করা সম্ভব হয়নি।",
-      detail:
-        "অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন এবং পরে আবার চেষ্টা করুন।",
+    broadcastUpdateState({
+      status: "error",
+      errorMessage: err instanceof Error ? err.message : String(err),
+      lastCheckedAt: new Date().toISOString(),
+      isManualCheck: manual,
     });
   });
 
@@ -1189,25 +1292,28 @@ function setupAutoUpdater() {
 }
 
 async function checkForUpdatesManual() {
-  const targetWin =
-    mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-
   if (!app.isPackaged) {
-    await dialog.showMessageBox(targetWin, {
-      type: "info",
-      buttons: ["ঠিক আছে"],
-      title: "ডেভেলপমেন্ট মোড",
-      message: "ডেভেলপমেন্ট মোডে স্বয়ংক্রিয় আপডেট নিষ্ক্রিয় থাকে।",
-      detail: "প্যাকেজড Windows অ্যাপ থেকে আপডেট যাচাই করুন।",
+    broadcastUpdateState({
+      status: "unsupported",
+      lastCheckedAt: new Date().toISOString(),
+      isManualCheck: true,
     });
     return;
   }
 
   setupAutoUpdater();
   isManualUpdateCheck = true;
-  void autoUpdater.checkForUpdates().catch(() => {
-    // Error listener displays the manual check warning dialog
+  broadcastUpdateState({
+    status: "checking",
+    errorMessage: undefined,
+    isManualCheck: true,
   });
+
+  try {
+    await autoUpdater.checkForUpdates();
+  } catch {
+    // Error listener broadcasts state to renderer
+  }
 }
 
 app.whenReady().then(async () => {

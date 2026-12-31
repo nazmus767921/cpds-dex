@@ -18,6 +18,7 @@ import {
   Check,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { AppUpdateCard } from "./app-update-card";
 import {
   Card,
   CardHeader,
@@ -740,6 +741,9 @@ export function SystemSettingsClient({
           </p>
         </CardContent>
       </Card>
+
+      {/* Application Updates & Changelog Card */}
+      <AppUpdateCard />
 
       {/* Confirmation Dialog for Batch Sync */}
       <Dialog open={syncDialogOpen} onOpenChange={setSyncDialogOpen}>

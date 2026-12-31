@@ -8,6 +8,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { DesktopDownloadListener } from "@/components/layout/download-toast-listener";
+import { DesktopUpdateListener } from "@/components/layout/desktop-update-listener";
 import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone";
 import { cn } from "@/lib/utils";
 import { Agentation } from "agentation";
@@ -69,6 +70,7 @@ export default function RootLayout({
             <TooltipProvider>
               {children}
               <DesktopDownloadListener />
+              <DesktopUpdateListener />
               <Suspense fallback={null}>
                 <GlobalFileDropzone />
               </Suspense>

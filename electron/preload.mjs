@@ -22,6 +22,17 @@ contextBridge.exposeInMainWorld("cpdsDesktop", {
   setProgressBar: (progress) =>
     ipcRenderer.invoke("desktop:progress", progress),
 
+  // Auto-updater
+  getUpdateState: () => ipcRenderer.invoke("desktop:update-get-state"),
+  checkForUpdates: () => ipcRenderer.invoke("desktop:update-check"),
+  downloadUpdate: () => ipcRenderer.invoke("desktop:update-download"),
+  installUpdate: () => ipcRenderer.invoke("desktop:update-install"),
+  onUpdateState: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on("desktop:update-state", handler);
+    return () => ipcRenderer.removeListener("desktop:update-state", handler);
+  },
+
   // Listeners from Main process
   onDownloadCompleted: (callback) => {
     const handler = (_event, data) => callback(data);
