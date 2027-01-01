@@ -4,18 +4,7 @@ import { useEffect, useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
-import {
-  UserPlus,
-  UsersRound,
-  FileSpreadsheet,
-  FileText,
-  Users,
-  Layers,
-  History,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+
 import {
   CommandDialog,
   Command,
@@ -25,6 +14,18 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
+import {
+  UserAddIcon,
+  GroupsIcon,
+  SpreadsheetIcon,
+  FileTextIcon,
+  MembersIcon,
+  LayersIcon,
+  HistoryIcon,
+  ArrowRightIcon,
+  SpinnerIcon,
+  ErrorCircleIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import {
   globalSearchAction,
@@ -137,7 +138,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <CommandList className="max-h-[360px]">
           {isSearching && (
             <div className="flex items-center justify-center p-4 text-xs text-muted-foreground gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <SpinnerIcon className="h-4 w-4 animate-spin text-primary" />
               <span>{t.command.searching}</span>
             </div>
           )}
@@ -161,7 +162,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   className="flex items-center justify-between cursor-pointer py-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <MembersIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <span className="font-medium text-foreground truncate">
                       {person.fullName}
                     </span>
@@ -174,7 +175,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       {person.ansarId}
                     </span>
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 opacity-60" />
+                  <ArrowRightIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0 opacity-60" />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -191,7 +192,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   className="flex items-center justify-between cursor-pointer py-2"
                 >
                   <div className="flex items-start gap-2 min-w-0">
-                    <Layers className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
+                    <LayersIcon className="h-4 w-4 shrink-0 text-muted-foreground mt-0.5" />
                     <div className="flex flex-col min-w-0 gap-0.5">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-medium text-foreground truncate">
@@ -217,7 +218,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                       )}
                     </div>
                   </div>
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 opacity-60" />
+                  <ArrowRightIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0 opacity-60" />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -230,7 +231,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/people?action=new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <UserPlus className="h-4 w-4 text-muted-foreground" />
+              <UserAddIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionNewPerson}</span>
             </CommandItem>
             <CommandItem
@@ -238,7 +239,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/groups?action=new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <UsersRound className="h-4 w-4 text-muted-foreground" />
+              <GroupsIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionNewGroup}</span>
             </CommandItem>
             <CommandItem
@@ -246,7 +247,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/imports/new")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+              <SpreadsheetIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionImport}</span>
             </CommandItem>
             <CommandItem
@@ -254,7 +255,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/reports")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <FileText className="h-4 w-4 text-muted-foreground" />
+              <FileTextIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionReports}</span>
             </CommandItem>
             <CommandItem
@@ -262,7 +263,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/people")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <Users className="h-4 w-4 text-muted-foreground" />
+              <MembersIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionPeopleList}</span>
             </CommandItem>
             <CommandItem
@@ -270,7 +271,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/groups")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <Layers className="h-4 w-4 text-muted-foreground" />
+              <LayersIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionGroupList}</span>
             </CommandItem>
             <CommandItem
@@ -278,7 +279,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               onSelect={() => navigateTo("/reports/history")}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <History className="h-4 w-4 text-muted-foreground" />
+              <HistoryIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionHistory}</span>
             </CommandItem>
           </CommandGroup>

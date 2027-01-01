@@ -2,23 +2,24 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
-  MoreHorizontal,
-  UserCog,
-  FileSpreadsheet,
-  UserPlus,
-  ShieldCheck,
-  ShieldOff,
-  UserCheck,
-} from "lucide-react";
+
 import { toast } from "sonner";
 import {
   demoteAssistantGroupLeaderAction,
   setAssistantGroupLeaderAction,
 } from "../actions/group-actions";
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  WarningIcon,
+  MoreHorizontalIcon,
+  UserSettingsIcon,
+  SpreadsheetIcon,
+  UserAddIcon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
+  UserCheckIcon,
+} from "@/lib/icons";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ export function GroupHeaderCard({
             nativeButton={false}
             render={
               <Link href="/groups">
-                <ArrowLeft className="size-3.5" />
+                <ArrowLeftIcon className="size-3.5" />
                 <span className="sr-only">{t.groupDetails.backToGroups}</span>
               </Link>
             }
@@ -146,7 +147,7 @@ export function GroupHeaderCard({
               {group.assistantLeader ? (
                 <>
                   <span className="inline-flex items-center gap-1 text-foreground/85 font-medium">
-                    <ShieldCheck className="size-3.5 text-primary shrink-0" />
+                    <ShieldCheckIcon className="size-3.5 text-primary shrink-0" />
                     <span>{t.groupDetails.assistantLeaderTitle}: {group.assistantLeader.fullName}</span>
                   </span>
                   {group.assistantLeader.badgeNoOriginal && (
@@ -181,7 +182,7 @@ export function GroupHeaderCard({
               ) : (
                 <div className="inline-flex items-center gap-2">
                   <span className="text-[var(--status-warning)] inline-flex items-center gap-1 font-medium text-xs">
-                    <AlertTriangle className="size-3.5 shrink-0" />
+                    <WarningIcon className="size-3.5 shrink-0" />
                     <span>{t.groupDetails.noAssistantAssigned}</span>
                   </span>
                   {canManage && (
@@ -205,12 +206,12 @@ export function GroupHeaderCard({
         <div className="flex items-center gap-1.5 self-start sm:self-center shrink-0">
           {isReady ? (
             <Badge variant="success" className="h-8 px-2.5 gap-1.5 text-xs">
-              <CheckCircle2 className="size-3.5" />
+              <CheckCircleIcon className="size-3.5" />
               <span>{t.groupDetails.readyBadge}</span>
             </Badge>
           ) : (
             <Badge variant="warning" className="h-8 px-2.5 gap-1.5 text-xs">
-              <AlertTriangle className="size-3.5" />
+              <WarningIcon className="size-3.5" />
               <span>{t.groupDetails.needsFixBadge}</span>
             </Badge>
           )}
@@ -223,7 +224,7 @@ export function GroupHeaderCard({
 
           {canManage && onAddMember && (
             <Button size="sm" onClick={onAddMember}>
-              <UserPlus className="size-3.5" />
+              <UserAddIcon className="size-3.5" />
               <span>{t.groupDetails.addAnsar}</span>
             </Button>
           )}
@@ -237,7 +238,7 @@ export function GroupHeaderCard({
                     size="icon-sm"
                     aria-label={t.groupDetails.moreOptions}
                   >
-                    <MoreHorizontal className="size-4" />
+                    <MoreHorizontalIcon className="size-4" />
                   </Button>
                 }
               />
@@ -247,7 +248,7 @@ export function GroupHeaderCard({
                     onClick={() => setEditLeaderOpen(true)}
                     className="cursor-pointer gap-2"
                   >
-                    <UserCog className="size-4 text-muted-foreground" />
+                    <UserSettingsIcon className="size-4 text-muted-foreground" />
                     <span>{t.groupDetails.changeLeader}</span>
                   </DropdownMenuItem>
                   {canManage && (
@@ -255,7 +256,7 @@ export function GroupHeaderCard({
                       onClick={() => setChangeAssistantOpen(true)}
                       className="cursor-pointer gap-2"
                     >
-                      <UserCheck className="size-4 text-muted-foreground" />
+                      <UserCheckIcon className="size-4 text-muted-foreground" />
                       <span>{t.groupDetails.changeAssistantAction}</span>
                     </DropdownMenuItem>
                   )}
@@ -266,7 +267,7 @@ export function GroupHeaderCard({
                       variant="destructive"
                       className="cursor-pointer gap-2"
                     >
-                      <ShieldOff className="size-4" />
+                      <ShieldOffIcon className="size-4" />
                       <span>{t.groupDetails.removeAssistantAction}</span>
                     </DropdownMenuItem>
                   )}
@@ -274,7 +275,7 @@ export function GroupHeaderCard({
                     onClick={() => setEditSlugOpen(true)}
                     className="cursor-pointer gap-2"
                   >
-                    <FileSpreadsheet className="size-4 text-muted-foreground" />
+                    <SpreadsheetIcon className="size-4 text-muted-foreground" />
                     <span>{t.groupDetails.changeSlug}</span>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -330,8 +331,6 @@ export function GroupHeaderCard({
           </div>
         </div>
       )}
-
-
 
       {/* Controlled Dialogs */}
       <EditLeaderDialog

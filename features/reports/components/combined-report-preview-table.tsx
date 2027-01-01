@@ -2,7 +2,7 @@
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Search, Users } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { getBadgeColorClass } from "@/lib/badge-colors";
@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SearchIcon, MembersIcon } from "@/lib/icons";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -41,7 +42,6 @@ const ROW_HEIGHT = 56;
 const HEADER_HEIGHT = 48;
 const TOTAL_COLUMNS = 9;
 const estimateRowSize = () => ROW_HEIGHT;
-
 
 function getTierLabelBn(tier: CombinedReportTier): string {
   switch (tier) {
@@ -116,7 +116,7 @@ export function CombinedReportPreviewTable({
         return false;
       }
 
-      // Search query filter with deferred query to keep typing responsive
+      // SearchIcon query filter with deferred query to keep typing responsive
       if (!deferredSearchQuery.trim()) {
         return true;
       }
@@ -177,10 +177,10 @@ export function CombinedReportPreviewTable({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4">
-      {/* Table Controls: Search & Tier Tabs */}
+      {/* Table Controls: SearchIcon & Tier Tabs */}
       <div className="shrink-0 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             data-page-search="primary"
             aria-keyshortcuts="Control+F"
@@ -327,7 +327,7 @@ export function CombinedReportPreviewTable({
                   >
                     <div className="flex h-full min-h-[260px] w-full items-center justify-center">
                       <EmptyState
-                        icon={searchQuery.trim() ? Search : Users}
+                        icon={searchQuery.trim() ? SearchIcon : MembersIcon}
                         title={
                           searchQuery.trim()
                             ? t.reports.noAnsarsMatched

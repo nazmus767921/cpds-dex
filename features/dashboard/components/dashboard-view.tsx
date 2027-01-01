@@ -3,22 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  AlertTriangle,
-  Circle,
-  Plus,
-  UsersRound,
-  FileDown,
-  Calendar,
-  ChevronRight,
-  ArrowRight,
-  History,
-  Search,
-  Download,
-  ArrowUpDown,
-  X,
-} from "lucide-react";
+
 import { useI18n } from "@/lib/i18n";
 import { formatIsoToBnDate } from "@/features/reports/schemas/report-export-schema";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -35,6 +20,22 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
+import {
+  CheckCircleIcon,
+  WarningIcon,
+  CircleIcon,
+  AddIcon,
+  GroupsIcon,
+  FileDownloadIcon,
+  CalendarIcon,
+  ChevronRightIcon,
+  ArrowRightIcon,
+  HistoryIcon,
+  SearchIcon,
+  DownloadIcon,
+  SortIcon,
+  CloseIcon,
+} from "@/lib/icons";
 import { FormatDownloadDropdown } from "./format-download-dropdown";
 import { BackupRestoreDropdown } from "./backup-restore-dropdown";
 import {
@@ -313,7 +314,7 @@ export function DashboardView({
               ·
             </span>
             <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-              <Calendar
+              <CalendarIcon
                 className="size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -331,7 +332,7 @@ export function DashboardView({
               nativeButton={false}
               render={
                 <Link href="/people?action=new">
-                  <Plus className="size-4" aria-hidden="true" />
+                  <AddIcon className="size-4" aria-hidden="true" />
                   <span>{isEn ? "New Personnel" : "নতুন আনসার"}</span>
                 </Link>
               }
@@ -346,7 +347,7 @@ export function DashboardView({
               nativeButton={false}
               render={
                 <Link href="/groups?action=new">
-                  <UsersRound
+                  <GroupsIcon
                     className="size-3.5 text-muted-foreground"
                     aria-hidden="true"
                   />
@@ -363,7 +364,7 @@ export function DashboardView({
             nativeButton={false}
             render={
               <Link href="/reports">
-                <FileDown
+                <FileDownloadIcon
                   className="size-3.5 text-muted-foreground"
                   aria-hidden="true"
                 />
@@ -404,7 +405,7 @@ export function DashboardView({
                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3"
               >
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-                  <AlertTriangle
+                  <WarningIcon
                     className="size-4 text-[var(--status-warning-dot)] shrink-0 mt-0.5 sm:mt-0"
                     aria-hidden="true"
                   />
@@ -424,7 +425,7 @@ export function DashboardView({
                     className="bg-card border-[var(--status-warning-border)] text-foreground hover:bg-background shrink-0 self-start sm:self-center gap-1"
                   >
                     <span>{actionLabel}</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 ) : canOpenDuplicateBadgeDialog ? (
                   <Button
@@ -435,7 +436,7 @@ export function DashboardView({
                     className="bg-card border-[var(--status-warning-border)] text-foreground hover:bg-background shrink-0 self-start sm:self-center gap-1"
                   >
                     <span>{actionLabel}</span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                   </Button>
                 ) : (
                   <Button
@@ -446,7 +447,7 @@ export function DashboardView({
                     render={
                       <Link href={issue.href}>
                         <span>{actionLabel}</span>
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                        <ArrowRightIcon className="size-3.5" aria-hidden="true" />
                       </Link>
                     }
                   />
@@ -461,7 +462,7 @@ export function DashboardView({
           className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <CheckCircle2
+            <CheckCircleIcon
               className="size-4 text-[var(--status-success-dot)] shrink-0"
               aria-hidden="true"
             />
@@ -478,7 +479,7 @@ export function DashboardView({
             render={
               <Link href="/reports">
                 <span>{isEn ? "Go to Reports" : "রিপোর্ট সেন্টার"}</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </Link>
             }
           />
@@ -704,7 +705,7 @@ export function DashboardView({
                 className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1 shrink-0"
               >
                 <span>{isEn ? "All Groups" : "সব গ্রুপ"}</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
 
@@ -757,10 +758,10 @@ export function DashboardView({
                   </button>
                 </div>
 
-                {/* Search + Sort */}
+                {/* SearchIcon + Sort */}
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1 sm:flex-none sm:w-56">
-                    <Search
+                    <SearchIcon
                       className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none"
                       aria-hidden="true"
                     />
@@ -782,7 +783,7 @@ export function DashboardView({
                         aria-label={isEn ? "Clear search" : "খোঁজ মুছুন"}
                         className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
                       >
-                        <X className="size-3.5" aria-hidden="true" />
+                        <CloseIcon className="size-3.5" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -794,7 +795,7 @@ export function DashboardView({
                     className="h-8 px-2.5 text-xs gap-1.5 shrink-0"
                     title={isEn ? "Change sort order" : "সাজানোর ক্রম পরিবর্তন"}
                   >
-                    <ArrowUpDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                    <SortIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                     <span>{sortLabel}</span>
                   </Button>
                 </div>
@@ -823,7 +824,7 @@ export function DashboardView({
                     nativeButton={false}
                     render={
                       <Link href="/groups?action=new">
-                        <Plus className="size-3.5" aria-hidden="true" />
+                        <AddIcon className="size-3.5" aria-hidden="true" />
                         <span>
                           {isEn ? "Create First Group" : "প্রথম গ্রুপ তৈরি করুন"}
                         </span>
@@ -964,7 +965,7 @@ export function DashboardView({
                               }
                               className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
-                              <Download className="size-3.5" aria-hidden="true" />
+                              <DownloadIcon className="size-3.5" aria-hidden="true" />
                             </a>
                           )}
                           <Link
@@ -972,7 +973,7 @@ export function DashboardView({
                             aria-label={grp.leaderName}
                             className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <ChevronRight className="size-4" aria-hidden="true" />
+                            <ChevronRightIcon className="size-4" aria-hidden="true" />
                           </Link>
                         </div>
                       </TableCell>
@@ -1029,12 +1030,12 @@ export function DashboardView({
               <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {step1Done ? (
-                    <CheckCircle2
+                    <CheckCircleIcon
                       className="size-4 text-[var(--status-success-dot)] shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
-                    <Circle
+                    <CircleIcon
                       className="size-4 text-muted-foreground shrink-0"
                       aria-hidden="true"
                     />
@@ -1069,12 +1070,12 @@ export function DashboardView({
               <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {step2Done ? (
-                    <CheckCircle2
+                    <CheckCircleIcon
                       className="size-4 text-[var(--status-success-dot)] shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
-                    <AlertTriangle
+                    <WarningIcon
                       className="size-4 text-[var(--status-warning-dot)] shrink-0"
                       aria-hidden="true"
                     />
@@ -1109,12 +1110,12 @@ export function DashboardView({
               <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {step3Done ? (
-                    <CheckCircle2
+                    <CheckCircleIcon
                       className="size-4 text-[var(--status-success-dot)] shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
-                    <Circle
+                    <CircleIcon
                       className="size-4 text-muted-foreground shrink-0"
                       aria-hidden="true"
                     />
@@ -1149,12 +1150,12 @@ export function DashboardView({
               <div className="px-4 py-2.5 space-y-2 text-xs sm:text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {step4Done ? (
-                    <CheckCircle2
+                    <CheckCircleIcon
                       className="size-4 text-[var(--status-success-dot)] shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
-                    <AlertTriangle
+                    <WarningIcon
                       className="size-4 text-[var(--status-warning-dot)] shrink-0"
                       aria-hidden="true"
                     />
@@ -1181,12 +1182,12 @@ export function DashboardView({
               <div className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-[13px]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {step5Done ? (
-                    <CheckCircle2
+                    <CheckCircleIcon
                       className="size-4 text-[var(--status-success-dot)] shrink-0"
                       aria-hidden="true"
                     />
                   ) : (
-                    <Circle
+                    <CircleIcon
                       className="size-4 text-muted-foreground shrink-0"
                       aria-hidden="true"
                     />
@@ -1308,7 +1309,7 @@ export function DashboardView({
                   </span>
                   <span className="font-mono tabular-nums font-semibold inline-flex items-center gap-1">
                     {fmt(resolvedUnassigned)}
-                    <ArrowRight className="size-3" aria-hidden="true" />
+                    <ArrowRightIcon className="size-3" aria-hidden="true" />
                   </span>
                 </Link>
               )}
@@ -1320,7 +1321,7 @@ export function DashboardView({
             <section className="rounded-lg border border-border bg-card overflow-hidden">
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-foreground inline-flex items-center gap-1.5">
-                  <History
+                  <HistoryIcon
                     className="size-3.5 text-muted-foreground"
                     aria-hidden="true"
                   />

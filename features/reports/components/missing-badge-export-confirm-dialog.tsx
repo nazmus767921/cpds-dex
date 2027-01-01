@@ -10,7 +10,8 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
-import { AlertTriangle } from "lucide-react";
+import { WarningIcon } from "@/lib/icons";
+
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,7 +35,7 @@ export function MissingBadgeExportConfirmDialog({
       <AlertDialogContent className="max-w-md">
         <AlertDialogHeader>
           <div className="flex items-center gap-2.5 text-[var(--status-warning)]">
-            <AlertTriangle className="h-5 w-5 shrink-0" />
+            <WarningIcon className="h-5 w-5 shrink-0" />
             <AlertDialogTitle className="text-base sm:text-lg font-bold">
               {t.reports.missingBadgeDialogTitle}
             </AlertDialogTitle>

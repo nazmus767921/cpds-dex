@@ -3,24 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  FileText,
-  FileSpreadsheet,
-  Archive,
-  Eye,
-  Edit2,
-  CheckCircle2,
-  AlertTriangle,
-  History,
-  ArrowRight,
-  Loader2,
-  Calendar,
-  Building2,
-  Search,
-  Check,
-  ChevronsUpDown,
-  Users,
-} from "lucide-react";
+
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,6 +14,24 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  FileTextIcon,
+  SpreadsheetIcon,
+  ArchiveIcon,
+  EyeIcon,
+  EditIcon,
+  CheckCircleIcon,
+  WarningIcon,
+  HistoryIcon,
+  ArrowRightIcon,
+  SpinnerIcon,
+  CalendarIcon,
+  BuildingIcon,
+  SearchIcon,
+  CheckIcon,
+  ChevronsUpDownIcon,
+  MembersIcon,
+} from "@/lib/icons";
 import {
   Popover,
   PopoverContent,
@@ -169,12 +170,12 @@ export function ReportCentreView({
             </span>
             <span className="hidden md:inline text-border" aria-hidden="true">·</span>
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Building2 className="size-3 text-muted-foreground/70" />
+              <BuildingIcon className="size-3 text-muted-foreground/70" />
               {currentEvent.divisionName}
             </span>
             <span className="hidden sm:inline text-border" aria-hidden="true">·</span>
             <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono tabular-nums text-muted-foreground">
-              <Calendar className="size-3 text-muted-foreground/70" />
+              <CalendarIcon className="size-3 text-muted-foreground/70" />
               {isEn ? currentEvent.reportDate : formatIsoToBnDate(currentEvent.reportDate)}
             </span>
           </div>
@@ -187,7 +188,7 @@ export function ReportCentreView({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[4px] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-xs font-medium">
-                <AlertTriangle className="size-3.5 text-[var(--status-warning-dot)]" />
+                <WarningIcon className="size-3.5 text-[var(--status-warning-dot)]" />
                 {isEn
                   ? `${groupedIssues.length} warning(s)`
                   : `${enToBnDigits(groupedIssues.length)}টি সতর্কতা`}
@@ -201,7 +202,7 @@ export function ReportCentreView({
                 onClick={() => setEditDialogOpen(true)}
                 className="gap-1.5"
               >
-                <Edit2 className="size-3.5 text-muted-foreground" />
+                <EditIcon className="size-3.5 text-muted-foreground" />
                 <span>{isEn ? "Edit Settings" : "সম্পাদনা"}</span>
               </Button>
             )}
@@ -213,7 +214,7 @@ export function ReportCentreView({
           <div className="px-3.5 py-2 border-b border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
               <span className="font-semibold text-[var(--status-warning)] inline-flex items-center gap-1.5">
-                <AlertTriangle className="size-3.5 text-[var(--status-warning-dot)]" />
+                <WarningIcon className="size-3.5 text-[var(--status-warning-dot)]" />
                 {isEn
                   ? `${groupedIssues.length} item(s) need attention`
                   : `${enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার`}
@@ -289,7 +290,7 @@ export function ReportCentreView({
                   className: "border border-border",
                 })}
               >
-                <Eye className="size-3.5 text-muted-foreground" />
+                <EyeIcon className="size-3.5 text-muted-foreground" />
                 <span>{isEn ? "Preview" : "প্রিভিউ দেখুন"}</span>
               </Link>
               <div className="flex items-center gap-1.5 ml-auto">
@@ -307,9 +308,9 @@ export function ReportCentreView({
                   }
                 >
                   {downloadingAction === "combined-pdf" ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileText className="size-3.5 text-muted-foreground" />
+                    <FileTextIcon className="size-3.5 text-muted-foreground" />
                   )}
                   <span>PDF</span>
                 </Button>
@@ -326,9 +327,9 @@ export function ReportCentreView({
                   }
                 >
                   {downloadingAction === "combined-xlsx" ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileSpreadsheet className="size-3.5" />
+                    <SpreadsheetIcon className="size-3.5" />
                   )}
                   <span>Excel</span>
                 </Button>
@@ -369,9 +370,9 @@ export function ReportCentreView({
                 }
               >
                 {downloadingAction === "leadership-pdf" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileText className="size-3.5 text-muted-foreground" />
+                  <FileTextIcon className="size-3.5 text-muted-foreground" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -389,9 +390,9 @@ export function ReportCentreView({
                 }
               >
                 {downloadingAction === "leadership-xlsx" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -431,9 +432,9 @@ export function ReportCentreView({
                 }
               >
                 {downloadingAction === "all-pdf" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileText className="size-3.5 text-muted-foreground" />
+                  <FileTextIcon className="size-3.5 text-muted-foreground" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -451,9 +452,9 @@ export function ReportCentreView({
                 }
               >
                 {downloadingAction === "all-xlsx" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -471,9 +472,9 @@ export function ReportCentreView({
                 }
               >
                 {downloadingAction === "all-zip" ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <Archive className="size-3.5 text-muted-foreground" />
+                  <ArchiveIcon className="size-3.5 text-muted-foreground" />
                 )}
                 <span>ZIP</span>
               </Button>
@@ -514,7 +515,7 @@ export function ReportCentreView({
                       >
                         {selectedGroup ? (
                           <span className="flex items-center gap-1.5 truncate min-w-0 flex-1">
-                            <Users className="size-3.5 text-muted-foreground shrink-0" />
+                            <MembersIcon className="size-3.5 text-muted-foreground shrink-0" />
                             <span className="font-medium text-foreground truncate">
                               {selectedGroup.leader?.name || selectedGroup.exportSlug || selectedGroup.groupName}
                             </span>
@@ -526,11 +527,11 @@ export function ReportCentreView({
                           </span>
                         ) : (
                           <span className="text-muted-foreground flex items-center gap-1.5 truncate">
-                            <Users className="size-3.5 text-muted-foreground/70 shrink-0" />
+                            <MembersIcon className="size-3.5 text-muted-foreground/70 shrink-0" />
                             <span>{isEn ? "Select group (leader or badge)..." : "গ্রুপ বাছুন (লিডার বা ব্যাজ)..."}</span>
                           </span>
                         )}
-                        <ChevronsUpDown className="size-3.5 shrink-0 opacity-50 ml-1" />
+                        <ChevronsUpDownIcon className="size-3.5 shrink-0 opacity-50 ml-1" />
                       </Button>
                     }
                   />
@@ -591,7 +592,7 @@ export function ReportCentreView({
                                   )}
                                 >
                                   {isSelected && (
-                                    <Check className="size-3 shrink-0 text-primary" />
+                                    <CheckIcon className="size-3 shrink-0 text-primary" />
                                   )}
                                   <span className="truncate">{badgeDisplay || "—"}</span>
                                 </span>
@@ -628,7 +629,7 @@ export function ReportCentreView({
                                     className="h-6 px-1.5 rounded-[4px] border border-border bg-card text-[10px] font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-40"
                                   >
                                     {downloadingAction === `group-pdf-${g.groupId}` ? (
-                                      <Loader2 className="size-3 animate-spin" />
+                                      <SpinnerIcon className="size-3 animate-spin" />
                                     ) : (
                                       "PDF"
                                     )}
@@ -650,7 +651,7 @@ export function ReportCentreView({
                                     className="h-6 px-1.5 rounded-[4px] border border-border bg-card text-[10px] font-semibold text-primary hover:bg-primary/10 transition-colors disabled:opacity-40"
                                   >
                                     {downloadingAction === `group-xlsx-${g.groupId}` ? (
-                                      <Loader2 className="size-3 animate-spin" />
+                                      <SpinnerIcon className="size-3 animate-spin" />
                                     ) : (
                                       "XLS"
                                     )}
@@ -692,9 +693,9 @@ export function ReportCentreView({
                   className="flex-1 sm:flex-initial"
                 >
                   {downloadingAction === `group-pdf-${selectedGroupId}` ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileText className="size-3.5 text-muted-foreground" />
+                    <FileTextIcon className="size-3.5 text-muted-foreground" />
                   )}
                   <span>PDF</span>
                 </Button>
@@ -715,9 +716,9 @@ export function ReportCentreView({
                   className="flex-1 sm:flex-initial"
                 >
                   {downloadingAction === `group-xlsx-${selectedGroupId}` ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                    <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                   )}
                   <span>Excel</span>
                 </Button>
@@ -737,7 +738,7 @@ export function ReportCentreView({
       <div className="command-sheet">
         <div className="command-sheet-toolbar">
           <div className="flex items-center gap-2">
-            <History className="size-3.5 text-muted-foreground" />
+            <HistoryIcon className="size-3.5 text-muted-foreground" />
             <h2 className="text-xs font-semibold text-foreground">
               {isEn ? "Report History" : "আগের রিপোর্ট"}
             </h2>
@@ -750,7 +751,7 @@ export function ReportCentreView({
             className="text-xs text-primary hover:underline inline-flex items-center gap-1 font-medium"
           >
             <span>{isEn ? "View all" : "সব দেখুন"}</span>
-            <ArrowRight className="size-3" />
+            <ArrowRightIcon className="size-3" />
           </Link>
         </div>
 
@@ -821,7 +822,7 @@ export function ReportCentreView({
                         className="text-xs text-primary hover:underline font-medium inline-flex items-center gap-0.5"
                       >
                         <span>{isEn ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
-                        <ArrowRight className="size-3" />
+                        <ArrowRightIcon className="size-3" />
                       </Link>
                     </TableCell>
                   </TableRow>

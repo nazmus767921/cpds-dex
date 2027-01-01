@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Download,
-  FileText,
-  RefreshCw,
-  RotateCw,
-  AlertCircle,
-} from "lucide-react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +10,14 @@ import { useI18n } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/app-version";
 import { openUpdateDialog } from "@/components/layout/desktop-update-listener";
 import type { AppUpdateState } from "@/types/electron";
+import {
+  CheckCircleIcon,
+  DownloadIcon,
+  FileTextIcon,
+  RefreshIcon,
+  RedoIcon,
+  ErrorCircleIcon,
+} from "@/lib/icons";
 
 function formatCheckedTime(iso?: string, locale?: string): string | null {
   if (!iso) return null;
@@ -89,7 +90,7 @@ export function AppUpdateCard() {
     if (isChecking) {
       return (
         <Badge variant="secondary" className="gap-1">
-          <RefreshCw className="size-3 animate-spin" />
+          <RefreshIcon className="size-3 animate-spin" />
           <span>{isEn ? "Checking..." : "যাচাই হচ্ছে..."}</span>
         </Badge>
       );
@@ -97,7 +98,7 @@ export function AppUpdateCard() {
     if (isDownloaded) {
       return (
         <Badge variant="default" className="gap-1">
-          <CheckCircle2 className="size-3" />
+          <CheckCircleIcon className="size-3" />
           <span>
             {isEn
               ? `v${updateState.availableVersion} Ready`
@@ -109,7 +110,7 @@ export function AppUpdateCard() {
     if (isDownloading) {
       return (
         <Badge variant="secondary" className="gap-1 font-mono tabular-nums">
-          <Download className="size-3" />
+          <DownloadIcon className="size-3" />
           <span>
             {isEn
               ? `Downloading ${updateState.downloadPercent ?? 0}%`
@@ -121,7 +122,7 @@ export function AppUpdateCard() {
     if (isAvailable) {
       return (
         <Badge variant="default" className="gap-1">
-          <Download className="size-3" />
+          <DownloadIcon className="size-3" />
           <span>
             {isEn
               ? `v${updateState.availableVersion} Available`
@@ -133,7 +134,7 @@ export function AppUpdateCard() {
     if (updateState.status === "not-available") {
       return (
         <Badge variant="outline" className="gap-1 text-foreground">
-          <CheckCircle2 className="size-3 text-[var(--status-success)]" />
+          <CheckCircleIcon className="size-3 text-[var(--status-success)]" />
           <span>{isEn ? "Up to date" : "সর্বশেষ সংস্করণ"}</span>
         </Badge>
       );
@@ -141,7 +142,7 @@ export function AppUpdateCard() {
     if (updateState.status === "error") {
       return (
         <Badge variant="outline" className="gap-1 text-destructive border-destructive/40">
-          <AlertCircle className="size-3" />
+          <ErrorCircleIcon className="size-3" />
           <span>{isEn ? "Check failed" : "যাচাই ব্যর্থ"}</span>
         </Badge>
       );
@@ -198,7 +199,7 @@ export function AppUpdateCard() {
                 onClick={() => openUpdateDialog()}
                 className="gap-1.5"
               >
-                <FileText className="size-3.5" />
+                <FileTextIcon className="size-3.5" />
                 <span>{isEn ? "View Changelog" : "চেঞ্জলগ দেখুন"}</span>
               </Button>
             )}
@@ -212,9 +213,9 @@ export function AppUpdateCard() {
                 className="gap-1.5"
               >
                 {isInstalling ? (
-                  <RefreshCw className="size-3.5 animate-spin" />
+                  <RefreshIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <RotateCw className="size-3.5" />
+                  <RedoIcon className="size-3.5" />
                 )}
                 <span>
                   {isEn ? "Restart & Install" : "রিস্টার্ট ও ইনস্টল করুন"}
@@ -229,7 +230,7 @@ export function AppUpdateCard() {
                 disabled={!isDesktop || isChecking || isDownloading}
                 className="gap-1.5"
               >
-                <RefreshCw
+                <RefreshIcon
                   className={`size-3.5 ${isChecking ? "animate-spin" : ""}`}
                 />
                 <span>

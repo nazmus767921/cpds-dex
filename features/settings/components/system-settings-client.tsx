@@ -4,19 +4,7 @@ import React, { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  SlidersHorizontal,
-  Building2,
-  RefreshCw,
-  AlertTriangle,
-  Database,
-  Download,
-  Upload,
-  Trash2,
-  CalendarIcon,
-  Globe,
-  Check,
-} from "lucide-react";
+
 import { useI18n } from "@/lib/i18n";
 import { AppUpdateCard } from "./app-update-card";
 import {
@@ -27,6 +15,19 @@ import {
   CardContent,
   CardFooter,
 } from "@/components/ui/card";
+import {
+  FilterSlidersIcon,
+  BuildingIcon,
+  RefreshIcon,
+  WarningIcon,
+  DatabaseIcon,
+  DownloadIcon,
+  UploadIcon,
+  DeleteIcon,
+  CalendarIcon,
+  GlobeIcon,
+  CheckIcon,
+} from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -340,7 +341,7 @@ export function SystemSettingsClient({
       <Card className="shadow-none">
         <CardHeader className="border-b border-border/60 py-3 px-4">
           <div className="flex items-center gap-2">
-            <Globe className="size-3.5 text-muted-foreground shrink-0" />
+            <GlobeIcon className="size-3.5 text-muted-foreground shrink-0" />
             <CardTitle className="text-sm font-semibold text-foreground">
               {t.settings.languageTitle}
             </CardTitle>
@@ -366,7 +367,7 @@ export function SystemSettingsClient({
                   {locale === "en" ? "Default interface language" : "ডিফল্ট ইন্টারফেস ভাষা"}
                 </span>
               </div>
-              {locale === "bn" && <Check className="size-4 text-primary shrink-0" />}
+              {locale === "bn" && <CheckIcon className="size-4 text-primary shrink-0" />}
             </button>
             <button
               type="button"
@@ -383,7 +384,7 @@ export function SystemSettingsClient({
                   {locale === "en" ? "Application UI in English" : "ইংরেজিতে অ্যাপ্লিকেশন ইউআই"}
                 </span>
               </div>
-              {locale === "en" && <Check className="size-4 text-primary shrink-0" />}
+              {locale === "en" && <CheckIcon className="size-4 text-primary shrink-0" />}
             </button>
           </div>
         </CardContent>
@@ -393,7 +394,7 @@ export function SystemSettingsClient({
         <Card className="shadow-none">
           <CardHeader className="border-b border-border/60 py-3 px-4">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="size-3.5 text-muted-foreground shrink-0" />
+              <FilterSlidersIcon className="size-3.5 text-muted-foreground shrink-0" />
               <CardTitle className="text-sm font-semibold text-foreground">
                 {t.settings.prefixTitle}
               </CardTitle>
@@ -433,7 +434,7 @@ export function SystemSettingsClient({
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <RefreshCw
+                  <RefreshIcon
                     className={`size-3.5 shrink-0 ${
                       prefixChanged
                         ? "text-[var(--status-warning)]"
@@ -488,7 +489,7 @@ export function SystemSettingsClient({
                 disabled={isSyncing || memberCount === 0 || !prefixChanged}
                 className="shrink-0 text-xs h-8 gap-1.5"
               >
-                <RefreshCw
+                <RefreshIcon
                   className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`}
                 />
                 <span>{t.settings.syncButton}</span>
@@ -500,7 +501,7 @@ export function SystemSettingsClient({
         <Card className="shadow-none">
           <CardHeader className="border-b border-border/60 pb-4">
             <div className="flex items-center gap-2">
-              <Building2 className="size-4 text-muted-foreground shrink-0" />
+              <BuildingIcon className="size-4 text-muted-foreground shrink-0" />
               <CardTitle className="text-base font-semibold text-foreground">
                 {t.settings.eventInfoTitle}
               </CardTitle>
@@ -655,7 +656,7 @@ export function SystemSettingsClient({
             >
               {isSaving ? (
                 <>
-                  <RefreshCw className="size-4 animate-spin" />
+                  <RefreshIcon className="size-4 animate-spin" />
                   <span>{t.common.saving}</span>
                 </>
               ) : (
@@ -670,7 +671,7 @@ export function SystemSettingsClient({
       <Card className="shadow-none">
         <CardHeader className="border-b border-border/60 pb-4">
           <div className="flex items-center gap-2">
-            <Database className="size-4 text-muted-foreground shrink-0" />
+            <DatabaseIcon className="size-4 text-muted-foreground shrink-0" />
             <CardTitle className="text-base font-semibold text-foreground">
               {t.settings.backupTitle}
             </CardTitle>
@@ -699,7 +700,7 @@ export function SystemSettingsClient({
               size="sm"
               className="gap-1.5 text-xs"
             >
-              <Download className="size-3.5" />
+              <DownloadIcon className="size-3.5" />
               <span>{t.settings.downloadBackup}</span>
             </Button>
 
@@ -711,7 +712,7 @@ export function SystemSettingsClient({
               disabled={isDataPending}
               className="gap-1.5 text-xs"
             >
-              <Upload className="size-3.5" />
+              <UploadIcon className="size-3.5" />
               <span>{t.settings.restoreBackup}</span>
             </Button>
 
@@ -723,7 +724,7 @@ export function SystemSettingsClient({
               disabled={isDataPending}
               className="gap-1.5 text-xs sm:ml-auto"
             >
-              <Trash2 className="size-3.5" />
+              <DeleteIcon className="size-3.5" />
               <span>{t.settings.startNewCycle}</span>
             </Button>
           </div>
@@ -750,7 +751,7 @@ export function SystemSettingsClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-[var(--status-warning)]" />
+              <WarningIcon className="size-5 text-[var(--status-warning)]" />
               <span>{t.settings.batchSyncTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -802,7 +803,7 @@ export function SystemSettingsClient({
               disabled={isSyncing}
               className="gap-1.5"
             >
-              {isSyncing && <RefreshCw className="size-3.5 animate-spin" />}
+              {isSyncing && <RefreshIcon className="size-3.5 animate-spin" />}
               <span>{t.settings.batchSyncConfirmBtn}</span>
             </Button>
           </DialogFooter>
@@ -814,7 +815,7 @@ export function SystemSettingsClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-[var(--status-warning)]" />
+              <WarningIcon className="size-5 text-[var(--status-warning)]" />
               <span>{t.settings.restoreBackupTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -864,7 +865,7 @@ export function SystemSettingsClient({
               disabled={isDataPending}
               className="gap-1.5"
             >
-              {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
+              {isDataPending && <RefreshIcon className="size-3.5 animate-spin" />}
               <span>{t.settings.restoreBackupConfirmBtn}</span>
             </Button>
           </DialogFooter>
@@ -876,7 +877,7 @@ export function SystemSettingsClient({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-destructive" />
+              <WarningIcon className="size-5 text-destructive" />
               <span>{t.settings.newCycleModalTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -916,7 +917,7 @@ export function SystemSettingsClient({
               disabled={isDataPending}
               className="gap-1.5"
             >
-              {isDataPending && <RefreshCw className="size-3.5 animate-spin" />}
+              {isDataPending && <RefreshIcon className="size-3.5 animate-spin" />}
               <span>{t.settings.newCycleModalConfirmBtn}</span>
             </Button>
           </DialogFooter>

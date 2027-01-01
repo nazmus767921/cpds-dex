@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "100mb",
     },
-    optimizePackageImports: ["lucide-react", "@base-ui/react", "date-fns"],
+    optimizePackageImports: ["reicon-react", "@base-ui/react", "date-fns"],
   },
   outputFileTracingIncludes: {
     "/*": [

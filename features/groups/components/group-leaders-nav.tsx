@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { LayoutGroup, motion } from "motion/react";
 import { SPRING_SNAPPY } from "@/lib/motion";
-import { Search, X, Users, ChevronRight, AlertTriangle } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  SearchIcon,
+  CloseIcon,
+  MembersIcon,
+  ChevronRightIcon,
+  WarningIcon,
+} from "@/lib/icons";
 import {
   Sheet,
   SheetContent,
@@ -100,11 +107,11 @@ export function GroupLeadersNavContent({
   return (
     <TooltipProvider delay={200}>
       <div className={cn("flex flex-col h-full bg-sidebar/40 select-none", className)}>
-      {/* Quiet Header & Search */}
+      {/* Quiet Header & SearchIcon */}
       <div className="px-3 pt-3 pb-2.5 border-b border-border/70 space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-            <Users className="size-3.5 text-muted-foreground" />
+            <MembersIcon className="size-3.5 text-muted-foreground" />
             <span>গ্রুপ তালিকা</span>
           </div>
           <span className="font-mono tabular-nums text-[11px] text-muted-foreground">
@@ -113,7 +120,7 @@ export function GroupLeadersNavContent({
         </div>
 
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
           <Input
             data-page-search="secondary"
             aria-keyshortcuts="Control+F"
@@ -129,7 +136,7 @@ export function GroupLeadersNavContent({
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5"
               aria-label="সার্চ মুছুন"
             >
-              <X className="size-3" />
+              <CloseIcon className="size-3" />
             </button>
           )}
         </div>
@@ -224,7 +231,7 @@ export function GroupLeadersNavContent({
                           aria-label={`সমস্যা: ${issueSummary.tooltipBn}`}
                           className="relative z-10 inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
                         >
-                          <AlertTriangle className="size-3.5" aria-hidden="true" />
+                          <WarningIcon className="size-3.5" aria-hidden="true" />
                         </span>
                       }
                     />
@@ -283,7 +290,7 @@ export function GroupLeadersNavContent({
                   : "শুধু সমস্যাসহ গ্রুপ দেখাতে ক্লিক করুন"
               }
             >
-              <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+              <WarningIcon className="size-3 shrink-0" aria-hidden="true" />
               <span className="font-mono tabular-nums">
                 {`${enToBnDigits(issuesGroupCount)}টি সমস্যা`}
               </span>
@@ -349,7 +356,7 @@ export function GroupLeadersMobileDrawer({
         aria-label="সকল গ্রুপ তালিকা দেখুন"
       >
         <div className="flex items-center gap-2 truncate">
-          <Users className="size-3.5 text-muted-foreground shrink-0" />
+          <MembersIcon className="size-3.5 text-muted-foreground shrink-0" />
           <span className="text-muted-foreground text-xs">গ্রুপ:</span>
           <span className="font-mono tabular-nums font-semibold px-1.5 py-0.5 rounded-sm border border-border bg-card text-xs shrink-0">
             {currentBadgeSuffix}
@@ -360,7 +367,7 @@ export function GroupLeadersMobileDrawer({
         </div>
         <div className="flex items-center gap-1 shrink-0 text-muted-foreground text-xs font-mono tabular-nums">
           <span>{`${enToBnDigits(groups.length)}টি`}</span>
-          <ChevronRight className="size-3.5" />
+          <ChevronRightIcon className="size-3.5" />
         </div>
       </Button>
 

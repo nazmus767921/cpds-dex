@@ -9,20 +9,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ErrorCircleIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronsUpDownIcon,
+  SpinnerIcon,
+  MembersIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertCircle,
-  Check,
-  ChevronDown,
-  ChevronsUpDown,
-  Loader2,
-  Users,
-} from "lucide-react";
+
 import {
   Collapsible,
   CollapsibleContent,
@@ -127,7 +128,7 @@ export function GroupComboboxSelector({
           >
             {value !== "none" && selectedGroup ? (
               <span className="flex items-center gap-2 truncate min-w-0">
-                <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+                <MembersIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium text-foreground truncate">
                   {t.personForm.leaderPrefix} {selectedGroup.leaderName}
                 </span>
@@ -142,11 +143,11 @@ export function GroupComboboxSelector({
               </span>
             ) : (
               <span className="text-muted-foreground flex items-center gap-2 truncate min-w-0">
-                <Users className="h-4 w-4 text-muted-foreground/60 shrink-0" />
+                <MembersIcon className="h-4 w-4 text-muted-foreground/60 shrink-0" />
                 <span className="truncate">{resolvedEmptyLabel}</span>
               </span>
             )}
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         }
       />
@@ -177,7 +178,7 @@ export function GroupComboboxSelector({
                     {resolvedEmptyLabel}
                   </span>
                   {value === "none" && (
-                    <Check className="h-4 w-4 text-primary shrink-0" />
+                    <CheckIcon className="h-4 w-4 text-primary shrink-0" />
                   )}
                 </CommandItem>
               )}
@@ -207,7 +208,7 @@ export function GroupComboboxSelector({
                       )}
                     </div>
                     {isSelected && (
-                      <Check className="h-4 w-4 text-primary shrink-0" />
+                      <CheckIcon className="h-4 w-4 text-primary shrink-0" />
                     )}
                   </CommandItem>
                 );
@@ -375,7 +376,7 @@ function PersonFormInner({
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
         {serverError && (
           <Alert variant="destructive" className="py-2.5">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorCircleIcon className="h-4 w-4" />
             <AlertDescription className="text-xs sm:text-sm font-medium">
               {serverError}
             </AlertDescription>
@@ -460,7 +461,7 @@ function PersonFormInner({
                   className="text-xs text-destructive flex items-center gap-1 leading-relaxed"
                   aria-live="polite"
                 >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <ErrorCircleIcon className="h-3.5 w-3.5 shrink-0" />
                   <span>{t.personForm.duplicateAnsarIdWarning}</span>
                 </p>
               )}
@@ -533,7 +534,7 @@ function PersonFormInner({
                   groupId !== "none") && (
                   <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                 )}
-              <ChevronDown
+              <ChevronDownIcon
                 aria-hidden="true"
                 className={cn(
                   "h-4 w-4 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none group-hover:text-foreground",
@@ -581,7 +582,7 @@ function PersonFormInner({
                     className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-snug"
                     aria-live="polite"
                   >
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <ErrorCircleIcon className="h-3.5 w-3.5 shrink-0" />
                     <span>{t.people.badgeWarning}</span>
                   </p>
                 )}
@@ -647,7 +648,7 @@ function PersonFormInner({
           >
             {loading ? (
               <span className="flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 {t.personForm.saving}
               </span>
             ) : isEditing ? (

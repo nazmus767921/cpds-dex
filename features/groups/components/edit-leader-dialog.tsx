@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useTransition } from "react";
-import { UserCog, Search, AlertCircle, UserCheck, Loader2, X } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  UserSettingsIcon,
+  SearchIcon,
+  ErrorCircleIcon,
+  UserCheckIcon,
+  SpinnerIcon,
+  CloseIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import {
   updateGroupLeaderAction,
@@ -143,7 +151,7 @@ export function EditLeaderDialog({
           onClick={() => handleOpenChange(true)}
           className="gap-1.5"
         >
-          <UserCog className="h-4 w-4" />
+          <UserSettingsIcon className="h-4 w-4" />
           <span>{t.groupDetails.changeLeader}</span>
         </Button>
       )}
@@ -163,7 +171,7 @@ export function EditLeaderDialog({
           >
             {error && (
               <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+                <ErrorCircleIcon className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
@@ -171,7 +179,7 @@ export function EditLeaderDialog({
             <div className="space-y-2">
               <Label htmlFor="edit-leader-search">{t.groupDetails.searchLeader}</Label>
               <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <SearchIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="edit-leader-search"
                   placeholder={t.groupDetails.searchLeaderPlaceholder}
@@ -180,7 +188,7 @@ export function EditLeaderDialog({
                   className="pl-9 pr-9"
                 />
                 {isSearching ? (
-                  <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                  <SpinnerIcon className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
                 ) : search.trim().length > 0 ? (
                   <button
                     type="button"
@@ -188,7 +196,7 @@ export function EditLeaderDialog({
                     className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground p-0.5 rounded-sm focus-visible:outline-ring"
                     aria-label={t.common.clear}
                   >
-                    <X className="h-4 w-4" />
+                    <CloseIcon className="h-4 w-4" />
                   </button>
                 ) : null}
               </div>
@@ -266,7 +274,7 @@ export function EditLeaderDialog({
                               {candidate.badgeNoOriginal}
                             </Badge>
                           )}
-                          {isSelected && <UserCheck className="h-4 w-4" />}
+                          {isSelected && <UserCheckIcon className="h-4 w-4" />}
                         </div>
                       </button>
                     );

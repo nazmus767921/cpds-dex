@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileSpreadsheet, Eye, PlusCircle } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,6 +10,7 @@ import type { ImportBatchStatus } from "@/server/db/schema/imports";
 import { useI18n } from "@/lib/i18n";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { cn } from "@/lib/utils";
+import { SpreadsheetIcon, EyeIcon, AddCircleIcon } from "@/lib/icons";
 
 export interface BatchItem {
   id: string;
@@ -77,7 +78,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
             href="/imports/new"
             className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-1.5")}
           >
-            <PlusCircle className="size-3.5" />
+            <AddCircleIcon className="size-3.5" />
             {t.nav.importFromFile}
           </Link>
         )}
@@ -99,7 +100,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
             <TableRow className="hover:bg-transparent border-0">
               <TableCell colSpan={6} className="border-0 p-0 text-center align-middle">
                 <EmptyState
-                  icon={FileSpreadsheet}
+                  icon={SpreadsheetIcon}
                   title={t.imports.emptyHistoryTitle}
                   description={t.imports.emptyHistoryDesc}
                   action={
@@ -107,7 +108,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                       ? {
                           label: t.nav.importFromFile,
                           href: "/imports/new",
-                          icon: FileSpreadsheet,
+                          icon: SpreadsheetIcon,
                         }
                       : undefined
                   }
@@ -120,7 +121,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
               <TableRow key={b.id}>
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-2 min-w-0">
-                    <FileSpreadsheet className="size-3.5 text-primary shrink-0" />
+                    <SpreadsheetIcon className="size-3.5 text-primary shrink-0" />
                     <span className="truncate max-w-[240px] sm:max-w-md">{b.sourceFilename}</span>
                   </div>
                 </TableCell>
@@ -140,7 +141,7 @@ export function ImportHistoryTable({ batches, canImport }: ImportHistoryTablePro
                     title={t.imports.viewBatchAction}
                     className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }), "active:scale-[0.92] transition-transform")}
                   >
-                    <Eye className="size-3.5" />
+                    <EyeIcon className="size-3.5" />
                     <span className="sr-only">{t.imports.viewBatchAction}</span>
                   </Link>
                 </TableCell>

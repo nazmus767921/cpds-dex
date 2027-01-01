@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, FileSpreadsheet, SlidersHorizontal } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { ShieldCheckIcon, SpreadsheetIcon, FilterSlidersIcon } from "@/lib/icons";
 
 interface AdminTab {
   titleBn: string;
   titleEn: string;
   href: string;
-  icon: typeof ShieldCheck;
+  icon: typeof ShieldCheckIcon;
 }
 
 const adminTabs: AdminTab[] = [
@@ -18,19 +19,19 @@ const adminTabs: AdminTab[] = [
     titleBn: "সিস্টেম সেটিংস",
     titleEn: "System Settings",
     href: "/settings",
-    icon: SlidersHorizontal,
+    icon: FilterSlidersIcon,
   },
   {
     titleBn: "পদবি ক্যাটালগ",
     titleEn: "Designations",
     href: "/designations",
-    icon: ShieldCheck,
+    icon: ShieldCheckIcon,
   },
   {
     titleBn: "ইম্পোর্ট হিস্টরি",
     titleEn: "Import History",
     href: "/imports",
-    icon: FileSpreadsheet,
+    icon: SpreadsheetIcon,
   },
 ];
 
@@ -72,6 +73,7 @@ export function AdminSubNav() {
               aria-current={isActive ? "page" : undefined}
             >
               <Icon
+                filled={isActive}
                 className={cn(
                   "size-3.5 shrink-0 transition-colors",
                   isActive ? "text-primary" : "text-muted-foreground"

@@ -1,14 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import {
-  Copy,
-  Check,
-  FileSpreadsheet,
-  CheckCircle2,
-  AlertCircle,
-  Hash,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -18,6 +11,14 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import {
+  CopyIcon,
+  CheckIcon,
+  SpreadsheetIcon,
+  CheckCircleIcon,
+  ErrorCircleIcon,
+  HashIcon,
+} from "@/lib/icons";
 import {
   Select,
   SelectContent,
@@ -165,7 +166,7 @@ export function BadgeAuditSection({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Hash className="size-4 text-primary shrink-0" />
+              <HashIcon className="size-4 text-primary shrink-0" />
               <CardTitle className="text-base font-bold text-foreground">
                 {t.reports.badgeAuditTitle}
               </CardTitle>
@@ -251,7 +252,7 @@ export function BadgeAuditSection({
           </div>
         </div>
 
-        {/* Action Bar: View Switcher, Copy & Excel Export */}
+        {/* Action Bar: View Switcher, CopyIcon & Excel Export */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
           <div className="flex items-center gap-1.5 p-1 rounded-md bg-muted/40 border border-border w-fit">
             <Button
@@ -283,9 +284,9 @@ export function BadgeAuditSection({
               disabled={stats.missingCount === 0}
             >
               {hasCopied ? (
-                <Check className="size-3.5 text-[var(--status-success-dot)]" />
+                <CheckIcon className="size-3.5 text-[var(--status-success-dot)]" />
               ) : (
-                <Copy className="size-3.5 text-muted-foreground" />
+                <CopyIcon className="size-3.5 text-muted-foreground" />
               )}
               <span>{hasCopied ? (isEn ? "Copied" : "কপি হয়েছে") : (isEn ? "Copy List" : "কপি করুন")}</span>
             </Button>
@@ -297,7 +298,7 @@ export function BadgeAuditSection({
               onClick={handleDownloadExcel}
               disabled={isExportingExcel || stats.missingCount === 0}
             >
-              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
               <span>{isExportingExcel ? (isEn ? "Exporting..." : "ডাউনলোড হচ্ছে...") : (isEn ? "Excel Export" : "এক্সেল ডাউনলোড")}</span>
             </Button>
           </div>
@@ -306,7 +307,7 @@ export function BadgeAuditSection({
         {/* Missing Badges Display Grid / Chips */}
         {stats.missingCount === 0 ? (
           <div className="p-3.5 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)] flex items-center gap-2.5 text-xs sm:text-sm">
-            <CheckCircle2 className="size-4 shrink-0 text-[var(--status-success-dot)]" />
+            <CheckCircleIcon className="size-4 shrink-0 text-[var(--status-success-dot)]" />
             <span>
               {isEn
                 ? "No sequence gaps found — all badges from 1 to the highest badge number are allocated."

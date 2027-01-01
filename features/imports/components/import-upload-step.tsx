@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { UploadCloud, FileText, AlertCircle, Download } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -11,6 +11,12 @@ import {
   PENDING_IMPORT_FILE_EVENT,
   consumePendingImportFile,
 } from "../lib/pending-import-file";
+import {
+  UploadCloudIcon,
+  FileTextIcon,
+  ErrorCircleIcon,
+  DownloadIcon,
+} from "@/lib/icons";
 import type { ColumnMapping } from "@/domain/imports/column-mapper";
 import { useI18n } from "@/lib/i18n";
 
@@ -136,7 +142,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
         <CardContent className="space-y-6">
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorCircleIcon className="h-4 w-4" />
               <AlertTitle>{locale === "en" ? "Error" : "ত্রুটি"}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
@@ -153,7 +159,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
                 : "border-border hover:bg-muted/30"
             )}
           >
-            <UploadCloud className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <UploadCloudIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
             <div className="space-y-2">
               <label
                 htmlFor="file-upload-input"
@@ -173,7 +179,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
             </div>
             {file && (
               <div className="mt-4 inline-flex items-center gap-2 p-2 px-3 bg-primary/10 rounded-md text-sm font-medium">
-                <FileText className="h-4 w-4 text-primary" />
+                <FileTextIcon className="h-4 w-4 text-primary" />
                 <span>{file.name}</span>
                 <span className="text-muted-foreground text-xs">({(file.size / 1024).toFixed(1)} KB)</span>
               </div>
@@ -188,7 +194,7 @@ export function ImportUploadStep({ onStaged }: ImportUploadStepProps) {
               onClick={downloadSampleCsv}
               className="w-full sm:w-auto"
             >
-              <Download className="h-4 w-4 mr-2" />
+              <DownloadIcon className="h-4 w-4 mr-2" />
               {t.imports.downloadSampleCsv}
             </Button>
 

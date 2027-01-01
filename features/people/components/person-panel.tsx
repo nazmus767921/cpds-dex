@@ -9,6 +9,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  MembersIcon,
+  UserCheckIcon,
+  UserInactiveIcon,
+  ExternalLinkIcon,
+  ArchiveIcon,
+  RefreshIcon,
+  CopyIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  SpinnerIcon,
+  EditIcon,
+  ErrorCircleIcon,
+  FilterSlidersIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MorphIcon } from "@/components/ui/morph-icon";
@@ -34,24 +52,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Users,
-  UserCheck,
-  UserX,
-  ExternalLink,
-  Archive,
-  RefreshCw,
-  Copy,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  Loader2,
-  Pencil,
-  AlertCircle,
-  SlidersHorizontal,
-} from "lucide-react";
+
 import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
 import { DesignationSelect } from "@/features/designations/components/designation-select";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
@@ -415,9 +416,9 @@ function DossierInlineField({
                 )}
                 <MorphIcon iconKey={isPending ? "saving" : "edit"} className="shrink-0">
                   {isPending ? (
-                    <Loader2 className="size-3 animate-spin text-primary shrink-0" />
+                    <SpinnerIcon className="size-3 animate-spin text-primary shrink-0" />
                   ) : (
-                    <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
+                    <EditIcon className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
                   )}
                 </MorphIcon>
               </span>
@@ -425,9 +426,9 @@ function DossierInlineField({
           </button>
         )}
 
-        {/* Right-edge action buttons (Copy / Saving spinner) */}
+        {/* Right-edge action buttons (CopyIcon / Saving spinner) */}
         {isActive && isPending ? (
-          <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
+          <SpinnerIcon className="size-3.5 animate-spin text-primary shrink-0" />
         ) : value ? (
           <div
             data-field-actions="true"
@@ -451,9 +452,9 @@ function DossierInlineField({
             >
               <MorphIcon iconKey={copiedKey === copyId ? "check" : "copy"}>
                 {copiedKey === copyId ? (
-                  <Check className="size-3 text-primary" />
+                  <CheckIcon className="size-3 text-primary" />
                 ) : (
-                  <Copy className="size-3" />
+                  <CopyIcon className="size-3" />
                 )}
               </MorphIcon>
             </Button>
@@ -466,7 +467,7 @@ function DossierInlineField({
           className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-[1.55] pt-0.5"
           aria-live="polite"
         >
-          <AlertCircle className="size-3.5 shrink-0" />
+          <ErrorCircleIcon className="size-3.5 shrink-0" />
           <span>{warningMessage}</span>
         </p>
       )}
@@ -717,11 +718,11 @@ function DossierBadgeInlineField({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <SlidersHorizontal className="size-3.5" />
+            <FilterSlidersIcon className="size-3.5" />
           </button>
 
           {isPending && (
-            <Loader2 className="size-3.5 animate-spin text-primary mr-2 shrink-0" />
+            <SpinnerIcon className="size-3.5 animate-spin text-primary mr-2 shrink-0" />
           )}
         </div>
       ) : (
@@ -773,9 +774,9 @@ function DossierBadgeInlineField({
                 )}
                 <MorphIcon iconKey={isPending ? "saving" : "edit"} className="shrink-0">
                   {isPending ? (
-                    <Loader2 className="size-3 animate-spin text-primary shrink-0" />
+                    <SpinnerIcon className="size-3 animate-spin text-primary shrink-0" />
                   ) : (
-                    <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
+                    <EditIcon className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
                   )}
                 </MorphIcon>
               </span>
@@ -802,9 +803,9 @@ function DossierBadgeInlineField({
               >
                 <MorphIcon iconKey={copiedKey === "badge" ? "check" : "copy"}>
                   {copiedKey === "badge" ? (
-                    <Check className="size-3 text-primary" />
+                    <CheckIcon className="size-3 text-primary" />
                   ) : (
-                    <Copy className="size-3" />
+                    <CopyIcon className="size-3" />
                   )}
                 </MorphIcon>
               </Button>
@@ -818,7 +819,7 @@ function DossierBadgeInlineField({
           className="text-xs text-[var(--status-warning)] flex items-center gap-1 leading-[1.55] pt-0.5"
           aria-live="polite"
         >
-          <AlertCircle className="size-3.5 shrink-0" />
+          <ErrorCircleIcon className="size-3.5 shrink-0" />
           <span>{warningMessage}</span>
         </p>
       )}
@@ -869,11 +870,11 @@ export function PersonPanel({
   // Collapsible organizational placement section (collapsed by default)
   const [isPlacementOpen, setIsPlacementOpen] = useState(false);
 
-  // Archive / Restore Dialog state
+  // ArchiveIcon / Restore Dialog state
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 
-  // Copy-to-clipboard state
+  // CopyIcon-to-clipboard state
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Duplicate warnings state
@@ -1445,9 +1446,9 @@ export function PersonPanel({
                               className="shrink-0"
                             >
                               {isSavingName ? (
-                                <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
+                                <SpinnerIcon className="size-3.5 animate-spin text-primary shrink-0" />
                               ) : (
-                                <Pencil className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/60 transition-opacity shrink-0" />
+                                <EditIcon className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/60 transition-opacity shrink-0" />
                               )}
                             </MorphIcon>
                           )}
@@ -1474,9 +1475,9 @@ export function PersonPanel({
                   >
                     <MorphIcon iconKey={copiedKey === "name" ? "check" : "copy"}>
                       {copiedKey === "name" ? (
-                        <Check className="size-3.5 text-primary" />
+                        <CheckIcon className="size-3.5 text-primary" />
                       ) : (
-                        <Copy className="size-3.5" />
+                        <CopyIcon className="size-3.5" />
                       )}
                     </MorphIcon>
                   </Button>
@@ -1524,7 +1525,7 @@ export function PersonPanel({
                       title={t.dossier.prevPerson}
                       className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-35"
                     >
-                      <ChevronLeft className="size-3.5" />
+                      <ChevronLeftIcon className="size-3.5" />
                     </Button>
                     <span className="text-xs font-mono tabular-nums text-muted-foreground px-1.5 select-none min-w-[3.75rem] text-center">
                       {locale === "en"
@@ -1541,7 +1542,7 @@ export function PersonPanel({
                       title={t.dossier.nextPerson}
                       className="h-6 w-6 text-muted-foreground hover:text-foreground disabled:opacity-35"
                     >
-                      <ChevronRight className="size-3.5" />
+                      <ChevronRightIcon className="size-3.5" />
                     </Button>
                   </div>
                 )}
@@ -1555,7 +1556,7 @@ export function PersonPanel({
                   title={t.dossier.closeModal}
                   className="h-8 w-8 text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-4" />
+                  <CloseIcon className="size-4" />
                 </Button>
               </div>
             </div>
@@ -1699,7 +1700,7 @@ export function PersonPanel({
                 aria-label={`${t.dossier.roleAndTier} & ${t.dossier.groupRoleHeading}`}
               >
                 <div className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0 text-xs">
-                  <Users className="size-3.5 text-primary shrink-0" />
+                  <MembersIcon className="size-3.5 text-primary shrink-0" />
                   <span className="font-medium text-foreground truncate">
                     {localPerson.designationNameBn ??
                       (locale === "en" ? "Ansar" : "আনসার")}
@@ -1742,7 +1743,7 @@ export function PersonPanel({
                         ? "Edit"
                         : "পরিবর্তন"}
                   </span>
-                  <ChevronDown
+                  <ChevronDownIcon
                     className={cn(
                       "size-4 transition-transform duration-150 motion-reduce:transition-none",
                       isPlacementOpen && "rotate-180"
@@ -1825,7 +1826,7 @@ export function PersonPanel({
                   <div className="pt-3 border-t border-border/60 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 px-0.5">
                       <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 leading-[1.55]">
-                        <Users className="size-3.5 text-primary shrink-0" />
+                        <MembersIcon className="size-3.5 text-primary shrink-0" />
                         <span>{t.dossier.groupRoleHeading}</span>
                       </span>
                       {hasActiveGroup && localPerson.activeGroup && (
@@ -1834,7 +1835,7 @@ export function PersonPanel({
                           className="text-xs font-medium text-primary hover:underline inline-flex items-center gap-1 shrink-0"
                         >
                           <span>{t.dossier.viewGroupPage}</span>
-                          <ExternalLink className="size-3" />
+                          <ExternalLinkIcon className="size-3" />
                         </Link>
                       )}
                     </div>
@@ -1842,7 +1843,7 @@ export function PersonPanel({
                     {isLeader ? (
                       <div className="flex items-center justify-between gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-xs">
                         <div className="flex items-center gap-2 font-medium text-foreground">
-                          <UserCheck className="size-4 text-primary shrink-0" />
+                          <UserCheckIcon className="size-4 text-primary shrink-0" />
                           <span>
                             {t.dossier.isGroupLeader}
                             {localPerson.badgeNoOriginal
@@ -1862,7 +1863,7 @@ export function PersonPanel({
                             nativeButton={false}
                             className="shrink-0"
                           >
-                            <ExternalLink className="size-3 mr-1" />
+                            <ExternalLinkIcon className="size-3 mr-1" />
                             {t.dossier.groupRoster}
                           </Button>
                         )}
@@ -1919,7 +1920,7 @@ export function PersonPanel({
                               title={t.dossier.removeMember}
                               className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
                             >
-                              <UserX className="size-4" />
+                              <UserInactiveIcon className="size-4" />
                             </Button>
                           </div>
                         )}
@@ -1989,7 +1990,7 @@ export function PersonPanel({
               </span>
             </div>
 
-            {/* Right: Archive/Restore & Close */}
+            {/* Right: ArchiveIcon/Restore & Close */}
             <div className="flex items-center gap-2 ml-auto">
               {canArchive && (
                 <Button
@@ -2006,12 +2007,12 @@ export function PersonPanel({
                 >
                   {isArchived ? (
                     <>
-                      <RefreshCw className="size-3.5" />
+                      <RefreshIcon className="size-3.5" />
                       {t.dossier.activate}
                     </>
                   ) : (
                     <>
-                      <Archive className="size-3.5" />
+                      <ArchiveIcon className="size-3.5" />
                       {t.dossier.archive}
                     </>
                   )}
@@ -2057,7 +2058,7 @@ export function PersonPanel({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Archive / Restore Confirmation Dialog */}
+      {/* ArchiveIcon / Restore Confirmation Dialog */}
       <AlertDialog open={archiveDialogOpen} onOpenChange={setArchiveDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

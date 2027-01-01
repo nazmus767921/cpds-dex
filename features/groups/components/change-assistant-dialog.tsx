@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ShieldCheck, Search, AlertCircle, UserCheck, ShieldOff } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,6 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ShieldCheckIcon,
+  SearchIcon,
+  ErrorCircleIcon,
+  UserCheckIcon,
+  ShieldOffIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import {
   setAssistantGroupLeaderAction,
@@ -180,14 +187,14 @@ export function ChangeAssistantDialog({
         >
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorCircleIcon className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
           <div className="px-1 pt-1 pb-0.5">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder={t.groupDetails.searchCandidatePlaceholder}
                 value={search}
@@ -256,7 +263,7 @@ export function ChangeAssistantDialog({
                             {candidate.badgeNo}
                           </Badge>
                         )}
-                        {isSelected && <UserCheck className="h-4 w-4" />}
+                        {isSelected && <UserCheckIcon className="h-4 w-4" />}
                       </div>
                     </button>
                   );
@@ -275,7 +282,7 @@ export function ChangeAssistantDialog({
                   disabled={isPending}
                   className="gap-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <ShieldOff className="h-4 w-4" />
+                  <ShieldOffIcon className="h-4 w-4" />
                   <span>{t.groupDetails.removeAssistantAction}</span>
                 </Button>
               )}
@@ -294,7 +301,7 @@ export function ChangeAssistantDialog({
                 disabled={isPending || !selectedPersonId}
                 className="gap-1.5"
               >
-                <ShieldCheck className="h-4 w-4" />
+                <ShieldCheckIcon className="h-4 w-4" />
                 <span>{isPending ? t.groupDetails.assigning : t.groupDetails.assignAssistantButton}</span>
               </Button>
             </div>

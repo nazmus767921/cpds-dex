@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Edit3, AlertCircle } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { EditIcon, ErrorCircleIcon } from "@/lib/icons";
 import { updateGroupExportSlugAction } from "../actions/group-actions";
 import { useI18n } from "@/lib/i18n";
 
@@ -91,7 +92,7 @@ export function EditSlugDialog({
           onClick={() => handleOpenChange(true)}
           className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
         >
-          <Edit3 className="h-3.5 w-3.5 mr-1" />
+          <EditIcon className="h-3.5 w-3.5 mr-1" />
           {t.groupDetails.changeSlug}
         </Button>
       )}
@@ -108,7 +109,7 @@ export function EditSlugDialog({
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+                <ErrorCircleIcon className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}

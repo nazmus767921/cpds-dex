@@ -10,19 +10,20 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  SwapIcon,
+  ExternalLinkIcon,
+  SpinnerIcon,
+  ShieldAlertIcon,
+  DeleteIcon,
+  WarningIcon,
+  UserCheckIcon,
+  CrownIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  ArrowRightLeft,
-  ExternalLink,
-  Loader2,
-  ShieldAlert,
-  Trash2,
-  AlertTriangle,
-  UserCheck,
-  Crown,
-} from "lucide-react";
+
 import { toast } from "sonner";
 import type { ExpressCheckinConflict } from "@/features/groups/actions/express-checkin-actions";
 import {
@@ -196,16 +197,16 @@ export function ExpressCheckinConflictDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold leading-snug">
             {heading.icon === "transfer" && (
-              <ArrowRightLeft className="size-4 text-primary shrink-0" aria-hidden="true" />
+              <SwapIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
             )}
             {heading.icon === "current" && (
-              <UserCheck className="size-4 text-primary shrink-0" aria-hidden="true" />
+              <UserCheckIcon className="size-4 text-primary shrink-0" aria-hidden="true" />
             )}
             {heading.icon === "leader" && (
-              <Crown className="size-4 text-foreground shrink-0" aria-hidden="true" />
+              <CrownIcon className="size-4 text-foreground shrink-0" aria-hidden="true" />
             )}
             {heading.icon === "restricted" && (
-              <ShieldAlert className="size-4 text-destructive shrink-0" aria-hidden="true" />
+              <ShieldAlertIcon className="size-4 text-destructive shrink-0" aria-hidden="true" />
             )}
             <span>{heading.title}</span>
           </DialogTitle>
@@ -280,7 +281,7 @@ export function ExpressCheckinConflictDialog({
           {/* Assistant Group Leader Vacancy Notice */}
           {isSourceAssistantLeader && (
             <Alert variant="warning">
-              <AlertTriangle className="size-4" aria-hidden="true" />
+              <WarningIcon className="size-4" aria-hidden="true" />
               <AlertDescription className="text-xs leading-relaxed">
                 ইনি পূর্ববর্তী গ্রুপের সহকারী গ্রুপ প্রধান। স্থানান্তর করলে পূর্ববর্তী
                 গ্রুপে সহকারী গ্রুপ প্রধানের পদ শূন্য থাকবে।
@@ -291,7 +292,7 @@ export function ExpressCheckinConflictDialog({
           {/* Confirmation notice for removing from current group */}
           {conflict.type === "already_in_current_group" && confirmingRemove && (
             <Alert variant="destructive">
-              <AlertTriangle className="size-4" aria-hidden="true" />
+              <WarningIcon className="size-4" aria-hidden="true" />
               <AlertDescription className="text-xs leading-relaxed">
                 আপনি কি নিশ্চিত যে <strong>{person.fullName}</strong>-কে এই গ্রুপ থেকে
                 অপসারণ করতে চান?
@@ -327,12 +328,12 @@ export function ExpressCheckinConflictDialog({
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
                     স্থানান্তর হচ্ছে...
                   </>
                 ) : (
                   <>
-                    <ArrowRightLeft className="size-4" aria-hidden="true" />
+                    <SwapIcon className="size-4" aria-hidden="true" />
                     বর্তমান গ্রুপে স্থানান্তর করুন
                   </>
                 )}
@@ -349,7 +350,7 @@ export function ExpressCheckinConflictDialog({
                 onClick={() => setConfirmingRemove(true)}
                 disabled={isPending}
               >
-                <Trash2 className="size-4" aria-hidden="true" />
+                <DeleteIcon className="size-4" aria-hidden="true" />
                 গ্রুপ থেকে অপসারণ করুন
               </Button>
               <Button type="button" onClick={() => onOpenChange(false)}>
@@ -376,12 +377,12 @@ export function ExpressCheckinConflictDialog({
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <SpinnerIcon className="size-4 animate-spin" aria-hidden="true" />
                     অপসারণ হচ্ছে...
                   </>
                 ) : (
                   <>
-                    <Trash2 className="size-4" aria-hidden="true" />
+                    <DeleteIcon className="size-4" aria-hidden="true" />
                     অপসারণ নিশ্চিত করুন
                   </>
                 )}
@@ -402,7 +403,7 @@ export function ExpressCheckinConflictDialog({
                     />
                   }
                 >
-                  <ExternalLink className="size-4" aria-hidden="true" />
+                  <ExternalLinkIcon className="size-4" aria-hidden="true" />
                   গ্রুপটি দেখুন
                 </Button>
               )}

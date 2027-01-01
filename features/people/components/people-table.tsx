@@ -12,6 +12,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  EditIcon,
+  ArchiveIcon,
+  MembersIcon,
+  UserAddIcon,
+  CopyIcon,
+  PhoneIcon,
+  AwardIcon,
+  ChevronsUpDownIcon,
+  CloseIcon,
+  CheckIcon,
+  EyeIcon,
+  LockIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -63,20 +77,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Edit,
-  Archive,
-  Users,
-  UserPlus,
-  Copy,
-  Phone,
-  Award,
-  ChevronsUpDown,
-  X,
-  Check,
-  Eye,
-  Lock,
-} from "lucide-react";
+
 import { toast } from "sonner";
 import {
   getBadgeColorClass,
@@ -263,7 +264,7 @@ function InlineBadgeColorSelector({
                   <div className="flex flex-col flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {occupiedByOther && (
-                        <Lock
+                        <LockIcon
                           aria-hidden="true"
                           className="size-3 shrink-0 text-muted-foreground"
                         />
@@ -298,7 +299,7 @@ function InlineBadgeColorSelector({
                     </span>
                     <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
                       {isSelected && (
-                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                        <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />
                       )}
                     </span>
                   </div>
@@ -343,7 +344,7 @@ function InlineBadgeColorSelector({
                     </span>
                     <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
                       {isSelected && (
-                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                        <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />
                       )}
                     </span>
                   </div>
@@ -383,7 +384,7 @@ function InlineBadgeColorSelector({
                     </span>
                     <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
                       {isSelected && (
-                        <Check aria-hidden="true" className="size-3.5 text-primary" />
+                        <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />
                       )}
                     </span>
                   </div>
@@ -416,7 +417,7 @@ function InlineBadgeColorSelector({
               </span>
               <span aria-hidden="true" className="flex size-3.5 shrink-0 items-center justify-center">
                 {!person.designationId && (
-                  <Check aria-hidden="true" className="size-3.5 text-primary" />
+                  <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />
                 )}
               </span>
             </div>
@@ -468,7 +469,7 @@ function InlineGroupSelect({
           href={`/groups/${person.activeGroup.groupId}`}
           className="inline-flex items-center gap-1.5 hover:underline text-xs text-foreground group max-w-full truncate"
         >
-          <Users className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
+          <MembersIcon className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary shrink-0" />
           <span className="font-medium group-hover:text-primary truncate">
             {person.activeGroup.leaderName}
           </span>
@@ -606,7 +607,7 @@ function InlineGroupSelect({
             >
               {person.activeGroup ? (
                 <span className="flex items-center gap-1 truncate min-w-0">
-                  <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <MembersIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span className="font-medium truncate">
                     {person.activeGroup.leaderName}
                   </span>
@@ -624,7 +625,7 @@ function InlineGroupSelect({
               ) : (
                 <span className="flex items-center gap-1 text-muted-foreground">
                   <span>{locale === "en" ? "No group" : "গ্রুপ নেই"}</span>
-                  <ChevronsUpDown className="h-3 w-3 opacity-50 shrink-0" />
+                  <ChevronsUpDownIcon className="h-3 w-3 opacity-50 shrink-0" />
                 </span>
               )}
             </button>
@@ -639,7 +640,7 @@ function InlineGroupSelect({
             aria-label={locale === "en" ? "Remove from group" : "গ্রুপ থেকে অপসারণ করুন"}
             className="h-5 w-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X className="h-3 w-3" />
+            <CloseIcon className="h-3 w-3" />
           </button>
         )}
       </div>
@@ -691,7 +692,7 @@ function InlineGroupSelect({
                     className="flex items-center justify-between text-xs py-1.5 px-2 cursor-pointer rounded"
                   >
                     <div className="flex items-center gap-1.5 truncate min-w-0">
-                      <Users className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      <MembersIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="font-medium truncate">{g.leaderName}</span>
                       {g.leaderBadge && (
                         <span className="font-mono text-xs text-muted-foreground shrink-0">
@@ -700,7 +701,7 @@ function InlineGroupSelect({
                       )}
                     </div>
                     {isSelected && (
-                      <Check className="h-3.5 w-3.5 text-primary shrink-0 ml-1" />
+                      <CheckIcon className="h-3.5 w-3.5 text-primary shrink-0 ml-1" />
                     )}
                   </CommandItem>
                 );
@@ -930,7 +931,7 @@ export function PeopleTable({
               >
                 <div className="flex h-full min-h-[260px] w-full items-center justify-center">
                   <EmptyState
-                    icon={Users}
+                    icon={MembersIcon}
                     title={t("common.empty", "কোনো আনসার পাওয়া যায়নি")}
                     description={
                       locale === "en"
@@ -942,7 +943,7 @@ export function PeopleTable({
                         ? {
                             label: t("people.addNew", "নতুন আনসার নিবন্ধন"),
                             href: "/people?action=new",
-                            icon: UserPlus,
+                            icon: UserAddIcon,
                           }
                         : undefined
                     }
@@ -1188,7 +1189,7 @@ export function PeopleTable({
                       }
                       className="inline-flex size-7 items-center justify-center rounded-sm text-muted-foreground/70 hover:text-foreground hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                     >
-                      <Eye className="size-3.5" aria-hidden="true" />
+                      <EyeIcon className="size-3.5" aria-hidden="true" />
                     </button>
                   </TableCell>
                 </ContextMenuTrigger>
@@ -1202,7 +1203,7 @@ export function PeopleTable({
                       onClick={() => onView(person)}
                       className="cursor-pointer gap-2"
                     >
-                      <Eye className="size-3.5 text-muted-foreground" />
+                      <EyeIcon className="size-3.5 text-muted-foreground" />
                       <span>
                         {locale === "en" ? "Open Dossier" : "বিস্তারিত ডসিয়ার দেখুন"}
                       </span>
@@ -1212,7 +1213,7 @@ export function PeopleTable({
                         onClick={() => onEdit(person)}
                         className="cursor-pointer gap-2"
                       >
-                        <Edit className="size-3.5 text-muted-foreground" />
+                        <EditIcon className="size-3.5 text-muted-foreground" />
                         <span>
                           {locale === "en" ? "Edit Full Form" : "ফর্মে সম্পাদনা করুন"}
                         </span>
@@ -1236,7 +1237,7 @@ export function PeopleTable({
                         }}
                         className="cursor-pointer gap-2"
                       >
-                        <Copy className="size-3.5 text-muted-foreground" />
+                        <CopyIcon className="size-3.5 text-muted-foreground" />
                         <span>
                           {locale === "en" ? "Copy Ansar ID" : "আইডি নম্বর কপি"}
                         </span>
@@ -1255,7 +1256,7 @@ export function PeopleTable({
                         }}
                         className="cursor-pointer gap-2"
                       >
-                        <Award className="size-3.5 text-muted-foreground" />
+                        <AwardIcon className="size-3.5 text-muted-foreground" />
                         <span>
                           {locale === "en" ? "Copy Badge No" : "ব্যাজ নম্বর কপি"}
                         </span>
@@ -1274,7 +1275,7 @@ export function PeopleTable({
                         }}
                         className="cursor-pointer gap-2"
                       >
-                        <Phone className="size-3.5 text-muted-foreground" />
+                        <PhoneIcon className="size-3.5 text-muted-foreground" />
                         <span>
                           {locale === "en" ? "Copy Mobile No" : "মোবাইল নম্বর কপি"}
                         </span>
@@ -1294,7 +1295,7 @@ export function PeopleTable({
                             />
                           }
                         >
-                          <Users className="size-3.5 text-muted-foreground shrink-0" />
+                          <MembersIcon className="size-3.5 text-muted-foreground shrink-0" />
                           <span className="truncate">
                             {locale === "en"
                               ? `Go to Group Roster (${person.activeGroup.leaderName})`
@@ -1314,7 +1315,7 @@ export function PeopleTable({
                           onClick={() => onArchive(person)}
                           className="cursor-pointer gap-2"
                         >
-                          <Archive className="size-3.5" />
+                          <ArchiveIcon className="size-3.5" />
                           <span>
                             {isArchived
                               ? locale === "en"

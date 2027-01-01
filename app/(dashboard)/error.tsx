@@ -2,9 +2,10 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { AlertCircle, RefreshCw, LayoutDashboard } from "lucide-react"
+
 import { Card, CardContent } from "@/components/ui/card"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { ErrorCircleIcon, RefreshIcon, DashboardIcon } from "@/lib/icons";
 
 export default function DashboardError({
   error,
@@ -27,7 +28,7 @@ export default function DashboardError({
       <Card className="w-full max-w-lg border-border">
         <CardContent className="p-6 sm:p-8 text-center space-y-4">
           <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-destructive/10 text-destructive">
-            <AlertCircle className="size-6" aria-hidden="true" />
+            <ErrorCircleIcon className="size-6" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
@@ -58,14 +59,14 @@ export default function DashboardError({
               size="sm"
               className="w-full sm:w-auto gap-1.5"
             >
-              <RefreshCw className="size-3.5" aria-hidden="true" />
+              <RefreshIcon className="size-3.5" aria-hidden="true" />
               <span>পুনরায় চেষ্টা করুন</span>
             </Button>
             <Link
               href="/dashboard"
               className={buttonVariants({ variant: "outline", size: "sm", className: "w-full sm:w-auto gap-1.5" })}
             >
-              <LayoutDashboard className="size-3.5" aria-hidden="true" />
+              <DashboardIcon className="size-3.5" aria-hidden="true" />
               <span>মূল ড্যাশবোর্ড</span>
             </Link>
           </div>

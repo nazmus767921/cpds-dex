@@ -3,12 +3,7 @@
 import { useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,6 +19,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  ErrorCircleIcon,
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  WarningIcon,
+} from "@/lib/icons";
 import type { BatchValidationSummary, ImportRowState, RowIssue } from "@/domain/imports/row-validator";
 import { commitBatchAction, cancelBatchAction } from "../actions/import-actions";
 import { useI18n } from "@/lib/i18n";
@@ -204,7 +205,7 @@ export function ImportPreviewStep({
 
       {error && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorCircleIcon className="h-4 w-4" />
           <AlertTitle>{t.imports.errorAlertTitle}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -212,7 +213,7 @@ export function ImportPreviewStep({
 
       {/* Partial import explanation banner */}
       <Alert className="bg-muted/50 border-border">
-        <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
+        <WarningIcon className="h-4 w-4 text-[var(--status-warning)]" />
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-2">
           <div>
             <AlertTitle className="text-sm font-semibold">{t.imports.partialPolicyTitle}</AlertTitle>
@@ -332,7 +333,7 @@ export function ImportPreviewStep({
                               </ul>
                             ) : (
                               <span className="text-[var(--status-success)] flex items-center gap-1">
-                                <CheckCircle2 className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
+                                <CheckCircleIcon className="h-3.5 w-3.5 inline" /> {t.imports.validDataBadge}
                               </span>
                             )}
                           </TableCell>
@@ -359,7 +360,7 @@ export function ImportPreviewStep({
                 onClick={onBack}
                 disabled={isCommitting || isCancelling}
               >
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowLeftIcon className="h-4 w-4 mr-2" />
                 {t.imports.changeMappingBtn}
               </Button>
               <Button

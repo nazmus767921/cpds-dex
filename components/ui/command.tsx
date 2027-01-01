@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { SearchIcon } from "lucide-react"
+import { SearchIcon } from "@/lib/icons";
 
 function Command({
   className,

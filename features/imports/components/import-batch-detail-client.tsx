@@ -5,22 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  Columns3,
-  Eye,
-  FileSpreadsheet,
-  Info,
-  Loader2,
-  PlusCircle,
-  Search,
-  Users,
-  X,
-  XCircle,
-} from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +17,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  ErrorCircleIcon,
+  WarningIcon,
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  ColumnsIcon,
+  EyeIcon,
+  SpreadsheetIcon,
+  InfoIcon,
+  SpinnerIcon,
+  AddCircleIcon,
+  SearchIcon,
+  MembersIcon,
+  CloseIcon,
+  CloseCircleIcon,
+} from "@/lib/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -487,9 +488,9 @@ export function ImportBatchDetailClient({
                   )}
                 >
                   {issue.severity === "warning" ? (
-                    <AlertTriangle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                    <WarningIcon className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                    <ErrorCircleIcon className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                   )}
                   <span>{issue.message_bn}</span>
                 </li>
@@ -497,7 +498,7 @@ export function ImportBatchDetailClient({
             </ul>
           ) : (
             <span className="text-[var(--status-success)] inline-flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
               {t.imports.validDataBadge}
             </span>
           )}
@@ -511,7 +512,7 @@ export function ImportBatchDetailClient({
             aria-label={`${t.imports.inspectRowAction} #${r.rowNumber}`}
             title={t.imports.inspectRowAction}
           >
-            <Eye className="size-3.5" />
+            <EyeIcon className="size-3.5" />
           </Button>
         </TableCell>
       </TableRow>
@@ -532,13 +533,13 @@ export function ImportBatchDetailClient({
               )}
               aria-label={t.imports.backToHistory}
             >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">{t.imports.backToHistory}</span>
             </Link>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <FileSpreadsheet
+                <SpreadsheetIcon
                   className="size-4 text-primary shrink-0"
                   aria-hidden="true"
                 />
@@ -580,7 +581,7 @@ export function ImportBatchDetailClient({
                   disabled={isCommitting || isCancelling}
                   className="gap-1.5 text-muted-foreground hover:text-destructive hover:border-destructive/40"
                 >
-                  <XCircle className="size-3.5" aria-hidden="true" />
+                  <CloseCircleIcon className="size-3.5" aria-hidden="true" />
                   {t.imports.cancelImportBtn}
                 </Button>
                 <Button
@@ -593,12 +594,12 @@ export function ImportBatchDetailClient({
                 >
                   {isCommitting ? (
                     <>
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      <SpinnerIcon className="size-3.5 animate-spin" aria-hidden="true" />
                       {t.imports.savingCommit}
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                      <CheckCircleIcon className="size-3.5" aria-hidden="true" />
                       {t.imports.commitActionBtn.replace(
                         "{count}",
                         fmtNum(eligibleToCommitCount)
@@ -618,7 +619,7 @@ export function ImportBatchDetailClient({
                     "gap-1.5"
                   )}
                 >
-                  <Users className="size-3.5" aria-hidden="true" />
+                  <MembersIcon className="size-3.5" aria-hidden="true" />
                   {t.imports.goToPeopleList}
                 </Link>
                 {canManage && (
@@ -629,7 +630,7 @@ export function ImportBatchDetailClient({
                       "gap-1.5"
                     )}
                   >
-                    <PlusCircle className="size-3.5" aria-hidden="true" />
+                    <AddCircleIcon className="size-3.5" aria-hidden="true" />
                     {t.imports.newImport}
                   </Link>
                 )}
@@ -647,7 +648,7 @@ export function ImportBatchDetailClient({
                     "gap-1.5"
                   )}
                 >
-                  <PlusCircle className="size-3.5" aria-hidden="true" />
+                  <AddCircleIcon className="size-3.5" aria-hidden="true" />
                   {t.imports.newImport}
                 </Link>
               )}
@@ -721,9 +722,9 @@ export function ImportBatchDetailClient({
             )}
           >
             {eligibleToCommitCount > 0 ? (
-              <Info className="size-3.5 shrink-0" aria-hidden="true" />
+              <InfoIcon className="size-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+              <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             )}
             <span className="font-medium leading-snug">
               {eligibleToCommitCount > 0
@@ -736,7 +737,7 @@ export function ImportBatchDetailClient({
           </div>
         )}
 
-        {/* 4. Integrated Filter & Search Toolbar */}
+        {/* 4. Integrated Filter & SearchIcon Toolbar */}
         <div className="command-sheet-toolbar gap-2">
           <div
             className="flex flex-wrap items-center gap-1"
@@ -801,7 +802,7 @@ export function ImportBatchDetailClient({
                     />
                   }
                 >
-                  <Columns3 className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  <ColumnsIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   <span className="hidden md:inline">{t.imports.columnMappingBtn}</span>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-72 p-3">
@@ -828,7 +829,7 @@ export function ImportBatchDetailClient({
             )}
 
             <div className="relative flex-1 sm:w-64">
-              <Search
+              <SearchIcon
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -847,7 +848,7 @@ export function ImportBatchDetailClient({
                   aria-label={t.imports.clearFiltersBtn}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <X className="size-3.5" aria-hidden="true" />
+                  <CloseIcon className="size-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -1082,9 +1083,9 @@ export function ImportBatchDetailClient({
                           )}
                         >
                           {issue.severity === "warning" ? (
-                            <AlertTriangle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                            <WarningIcon className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                           ) : (
-                            <AlertCircle className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                            <ErrorCircleIcon className="size-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                           )}
                           <span>{issue.message_bn}</span>
                         </li>
@@ -1092,7 +1093,7 @@ export function ImportBatchDetailClient({
                     </ul>
                   ) : (
                     <div className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2 text-xs text-[var(--status-success)] inline-flex items-center gap-1.5 w-full">
-                      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                      <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
                       {t.imports.validDataBadge}
                     </div>
                   )}

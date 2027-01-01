@@ -8,6 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  BackupRestoreIcon,
+  DownloadIcon,
+  UploadIcon,
+  ChevronDownIcon,
+  RefreshIcon,
+  WarningIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,14 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  DatabaseBackup,
-  Download,
-  Upload,
-  ChevronDown,
-  RefreshCw,
-  AlertTriangle,
-} from "lucide-react";
+
 import { useI18n } from "@/lib/i18n/context";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { restoreDatabaseBackupAction } from "@/features/settings/actions/system-settings-actions";
@@ -153,9 +154,9 @@ export function BackupRestoreDropdown({
                   : "ব্যাকআপ ও রিস্টোর অপশন"
               }
             >
-              <DatabaseBackup className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <BackupRestoreIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
               <span>{isEn ? "Backup & Restore" : "ব্যাকআপ ও রিস্টোর"}</span>
-              <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+              <ChevronDownIcon className="size-3.5 opacity-60" aria-hidden="true" />
             </Button>
           }
         />
@@ -165,14 +166,14 @@ export function BackupRestoreDropdown({
               render={<a href="/api/backup/export" download />}
               className="cursor-pointer gap-2"
             >
-              <Download className="size-4 text-primary" aria-hidden="true" />
+              <DownloadIcon className="size-4 text-primary" aria-hidden="true" />
               <span>{isEn ? "Save Backup File" : "ব্যাকআপ সংরক্ষণ"}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => fileInputRef.current?.click()}
               className="cursor-pointer gap-2"
             >
-              <Upload className="size-4 text-[var(--status-warning)]" aria-hidden="true" />
+              <UploadIcon className="size-4 text-[var(--status-warning)]" aria-hidden="true" />
               <span>{isEn ? "Restore Backup…" : "ব্যাকআপ পুনরুদ্ধার…"}</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -183,7 +184,7 @@ export function BackupRestoreDropdown({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-              <AlertTriangle className="size-5 text-[var(--status-warning)]" aria-hidden="true" />
+              <WarningIcon className="size-5 text-[var(--status-warning)]" aria-hidden="true" />
               <span>{t.settings.restoreBackupTitle}</span>
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
@@ -241,7 +242,7 @@ export function BackupRestoreDropdown({
               className="gap-1.5"
             >
               {isRestoring && (
-                <RefreshCw className="size-3.5 animate-spin" aria-hidden="true" />
+                <RefreshIcon className="size-3.5 animate-spin" aria-hidden="true" />
               )}
               <span>{t.settings.restoreBackupConfirmBtn}</span>
             </Button>

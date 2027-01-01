@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, X, Loader2, UserPlus, Users } from "lucide-react";
+
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  SearchIcon,
+  CloseIcon,
+  SpinnerIcon,
+  UserAddIcon,
+  MembersIcon,
+} from "@/lib/icons";
 import {
   Command,
   CommandEmpty,
@@ -232,7 +239,7 @@ export function AddMemberDialog({
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-0.5 min-w-0">
               <DialogTitle className="flex items-center gap-2 text-base font-semibold leading-snug text-foreground">
-                <UserPlus
+                <UserAddIcon
                   className="size-4.5 shrink-0 text-primary"
                   strokeWidth={2}
                   aria-hidden="true"
@@ -257,10 +264,10 @@ export function AddMemberDialog({
           </div>
         </DialogHeader>
 
-        {/* Search Input */}
+        {/* SearchIcon Input */}
         <div className="px-5 pb-3">
           <div className="relative flex items-center">
-            <Search
+            <SearchIcon
               className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
               aria-hidden="true"
             />
@@ -274,7 +281,7 @@ export function AddMemberDialog({
               autoFocus
             />
             {isSearching ? (
-              <Loader2
+              <SpinnerIcon
                 className="pointer-events-none absolute right-3 size-4 animate-spin text-muted-foreground"
                 aria-hidden="true"
               />
@@ -285,7 +292,7 @@ export function AddMemberDialog({
                 aria-label={isEn ? "Clear search" : "অনুসন্ধান মুছুন"}
                 className="absolute right-1.5 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="size-3.5" />
+                <CloseIcon className="size-3.5" />
               </button>
             ) : null}
           </div>
@@ -330,7 +337,7 @@ export function AddMemberDialog({
                       className="ml-0.5 inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label={`${t.common.delete} ${p.fullName}`}
                     >
-                      <X className="size-3" />
+                      <CloseIcon className="size-3" />
                     </button>
                   </Badge>
                 ))}
@@ -398,13 +405,13 @@ export function AddMemberDialog({
             <CommandList className="max-h-[300px] overflow-y-auto p-0 [scrollbar-width:thin]">
               {isSearching ? (
                 <div className="flex items-center justify-center py-12 px-5 text-xs text-muted-foreground gap-2">
-                  <Loader2 className="size-4 animate-spin text-primary" />
+                  <SpinnerIcon className="size-4 animate-spin text-primary" />
                   <span>{t.command.searching}</span>
                 </div>
               ) : candidates.length === 0 ? (
                 <CommandEmpty className="py-10 px-5 text-center">
                   <div className="flex flex-col items-center gap-2">
-                    <Users
+                    <MembersIcon
                       className="size-5 text-muted-foreground/60"
                       aria-hidden="true"
                     />
@@ -572,9 +579,9 @@ export function AddMemberDialog({
               className="gap-1.5 motion-safe:active:scale-[0.96] transition-transform"
             >
               {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
+                <SpinnerIcon className="size-4 animate-spin" />
               ) : (
-                <UserPlus className="size-4" />
+                <UserAddIcon className="size-4" />
               )}
               <span className="tabular-nums">
                 {selectedPersons.length > 0

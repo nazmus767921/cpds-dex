@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { FileQuestion, LayoutDashboard } from "lucide-react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { FileQuestionIcon, DashboardIcon } from "@/lib/icons";
 
 export default function RootNotFound() {
   return (
@@ -9,7 +10,7 @@ export default function RootNotFound() {
       <Card className="w-full max-w-md border-border">
         <CardContent className="p-6 sm:p-8 text-center space-y-4">
           <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <FileQuestion className="size-6 text-foreground" aria-hidden="true" />
+            <FileQuestionIcon className="size-6 text-foreground" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
@@ -33,7 +34,7 @@ export default function RootNotFound() {
                 className: "w-full sm:w-auto gap-1.5",
               })}
             >
-              <LayoutDashboard className="size-3.5" aria-hidden="true" />
+              <DashboardIcon className="size-3.5" aria-hidden="true" />
               <span>হোমে ফিরে যান</span>
             </Link>
           </div>

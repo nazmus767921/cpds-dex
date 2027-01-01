@@ -2,13 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import {
-  Download,
-  ChevronDown,
-  FileDown,
-  FileSpreadsheet,
-  Printer,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +12,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  DownloadIcon,
+  ChevronDownIcon,
+  FileDownloadIcon,
+  SpreadsheetIcon,
+  PrinterIcon,
+} from "@/lib/icons";
 import { defaultReportMetadata } from "@/features/reports/schemas/report-export-schema";
 import { downloadReportFile } from "@/features/reports/lib/download-report";
 import { printReportFile } from "@/features/reports/lib/print-report";
@@ -87,9 +88,9 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="gap-1.5 font-medium text-xs sm:text-sm h-9"
             >
-              <Download className="h-4 w-4 text-primary" />
+              <DownloadIcon className="h-4 w-4 text-primary" />
               <span>{t.common.download}</span>
-              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+              <ChevronDownIcon className="h-3.5 w-3.5 opacity-60" />
             </Button>
           }
         />
@@ -100,7 +101,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <FileDown className="h-4 w-4 text-muted-foreground" />
+              <FileDownloadIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.exportPdf}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -108,7 +109,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+              <SpreadsheetIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.exportExcel}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -117,7 +118,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <Printer className="h-4 w-4 text-muted-foreground" />
+              <PrinterIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.reports.printPreview}</span>
             </DropdownMenuItem>
           </DropdownMenuGroup>

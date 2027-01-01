@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Lock } from "lucide-react";
+
 import { cn } from "cn";
 import {
   Select,
@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { LockIcon } from "@/lib/icons";
 import { getBadgeColorClass, getBadgeDotColorClass } from "@/lib/badge-colors";
 import {
   isDesignationOccupiedByOther,
@@ -177,7 +178,7 @@ export function DesignationSelect({
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span className="flex items-center gap-1.5 min-w-0">
                         {occupiedByOther && (
-                          <Lock
+                          <LockIcon
                             aria-hidden="true"
                             className="size-3 shrink-0 text-muted-foreground"
                           />

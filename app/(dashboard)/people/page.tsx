@@ -10,11 +10,17 @@ import {
   getCachedActiveGroupsSummary,
   getCachedCurrentReportEvent,
 } from "@/server/cache/queries";
+import {
+  DownloadIcon,
+  SpreadsheetIcon,
+  AddIcon,
+  SearchIcon,
+} from "@/lib/icons";
 import { PeopleDirectoryClient } from "@/features/people/components/people-directory-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, FileSpreadsheet, Plus, Search } from "lucide-react";
+
 import type { PersonItem } from "@/features/people/components/person-panel";
 import type { DesignationOption } from "@/features/people/components/person-sheet-form";
 import {
@@ -69,7 +75,7 @@ function PeopleDirectoryShellSkeleton() {
 
           <div className="flex flex-wrap items-center gap-1.5">
             <Button variant="outline" size="sm" disabled>
-              <Download className="size-3.5 text-muted-foreground" />
+              <DownloadIcon className="size-3.5 text-muted-foreground" />
               এক্সপোর্ট CSV
             </Button>
 
@@ -79,23 +85,23 @@ function PeopleDirectoryShellSkeleton() {
               render={<Link href="/imports/new" />}
               nativeButton={false}
             >
-              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
               ফাইল থেকে আনুন
             </Button>
 
             <Button size="sm" disabled>
-              <Plus className="size-3.5" />
+              <AddIcon className="size-3.5" />
               নতুন আনসার
             </Button>
           </div>
         </div>
 
-        {/* Strip 2: Fused Search & Quick Filter Toolbar */}
+        {/* Strip 2: Fused SearchIcon & Quick Filter Toolbar */}
         <div className="command-sheet-toolbar shrink-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between w-full">
             <div className="relative flex-1 sm:max-w-xs">
               <div className="h-8 w-full rounded-md border border-input bg-card flex items-center px-2.5 text-muted-foreground text-xs sm:text-sm">
-                <Search className="size-3.5 shrink-0 mr-2 text-muted-foreground/60" />
+                <SearchIcon className="size-3.5 shrink-0 mr-2 text-muted-foreground/60" />
                 <span className="truncate">নাম, আনসার আইডি, মোবাইল, ব্যাজ...</span>
               </div>
             </div>

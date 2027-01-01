@@ -1,15 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import {
-  ShieldAlert,
-  Building2,
-  Calendar,
-  Edit2,
-  Eye,
-  FileText,
-  FileSpreadsheet,
-  Archive,
-} from "lucide-react";
+
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import {
@@ -18,6 +9,16 @@ import {
   getCachedAllGroupsReportData,
   getCachedReportRuns,
 } from "@/server/cache/queries";
+import {
+  ShieldAlertIcon,
+  BuildingIcon,
+  CalendarIcon,
+  EditIcon,
+  EyeIcon,
+  FileTextIcon,
+  SpreadsheetIcon,
+  ArchiveIcon,
+} from "@/lib/icons";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { ReportCentreView } from "@/features/reports/components/report-centre-view";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -45,12 +46,12 @@ function ReportCentreSkeleton() {
             <Skeleton className="h-4 w-36 rounded-sm" />
             <span className="hidden md:inline text-border" aria-hidden="true">·</span>
             <span className="hidden md:inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Building2 className="size-3 text-muted-foreground/70" />
+              <BuildingIcon className="size-3 text-muted-foreground/70" />
               <Skeleton className="h-3.5 w-24 rounded-sm" />
             </span>
             <span className="hidden sm:inline text-border" aria-hidden="true">·</span>
             <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono tabular-nums text-muted-foreground">
-              <Calendar className="size-3 text-muted-foreground/70" />
+              <CalendarIcon className="size-3 text-muted-foreground/70" />
               <Skeleton className="h-3.5 w-20 rounded-sm" />
             </span>
           </div>
@@ -58,7 +59,7 @@ function ReportCentreSkeleton() {
           <div className="flex items-center gap-1.5 shrink-0">
             <Skeleton className="h-8 w-20 rounded-[4px]" />
             <Button variant="outline" size="sm" disabled className="gap-1.5">
-              <Edit2 className="size-3.5 text-muted-foreground" />
+              <EditIcon className="size-3.5 text-muted-foreground" />
               <span>সম্পাদনা</span>
             </Button>
           </div>
@@ -81,16 +82,16 @@ function ReportCentreSkeleton() {
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Button variant="secondary" size="sm" disabled className="border border-border gap-1.5">
-                <Eye className="size-3.5 text-muted-foreground" />
+                <EyeIcon className="size-3.5 text-muted-foreground" />
                 <span>প্রিভিউ দেখুন</span>
               </Button>
               <div className="flex items-center gap-1.5 ml-auto">
                 <Button variant="outline" size="sm" disabled>
-                  <FileText className="size-3.5 text-muted-foreground" />
+                  <FileTextIcon className="size-3.5 text-muted-foreground" />
                   <span>PDF</span>
                 </Button>
                 <Button size="sm" disabled>
-                  <FileSpreadsheet className="size-3.5" />
+                  <SpreadsheetIcon className="size-3.5" />
                   <span>Excel</span>
                 </Button>
               </div>
@@ -112,11 +113,11 @@ function ReportCentreSkeleton() {
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <Button variant="outline" size="sm" disabled>
-                <FileText className="size-3.5 text-muted-foreground" />
+                <FileTextIcon className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled>
-                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
             </div>
@@ -137,15 +138,15 @@ function ReportCentreSkeleton() {
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <Button variant="outline" size="sm" disabled>
-                <FileText className="size-3.5 text-muted-foreground" />
+                <FileTextIcon className="size-3.5 text-muted-foreground" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled>
-                <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                 <span>Excel</span>
               </Button>
               <Button variant="outline" size="sm" disabled>
-                <Archive className="size-3.5 text-muted-foreground" />
+                <ArchiveIcon className="size-3.5 text-muted-foreground" />
                 <span>ZIP</span>
               </Button>
             </div>
@@ -200,7 +201,7 @@ async function ReportsLoader() {
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
-        <ShieldAlert className="size-5 shrink-0" />
+        <ShieldAlertIcon className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
           অনুমতি নেই
         </AlertTitle>

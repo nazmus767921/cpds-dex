@@ -6,12 +6,13 @@ import { hasPermission } from "@/domain/authorization";
 import { getCachedReportRunById } from "@/server/cache/queries";
 import { SnapshotDetailView } from "@/features/reports/components/snapshot-detail-view";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+
 import { SetBreadcrumbTitle } from "@/components/layout/breadcrumb-context";
 import { getServerTranslation } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ArrowLeftIcon, ShieldAlertIcon } from "@/lib/icons";
 
 interface SnapshotDetailPageProps {
   params: Promise<{ id: string }>;
@@ -25,7 +26,7 @@ function SnapshotDetailSkeleton() {
           href="/reports/history"
           className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 gap-1 text-xs" })}
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5" />
           <span>রিপোর্ট ইতিহাসে ফিরুন</span>
         </Link>
       </div>
@@ -84,7 +85,7 @@ async function SnapshotDetailLoader({ params }: SnapshotDetailPageProps) {
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
-        <ShieldAlert className="size-5 shrink-0" />
+        <ShieldAlertIcon className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
           {t.reports.historyNoPermissionTitle}
         </AlertTitle>

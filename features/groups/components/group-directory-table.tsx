@@ -3,16 +3,7 @@
 import { useState, useEffect, useTransition, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import {
-  Search,
-  Layers,
-  Plus,
-  GripVertical,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  AlertTriangle,
-} from "lucide-react";
+
 import {
   DndContext,
   closestCenter,
@@ -22,6 +13,22 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import {
+  SearchIcon,
+  LayersIcon,
+  AddIcon,
+  GripVerticalIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  WarningIcon,
+  FileTextIcon,
+  SpreadsheetIcon,
+  CopyIcon,
+  PhoneIcon,
+  MembersIcon,
+  ExternalLinkIcon,
+} from "@/lib/icons";
 import {
   SortableContext,
   sortableKeyboardCoordinates,
@@ -53,7 +60,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { FileText, FileSpreadsheet, Copy, Phone, Users, ExternalLink } from "lucide-react";
+
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -194,7 +201,7 @@ function SortableGroupRow({
                   aria-label={`গ্রুপের ক্রম পরিবর্তন করুন: ${group.leader.fullName}`}
                   className="inline-flex items-center justify-center p-1 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
                 >
-                  <GripVertical className="h-4 w-4" />
+                  <GripVerticalIcon className="h-4 w-4" />
                 </button>
               ) : (
                 <Tooltip>
@@ -204,7 +211,7 @@ function SortableGroupRow({
                         className="inline-flex items-center justify-center p-1 rounded text-muted-foreground/30 cursor-not-allowed"
                         aria-label="ফিল্টার বা সার্চ সক্রিয় থাকলে পুনর্বিন্যাস বন্ধ থাকে"
                       >
-                        <GripVertical className="h-4 w-4" />
+                        <GripVerticalIcon className="h-4 w-4" />
                       </span>
                     }
                   />
@@ -241,7 +248,7 @@ function SortableGroupRow({
                       }
                       className="inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
                     >
-                      <AlertTriangle className="size-3.5" aria-hidden="true" />
+                      <WarningIcon className="size-3.5" aria-hidden="true" />
                     </span>
                   }
                 />
@@ -335,7 +342,7 @@ function SortableGroupRow({
 
       {/* 5. Navigation Affordance Chevron */}
       <TableCell className="w-10 text-right pr-4 py-1.5 h-[52px]">
-        <ChevronRight className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-[color,transform] duration-150 inline-block" />
+        <ChevronRightIcon className="h-4 w-4 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-[color,transform] duration-150 inline-block" />
       </TableCell>
       </ContextMenuTrigger>
 
@@ -348,7 +355,7 @@ function SortableGroupRow({
             onClick={() => onNavigate(group.id)}
             className="cursor-pointer gap-2"
           >
-            <Users className="size-3.5 text-muted-foreground" />
+            <MembersIcon className="size-3.5 text-muted-foreground" />
             <span>{locale === "en" ? "Open Group Roster" : "গ্রুপের রস্টার খুলুন"}</span>
             <ContextMenuShortcut>Enter</ContextMenuShortcut>
           </ContextMenuItem>
@@ -363,7 +370,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileText className="size-3.5 text-muted-foreground shrink-0" />
+            <FileTextIcon className="size-3.5 text-muted-foreground shrink-0" />
             <span>{locale === "en" ? "Download Group PDF" : "গ্রুপের পিডিএফ ডাউনলোড"}</span>
           </ContextMenuItem>
 
@@ -373,7 +380,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileSpreadsheet className="size-3.5 text-muted-foreground shrink-0" />
+            <SpreadsheetIcon className="size-3.5 text-muted-foreground shrink-0" />
             <span>{locale === "en" ? "Download Group Excel" : "গ্রুপের এক্সেল ডাউনলোড"}</span>
           </ContextMenuItem>
         </ContextMenuGroup>
@@ -393,7 +400,7 @@ function SortableGroupRow({
               }}
               className="cursor-pointer gap-2"
             >
-              <Copy className="size-3.5 text-muted-foreground" />
+              <CopyIcon className="size-3.5 text-muted-foreground" />
               <span>{locale === "en" ? "Copy Leader Ansar ID" : "লিডারের আইডি কপি"}</span>
             </ContextMenuItem>
           )}
@@ -410,7 +417,7 @@ function SortableGroupRow({
               }}
               className="cursor-pointer gap-2"
             >
-              <Phone className="size-3.5 text-muted-foreground" />
+              <PhoneIcon className="size-3.5 text-muted-foreground" />
               <span>{locale === "en" ? "Copy Leader Mobile" : "লিডারের মোবাইল কপি"}</span>
             </ContextMenuItem>
           )}
@@ -549,7 +556,7 @@ export function GroupDirectoryTable({
         return false;
       }
 
-      // 2. Search term condition
+      // 2. SearchIcon term condition
       if (!searchTerm.trim()) return true;
       const term = searchTerm.toLowerCase();
 
@@ -673,9 +680,9 @@ export function GroupDirectoryTable({
       <div className="flex-1 flex flex-col min-h-0 relative">
         {/* Fused Command Toolbar */}
         <div className="command-sheet-toolbar shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          {/* Search Input with Clear Button */}
+          {/* SearchIcon Input with Clear Button */}
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
             <Input
               data-page-search="primary"
               aria-keyshortcuts="Control+F"
@@ -691,7 +698,7 @@ export function GroupDirectoryTable({
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
                 aria-label={locale === "en" ? "Clear search" : "সার্চ ফিল্টার মুছে ফেলুন"}
               >
-                <X className="size-3.5" />
+                <CloseIcon className="size-3.5" />
               </button>
             )}
           </div>
@@ -809,7 +816,7 @@ export function GroupDirectoryTable({
                           className="border-0 p-0 text-center align-middle text-muted-foreground"
                         >
                           <EmptyState
-                            icon={Layers}
+                            icon={LayersIcon}
                             title={locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}
                             description={
                               filterChip === "all" && !searchTerm
@@ -827,7 +834,7 @@ export function GroupDirectoryTable({
                                     onClick: () => {
                                       window.dispatchEvent(new CustomEvent("open-create-group-dialog"));
                                     },
-                                    icon: Plus,
+                                    icon: AddIcon,
                                   }
                                 : undefined
                             }
@@ -954,7 +961,7 @@ export function GroupDirectoryTable({
                     }}
                     disabled={page <= 1}
                   >
-                    <ChevronLeft className="size-3.5" />
+                    <ChevronLeftIcon className="size-3.5" />
                     {locale === "en" ? "Previous" : "পূর্ববর্তী"}
                   </Button>
                   <Button
@@ -966,7 +973,7 @@ export function GroupDirectoryTable({
                     disabled={page >= totalPages}
                   >
                     {locale === "en" ? "Next" : "পরবর্তী"}
-                    <ChevronRight className="size-3.5" />
+                    <ChevronRightIcon className="size-3.5" />
                   </Button>
                 </div>
               </div>

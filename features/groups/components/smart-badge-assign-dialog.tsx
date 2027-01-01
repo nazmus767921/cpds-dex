@@ -10,6 +10,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
+  SpinnerIcon,
+  ErrorCircleIcon,
+  CheckIcon,
+  DeleteIcon,
+  ListOrderedIcon,
+  ClipboardListIcon,
+  UndoIcon,
+  CloseIcon,
+} from "@/lib/icons";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -37,16 +47,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "sonner";
-import {
-  Loader2,
-  AlertCircle,
-  Check,
-  Trash2,
-  ListOrdered,
-  ClipboardList,
-  RotateCcw,
-  X,
-} from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { bnToEnDigits } from "@/domain/people/badge-sorter";
@@ -409,7 +410,7 @@ export function SmartBadgeAssignDialog({
               <div className="shrink-0 flex items-center gap-2 pt-0.5">
                 {isLoadingOccupied ? (
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    <SpinnerIcon className="h-3.5 w-3.5 animate-spin text-primary" />
                     <span>{locale === "en" ? "Validating..." : "যাচাই হচ্ছে..."}</span>
                   </span>
                 ) : (
@@ -454,13 +455,13 @@ export function SmartBadgeAssignDialog({
               >
                 <TabsList className="grid grid-cols-2 w-full h-9">
                   <TabsTrigger value="sequence" className="gap-2 text-xs sm:text-[13px]">
-                    <ListOrdered className="size-3.5 shrink-0" />
+                    <ListOrderedIcon className="size-3.5 shrink-0" />
                     <span className="truncate">
                       {locale === "en" ? "Auto Sequence" : "স্বয়ংক্রিয় ক্রম (Sequence)"}
                     </span>
                   </TabsTrigger>
                   <TabsTrigger value="paste" className="gap-2 text-xs sm:text-[13px]">
-                    <ClipboardList className="size-3.5 shrink-0" />
+                    <ClipboardListIcon className="size-3.5 shrink-0" />
                     <span className="truncate">
                       {locale === "en" ? "Paste List" : "তালিকা পেস্ট (Paste List)"}
                     </span>
@@ -511,14 +512,14 @@ export function SmartBadgeAssignDialog({
                     >
                       {isSuggestedPresetActive ? (
                         <>
-                          <Check className="size-3.5 text-primary" />
+                          <CheckIcon className="size-3.5 text-primary" />
                           <span>
                             {locale === "en" ? "Suggested Active" : "প্রস্তাবিত ক্রম সক্রিয়"}
                           </span>
                         </>
                       ) : (
                         <>
-                          <RotateCcw className="size-3 text-muted-foreground" />
+                          <UndoIcon className="size-3 text-muted-foreground" />
                           <span>
                             {locale === "en" ? "Apply Suggested" : "প্রস্তাবিত ক্রম সক্রিয় করুন"}
                           </span>
@@ -663,7 +664,7 @@ export function SmartBadgeAssignDialog({
 
                 {!onlyUnassigned && currentlyAssignedCount > 0 && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--status-warning)]">
-                    <AlertCircle className="size-3 shrink-0" />
+                    <ErrorCircleIcon className="size-3 shrink-0" />
                     <span>
                       {locale === "en"
                         ? "Existing badges may be replaced"
@@ -717,13 +718,13 @@ export function SmartBadgeAssignDialog({
                           ? `Scoped to ${formatCount(rowSelection.selectedIds.length)} selected`
                           : `${enToBnDigits(rowSelection.selectedIds.length)} জন নির্বাচিত`}
                       </span>
-                      <X className="size-3 text-muted-foreground" aria-hidden="true" />
+                      <CloseIcon className="size-3 text-muted-foreground" aria-hidden="true" />
                     </button>
                   )}
 
                   {generatedBadges.length < targetMembers.length && (
                     <Badge variant="warning" className="tabular-nums">
-                      <AlertCircle className="size-3 shrink-0" />
+                      <ErrorCircleIcon className="size-3 shrink-0" />
                       <span>
                         {locale === "en"
                           ? `${formatCount(targetMembers.length - generatedBadges.length)} more needed`
@@ -1013,7 +1014,7 @@ export function SmartBadgeAssignDialog({
                   disabled={isPending || isClearing}
                   className="h-9 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
                 >
-                  <Trash2 className="size-3.5" />
+                  <DeleteIcon className="size-3.5" />
                   <span>{locale === "en" ? "Clear All Badges" : "সকল ব্যাজ মুছুন"}</span>
                 </Button>
               )}
@@ -1037,12 +1038,12 @@ export function SmartBadgeAssignDialog({
               >
                 {isPending ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                     {locale === "en" ? "Saving..." : "সংরক্ষণ হচ্ছে..."}
                   </>
                 ) : (
                   <>
-                    <Check className="size-4" strokeWidth={2} />
+                    <CheckIcon className="size-4" strokeWidth={2} />
                     {assignmentsToSave.length > 0
                       ? locale === "en"
                         ? `Confirm Badges (${formatCount(assignmentsToSave.length)})`
@@ -1107,7 +1108,7 @@ export function SmartBadgeAssignDialog({
               >
                 {isClearing ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <SpinnerIcon className="size-3.5 animate-spin" />
                     {locale === "en" ? "Clearing..." : "মুছা হচ্ছে..."}
                   </>
                 ) : locale === "en" ? (

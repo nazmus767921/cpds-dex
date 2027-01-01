@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileDown, FileSpreadsheet, FileText, ChevronDown, Loader2 } from "lucide-react";
+
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  FileDownloadIcon,
+  SpreadsheetIcon,
+  FileTextIcon,
+  ChevronDownIcon,
+  SpinnerIcon,
+} from "@/lib/icons";
 import { downloadReportFile } from "@/features/reports/lib/download-report";
 import { getBlankFormatFilename } from "@/features/reports/services/blank-format-service";
 
@@ -65,12 +72,12 @@ export function FormatDownloadDropdown({
             aria-label={isEn ? "Download Format options" : "ফরম্যাট ডাউনলোড অপশন"}
           >
             {isDownloading ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <SpinnerIcon className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <FileDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <FileDownloadIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
             )}
             <span>{isEn ? "Download Format" : "ফরম্যাট ডাউনলোড"}</span>
-            <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+            <ChevronDownIcon className="size-3.5 opacity-60" aria-hidden="true" />
           </Button>
         }
       />
@@ -81,7 +88,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <FileText className="size-4 text-muted-foreground" aria-hidden="true" />
+            <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             <span>{isEn ? "PDF Format" : "PDF ফরম্যাট"}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -89,7 +96,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <FileSpreadsheet className="size-4 text-muted-foreground" aria-hidden="true" />
+            <SpreadsheetIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             <span>{isEn ? "Excel Format" : "Excel ফরম্যাট"}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

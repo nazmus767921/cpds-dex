@@ -1,13 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldAlert, Printer, FileText, FileSpreadsheet } from "lucide-react";
+
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import {
   getCachedCurrentReportEvent,
   getCachedCombinedReportData,
 } from "@/server/cache/queries";
+import {
+  ArrowLeftIcon,
+  ShieldAlertIcon,
+  PrinterIcon,
+  FileTextIcon,
+  SpreadsheetIcon,
+} from "@/lib/icons";
 import { CombinedReportView } from "@/features/reports/components/combined-report-view";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,7 +39,7 @@ function CombinedReportSkeleton() {
               className: "h-8 px-2 text-xs text-muted-foreground gap-1.5",
             })}
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeftIcon className="size-3.5" />
             <span>রিপোর্ট সেন্টারে ফিরুন</span>
           </Link>
           <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
@@ -49,15 +56,15 @@ function CombinedReportSkeleton() {
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button variant="outline" size="sm" disabled className="gap-1.5">
-            <Printer className="size-3.5 text-muted-foreground" />
+            <PrinterIcon className="size-3.5 text-muted-foreground" />
             <span>A4 মুদ্রণ ফ্রেম</span>
           </Button>
           <Button variant="outline" size="sm" disabled className="gap-1.5">
-            <FileText className="size-3.5 text-muted-foreground" />
+            <FileTextIcon className="size-3.5 text-muted-foreground" />
             <span>PDF ডাউনলোড</span>
           </Button>
           <Button size="sm" disabled className="gap-1.5">
-            <FileSpreadsheet className="size-3.5" />
+            <SpreadsheetIcon className="size-3.5" />
             <span>Excel ডাউনলোড</span>
           </Button>
         </div>
@@ -98,7 +105,7 @@ async function CombinedReportLoader() {
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
-        <ShieldAlert className="size-5 shrink-0" />
+        <ShieldAlertIcon className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
           অনুমতি নেই
         </AlertTitle>

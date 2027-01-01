@@ -3,21 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import {
-  Moon,
-  Sun,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Plus,
-  UserPlus,
-  UsersRound,
-  FileSpreadsheet,
-  ChevronDown,
-  AlertTriangle,
-  Search,
-  Keyboard,
-} from "lucide-react";
+
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { MorphIcon } from "@/components/ui/morph-icon";
@@ -30,6 +16,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  MoonIcon,
+  SunIcon,
+  MenuIcon,
+  SidebarCloseIcon,
+  SidebarOpenIcon,
+  AddIcon,
+  UserAddIcon,
+  GroupsIcon,
+  SpreadsheetIcon,
+  ChevronDownIcon,
+  WarningIcon,
+  SearchIcon,
+  KeyboardIcon,
+} from "@/lib/icons";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -234,7 +235,7 @@ export function AppHeader({
               }
               className="md:hidden text-foreground"
             >
-              <Menu className="size-4" />
+              <MenuIcon className="size-4" />
             </Button>
           )}
 
@@ -251,9 +252,9 @@ export function AppHeader({
                   >
                     <MorphIcon iconKey={collapsed ? "open" : "close"}>
                       {collapsed ? (
-                        <PanelLeftOpen className="size-4" />
+                        <SidebarOpenIcon className="size-4" />
                       ) : (
-                        <PanelLeftClose className="size-4" />
+                        <SidebarCloseIcon className="size-4" />
                       )}
                     </MorphIcon>
                   </Button>
@@ -333,7 +334,7 @@ export function AppHeader({
             )}
             className="relative hidden sm:inline-flex h-8 w-44 md:w-56 lg:w-64 justify-start rounded-md border-border bg-card/85 pr-14 text-[13px] font-normal text-muted-foreground hover:bg-card hover:text-foreground"
           >
-            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <SearchIcon className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate">
               {t("common.searchPlaceholder", "খুঁজুন")}
             </span>
@@ -349,7 +350,7 @@ export function AppHeader({
             aria-label={t("common.search", "অনুসন্ধান করুন")}
             className="sm:hidden text-muted-foreground hover:text-foreground"
           >
-            <Search className="size-4" />
+            <SearchIcon className="size-4" />
           </Button>
 
           {canCreateContent && (
@@ -357,11 +358,11 @@ export function AppHeader({
               <DropdownMenuTrigger
                 render={
                   <Button size="sm" className="h-8 gap-1.5 px-3">
-                    <Plus className="size-3.5" />
+                    <AddIcon className="size-3.5" />
                     <span className="hidden sm:inline">
                       {t("nav.newAction", "নতুন")}
                     </span>
-                    <ChevronDown className="size-3 opacity-75" />
+                    <ChevronDownIcon className="size-3 opacity-75" />
                   </Button>
                 }
               />
@@ -378,7 +379,7 @@ export function AppHeader({
                           href="/people?action=new"
                           className="flex items-center gap-2 cursor-pointer"
                         >
-                          <UserPlus className="size-4 text-muted-foreground" />
+                          <UserAddIcon className="size-4 text-muted-foreground" />
                           <span>
                             {t("nav.registerAnsar", "নতুন আনসার নিবন্ধন")}
                           </span>
@@ -393,7 +394,7 @@ export function AppHeader({
                           href="/groups?action=new"
                           className="flex items-center gap-2 cursor-pointer"
                         >
-                          <UsersRound className="size-4 text-muted-foreground" />
+                          <GroupsIcon className="size-4 text-muted-foreground" />
                           <span>{t("nav.createGroup", "নতুন গ্রুপ তৈরি")}</span>
                         </Link>
                       }
@@ -406,7 +407,7 @@ export function AppHeader({
                           href="/imports/new"
                           className="flex items-center gap-2 cursor-pointer"
                         >
-                          <FileSpreadsheet className="size-4 text-muted-foreground" />
+                          <SpreadsheetIcon className="size-4 text-muted-foreground" />
                           <span>
                             {t("nav.importFromFile", "ফাইল থেকে আনুন")}
                           </span>
@@ -433,7 +434,7 @@ export function AppHeader({
                   }
                   className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70 hidden sm:inline-flex"
                 >
-                  <Keyboard className="size-4" />
+                  <KeyboardIcon className="size-4" />
                 </Button>
               }
             />
@@ -459,9 +460,9 @@ export function AppHeader({
                   >
                     <MorphIcon iconKey={isDark ? "sun" : "moon"}>
                       {isDark ? (
-                        <Sun className="size-4" />
+                        <SunIcon className="size-4" />
                       ) : (
-                        <Moon className="size-4" />
+                        <MoonIcon className="size-4" />
                       )}
                     </MorphIcon>
                   </Button>
@@ -492,7 +493,7 @@ export function AppHeader({
           role="alert"
           className="mx-2 mb-1.5 rounded-lg bg-destructive text-destructive-foreground px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-3"
         >
-          <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+          <WarningIcon className="size-4 shrink-0" aria-hidden="true" />
           <span>
             {locale === "en"
               ? "Database connection lost. Retry to reconnect."

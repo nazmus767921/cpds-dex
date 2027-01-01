@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
-import { AlertTriangle, RefreshCw } from "lucide-react"
+import { WarningIcon, RefreshIcon } from "@/lib/icons";
 
 export default function GlobalError({
   error,
@@ -19,7 +19,7 @@ export default function GlobalError({
       <body className="min-h-screen bg-background font-sans text-foreground antialiased flex items-center justify-center p-4">
         <main className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center space-y-4">
           <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-destructive/10 text-destructive">
-            <AlertTriangle className="size-6" aria-hidden="true" />
+            <WarningIcon className="size-6" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
@@ -43,7 +43,7 @@ export default function GlobalError({
               onClick={() => reset()}
               className="inline-flex h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <RefreshCw className="size-3.5" aria-hidden="true" />
+              <RefreshIcon className="size-3.5" aria-hidden="true" />
               <span>পুনরায় চেষ্টা করুন</span>
             </button>
             <button

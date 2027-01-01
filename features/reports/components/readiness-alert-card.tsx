@@ -1,19 +1,19 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  ShieldAlert,
-  Users,
-  UserCheck,
-  UserX,
-} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { CombinedReportReadiness } from "@/domain/reports/types";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import {
+  WarningIcon,
+  CheckCircleIcon,
+  InfoIcon,
+  ShieldAlertIcon,
+  MembersIcon,
+  UserCheckIcon,
+  UserInactiveIcon,
+} from "@/lib/icons";
 
 interface ReadinessAlertCardProps {
   readiness: CombinedReportReadiness;
@@ -35,7 +35,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               রিপোর্টে অন্তর্ভুক্ত
             </CardTitle>
-            <UserCheck className="h-4 w-4 text-primary" />
+            <UserCheckIcon className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-mono tabular-nums">
@@ -52,7 +52,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               পদবি কাঠামো বিন্যাস
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <MembersIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-xs space-y-1 mt-1">
@@ -81,7 +81,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               গ্রুপে নেই
             </CardTitle>
-            <UserX className="h-4 w-4 text-[var(--status-warning)]" />
+            <UserInactiveIcon className="h-4 w-4 text-[var(--status-warning)]" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold font-mono tabular-nums text-[var(--status-warning)]">
@@ -99,11 +99,11 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
               প্রস্তুতি
             </CardTitle>
             {errorIssues.length > 0 ? (
-              <ShieldAlert className="h-4 w-4 text-destructive" />
+              <ShieldAlertIcon className="h-4 w-4 text-destructive" />
             ) : warningIssues.length > 0 ? (
-              <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
+              <WarningIcon className="h-4 w-4 text-[var(--status-warning)]" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 text-[var(--status-success)]" />
+              <CheckCircleIcon className="h-4 w-4 text-[var(--status-success)]" />
             )}
           </CardHeader>
           <CardContent>
@@ -129,7 +129,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
       {/* Warnings & Issues List */}
       {warningIssues.length > 0 && (
         <Alert className="border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
-          <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
+          <WarningIcon className="h-4 w-4 text-[var(--status-warning)]" />
           <AlertTitle className="font-semibold text-sm">
             রিপোর্ট প্রস্তুতি ও ডাটা সতর্কতা ({enToBnDigits(warningIssues.length)}টি)
           </AlertTitle>
@@ -151,7 +151,7 @@ export function ReadinessAlertCard({ readiness }: ReadinessAlertCardProps) {
       {/* Unassigned Personnel Notice */}
       {totalUnassignedPersonnel > 0 && (
         <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground flex items-center gap-2">
-          <Info className="h-4 w-4 text-primary shrink-0" />
+          <InfoIcon className="h-4 w-4 text-primary shrink-0" />
           <span>
             <strong>নিয়ম নীতি:</strong> যারা কোনো গ্রুপ বা পদে অন্তর্ভুক্ত নন, সরকারি বিন্যাস নিয়ম অনুযায়ী তারা এই সম্মিলিত রিপোর্টে আসবেন না।
           </span>

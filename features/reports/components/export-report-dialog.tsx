@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Download,
-  FileDown,
-  FileSpreadsheet,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+
 import {
   Dialog,
   DialogContent,
@@ -17,6 +11,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DownloadIcon,
+  FileDownloadIcon,
+  SpreadsheetIcon,
+  SpinnerIcon,
+  ErrorCircleIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -114,7 +115,7 @@ export function ExportReportDialog({
             className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-2"
             disabled={disabled}
           >
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
             <span>{t.reports.downloadReport}</span>
           </Button>
         }
@@ -123,7 +124,7 @@ export function ExportReportDialog({
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <FileDown className="h-5 w-5 text-primary" />
+            <FileDownloadIcon className="h-5 w-5 text-primary" />
             <span>{t.reports.combinedDownloadTitle}</span>
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
@@ -133,7 +134,7 @@ export function ExportReportDialog({
 
         {errorMsg && (
           <Alert variant="destructive" className="my-2">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorCircleIcon className="h-4 w-4" />
             <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
           </Alert>
         )}
@@ -240,9 +241,9 @@ export function ExportReportDialog({
             disabled={isBusy}
           >
             {isExportingExcel ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
             )}
             <span>{t.reports.exportExcel}</span>
           </Button>
@@ -255,9 +256,9 @@ export function ExportReportDialog({
             disabled={isBusy}
           >
             {isExportingPdf ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <FileDown className="h-3.5 w-3.5" />
+              <FileDownloadIcon className="h-3.5 w-3.5" />
             )}
             <span>{t.reports.exportPdf}</span>
           </Button>

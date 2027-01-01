@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { Plus } from "lucide-react";
+
 import { requireAuth } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
 import { getCachedDesignations } from "@/server/cache/queries";
@@ -8,6 +8,7 @@ import {
   DesignationsCatalogueClient,
   type DesignationItem,
 } from "@/features/designations/components/designations-catalogue-client";
+import { AddIcon } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +43,7 @@ function DesignationsSkeleton() {
         </div>
 
         <Button size="sm" disabled className="gap-1.5">
-          <Plus className="size-3.5" />
+          <AddIcon className="size-3.5" />
           <span>সহকারী উপ-প্রধান যোগ</span>
         </Button>
       </div>

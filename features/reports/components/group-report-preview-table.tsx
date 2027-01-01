@@ -3,23 +3,7 @@
 import { useState, useEffect, useTransition, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "sonner";
-import {
-  MoreHorizontal,
-  ShieldCheck,
-  ShieldOff,
-  ArrowRightLeft,
-  UserMinus,
-  Search,
-  GripVertical,
-  AlertCircle,
-  IdCard,
-  Trash2,
-  Loader2,
-  Users,
-  ArrowUp,
-  ArrowDown,
-  RotateCcw,
-} from "lucide-react";
+
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   DndContext,
@@ -30,6 +14,26 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import {
+  MoreHorizontalIcon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
+  SwapIcon,
+  UserRemoveIcon,
+  SearchIcon,
+  GripVerticalIcon,
+  ErrorCircleIcon,
+  IdCardIcon,
+  DeleteIcon,
+  SpinnerIcon,
+  MembersIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  UndoIcon,
+  CopyIcon,
+  PhoneIcon,
+  AwardIcon,
+} from "@/lib/icons";
 import {
   arrayMove,
   SortableContext,
@@ -100,7 +104,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { Copy, Phone, Award } from "lucide-react";
+
 import {
   removeMemberFromGroupAction,
   addMemberToGroupAction,
@@ -326,7 +330,7 @@ function SortableReportRow({
                 <TooltipTrigger
                   render={
                     <span className="inline-flex cursor-not-allowed text-muted-foreground/30 p-0.5 shrink-0">
-                      <GripVertical className="h-4 w-4" />
+                      <GripVerticalIcon className="h-4 w-4" />
                     </span>
                   }
                 />
@@ -342,7 +346,7 @@ function SortableReportRow({
                 aria-label={`পুনর্বিন্যাস করুন: ${row.name}`}
                 className="inline-flex items-center justify-center p-0.5 rounded text-muted-foreground/60 hover:text-foreground cursor-grab active:cursor-grabbing hover:bg-muted/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0 transition-colors"
               >
-                <GripVertical className="h-4 w-4" />
+                <GripVerticalIcon className="h-4 w-4" />
               </button>
             ))}
           <span className="tabular-nums text-right flex-1 pr-1">
@@ -476,7 +480,7 @@ function SortableReportRow({
                   size="icon-xs"
                   aria-label={t.groupDetails.moreOptions}
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontalIcon className="h-4 w-4" />
                 </Button>
               }
             />
@@ -503,7 +507,7 @@ function SortableReportRow({
                             disabled={isPending}
                             className="h-8 cursor-pointer whitespace-nowrap"
                           >
-                            <ArrowUp className="size-3.5 text-muted-foreground" />
+                            <ArrowUpIcon className="size-3.5 text-muted-foreground" />
                             <span>{t.groupDetails.moveUpRow}</span>
                           </DropdownMenuItem>
                         )}
@@ -513,7 +517,7 @@ function SortableReportRow({
                             disabled={isPending}
                             className="h-8 cursor-pointer whitespace-nowrap"
                           >
-                            <ArrowDown className="size-3.5 text-muted-foreground" />
+                            <ArrowDownIcon className="size-3.5 text-muted-foreground" />
                             <span>{t.groupDetails.moveDownRow}</span>
                           </DropdownMenuItem>
                         )}
@@ -525,7 +529,7 @@ function SortableReportRow({
                         disabled={isPending}
                         className="h-8 cursor-pointer whitespace-nowrap"
                       >
-                        <ShieldCheck className="size-3.5 text-primary" />
+                        <ShieldCheckIcon className="size-3.5 text-primary" />
                         <span>{t.groupDetails.promoteToFirst}</span>
                       </DropdownMenuItem>
                     ) : (
@@ -534,7 +538,7 @@ function SortableReportRow({
                         disabled={isPending}
                         className="h-8 cursor-pointer whitespace-nowrap"
                       >
-                        <ShieldOff className="size-3.5 text-muted-foreground" />
+                        <ShieldOffIcon className="size-3.5 text-muted-foreground" />
                         <span>{t.groupDetails.makeRegularAnsar}</span>
                       </DropdownMenuItem>
                     )}
@@ -553,7 +557,7 @@ function SortableReportRow({
                   disabled={isPending}
                   className="h-8 cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowRightLeft className="size-3.5 text-muted-foreground" />
+                  <SwapIcon className="size-3.5 text-muted-foreground" />
                   <span>{t.groupDetails.transferToOtherGroup}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -576,7 +580,7 @@ function SortableReportRow({
                   disabled={isPending}
                   className="h-8 cursor-pointer whitespace-nowrap"
                 >
-                  <UserMinus className="size-3.5" />
+                  <UserRemoveIcon className="size-3.5" />
                   <span>{t.groupDetails.removeFromGroupAction}</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -597,7 +601,7 @@ function SortableReportRow({
               disabled={isPending}
               className="cursor-pointer gap-2"
             >
-              <ShieldCheck className="size-3.5 text-primary" />
+              <ShieldCheckIcon className="size-3.5 text-primary" />
               <span>{t.groupDetails.promoteToFirst}</span>
             </ContextMenuItem>
           )}
@@ -607,7 +611,7 @@ function SortableReportRow({
               disabled={isPending}
               className="cursor-pointer gap-2"
             >
-              <ShieldOff className="size-3.5 text-muted-foreground" />
+              <ShieldOffIcon className="size-3.5 text-muted-foreground" />
               <span>{t.groupDetails.makeRegularAnsar}</span>
             </ContextMenuItem>
           )}
@@ -624,7 +628,7 @@ function SortableReportRow({
               }}
               className="cursor-pointer gap-2"
             >
-              <Copy className="size-3.5 text-muted-foreground" />
+              <CopyIcon className="size-3.5 text-muted-foreground" />
               <span>আইডি নম্বর কপি</span>
             </ContextMenuItem>
           )}
@@ -637,7 +641,7 @@ function SortableReportRow({
               }}
               className="cursor-pointer gap-2"
             >
-              <Award className="size-3.5 text-muted-foreground" />
+              <AwardIcon className="size-3.5 text-muted-foreground" />
               <span>ব্যাজ নম্বর কপি ({row.badgeNo})</span>
             </ContextMenuItem>
           )}
@@ -650,7 +654,7 @@ function SortableReportRow({
               }}
               className="cursor-pointer gap-2"
             >
-              <Phone className="size-3.5 text-muted-foreground" />
+              <PhoneIcon className="size-3.5 text-muted-foreground" />
               <span>মোবাইল নম্বর কপি</span>
             </ContextMenuItem>
           )}
@@ -671,7 +675,7 @@ function SortableReportRow({
                 disabled={isPending}
                 className="cursor-pointer gap-2"
               >
-                <ArrowRightLeft className="size-3.5 text-muted-foreground" />
+                <SwapIcon className="size-3.5 text-muted-foreground" />
                 <span>{t.groupDetails.transferToOtherGroup}</span>
               </ContextMenuItem>
 
@@ -690,7 +694,7 @@ function SortableReportRow({
                 variant="destructive"
                 className="cursor-pointer gap-2"
               >
-                <UserMinus className="size-3.5" />
+                <UserRemoveIcon className="size-3.5" />
                 <span>{t.groupDetails.removeFromGroupAction}</span>
               </ContextMenuItem>
             </ContextMenuGroup>
@@ -1244,7 +1248,7 @@ export function GroupReportPreviewTable({
       <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 rounded-t-lg border border-b-0 border-border bg-muted/30 px-2.5 py-2">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
             <Input
               data-page-search="primary"
               aria-keyshortcuts="Control+F"
@@ -1272,7 +1276,7 @@ export function GroupReportPreviewTable({
                         : "তথ্য অসম্পূর্ণ অনুযায়ী ফিল্টার করুন"
                     }
                   >
-                    <AlertCircle className="size-3.5 shrink-0" />
+                    <ErrorCircleIcon className="size-3.5 shrink-0" />
                     <span className="tabular-nums">
                       {locale === "en"
                         ? `${missingCounts.any} Missing Info`
@@ -1301,7 +1305,7 @@ export function GroupReportPreviewTable({
                       className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                       onClick={() => setMissingFields([])}
                     >
-                      <RotateCcw className="size-3" />
+                      <UndoIcon className="size-3" />
                       {locale === "en" ? "Clear" : "মুছুন"}
                     </Button>
                   )}
@@ -1368,7 +1372,7 @@ export function GroupReportPreviewTable({
                 size="sm"
                 onClick={() => setSmartBadgeOpen(true)}
               >
-                <IdCard className="size-3.5 text-muted-foreground" />
+                <IdCardIcon className="size-3.5 text-muted-foreground" />
                 <span>{t.groupDetails.assignBadge}</span>
                 {missingBadgeCount > 0 && (
                   <span className="inline-flex items-center justify-center rounded-sm px-1.5 py-0 text-xs font-mono font-semibold tabular-nums bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
@@ -1386,7 +1390,7 @@ export function GroupReportPreviewTable({
                       className="text-muted-foreground hover:text-foreground"
                       title={t.groupDetails.assignBadge}
                     >
-                      <MoreHorizontal className="size-3.5" />
+                      <MoreHorizontalIcon className="size-3.5" />
                       <span className="sr-only">{t.groupDetails.moreOptions}</span>
                     </Button>
                   }
@@ -1397,14 +1401,14 @@ export function GroupReportPreviewTable({
                       onClick={() => setSmartBadgeOpen(true)}
                       className="text-xs gap-2"
                     >
-                      <IdCard className="h-3.5 w-3.5 text-primary" />
+                      <IdCardIcon className="h-3.5 w-3.5 text-primary" />
                       <span>{t.groupDetails.assignBadge}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => setClearGroupBadgesOpen(true)}
                       className="text-xs gap-2 text-destructive focus:text-destructive focus:bg-destructive/10"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <DeleteIcon className="h-3.5 w-3.5" />
                       <span>{t.groupDetails.clearAllBadges}</span>
                     </DropdownMenuItem>
                   </DropdownMenuGroup>
@@ -1448,7 +1452,7 @@ export function GroupReportPreviewTable({
                 size="xs"
                 onClick={() => setBulkAssignBadgesOpen(true)}
               >
-                <IdCard className="size-3.5" />
+                <IdCardIcon className="size-3.5" />
                 ব্যাজ দিন
               </Button>
               <Button
@@ -1458,7 +1462,7 @@ export function GroupReportPreviewTable({
                 onClick={() => setBulkClearBadgesOpen(true)}
                 className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
               >
-                <Trash2 className="size-3.5" />
+                <DeleteIcon className="size-3.5" />
                 ব্যাজ মুছুন
               </Button>
               <Button
@@ -1468,7 +1472,7 @@ export function GroupReportPreviewTable({
                 onClick={() => setBulkRemoveOpen(true)}
                 className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
               >
-                <UserMinus className="size-3.5" />
+                <UserRemoveIcon className="size-3.5" />
                 গ্রুপ থেকে সরান
               </Button>
             </div>
@@ -1625,7 +1629,7 @@ export function GroupReportPreviewTable({
         {filteredRows.length === 0 && (
           <div className="flex-1 flex items-center justify-center min-h-[240px] px-4">
             <EmptyState
-              icon={searchQuery.trim() ? Search : Users}
+              icon={searchQuery.trim() ? SearchIcon : MembersIcon}
               title={
                 searchQuery.trim()
                   ? t.command.notFound
@@ -1718,7 +1722,7 @@ export function GroupReportPreviewTable({
               >
                 {isBulkClearingBadges ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                     মুছা হচ্ছে…
                   </>
                 ) : (
@@ -1759,7 +1763,7 @@ export function GroupReportPreviewTable({
               >
                 {isBulkRemoving ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                     সরানো হচ্ছে…
                   </>
                 ) : (
@@ -1842,7 +1846,7 @@ export function GroupReportPreviewTable({
               >
                 {isClearingGroupBadges ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                     {t.groupDetails.clearingState}
                   </>
                 ) : (

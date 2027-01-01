@@ -2,17 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  FileText,
-  FileSpreadsheet,
-  ArrowLeft,
-  Loader2,
-  AlertTriangle,
-  Calendar,
-  Building2,
-  Users,
-  Printer,
-} from "lucide-react";
+
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -22,6 +12,17 @@ import {
   formatReportEventForExport,
   type CurrentReportEvent,
 } from "../schemas/report-export-schema";
+import {
+  FileTextIcon,
+  SpreadsheetIcon,
+  ArrowLeftIcon,
+  SpinnerIcon,
+  WarningIcon,
+  CalendarIcon,
+  BuildingIcon,
+  MembersIcon,
+  PrinterIcon,
+} from "@/lib/icons";
 import { downloadReportFile } from "../lib/download-report";
 import { CombinedReportPreviewTable } from "./combined-report-preview-table";
 import { useI18n } from "@/lib/i18n";
@@ -81,7 +82,7 @@ export function CombinedReportView({
                 className: "h-8 px-2 text-xs text-muted-foreground hover:text-foreground gap-1.5 active:scale-[0.98] transition-transform",
               })}
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5" />
               <span>{locale === "en" ? "Report Centre" : "রিপোর্ট সেন্টারে ফিরুন"}</span>
             </Link>
           </div>
@@ -102,15 +103,15 @@ export function CombinedReportView({
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pt-1">
             <span className="flex items-center gap-1.5">
-              <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+              <BuildingIcon className="size-3.5 text-muted-foreground shrink-0" />
               <span>{eventMetadata.eventName}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <Users className="size-3.5 text-muted-foreground shrink-0" />
+              <MembersIcon className="size-3.5 text-muted-foreground shrink-0" />
               <span>{eventMetadata.divisionName}</span>
             </span>
             <span className="flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-muted-foreground shrink-0" />
+              <CalendarIcon className="size-3.5 text-muted-foreground shrink-0" />
               <span className="tabular-nums">
                 {formatIsoToBnDate(eventMetadata.reportDate)}
               </span>
@@ -128,7 +129,7 @@ export function CombinedReportView({
             aria-pressed={printFrameMode}
             className="gap-1.5"
           >
-            <Printer className="size-3.5 text-muted-foreground" />
+            <PrinterIcon className="size-3.5 text-muted-foreground" />
             <span>{locale === "en" ? "A4 Sheet Preview" : "A4 মুদ্রণ ফ্রেম"}</span>
           </Button>
 
@@ -146,9 +147,9 @@ export function CombinedReportView({
             }
           >
             {downloadingAction === "combined-pdf" ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <SpinnerIcon className="size-3.5 animate-spin" />
             ) : (
-              <FileText className="size-3.5 text-muted-foreground" />
+              <FileTextIcon className="size-3.5 text-muted-foreground" />
             )}
             <span>{locale === "en" ? "Download PDF" : "PDF ডাউনলোড"}</span>
           </Button>
@@ -166,9 +167,9 @@ export function CombinedReportView({
             }
           >
             {downloadingAction === "combined-xlsx" ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <SpinnerIcon className="size-3.5 animate-spin" />
             ) : (
-              <FileSpreadsheet className="size-3.5" />
+              <SpreadsheetIcon className="size-3.5" />
             )}
             <span>{locale === "en" ? "Download Excel" : "Excel ডাউনলোড"}</span>
           </Button>
@@ -181,7 +182,7 @@ export function CombinedReportView({
           variant={criticalErrors.length > 0 ? "destructive" : "default"}
           className="border-border bg-card p-3 sm:p-4 shrink-0"
         >
-          <AlertTriangle
+          <WarningIcon
             className={`size-4 shrink-0 ${
               criticalErrors.length > 0
                 ? "text-destructive"

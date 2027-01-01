@@ -7,11 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { UserCheck, Loader2, UserPlus, ScanLine } from "lucide-react";
+
 import {
   expressAddMemberAction,
   type ExpressCheckinConflict,
 } from "@/features/groups/actions/express-checkin-actions";
+import {
+  UserCheckIcon,
+  SpinnerIcon,
+  UserAddIcon,
+  ScanIcon,
+} from "@/lib/icons";
 import { formatAlphanumericCode } from "@/domain/people/code-formatter";
 import { QuickCreateMemberDialog } from "./quick-create-member-dialog";
 import { ExpressCheckinConflictDialog } from "./express-checkin-conflict-dialog";
@@ -131,7 +137,7 @@ export function ExpressCheckinBar({
           className="flex flex-col sm:flex-row items-stretch sm:items-center"
         >
           <div className="flex items-center gap-1.5 px-3 py-1.5 sm:py-0 sm:h-9 text-xs font-medium text-muted-foreground border-b sm:border-b-0 sm:border-r border-border bg-muted/35 shrink-0">
-            <ScanLine className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+            <ScanIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
             <span className="whitespace-nowrap">
               {t.groupDetails.expressCheckin}
             </span>
@@ -172,12 +178,12 @@ export function ExpressCheckinBar({
             >
               {isPending ? (
                 <>
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                   {t.groupDetails.expressCheckinChecking}
                 </>
               ) : (
                 <>
-                  <UserCheck className="size-3.5" />
+                  <UserCheckIcon className="size-3.5" />
                   {t.groupDetails.expressCheckinAdd}
                 </>
               )}
@@ -195,7 +201,7 @@ export function ExpressCheckinBar({
               className="h-7 px-2.5 text-muted-foreground hover:text-foreground"
               title={t.groupDetails.expressCheckinNew}
             >
-              <UserPlus className="size-3.5" />
+              <UserAddIcon className="size-3.5" />
               <span className="hidden sm:inline">
                 {t.groupDetails.expressCheckinNew}
               </span>

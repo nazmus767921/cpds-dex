@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useI18n } from "@/lib/i18n";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
-import { Plus, Award, Trash2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AddIcon, AwardIcon, DeleteIcon } from "@/lib/icons";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -132,7 +133,7 @@ export function DesignationsCatalogueClient({
               disabled={isPending}
               className="gap-1.5"
             >
-              <Plus className="size-3.5" />
+              <AddIcon className="size-3.5" />
               {isPending ? t.designations.addingState : t.designations.addAsstDeputyBtn}
             </Button>
           )}
@@ -194,7 +195,7 @@ export function DesignationsCatalogueClient({
                         aria-label={`"${d.nameBn}" পদবি মুছে ফেলুন`}
                         className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:scale-[0.92] transition-transform"
                       >
-                        <Trash2 className="size-3.5" />
+                        <DeleteIcon className="size-3.5" />
                       </Button>
                     ) : (
                       <span className="text-muted-foreground/40">—</span>
@@ -208,7 +209,7 @@ export function DesignationsCatalogueClient({
 
         <div className="command-sheet-footer">
           <span className="inline-flex items-center gap-1.5">
-            <Award className="size-3.5 text-primary" />
+            <AwardIcon className="size-3.5 text-primary" />
             <span>{t.designations.hierarchyTitle}</span>
           </span>
           <span className="font-mono tabular-nums">

@@ -1,14 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Download,
-  FileDown,
-  FileSpreadsheet,
-  Archive,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+
 import {
   Dialog,
   DialogContent,
@@ -18,6 +11,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DownloadIcon,
+  FileDownloadIcon,
+  SpreadsheetIcon,
+  ArchiveIcon,
+  SpinnerIcon,
+  ErrorCircleIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -155,7 +156,7 @@ export function GroupExportDialog({
             }
             disabled={disabled}
           >
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
             <span>{isSingle ? t.reports.groupDownloadTitle : t.reports.allGroupsDownloadTitle}</span>
           </Button>
         }
@@ -164,7 +165,7 @@ export function GroupExportDialog({
       <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <FileDown className="h-5 w-5 text-primary" />
+            <FileDownloadIcon className="h-5 w-5 text-primary" />
             <span>
               {isSingle
                 ? `${t.reports.singleGroupExportTitle} (${exportSlug})`
@@ -184,7 +185,7 @@ export function GroupExportDialog({
 
         {errorMsg && (
           <Alert variant="destructive" className="my-2">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorCircleIcon className="h-4 w-4" />
             <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
           </Alert>
         )}
@@ -277,9 +278,9 @@ export function GroupExportDialog({
                 disabled={isBusy}
               >
                 {loadingType === "single-xlsx" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>{t.reports.exportExcel}</span>
               </Button>
@@ -291,9 +292,9 @@ export function GroupExportDialog({
                 disabled={isBusy}
               >
                 {loadingType === "single-pdf" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDown className="h-3.5 w-3.5" />
+                  <FileDownloadIcon className="h-3.5 w-3.5" />
                 )}
                 <span>{t.reports.exportPdf}</span>
               </Button>
@@ -309,9 +310,9 @@ export function GroupExportDialog({
                 disabled={isBusy}
               >
                 {loadingType === "all-xlsx" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -325,9 +326,9 @@ export function GroupExportDialog({
                 disabled={isBusy}
               >
                 {loadingType === "all-pdf" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  <FileDownloadIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 )}
                 <span>{locale === "en" ? "PDF Book" : "PDF বুক"}</span>
               </Button>
@@ -340,9 +341,9 @@ export function GroupExportDialog({
                 disabled={isBusy}
               >
                 {loadingType === "all-zip" ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Archive className="h-3.5 w-3.5" />
+                  <ArchiveIcon className="h-3.5 w-3.5" />
                 )}
                 <span>ZIP</span>
               </Button>

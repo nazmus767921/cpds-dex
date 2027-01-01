@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useState, useId, useEffect } from "react";
-import { SlidersHorizontal, Check } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import {
   InputGroup,
@@ -10,6 +10,7 @@ import {
   InputGroupInput,
   InputGroupButton,
 } from "@/components/ui/input-group";
+import { FilterSlidersIcon, CheckIcon } from "@/lib/icons";
 import {
   Tooltip,
   TooltipContent,
@@ -215,7 +216,7 @@ export function PrefixedBadgeInput({
                   isEn ? "Custom format" : "ব্যতিক্রমী ফরম্যাট (Custom Format)"
                 }
               >
-                <SlidersHorizontal className="size-3.5" />
+                <FilterSlidersIcon className="size-3.5" />
               </InputGroupButton>
             }
           />

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Loader2 } from "lucide-react";
+
 import { ImportUploadStep } from "./import-upload-step";
 import { ImportMappingStep } from "./import-mapping-step";
 import { ImportPreviewStep, type PreviewRowData } from "./import-preview-step";
@@ -13,6 +13,7 @@ import {
   getBatchRowsAction,
   validateBatchMappingAction,
 } from "../actions/import-actions";
+import { CheckIcon, SpinnerIcon } from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -167,7 +168,7 @@ export function ImportWizard() {
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
-                  {isDone ? <Check className="h-4 w-4" /> : s.step}
+                  {isDone ? <CheckIcon className="h-4 w-4" /> : s.step}
                 </div>
                 <span
                   className={`text-xs mt-1.5 font-medium ${
@@ -191,7 +192,7 @@ export function ImportWizard() {
 
       {isAutoValidating && (
         <div className="flex flex-col items-center justify-center py-16 space-y-3">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <SpinnerIcon className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-medium text-muted-foreground">
             {t.imports.autoValidatingMsg}
           </p>

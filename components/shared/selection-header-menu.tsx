@@ -1,13 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import {
-  CheckSquare,
-  ChevronDown,
-  ListOrdered,
-  Repeat2,
-  X,
-} from "lucide-react";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +15,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  CheckSquareIcon,
+  ChevronDownIcon,
+  ListOrderedIcon,
+  RepeatIcon,
+  CloseIcon,
+} from "@/lib/icons";
 import {
   Popover,
   PopoverContent,
@@ -152,7 +153,7 @@ export function SelectionHeaderMenu({
                   "absolute left-full top-1/2 ml-0.5 -translate-y-1/2 inline-flex h-5 w-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
                 )}
               >
-                <ChevronDown className="size-3" />
+                <ChevronDownIcon className="size-3" />
               </button>
             }
           />
@@ -169,7 +170,7 @@ export function SelectionHeaderMenu({
                 disabled={visibleCount === 0 || allVisibleSelected}
                 className="gap-2 text-xs"
               >
-                <CheckSquare className="size-3.5 text-muted-foreground" />
+                <CheckSquareIcon className="size-3.5 text-muted-foreground" />
                 <span>
                   {isEn
                     ? `Select all visible (${formatNum(visibleCount)})`
@@ -181,7 +182,7 @@ export function SelectionHeaderMenu({
                 disabled={visibleCount === 0}
                 className="gap-2 text-xs"
               >
-                <ListOrdered className="size-3.5 text-muted-foreground" />
+                <ListOrderedIcon className="size-3.5 text-muted-foreground" />
                 <span>
                   {isEn ? "Select range / interval…" : "রেঞ্জ / ব্যবধান নির্বাচন…"}
                 </span>
@@ -191,7 +192,7 @@ export function SelectionHeaderMenu({
                 disabled={visibleCount === 0}
                 className="gap-2 text-xs"
               >
-                <Repeat2 className="size-3.5 text-muted-foreground" />
+                <RepeatIcon className="size-3.5 text-muted-foreground" />
                 <span>
                   {isEn ? "Invert visible selection" : "দৃশ্যমান নির্বাচন উল্টান"}
                 </span>
@@ -204,7 +205,7 @@ export function SelectionHeaderMenu({
                 disabled={totalSelectedCount === 0}
                 className="gap-2 text-xs text-destructive focus:text-destructive"
               >
-                <X className="size-3.5" />
+                <CloseIcon className="size-3.5" />
                 <span>
                   {isEn
                     ? `Clear selection (${formatNum(totalSelectedCount)})`

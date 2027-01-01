@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ArrowLeftIcon } from "@/lib/icons";
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
@@ -44,7 +45,7 @@ function ImportBatchDetailSkeleton() {
                 "shrink-0 gap-1.5"
               )}
             >
-              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">হিস্টোরিতে ফিরুন</span>
             </Link>
             <div className="space-y-1.5">

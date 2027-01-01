@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Search, Plus } from "lucide-react";
+
 import { getCurrentActor } from "@/server/auth";
 import { assertPermission } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
@@ -10,6 +10,7 @@ import {
   getCachedEligibleLeadersCount,
   getCachedCurrentReportEvent,
 } from "@/server/cache/queries";
+import { SearchIcon, AddIcon } from "@/lib/icons";
 import { GroupDirectoryTable } from "@/features/groups/components/group-directory-table";
 import { CreateGroupDialog } from "@/features/groups/components/create-group-dialog";
 import { getServerTranslation } from "@/lib/i18n/server";
@@ -59,7 +60,7 @@ function GroupDirectorySkeleton() {
         </div>
 
         <Button size="sm" disabled>
-          <Plus className="size-3.5" aria-hidden="true" />
+          <AddIcon className="size-3.5" aria-hidden="true" />
           <span>নতুন গ্রুপ</span>
         </Button>
       </div>
@@ -67,7 +68,7 @@ function GroupDirectorySkeleton() {
       {/* Fused Command Sheet Toolbar matching GroupDirectoryTable */}
       <div className="command-sheet-toolbar shrink-0 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-sm">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
           <Input
             placeholder="লিডার, সহকারী বা ব্যাজ দিয়ে খুঁজুন..."
             disabled

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { CalendarIcon, Loader2 } from "lucide-react";
+
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CalendarIcon, SpinnerIcon } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -303,7 +304,7 @@ export function EditReportEventDialog({
               {t.common.cancel}
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {isPending && <SpinnerIcon className="mr-2 size-4 animate-spin" />}
               {isPending ? t.common.saving : t.common.save}
             </Button>
           </DialogFooter>

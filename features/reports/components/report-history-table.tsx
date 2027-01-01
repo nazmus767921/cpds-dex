@@ -11,10 +11,11 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
+import { SearchIcon, ArrowRightIcon, FileTextIcon } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, ArrowRight, FileText } from "lucide-react";
+
 import type { ReportRunListItem } from "../services/snapshot-service";
 import type { ReportType } from "@/server/db/schema";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -80,7 +81,7 @@ export function ReportHistoryTable({
 
   return (
     <div className="space-y-4">
-      {/* Search and Type Filter Tabs */}
+      {/* SearchIcon and Type Filter Tabs */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-lg border border-border/80 self-start">
           <Button
@@ -122,7 +123,7 @@ export function ReportHistoryTable({
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             data-page-search="primary"
             aria-keyshortcuts="Control+F"
@@ -157,13 +158,13 @@ export function ReportHistoryTable({
                 <TableCell colSpan={7} className="border-0 p-0 text-center align-middle">
                   <div className="flex min-h-[280px] w-full items-center justify-center">
                     <EmptyState
-                      icon={FileText}
+                      icon={FileTextIcon}
                       title={t.reports.noArchivedReports}
                       description={t.reports.noArchivedReportsDesc}
                       action={{
                         label: t.reports.goToReportCentre,
                         href: "/reports",
-                        icon: FileText,
+                        icon: FileTextIcon,
                       }}
                       className="border-0 rounded-none bg-transparent shadow-none py-10"
                     />
@@ -227,7 +228,7 @@ export function ReportHistoryTable({
                         className={buttonVariants({ variant: "outline", size: "xs", className: "gap-1" })}
                       >
                         <span>{locale === "en" ? "Archived Copy" : "সংরক্ষিত কপি"}</span>
-                        <ArrowRight className="size-3" />
+                        <ArrowRightIcon className="size-3" />
                       </Link>
                     </TableCell>
                   </TableRow>

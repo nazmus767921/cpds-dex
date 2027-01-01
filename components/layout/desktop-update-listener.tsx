@@ -2,15 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  FileText,
-  RefreshCw,
-  RotateCw,
-  ShieldCheck,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +14,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  DownloadIcon,
+  FileTextIcon,
+  RefreshIcon,
+  RedoIcon,
+  ShieldCheckIcon,
+} from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
 import { APP_VERSION } from "@/lib/app-version";
 import type { AppUpdateState } from "@/types/electron";
@@ -134,7 +135,7 @@ export function DesktopUpdateListener() {
         toast.info(
           <div className="flex flex-col gap-1.5 w-full">
             <div className="font-semibold text-xs sm:text-sm flex items-center gap-1.5 text-foreground">
-              <Download className="size-4 text-primary shrink-0" />
+              <DownloadIcon className="size-4 text-primary shrink-0" />
               <span>
                 {isEn
                   ? `Update v${next.availableVersion} available`
@@ -153,7 +154,7 @@ export function DesktopUpdateListener() {
                 className="gap-1.5 h-7 text-xs font-medium cursor-pointer"
                 onClick={() => setDialogOpen(true)}
               >
-                <FileText className="size-3" />
+                <FileTextIcon className="size-3" />
                 <span>{isEn ? "View changelog" : "চেঞ্জলগ দেখুন"}</span>
               </Button>
             </div>
@@ -168,7 +169,7 @@ export function DesktopUpdateListener() {
         toast.success(
           <div className="flex flex-col gap-1.5 w-full">
             <div className="font-semibold text-xs sm:text-sm flex items-center gap-1.5 text-foreground">
-              <CheckCircle2 className="size-4 text-[var(--status-success)] shrink-0" />
+              <CheckCircleIcon className="size-4 text-[var(--status-success)] shrink-0" />
               <span>
                 {isEn
                   ? `CPDS DEX v${next.availableVersion} ready to install`
@@ -184,7 +185,7 @@ export function DesktopUpdateListener() {
                   void window.cpdsDesktop?.installUpdate();
                 }}
               >
-                <RotateCw className="size-3" />
+                <RedoIcon className="size-3" />
                 <span>{isEn ? "Restart & Install" : "এখনই রিস্টার্ট করুন"}</span>
               </Button>
               <Button
@@ -193,7 +194,7 @@ export function DesktopUpdateListener() {
                 className="gap-1.5 h-7 text-xs font-medium cursor-pointer"
                 onClick={() => setDialogOpen(true)}
               >
-                <FileText className="size-3" />
+                <FileTextIcon className="size-3" />
                 <span>{isEn ? "Changelog" : "চেঞ্জলগ"}</span>
               </Button>
             </div>
@@ -258,7 +259,7 @@ export function DesktopUpdateListener() {
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-foreground font-heading">
-            <Download className="size-4 text-primary shrink-0" />
+            <DownloadIcon className="size-4 text-primary shrink-0" />
             <span>
               {isEn ? "Software Update & Changelog" : "অ্যাপ আপডেট ও চেঞ্জলগ"}
             </span>
@@ -284,7 +285,7 @@ export function DesktopUpdateListener() {
               {updateState.availableVersion &&
                 updateState.availableVersion !== updateState.currentVersion && (
                   <>
-                    <ArrowRight className="size-3.5 text-muted-foreground" />
+                    <ArrowRightIcon className="size-3.5 text-muted-foreground" />
                     <Badge variant="default" className="font-mono tabular-nums">
                       v{updateState.availableVersion}
                     </Badge>
@@ -298,7 +299,7 @@ export function DesktopUpdateListener() {
             )}
           </div>
 
-          {/* Live Download Progress */}
+          {/* Live DownloadIcon Progress */}
           {updateState.status === "downloading" && (
             <div className="space-y-1.5 rounded-md border border-border bg-card p-3">
               <div className="flex items-center justify-between text-xs">
@@ -322,7 +323,7 @@ export function DesktopUpdateListener() {
           {/* Changelog / Release Notes */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-              <FileText className="size-3.5 text-muted-foreground" />
+              <FileTextIcon className="size-3.5 text-muted-foreground" />
               <span>
                 {isEn ? "What’s new (Changelog)" : "নতুন যা যুক্ত হয়েছে (চেঞ্জলগ)"}
               </span>
@@ -343,7 +344,7 @@ export function DesktopUpdateListener() {
           {/* Automatic Backup Safety Guarantee */}
           {updateState.status === "downloaded" && (
             <div className="flex items-start gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              <ShieldCheck className="size-4 text-primary shrink-0 mt-0.5" />
+              <ShieldCheckIcon className="size-4 text-primary shrink-0 mt-0.5" />
               <span className="leading-relaxed">
                 {isEn
                   ? "An automatic database backup will be saved to Documents/CPDS Backups before the app restarts to install."
@@ -371,7 +372,7 @@ export function DesktopUpdateListener() {
               onClick={handleDownload}
               className="gap-1.5"
             >
-              <Download className="size-3.5" />
+              <DownloadIcon className="size-3.5" />
               <span>{isEn ? "Download Update" : "আপডেট ডাউনলোড করুন"}</span>
             </Button>
           )}
@@ -385,9 +386,9 @@ export function DesktopUpdateListener() {
               className="gap-1.5"
             >
               {isInstalling ? (
-                <RefreshCw className="size-3.5 animate-spin" />
+                <RefreshIcon className="size-3.5 animate-spin" />
               ) : (
-                <RotateCw className="size-3.5" />
+                <RedoIcon className="size-3.5" />
               )}
               <span>
                 {isEn

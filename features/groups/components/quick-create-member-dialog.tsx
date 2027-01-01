@@ -9,12 +9,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { ErrorCircleIcon, SpinnerIcon } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { AlertCircle, Loader2 } from "lucide-react";
+
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import {
   formatAlphanumericCode,
@@ -159,7 +160,7 @@ export function QuickCreateMemberDialog({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {errorMsg && (
             <Alert variant="destructive" className="py-2.5">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorCircleIcon className="h-4 w-4" />
               <AlertDescription className="text-xs sm:text-sm font-medium">
                 {errorMsg}
               </AlertDescription>
@@ -207,7 +208,7 @@ export function QuickCreateMemberDialog({
                   className="text-xs text-destructive flex items-center gap-1 leading-relaxed mt-1"
                   aria-live="polite"
                 >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  <ErrorCircleIcon className="h-3.5 w-3.5 shrink-0" />
                   <span>এই আনসার আইডিটি ইতিমধ্যে নিবন্ধিত রয়েছে।</span>
                 </p>
               )}
@@ -296,7 +297,7 @@ export function QuickCreateMemberDialog({
             >
               {isPending ? (
                 <>
-                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                   {t.groupDetails.saving}
                 </>
               ) : (

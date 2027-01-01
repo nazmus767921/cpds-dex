@@ -5,15 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutGroup, motion } from "motion/react";
 import { SPRING_SNAPPY } from "@/lib/motion";
-import {
-  LayoutDashboard,
-  Users,
-  Layers,
-  FileText,
-  ShieldCheck,
-  Power,
-  X,
-} from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { APP_VERSION } from "@/lib/app-version";
 import {
@@ -21,6 +13,15 @@ import {
   type Permission,
   type Role,
 } from "@/domain/authorization";
+import {
+  DashboardIcon,
+  MembersIcon,
+  LayersIcon,
+  FileTextIcon,
+  ShieldCheckIcon,
+  PowerIcon,
+  CloseIcon,
+} from "@/lib/icons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,7 +50,7 @@ interface NavItem {
   titleBn: string;
   titleEn: string;
   href: string;
-  icon: typeof LayoutDashboard;
+  icon: typeof DashboardIcon;
   requiredPermission?: Permission;
 }
 
@@ -58,27 +59,27 @@ const mainNavItems: NavItem[] = [
     titleBn: "হোম",
     titleEn: "Home",
     href: "/dashboard",
-    icon: LayoutDashboard,
+    icon: DashboardIcon,
   },
   {
     titleBn: "আনসার",
     titleEn: "Personnel",
     href: "/people",
-    icon: Users,
+    icon: MembersIcon,
     requiredPermission: "people:view",
   },
   {
     titleBn: "গ্রুপ",
     titleEn: "Groups",
     href: "/groups",
-    icon: Layers,
+    icon: LayersIcon,
     requiredPermission: "groups:view",
   },
   {
     titleBn: "রিপোর্ট",
     titleEn: "Reports",
     href: "/reports",
-    icon: FileText,
+    icon: FileTextIcon,
     requiredPermission: "reports:view",
   },
 ];
@@ -88,7 +89,7 @@ const adminNavItems: NavItem[] = [
     titleBn: "সেটিংস ও প্রশাসন",
     titleEn: "Settings & Admin",
     href: "/settings",
-    icon: ShieldCheck,
+    icon: ShieldCheckIcon,
     requiredPermission: "settings:manage",
   },
 ];
@@ -205,6 +206,7 @@ export function AppSidebar({
               {/* Fixed 44px Icon Column */}
               <div className="relative z-10 h-8.5 w-11 shrink-0 flex items-center justify-center">
                 <Icon
+                  filled={isActive}
                   className={cn(
                     "size-4 shrink-0 stroke-[1.75] transition-colors",
                     isActive
@@ -320,7 +322,7 @@ export function AppSidebar({
               }
               className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
             >
-              <Power className="size-3.5" aria-hidden="true" />
+              <PowerIcon className="size-3.5" aria-hidden="true" />
               <span>{locale === "en" ? "Quit" : "বন্ধ করুন"}</span>
             </Button>
           )}
@@ -341,7 +343,7 @@ export function AppSidebar({
                     }
                     className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                   >
-                    <Power className="size-4" aria-hidden="true" />
+                    <PowerIcon className="size-4" aria-hidden="true" />
                   </Button>
                 }
               />
@@ -384,7 +386,7 @@ export function AppSidebar({
               onClick={onCloseMobile}
               aria-label="সাইডবার মেনু বন্ধ করুন"
             >
-              <X className="size-4" />
+              <CloseIcon className="size-4" />
             </Button>
           )}
         </div>
@@ -422,7 +424,7 @@ export function AppSidebar({
             }
             className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
           >
-            <Power className="size-3.5" aria-hidden="true" />
+            <PowerIcon className="size-3.5" aria-hidden="true" />
             <span>{locale === "en" ? "Quit" : "বন্ধ করুন"}</span>
           </Button>
         )}

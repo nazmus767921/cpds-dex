@@ -2,13 +2,19 @@
 
 import { useState, useRef, useEffect, useTransition } from "react";
 import { toast } from "sonner";
-import { Loader2, Pencil, SlidersHorizontal, Check } from "lucide-react";
+
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
   updatePersonInlineFieldAction,
   type InlineEditableField,
 } from "@/features/people/actions/inline-update-action";
+import {
+  SpinnerIcon,
+  EditIcon,
+  FilterSlidersIcon,
+  CheckIcon,
+} from "@/lib/icons";
 import {
   decomposeBadge,
   composeBadge,
@@ -338,12 +344,12 @@ export function InlineEditableCell({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <SlidersHorizontal className="size-3" />
+            <FilterSlidersIcon className="size-3" />
           </button>
 
           {isPending && (
             <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none">
-              <Loader2 className="size-3 animate-spin text-primary" />
+              <SpinnerIcon className="size-3 animate-spin text-primary" />
             </div>
           )}
         </div>
@@ -378,7 +384,7 @@ export function InlineEditableCell({
         />
         {isPending && (
           <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
-            <Loader2 className="size-3 animate-spin text-primary" />
+            <SpinnerIcon className="size-3 animate-spin text-primary" />
           </div>
         )}
       </div>
@@ -420,11 +426,11 @@ export function InlineEditableCell({
         )}
       >
         {isPending ? (
-          <Loader2 className="size-2.5 animate-spin text-primary" />
+          <SpinnerIcon className="size-2.5 animate-spin text-primary" />
         ) : justSaved ? (
-          <Check className="size-2.5 text-[var(--status-success-dot)]" />
+          <CheckIcon className="size-2.5 text-[var(--status-success-dot)]" />
         ) : (
-          <Pencil className="size-2.5 text-muted-foreground opacity-0 group-hover/inline-cell:opacity-75 transition-opacity" />
+          <EditIcon className="size-2.5 text-muted-foreground opacity-0 group-hover/inline-cell:opacity-75 transition-opacity" />
         )}
       </span>
     </button>

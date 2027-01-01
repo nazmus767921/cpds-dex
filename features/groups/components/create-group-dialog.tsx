@@ -2,19 +2,7 @@
 
 import { useState, useEffect, useTransition, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Plus,
-  Search,
-  Check,
-  AlertCircle,
-  X,
-  Users,
-  User,
-  ArrowRight,
-  ChevronRight,
-  Loader2,
-  UserPlus,
-} from "lucide-react";
+
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +15,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AddIcon,
+  SearchIcon,
+  CheckIcon,
+  ErrorCircleIcon,
+  CloseIcon,
+  MembersIcon,
+  UserIcon,
+  ArrowRightIcon,
+  ChevronRightIcon,
+  SpinnerIcon,
+  UserAddIcon,
+} from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -429,7 +430,7 @@ export function CreateGroupDialog({
         onClick={() => handleOpenChange(true)}
         className="gap-2 shrink-0 motion-safe:active:scale-[0.96] transition-transform"
       >
-        <Plus className="size-4" strokeWidth={2} aria-hidden="true" />
+        <AddIcon className="size-4" strokeWidth={2} aria-hidden="true" />
         <span>{t.groups.newGroup}</span>
       </Button>
 
@@ -440,7 +441,7 @@ export function CreateGroupDialog({
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-0.5 min-w-0">
                 <DialogTitle className="flex items-center gap-2 text-base font-semibold leading-snug text-foreground text-balance">
-                  <UserPlus
+                  <UserAddIcon
                     className="size-4.5 shrink-0 text-primary"
                     strokeWidth={2}
                     aria-hidden="true"
@@ -482,7 +483,7 @@ export function CreateGroupDialog({
                 value="single"
                 className="flex-none px-0.5 pb-2 pt-1 text-[13px] font-medium gap-1.5"
               >
-                <User
+                <UserIcon
                   className={cn(
                     "size-3.5 shrink-0 transition-colors",
                     activeTab === "single"
@@ -498,7 +499,7 @@ export function CreateGroupDialog({
                 value="bulk"
                 className="flex-none px-0.5 pb-2 pt-1 text-[13px] font-medium gap-1.5"
               >
-                <Users
+                <MembersIcon
                   className={cn(
                     "size-3.5 shrink-0 transition-colors",
                     activeTab === "bulk"
@@ -520,7 +521,7 @@ export function CreateGroupDialog({
             {error && (
               <div className="px-5 pt-3 shrink-0">
                 <Alert variant="destructive" className="py-2.5">
-                  <AlertCircle className="size-4" aria-hidden="true" />
+                  <ErrorCircleIcon className="size-4" aria-hidden="true" />
                   <AlertDescription className="text-xs leading-relaxed">
                     {error}
                   </AlertDescription>
@@ -537,10 +538,10 @@ export function CreateGroupDialog({
                 onSubmit={handleSingleSubmit}
                 className="flex-1 flex flex-col min-h-0"
               >
-                {/* Search Bar */}
+                {/* SearchIcon Bar */}
                 <div className="px-5 pt-3.5 pb-3 shrink-0">
                   <div className="relative flex items-center">
-                    <Search
+                    <SearchIcon
                       className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
@@ -555,7 +556,7 @@ export function CreateGroupDialog({
                       onKeyDown={handleSingleSearchKeyDown}
                     />
                     {isSearchingSingle ? (
-                      <Loader2
+                      <SpinnerIcon
                         className="pointer-events-none absolute right-3 size-4 animate-spin text-muted-foreground"
                         aria-hidden="true"
                       />
@@ -566,7 +567,7 @@ export function CreateGroupDialog({
                         className="absolute right-1.5 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={t.common.clear}
                       >
-                        <X className="size-3.5" aria-hidden="true" />
+                        <CloseIcon className="size-3.5" aria-hidden="true" />
                       </button>
                     ) : null}
                   </div>
@@ -644,7 +645,7 @@ export function CreateGroupDialog({
                         aria-label={t.groupDetails.chooseOtherLeader}
                         className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <X className="size-3.5" aria-hidden="true" />
+                        <CloseIcon className="size-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -664,7 +665,7 @@ export function CreateGroupDialog({
                   >
                     {isSearchingSingle ? (
                       <div className="flex items-center justify-center py-12 px-5 text-xs text-muted-foreground gap-2">
-                        <Loader2
+                        <SpinnerIcon
                           className="size-4 animate-spin text-primary"
                           aria-hidden="true"
                         />
@@ -672,7 +673,7 @@ export function CreateGroupDialog({
                       </div>
                     ) : filteredCandidates.length === 0 ? (
                       <div className="py-10 px-5 text-center flex flex-col items-center justify-center gap-2 min-h-[210px]">
-                        <Users
+                        <MembersIcon
                           className="size-5 text-muted-foreground/60"
                           aria-hidden="true"
                         />
@@ -785,14 +786,14 @@ export function CreateGroupDialog({
                             <div className="shrink-0">
                               {isSelected ? (
                                 <span className="inline-flex size-5 items-center justify-center rounded-sm bg-primary/12 text-primary">
-                                  <Check
+                                  <CheckIcon
                                     className="size-3.5"
                                     strokeWidth={2.5}
                                     aria-hidden="true"
                                   />
                                 </span>
                               ) : (
-                                <ChevronRight
+                                <ChevronRightIcon
                                   className="size-4 text-muted-foreground/35 group-hover:text-foreground/70 group-hover:translate-x-0.5 transition-[color,transform] duration-150"
                                   aria-hidden="true"
                                 />
@@ -845,7 +846,7 @@ export function CreateGroupDialog({
                     >
                       {isPending ? (
                         <>
-                          <Loader2
+                          <SpinnerIcon
                             className="size-3.5 animate-spin"
                             aria-hidden="true"
                           />
@@ -854,7 +855,7 @@ export function CreateGroupDialog({
                       ) : (
                         <>
                           <span>{t.groupDetails.saveAndProceed}</span>
-                          <ArrowRight
+                          <ArrowRightIcon
                             className="size-3.5"
                             strokeWidth={2}
                             aria-hidden="true"
@@ -876,10 +877,10 @@ export function CreateGroupDialog({
                 onSubmit={handleBulkSubmit}
                 className="flex-1 flex flex-col min-h-0"
               >
-                {/* Search Bar */}
+                {/* SearchIcon Bar */}
                 <div className="px-5 pt-3.5 pb-3 shrink-0">
                   <div className="relative flex items-center">
-                    <Search
+                    <SearchIcon
                       className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
                       aria-hidden="true"
                     />
@@ -893,7 +894,7 @@ export function CreateGroupDialog({
                       onChange={(e) => setBulkSearch(e.target.value)}
                     />
                     {isSearchingBulk ? (
-                      <Loader2
+                      <SpinnerIcon
                         className="pointer-events-none absolute right-3 size-4 animate-spin text-muted-foreground"
                         aria-hidden="true"
                       />
@@ -904,7 +905,7 @@ export function CreateGroupDialog({
                         className="absolute right-1.5 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={t.common.clear}
                       >
-                        <X className="size-3.5" aria-hidden="true" />
+                        <CloseIcon className="size-3.5" aria-hidden="true" />
                       </button>
                     ) : null}
                   </div>
@@ -949,7 +950,7 @@ export function CreateGroupDialog({
                               className="ml-0.5 inline-flex size-4 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                               aria-label={`${t.common.delete} ${p.fullName}`}
                             >
-                              <X className="size-3" aria-hidden="true" />
+                              <CloseIcon className="size-3" aria-hidden="true" />
                             </button>
                           </Badge>
                         ))}
@@ -1032,7 +1033,7 @@ export function CreateGroupDialog({
                   >
                     {isSearchingBulk ? (
                       <div className="flex items-center justify-center py-12 px-5 text-xs text-muted-foreground gap-2">
-                        <Loader2
+                        <SpinnerIcon
                           className="size-4 animate-spin text-primary"
                           aria-hidden="true"
                         />
@@ -1040,7 +1041,7 @@ export function CreateGroupDialog({
                       </div>
                     ) : filteredBulkCandidates.length === 0 ? (
                       <div className="py-10 px-5 text-center flex flex-col items-center justify-center gap-2 min-h-[210px]">
-                        <Users
+                        <MembersIcon
                           className="size-5 text-muted-foreground/60"
                           aria-hidden="true"
                         />
@@ -1197,7 +1198,7 @@ export function CreateGroupDialog({
                     >
                       {isPending ? (
                         <>
-                          <Loader2
+                          <SpinnerIcon
                             className="size-3.5 animate-spin"
                             aria-hidden="true"
                           />
@@ -1205,7 +1206,7 @@ export function CreateGroupDialog({
                         </>
                       ) : (
                         <>
-                          <Users
+                          <MembersIcon
                             className="size-3.5"
                             strokeWidth={2}
                             aria-hidden="true"

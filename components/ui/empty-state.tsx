@@ -1,18 +1,19 @@
 import * as React from "react";
 import Link from "next/link";
-import { type LucideIcon } from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import type { AppIcon } from "@/lib/icons";
 
 export interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: AppIcon;
   title: string;
   description?: string;
   action?: {
     label: string;
     href?: string;
     onClick?: () => void;
-    icon?: LucideIcon;
+    icon?: AppIcon;
   };
   secondaryAction?: {
     label: string;

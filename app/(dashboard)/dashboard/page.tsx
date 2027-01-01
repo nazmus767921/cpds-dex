@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { Calendar, Plus, UsersRound, FileDown, Circle, Database, ChevronDown } from "lucide-react";
+
 import { getCurrentActor } from "@/server/auth";
 import { hasPermission } from "@/domain/authorization";
 import {
@@ -9,6 +9,15 @@ import {
   getCachedCurrentReportEvent,
   getCachedReportRuns,
 } from "@/server/cache/queries";
+import {
+  CalendarIcon,
+  AddIcon,
+  GroupsIcon,
+  FileDownloadIcon,
+  CircleIcon,
+  DatabaseIcon,
+  ChevronDownIcon,
+} from "@/lib/icons";
 import { groupReadinessIssues } from "@/features/reports/lib/issue-fix-links";
 import { computeBadgeAuditStats } from "@/domain/people/badge-audit-service";
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
@@ -33,7 +42,7 @@ function DashboardSkeleton() {
               ·
             </span>
             <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-              <Calendar
+              <CalendarIcon
                 className="size-3.5 text-muted-foreground"
                 aria-hidden="true"
               />
@@ -44,38 +53,38 @@ function DashboardSkeleton() {
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button size="sm" className="h-9 px-3.5" disabled>
-            <Plus className="size-4" aria-hidden="true" />
+            <AddIcon className="size-4" aria-hidden="true" />
             <span>নতুন আনসার</span>
           </Button>
           <Button size="sm" variant="outline" className="h-9 px-3" disabled>
-            <UsersRound
+            <GroupsIcon
               className="size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <span>নতুন গ্রুপ</span>
           </Button>
           <Button size="sm" variant="outline" className="h-9 px-3" disabled>
-            <FileDown
+            <FileDownloadIcon
               className="size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <span>রিপোর্ট সেন্টার</span>
           </Button>
           <Button size="sm" variant="outline" className="h-9 px-3" disabled>
-            <Database
+            <DatabaseIcon
               className="size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <span>ব্যাকআপ</span>
-            <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+            <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
           </Button>
           <Button size="sm" variant="outline" className="h-9 px-3" disabled>
-            <FileDown
+            <FileDownloadIcon
               className="size-3.5 text-muted-foreground"
               aria-hidden="true"
             />
             <span>ডাউনলোড</span>
-            <ChevronDown className="size-3 text-muted-foreground" aria-hidden="true" />
+            <ChevronDownIcon className="size-3 text-muted-foreground" aria-hidden="true" />
           </Button>
         </div>
       </header>
@@ -159,7 +168,7 @@ function DashboardSkeleton() {
                   key={step}
                   className="px-4 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-muted-foreground"
                 >
-                  <Circle className="size-4 shrink-0" aria-hidden="true" />
+                  <CircleIcon className="size-4 shrink-0" aria-hidden="true" />
                   <span>{step}</span>
                 </div>
               ))}

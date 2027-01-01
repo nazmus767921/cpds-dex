@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { FileCheck, FolderOpen, ExternalLink } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { FileCheckIcon, FolderOpenIcon, ExternalLinkIcon } from "@/lib/icons";
 
 export function DesktopDownloadListener() {
   useEffect(() => {
@@ -15,7 +16,7 @@ export function DesktopDownloadListener() {
       toast.success(
         <div className="flex flex-col gap-1.5 w-full">
           <div className="font-semibold text-xs sm:text-sm flex items-center gap-1.5 text-foreground">
-            <FileCheck className="size-4 text-[var(--status-success)] shrink-0" />
+            <FileCheckIcon className="size-4 text-[var(--status-success)] shrink-0" />
             <span className="truncate">{fileName} সংরক্ষিত হয়েছে</span>
           </div>
           <div className="flex items-center gap-2 mt-1">
@@ -27,7 +28,7 @@ export function DesktopDownloadListener() {
                 void window.cpdsDesktop?.openPath(savedPath);
               }}
             >
-              <ExternalLink className="size-3" />
+              <ExternalLinkIcon className="size-3" />
               <span>ফাইল খুলুন</span>
             </Button>
             <Button
@@ -38,7 +39,7 @@ export function DesktopDownloadListener() {
                 void window.cpdsDesktop?.showItemInFolder(savedPath);
               }}
             >
-              <FolderOpen className="size-3" />
+              <FolderOpenIcon className="size-3" />
               <span>ফোল্ডারে দেখুন</span>
             </Button>
           </div>

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+
 import { getCurrentActor } from "@/server/auth";
 import { assertAuthenticatedActor } from "@/server/authorization";
 import { hasPermission } from "@/domain/authorization";
@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AddCircleIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 export const metadata = {
@@ -43,7 +44,7 @@ function ImportHistorySkeleton() {
           href="/imports/new"
           className={cn(buttonVariants({ variant: "default", size: "sm" }), "gap-1.5")}
         >
-          <PlusCircle className="size-3.5" />
+          <AddCircleIcon className="size-3.5" />
           ফাইল থেকে আনুন
         </Link>
       </div>

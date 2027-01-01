@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, Loader2, Save, Users } from "lucide-react";
+
 import { toast } from "sonner";
 import {
   Dialog,
@@ -12,6 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  CheckCircleIcon,
+  ExternalLinkIcon,
+  SpinnerIcon,
+  SaveIcon,
+  MembersIcon,
+} from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -199,7 +206,7 @@ export function AssignUnassignedDialog({
             </div>
           ) : people.length === 0 ? (
             <div className="rounded-[4px] border border-border bg-muted/20 p-5 text-center space-y-1.5">
-              <CheckCircle2
+              <CheckCircleIcon
                 className="size-5 text-[var(--status-success-dot)] mx-auto"
                 aria-hidden="true"
               />
@@ -270,9 +277,9 @@ export function AssignUnassignedDialog({
                       onClick={() => handleAssign(person)}
                     >
                       {isSaving ? (
-                        <Loader2 className="size-3.5 animate-spin" />
+                        <SpinnerIcon className="size-3.5 animate-spin" />
                       ) : (
-                        <Users className="size-3.5" aria-hidden="true" />
+                        <MembersIcon className="size-3.5" aria-hidden="true" />
                       )}
                       <span>{isEn ? "Assign" : "যুক্ত করুন"}</span>
                     </Button>
@@ -291,7 +298,7 @@ export function AssignUnassignedDialog({
             render={<Link href="/people?filter=unassigned" />}
             nativeButton={false}
           >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
             <span>
               {isEn ? "Open in Directory" : "আনসার তালিকায় দেখুন"}
             </span>
@@ -445,7 +452,7 @@ export function FixDuplicateBadgesDialog({
             </div>
           ) : groupedDuplicates.length === 0 ? (
             <div className="rounded-[4px] border border-border bg-muted/20 p-5 text-center space-y-1.5">
-              <CheckCircle2
+              <CheckCircleIcon
                 className="size-5 text-[var(--status-success-dot)] mx-auto"
                 aria-hidden="true"
               />
@@ -534,9 +541,9 @@ export function FixDuplicateBadgesDialog({
                             onClick={() => handleSaveBadge(person)}
                           >
                             {isSaving ? (
-                              <Loader2 className="size-3.5 animate-spin" />
+                              <SpinnerIcon className="size-3.5 animate-spin" />
                             ) : (
-                              <Save className="size-3.5" aria-hidden="true" />
+                              <SaveIcon className="size-3.5" aria-hidden="true" />
                             )}
                             <span>{isEn ? "Save" : "সংরক্ষণ"}</span>
                           </Button>
@@ -558,7 +565,7 @@ export function FixDuplicateBadgesDialog({
             render={<Link href="/people?filter=duplicate-badge" />}
             nativeButton={false}
           >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
             <span>
               {isEn ? "Open in Directory" : "আনসার তালিকায় দেখুন"}
             </span>

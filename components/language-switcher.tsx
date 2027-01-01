@@ -1,6 +1,5 @@
 "use client";
 
-import { Globe, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,6 +11,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GlobeIcon, CheckIcon } from "@/lib/icons";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           />
         }
       >
-        <Globe className="size-3.5 shrink-0" />
+        <GlobeIcon className="size-3.5 shrink-0" />
         <span>{locale === "bn" ? "বাংলা" : "EN"}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -50,7 +50,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           >
             <span>বাংলা (BN)</span>
             {locale === "bn" ? (
-              <Check className="size-3.5 text-primary" />
+              <CheckIcon className="size-3.5 text-primary" />
             ) : (
               <DropdownMenuShortcut>Alt+Shift+L</DropdownMenuShortcut>
             )}
@@ -61,7 +61,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           >
             <span>English (EN)</span>
             {locale === "en" ? (
-              <Check className="size-3.5 text-primary" />
+              <CheckIcon className="size-3.5 text-primary" />
             ) : (
               <DropdownMenuShortcut>Alt+Shift+L</DropdownMenuShortcut>
             )}

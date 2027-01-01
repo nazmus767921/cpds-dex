@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -12,6 +12,7 @@ import {
   type ColumnMapping,
   type TargetPersonField,
 } from "@/domain/imports/column-mapper";
+import { ErrorCircleIcon, ArrowLeftIcon, ArrowRightIcon } from "@/lib/icons";
 import { validateBatchMappingAction } from "../actions/import-actions";
 import type { BatchValidationSummary } from "@/domain/imports/row-validator";
 import { useI18n } from "@/lib/i18n";
@@ -79,7 +80,7 @@ export function ImportMappingStep({
         <CardContent className="space-y-6">
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorCircleIcon className="h-4 w-4" />
               <AlertTitle>{locale === "en" ? "Error" : "ত্রুটি"}</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
@@ -144,7 +145,7 @@ export function ImportMappingStep({
               disabled={isValidating}
               className=""
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowLeftIcon className="h-4 w-4 mr-2" />
               {locale === "en" ? "Previous" : "পূর্ববর্তী"}
             </Button>
 
@@ -155,7 +156,7 @@ export function ImportMappingStep({
               className=""
             >
               {isValidating ? t.imports.validatingState : (locale === "en" ? "Next: Preview & Results" : "পরবর্তী: প্রিভিউ ও ফলাফল")}
-              <ArrowRight className="h-4 w-4 ml-2" />
+              <ArrowRightIcon className="h-4 w-4 ml-2" />
             </Button>
           </div>
         </CardContent>

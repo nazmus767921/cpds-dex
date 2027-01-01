@@ -2,9 +2,15 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { AlertTriangle, RefreshCw, FileText, LayoutDashboard } from "lucide-react"
+
 import { Card, CardContent } from "@/components/ui/card"
 import { Button, buttonVariants } from "@/components/ui/button"
+import {
+  WarningIcon,
+  RefreshIcon,
+  FileTextIcon,
+  DashboardIcon,
+} from "@/lib/icons";
 
 export default function ReportsError({
   error,
@@ -22,7 +28,7 @@ export default function ReportsError({
       <Card className="w-full max-w-lg border-border">
         <CardContent className="p-6 sm:p-8 text-center space-y-4">
           <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-destructive/10 text-destructive">
-            <AlertTriangle className="size-6" aria-hidden="true" />
+            <WarningIcon className="size-6" aria-hidden="true" />
           </div>
 
           <div className="space-y-1.5">
@@ -49,21 +55,21 @@ export default function ReportsError({
               size="sm"
               className="w-full sm:w-auto gap-1.5"
             >
-              <RefreshCw className="size-3.5" aria-hidden="true" />
+              <RefreshIcon className="size-3.5" aria-hidden="true" />
               <span>পুনরায় তৈরি করুন</span>
             </Button>
             <Link
               href="/reports"
               className={buttonVariants({ variant: "outline", size: "sm", className: "w-full sm:w-auto gap-1.5" })}
             >
-              <FileText className="size-3.5" aria-hidden="true" />
+              <FileTextIcon className="size-3.5" aria-hidden="true" />
               <span>রিপোর্ট সেন্টার</span>
             </Link>
             <Link
               href="/dashboard"
               className={buttonVariants({ variant: "ghost", size: "sm", className: "w-full sm:w-auto gap-1.5" })}
             >
-              <LayoutDashboard className="size-3.5" aria-hidden="true" />
+              <DashboardIcon className="size-3.5" aria-hidden="true" />
               <span>ড্যাশবোর্ড</span>
             </Link>
           </div>

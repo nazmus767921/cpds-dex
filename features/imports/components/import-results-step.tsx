@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Users, FileSpreadsheet, PlusCircle } from "lucide-react";
+
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import {
+  CheckCircleIcon,
+  MembersIcon,
+  SpreadsheetIcon,
+  AddCircleIcon,
+} from "@/lib/icons";
 
 interface ImportResultsStepProps {
   committedRows: number;
@@ -25,7 +31,7 @@ export function ImportResultsStep({
       <Card className="text-center">
         <CardHeader className="pb-4">
           <div className="mx-auto w-12 h-12 rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] flex items-center justify-center mb-2">
-            <CheckCircle2 className="w-6 h-6 text-[var(--status-success)]" />
+            <CheckCircleIcon className="w-6 h-6 text-[var(--status-success)]" />
           </div>
           <CardTitle className="text-2xl">{t.imports.resultsSuccessTitle}</CardTitle>
           <CardDescription>
@@ -47,7 +53,7 @@ export function ImportResultsStep({
               href="/people"
               className={buttonVariants({ variant: "default", className: "w-full sm:w-auto" })}
             >
-              <Users className="h-4 w-4 mr-2" />
+              <MembersIcon className="h-4 w-4 mr-2" />
               {t.imports.goToPeopleList}
             </Link>
 
@@ -55,7 +61,7 @@ export function ImportResultsStep({
               href={`/imports/${batchId}`}
               className={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}
             >
-              <FileSpreadsheet className="h-4 w-4 mr-2" />
+              <SpreadsheetIcon className="h-4 w-4 mr-2" />
               {t.imports.viewBatchDetails}
             </Link>
 
@@ -65,7 +71,7 @@ export function ImportResultsStep({
               onClick={onReset}
               className="w-full sm:w-auto"
             >
-              <PlusCircle className="h-4 w-4 mr-2" />
+              <AddCircleIcon className="h-4 w-4 mr-2" />
               {t.imports.newImport}
             </Button>
           </div>

@@ -3,16 +3,7 @@
 import { useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  ArrowRightLeft,
-  AlertCircle,
-  Search,
-  Check,
-  X,
-  Loader2,
-  Users,
-  Shield,
-} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -25,6 +16,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  SwapIcon,
+  ErrorCircleIcon,
+  SearchIcon,
+  CheckIcon,
+  CloseIcon,
+  SpinnerIcon,
+  MembersIcon,
+  ShieldIcon,
+} from "@/lib/icons";
 import { transferMemberAction } from "../actions/group-actions";
 import type { GroupListItem } from "../services/group-service";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
@@ -133,7 +134,7 @@ export function TransferMemberDialog({
             <div className="space-y-1">
               <DialogTitle className="flex items-center gap-2 text-base font-bold">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <ArrowRightLeft className="h-4 w-4" />
+                  <SwapIcon className="h-4 w-4" />
                 </span>
                 <span>{t.groupDetails.transferTitle}</span>
               </DialogTitle>
@@ -155,10 +156,10 @@ export function TransferMemberDialog({
           </div>
         </DialogHeader>
 
-        {/* Search Bar */}
+        {/* SearchIcon Bar */}
         <div className="p-3 border-b bg-background">
           <div className="relative">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={t.groupDetails.transferSearchPlaceholder}
               value={searchQuery}
@@ -173,7 +174,7 @@ export function TransferMemberDialog({
                 className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
                 aria-label={locale === "en" ? "Clear search" : "অনুসন্ধান মুছুন"}
               >
-                <X className="h-4 w-4" />
+                <CloseIcon className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -183,7 +184,7 @@ export function TransferMemberDialog({
         {error && (
           <div className="px-4 pt-3">
             <Alert variant="destructive" className="py-2 text-xs">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorCircleIcon className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           </div>
@@ -193,7 +194,7 @@ export function TransferMemberDialog({
         <div className="max-h-72 overflow-y-auto p-2 space-y-1 bg-background">
           {filteredGroups.length === 0 ? (
             <div className="py-10 text-center text-xs text-muted-foreground space-y-1">
-              <Users className="h-8 w-8 mx-auto text-muted-foreground/40 stroke-[1.5]" />
+              <MembersIcon className="h-8 w-8 mx-auto text-muted-foreground/40 stroke-[1.5]" />
               <p className="font-medium text-foreground">{locale === "en" ? "No groups found" : "কোনো গ্রুপ পাওয়া যায়নি"}</p>
               <p className="text-xs">
                 {searchQuery.trim()
@@ -239,7 +240,7 @@ export function TransferMemberDialog({
                           : "border-muted-foreground/40 bg-background group-hover:border-primary/60"
                       }`}
                     >
-                      {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                      {isSelected && <CheckIcon className="h-2.5 w-2.5 stroke-[3]" />}
                     </div>
 
                     <div className="space-y-0.5 min-w-0">
@@ -265,7 +266,7 @@ export function TransferMemberDialog({
                           <>
                             {g.leader.ansarId && <span>•</span>}
                             <span className="flex items-center gap-1 truncate">
-                              <Shield className="h-3 w-3 text-muted-foreground/70" />
+                              <ShieldIcon className="h-3 w-3 text-muted-foreground/70" />
                               সহকারী: {g.assistantLeader.fullName}
                             </span>
                           </>
@@ -322,12 +323,12 @@ export function TransferMemberDialog({
             >
               {isPending ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                   <span>{t.groupDetails.transferring}</span>
                 </>
               ) : (
                 <>
-                  <ArrowRightLeft className="h-3.5 w-3.5" />
+                  <SwapIcon className="h-3.5 w-3.5" />
                   <span>
                     {selectedGroup
                       ? locale === "en"

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { UploadCloud } from "lucide-react";
+
 import { setPendingImportFile } from "@/features/imports/lib/pending-import-file";
+import { UploadCloudIcon } from "@/lib/icons";
 
 export function GlobalFileDropzone() {
   const router = useRouter();
@@ -77,7 +78,7 @@ export function GlobalFileDropzone() {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 border-2 border-dashed border-primary pointer-events-none select-none">
       <div className="bg-card border border-border p-6 rounded-lg shadow-lg flex flex-col items-center gap-3 text-center max-w-sm">
         <div className="size-11 rounded-lg bg-muted border border-border text-primary flex items-center justify-center">
-          <UploadCloud className="size-5" aria-hidden="true" />
+          <UploadCloudIcon className="size-5" aria-hidden="true" />
         </div>
         <h3 className="font-semibold text-base text-foreground">
           ফাইল ড্রপ করে ইম্পোর্ট করুন

@@ -5,11 +5,12 @@ import { hasPermission } from "@/domain/authorization";
 import { getCachedReportRuns } from "@/server/cache/queries";
 import { ReportHistoryTable } from "@/features/reports/components/report-history-table";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { ShieldAlert, History } from "lucide-react";
+
 import type { ReportType } from "@/server/db/schema";
 import { getServerTranslation } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
+import { ShieldAlertIcon, HistoryIcon } from "@/lib/icons";
 
 export const metadata = {
   title: "রিপোর্ট ইতিহাস | CPDS",
@@ -29,7 +30,7 @@ function ReportHistorySkeleton() {
     <div className="space-y-6" aria-busy="true" aria-label="রিপোর্ট ইতিহাস লোড হচ্ছে">
       <div>
         <div className="flex items-center gap-2">
-          <History className="size-5 text-primary" />
+          <HistoryIcon className="size-5 text-primary" />
           <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
             রিপোর্ট ইতিহাস
           </h2>
@@ -85,7 +86,7 @@ async function ReportHistoryLoader({ searchParams }: HistoryPageProps) {
   if (!hasPermission(actor.role, "reports:view")) {
     return (
       <Alert variant="destructive" className="p-6">
-        <ShieldAlert className="size-5 shrink-0" />
+        <ShieldAlertIcon className="size-5 shrink-0" />
         <AlertTitle className="text-sm font-semibold">
           {t.reports.historyNoPermissionTitle}
         </AlertTitle>
@@ -112,7 +113,7 @@ async function ReportHistoryLoader({ searchParams }: HistoryPageProps) {
     <div className="space-y-6">
       <div>
         <div className="flex items-center gap-2">
-          <History className="size-5 text-primary" />
+          <HistoryIcon className="size-5 text-primary" />
           <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
             {t.reports.historyHeading}
           </h2>

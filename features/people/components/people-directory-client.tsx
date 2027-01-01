@@ -5,26 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EXIT_SUBTLE, SPRING_SNAPPY } from "@/lib/motion";
-import {
-  Plus,
-  Search,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-  FileSpreadsheet,
-  SlidersHorizontal,
-  Users,
-  UserMinus,
-  Archive,
-  Trash2,
-  Hash,
-  Loader2,
-  Download,
-  X,
-  RotateCcw,
-  Check,
-  ChevronDown,
-} from "lucide-react";
+
 import { useEscapeClearSelection } from "@/hooks/use-range-selection";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,6 +18,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AddIcon,
+  SearchIcon,
+  RefreshIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  SpreadsheetIcon,
+  FilterSlidersIcon,
+  MembersIcon,
+  UserRemoveIcon,
+  ArchiveIcon,
+  DeleteIcon,
+  HashIcon,
+  SpinnerIcon,
+  DownloadIcon,
+  CloseIcon,
+  UndoIcon,
+  CheckIcon,
+  ChevronDownIcon,
+} from "@/lib/icons";
 import {
   Popover,
   PopoverContent,
@@ -804,7 +805,7 @@ export function PeopleDirectoryClient({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 md:h-full relative">
-      {/* Unified Fused Command Sheet: Header + Search/Filters + Hairline Grid + Docked Footer */}
+      {/* Unified Fused Command Sheet: Header + SearchIcon/Filters + Hairline Grid + Docked Footer */}
       <div className="command-sheet flex-1 min-h-0 flex flex-col relative">
         {/* Strip 1: Header with Title, Count & Actions */}
         <div className="command-sheet-header shrink-0">
@@ -830,9 +831,9 @@ export function PeopleDirectoryClient({
               disabled={isExporting}
             >
               {isExporting ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <SpinnerIcon className="size-3.5 animate-spin" />
               ) : (
-                <Download className="size-3.5 text-muted-foreground" />
+                <DownloadIcon className="size-3.5 text-muted-foreground" />
               )}
               {locale === "en" ? "Export CSV" : "এক্সপোর্ট CSV"}
             </Button>
@@ -843,25 +844,25 @@ export function PeopleDirectoryClient({
               render={<Link href="/imports/new" />}
               nativeButton={false}
             >
-              <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
               {locale === "en" ? "Import from File" : "ফাইল থেকে আনুন"}
             </Button>
 
             {canCreate && (
               <Button size="sm" onClick={handleCreateClick}>
-                <Plus className="size-3.5" />
+                <AddIcon className="size-3.5" />
                 {locale === "en" ? "New Ansar" : "নতুন আনসার"}
               </Button>
             )}
           </div>
         </div>
 
-        {/* Strip 2: Fused Search & Quick Filter Toolbar */}
+        {/* Strip 2: Fused SearchIcon & Quick Filter Toolbar */}
         <div className="command-sheet-toolbar shrink-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between w-full">
-            {/* Search box */}
+            {/* SearchIcon box */}
             <div className="relative flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 data-page-search="primary"
                 aria-keyshortcuts="Control+F"
@@ -882,7 +883,7 @@ export function PeopleDirectoryClient({
                   aria-label={locale === "en" ? "Clear search" : "খোঁজা মুছুন"}
                   className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <X className="size-3.5" />
+                  <CloseIcon className="size-3.5" />
                 </button>
               )}
             </div>
@@ -968,7 +969,7 @@ export function PeopleDirectoryClient({
                           : "text-muted-foreground hover:text-foreground font-normal gap-1.5 shrink-0"
                       }
                     >
-                      <SlidersHorizontal className="size-3.5" />
+                      <FilterSlidersIcon className="size-3.5" />
                       <span>{locale === "en" ? "More Filters" : "আরও ফিল্টার"}</span>
                       {activeAdvancedFilterCount > 0 && (
                         <Badge
@@ -995,7 +996,7 @@ export function PeopleDirectoryClient({
                         className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
                         onClick={handleResetAdvancedFilters}
                       >
-                        <RotateCcw className="size-3" />
+                        <UndoIcon className="size-3" />
                         {locale === "en" ? "Reset" : "রিসেট"}
                       </Button>
                     )}
@@ -1079,7 +1080,7 @@ export function PeopleDirectoryClient({
                                         return `${selected.leaderName}${selected.leaderBadge ? ` (${selected.leaderBadge})` : ""}`;
                                       })()}
                             </span>
-                            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+                            <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground" />
                           </Button>
                         }
                       />
@@ -1134,7 +1135,7 @@ export function PeopleDirectoryClient({
                                   {locale === "en" ? "All Groups" : "সকল গ্রুপ"}
                                 </span>
                                 {groupFilter === "all" && (
-                                  <Check className="size-3.5 text-primary shrink-0" />
+                                  <CheckIcon className="size-3.5 text-primary shrink-0" />
                                 )}
                               </CommandItem>
                               <CommandItem
@@ -1152,7 +1153,7 @@ export function PeopleDirectoryClient({
                                     : "গ্রুপে যুক্ত"}
                                 </span>
                                 {groupFilter === "assigned" && (
-                                  <Check className="size-3.5 text-primary shrink-0" />
+                                  <CheckIcon className="size-3.5 text-primary shrink-0" />
                                 )}
                               </CommandItem>
                               <CommandItem
@@ -1170,7 +1171,7 @@ export function PeopleDirectoryClient({
                                     : "গ্রুপবিহীন"}
                                 </span>
                                 {groupFilter === "unassigned" && (
-                                  <Check className="size-3.5 text-primary shrink-0" />
+                                  <CheckIcon className="size-3.5 text-primary shrink-0" />
                                 )}
                               </CommandItem>
                             </CommandGroup>
@@ -1203,7 +1204,7 @@ export function PeopleDirectoryClient({
                                           )}
                                         </span>
                                         {groupFilter === g.id && (
-                                          <Check className="size-3.5 text-primary shrink-0" />
+                                          <CheckIcon className="size-3.5 text-primary shrink-0" />
                                         )}
                                       </CommandItem>
                                     );
@@ -1385,7 +1386,7 @@ export function PeopleDirectoryClient({
                   title={locale === "en" ? "Reset all filters" : "সব ফিল্টার রিসেট করুন"}
                   className="text-muted-foreground hover:text-foreground gap-1 shrink-0"
                 >
-                  <RotateCcw className="size-3.5" />
+                  <UndoIcon className="size-3.5" />
                   <span className="hidden xl:inline">
                     {locale === "en" ? "Reset" : "রিসেট"}
                   </span>
@@ -1413,7 +1414,7 @@ export function PeopleDirectoryClient({
                 title={locale === "en" ? "Refresh list" : "রিফ্রেশ করুন"}
                 className="shrink-0"
               >
-                <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
+                <RefreshIcon className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
               </Button>
             </div>
         </div>
@@ -1497,9 +1498,9 @@ export function PeopleDirectoryClient({
                 disabled={isBulkExporting}
               >
                 {isBulkExporting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
+                  <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <Download className="size-3.5" />
+                  <DownloadIcon className="size-3.5" />
                 )}
                 {locale === "en" ? "Export Selected" : "নির্বাচিত রপ্তানি"}
               </Button>
@@ -1509,7 +1510,7 @@ export function PeopleDirectoryClient({
                   <DropdownMenuTrigger
                     render={
                       <Button size="sm">
-                        <Users className="size-3.5" />
+                        <MembersIcon className="size-3.5" />
                         {locale === "en" ? "Assign to Group" : "গ্রুপে দিন"}
                       </Button>
                     }
@@ -1539,7 +1540,7 @@ export function PeopleDirectoryClient({
                   onClick={() => setBulkRemoveGroupOpen(true)}
                   className="text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <UserMinus className="size-3.5" />
+                  <UserRemoveIcon className="size-3.5" />
                   {locale === "en" ? "Remove from Group" : "গ্রুপ থেকে সরান"}
                 </Button>
               )}
@@ -1550,7 +1551,7 @@ export function PeopleDirectoryClient({
                   size="sm"
                   onClick={() => setBulkAssignBadgesOpen(true)}
                 >
-                  <Hash className="size-3.5" />
+                  <HashIcon className="size-3.5" />
                   {locale === "en" ? "Assign Badges" : "ব্যাজ দিন"}
                 </Button>
               )}
@@ -1562,7 +1563,7 @@ export function PeopleDirectoryClient({
                   onClick={() => setBulkClearBadgesOpen(true)}
                   className="text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <Trash2 className="size-3.5" />
+                  <DeleteIcon className="size-3.5" />
                   {locale === "en" ? "Clear Badges" : "ব্যাজ মুছুন"}
                 </Button>
               )}
@@ -1574,7 +1575,7 @@ export function PeopleDirectoryClient({
                   onClick={() => setBulkArchiveOpen(true)}
                   className="text-destructive hover:bg-destructive/10 border-destructive/30"
                 >
-                  <Archive className="size-3.5" />
+                  <ArchiveIcon className="size-3.5" />
                   {locale === "en" ? "Archive" : "আর্কাইভ"}
                 </Button>
               )}
@@ -1643,7 +1644,7 @@ export function PeopleDirectoryClient({
                 }}
                 disabled={page <= 1 || isPending}
               >
-                <ChevronLeft className="size-3.5" /> {locale === "en" ? "Previous" : "পূর্ববর্তী"}
+                <ChevronLeftIcon className="size-3.5" /> {locale === "en" ? "Previous" : "পূর্ববর্তী"}
               </Button>
               <Button
                 variant="outline"
@@ -1653,7 +1654,7 @@ export function PeopleDirectoryClient({
                 }}
                 disabled={page >= totalPages || isPending}
               >
-                {locale === "en" ? "Next" : "পরবর্তী"} <ChevronRight className="size-3.5" />
+                {locale === "en" ? "Next" : "পরবর্তী"} <ChevronRightIcon className="size-3.5" />
               </Button>
             </div>
           </div>
@@ -1704,7 +1705,7 @@ export function PeopleDirectoryClient({
         onNavigateNext={handleNavigateNextPerson}
       />
 
-      {/* Single Person Archive Confirmation Dialog */}
+      {/* Single Person ArchiveIcon Confirmation Dialog */}
       <PersonArchiveDialog
         person={archivingPerson}
         open={archiveOpen}
@@ -1741,7 +1742,7 @@ export function PeopleDirectoryClient({
             >
               {isBulkRemovingGroup ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                   {t.dossier.removing}
                 </>
               ) : locale === "en" ? (
@@ -1754,7 +1755,7 @@ export function PeopleDirectoryClient({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Bulk Archive Confirmation Dialog */}
+      {/* Bulk ArchiveIcon Confirmation Dialog */}
       <AlertDialog open={bulkArchiveOpen} onOpenChange={setBulkArchiveOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1804,7 +1805,7 @@ export function PeopleDirectoryClient({
             >
               {isBulkClearingBadges ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                   মুছা হচ্ছে…
                 </>
               ) : (

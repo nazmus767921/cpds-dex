@@ -1,18 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  FileText,
-  FileSpreadsheet,
-  Archive,
-  ArrowLeft,
-  Calendar,
-  Building2,
-  Clock,
-  User,
-  ShieldCheck,
-  Tag,
-} from "lucide-react";
+
 import {
   Card,
   CardHeader,
@@ -20,6 +9,18 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import {
+  FileTextIcon,
+  SpreadsheetIcon,
+  ArchiveIcon,
+  ArrowLeftIcon,
+  CalendarIcon,
+  BuildingIcon,
+  ClockIcon,
+  UserIcon,
+  ShieldCheckIcon,
+  TagIcon,
+} from "@/lib/icons";
 import {
   Table,
   TableHeader,
@@ -113,7 +114,7 @@ export function SnapshotDetailView({
           href="/reports/history"
           className={buttonVariants({ variant: "ghost", size: "sm", className: "h-8 gap-1 text-xs" })}
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5" />
           <span>{t.reports.backToReportHistory}</span>
         </Link>
       </div>
@@ -136,26 +137,26 @@ export function SnapshotDetailView({
                 </Badge>
                 {detail.notes && (
                   <Badge variant="secondary" className="text-xs font-normal">
-                    <Tag className="size-3 mr-1" />
+                    <TagIcon className="size-3 mr-1" />
                     {detail.notes}
                   </Badge>
                 )}
               </div>
               <CardDescription className="text-xs sm:text-sm mt-1 flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Building2 className="size-3.5" />
+                  <BuildingIcon className="size-3.5" />
                   {detail.divisionName}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Calendar className="size-3.5" />
+                  <CalendarIcon className="size-3.5" />
                   {detail.reportDate}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <Clock className="size-3.5" />
+                  <ClockIcon className="size-3.5" />
                   {new Date(detail.createdAt).toLocaleString("bn-BD")}
                 </span>
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <User className="size-3.5" />
+                  <UserIcon className="size-3.5" />
                   {detail.creatorName ?? detail.creatorEmail}
                 </span>
               </CardDescription>
@@ -169,7 +170,7 @@ export function SnapshotDetailView({
                   download
                   className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <FileText className="size-3.5 text-muted-foreground" />
+                  <FileTextIcon className="size-3.5 text-muted-foreground" />
                   <span>{t.reports.exportPdf}</span>
                 </a>
                 <a
@@ -177,7 +178,7 @@ export function SnapshotDetailView({
                   download
                   className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <FileSpreadsheet className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
                   <span>{t.reports.exportExcel}</span>
                 </a>
                 {detail.reportType === "group_all" && (
@@ -186,7 +187,7 @@ export function SnapshotDetailView({
                     download
                     className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                   >
-                    <Archive className="size-3.5 text-muted-foreground" />
+                    <ArchiveIcon className="size-3.5 text-muted-foreground" />
                     <span>{locale === "en" ? "Download ZIP" : "ZIP ডাউনলোড"}</span>
                   </a>
                 )}
@@ -198,7 +199,7 @@ export function SnapshotDetailView({
         <CardContent className="p-0">
           <div className="px-5 py-2.5 bg-muted/30 border-b border-border flex items-center justify-between text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-primary shrink-0" />
+              <ShieldCheckIcon className="size-4 text-primary shrink-0" />
               <span>
                 {locale === "en"
                   ? `Immutable snapshot record (Total ${enToBnDigits(rows.length)} personnel included)`
