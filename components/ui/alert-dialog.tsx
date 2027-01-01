@@ -30,7 +30,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/45 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/45 transition-opacity duration-200 ease-(--ease-macos) data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150",
         className
       )}
       {...props}
@@ -52,7 +52,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border bg-card p-5 text-card-foreground shadow-[0_14px_36px_-8px_rgba(12,18,15,0.16),0_4px_12px_-4px_rgba(12,18,15,0.08)] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.6),0_6px_16px_-4px_rgba(0,0,0,0.4)] duration-150 outline-none overscroll-contain data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-border bg-card p-5 text-card-foreground shadow-[0_14px_36px_-8px_rgba(12,18,15,0.16),0_4px_12px_-4px_rgba(12,18,15,0.08)] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.6),0_6px_16px_-4px_rgba(0,0,0,0.4)] outline-none overscroll-contain data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md transition-[transform,opacity] duration-200 ease-(--ease-macos) data-starting-style:opacity-0 data-starting-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:scale-[0.97] data-ending-style:duration-150",
           className
         )}
         {...props}
