@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LayoutGroup, motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import {
   LayoutDashboard,
   Users,
@@ -179,21 +181,29 @@ export function AppSidebar({
                 "group relative flex h-8.5 w-full items-center rounded-md select-none transition-colors duration-150 overflow-hidden",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 isActive
-                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                  ? "font-medium text-sidebar-accent-foreground"
                   : "text-sidebar-foreground/75 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              {/* Crisp 2px Heritage Pine Left-Edge Active Indicator */}
+              {/* Shared-layout macOS active highlight + 2px Heritage Pine edge indicator */}
               {isActive && (
-                <span
+                <motion.span
+                  layoutId={
+                    isMobile
+                      ? "app-sidebar-active-mobile"
+                      : "app-sidebar-active-desktop"
+                  }
+                  transition={SPRING_SNAPPY}
                   aria-hidden="true"
-                  className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary z-10"
-                />
+                  className="pointer-events-none absolute inset-0 rounded-md bg-sidebar-accent"
+                >
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary" />
+                </motion.span>
               )}
 
               {/* Fixed 44px Icon Column */}
-              <div className="h-8.5 w-11 shrink-0 flex items-center justify-center">
+              <div className="relative z-10 h-8.5 w-11 shrink-0 flex items-center justify-center">
                 <Icon
                   className={cn(
                     "size-4 shrink-0 stroke-[1.75] transition-colors",
@@ -205,7 +215,7 @@ export function AppSidebar({
               </div>
 
               {!isRail && (
-                <span className="flex-1 truncate text-[13.5px] font-medium pr-3">
+                <span className="relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3">
                   {title}
                 </span>
               )}
@@ -267,15 +277,17 @@ export function AppSidebar({
 
         {/* Navigation Items */}
         <div className="overflow-y-auto px-2.5 py-2">
-          <div className="space-y-3">
-            <div>{renderNavLinks(visibleMainItems, false)}</div>
+          <LayoutGroup id="app-sidebar-desktop">
+            <div className="space-y-3">
+              <div>{renderNavLinks(visibleMainItems, false)}</div>
 
-            {visibleAdminItems.length > 0 && (
-              <div className="pt-2.5 border-t border-sidebar-border/80">
-                {renderNavLinks(visibleAdminItems, false)}
-              </div>
-            )}
-          </div>
+              {visibleAdminItems.length > 0 && (
+                <div className="pt-2.5 border-t border-sidebar-border/80">
+                  {renderNavLinks(visibleAdminItems, false)}
+                </div>
+              )}
+            </div>
+          </LayoutGroup>
         </div>
       </div>
 
@@ -366,15 +378,17 @@ export function AppSidebar({
         </div>
 
         <div className="overflow-y-auto px-3 py-3">
-          <div className="space-y-3">
-            <div>{renderNavLinks(visibleMainItems, true)}</div>
+          <LayoutGroup id="app-sidebar-mobile">
+            <div className="space-y-3">
+              <div>{renderNavLinks(visibleMainItems, true)}</div>
 
-            {visibleAdminItems.length > 0 && (
-              <div className="pt-2.5 border-t border-sidebar-border">
-                {renderNavLinks(visibleAdminItems, true)}
-              </div>
-            )}
-          </div>
+              {visibleAdminItems.length > 0 && (
+                <div className="pt-2.5 border-t border-sidebar-border">
+                  {renderNavLinks(visibleAdminItems, true)}
+                </div>
+              )}
+            </div>
+          </LayoutGroup>
         </div>
       </div>
 
@@ -408,7 +422,7 @@ export function AppSidebar({
     <>
       <aside
         className={cn(
-          "hidden md:flex h-dvh flex-col bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden",
+          "hidden md:flex h-dvh flex-col bg-sidebar text-sidebar-foreground shrink-0 overflow-hidden transition-[width] duration-250 ease-(--ease-macos)",
           collapsed ? "w-16" : "w-56",
           className
         )}

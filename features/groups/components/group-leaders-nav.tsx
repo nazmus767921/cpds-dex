@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useId } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { LayoutGroup, motion } from "motion/react";
+import { SPRING_SNAPPY } from "@/lib/motion";
 import { Search, X, Users, ChevronRight, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -39,6 +41,7 @@ export function GroupLeadersNavContent({
   className,
   onItemClick,
 }: GroupLeadersNavProps) {
+  const layoutGroupId = useId();
   const params = useParams();
   const activeGroupId =
     propActiveGroupId || (typeof params?.id === "string" ? params.id : "");
@@ -134,6 +137,7 @@ export function GroupLeadersNavContent({
 
       {/* Clean Calm Navigation List */}
       <div className="flex-1 overflow-y-auto px-1.5 py-1.5 space-y-0.5 min-h-0">
+        <LayoutGroup id={`group-leaders-nav-${layoutGroupId}`}>
         {filteredGroups.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground space-y-2">
             <p>কোনো গ্রুপ পাওয়া যায়নি</p>
@@ -176,17 +180,26 @@ export function GroupLeadersNavContent({
                   "group relative flex items-center gap-2 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
                   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
-                    ? "border-primary bg-primary/10 text-foreground font-semibold rounded-l-none"
+                    ? "border-primary text-foreground font-semibold rounded-l-none"
                     : hasIssues
                     ? "border-[var(--status-warning)] text-foreground/85 hover:bg-muted/70 hover:text-foreground rounded-l-none"
                     : "border-transparent text-foreground/80 hover:bg-muted/70 hover:text-foreground"
                 )}
                 title={titleParts.join(" | ")}
               >
+                {isActive && (
+                  <motion.span
+                    layoutId={`group-leaders-active-${layoutGroupId}`}
+                    transition={SPRING_SNAPPY}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-r-md bg-primary/10"
+                  />
+                )}
+
                 {/* Quiet Tabular Index */}
                 <span
                   className={cn(
-                    "w-6 text-right font-mono tabular-nums text-[11px] shrink-0",
+                    "relative z-10 w-6 text-right font-mono tabular-nums text-[11px] shrink-0",
                     isActive
                       ? "text-primary font-semibold"
                       : "text-muted-foreground/75 group-hover:text-muted-foreground"
@@ -196,7 +209,7 @@ export function GroupLeadersNavContent({
                 </span>
 
                 {/* Leader Name */}
-                <span className="truncate flex-1 leading-snug">
+                <span className="relative z-10 truncate flex-1 leading-snug">
                   {g.leader.fullName}
                 </span>
 
@@ -207,7 +220,7 @@ export function GroupLeadersNavContent({
                       render={
                         <span
                           aria-label={`সমস্যা: ${issueSummary.tooltipBn}`}
-                          className="inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
+                          className="relative z-10 inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
                         >
                           <AlertTriangle className="size-3.5" aria-hidden="true" />
                         </span>
@@ -222,7 +235,7 @@ export function GroupLeadersNavContent({
                 {/* Subtle Member Count */}
                 <span
                   className={cn(
-                    "font-mono tabular-nums text-[11px] shrink-0",
+                    "relative z-10 font-mono tabular-nums text-[11px] shrink-0",
                     isActive
                       ? "text-primary/90 font-medium"
                       : "text-muted-foreground/70 group-hover:text-muted-foreground"
@@ -234,6 +247,7 @@ export function GroupLeadersNavContent({
             );
           })
         )}
+        </LayoutGroup>
       </div>
 
       {/* Quiet Footer with Issue Filter Toggle */}
