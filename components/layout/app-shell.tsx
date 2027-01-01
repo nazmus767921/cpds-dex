@@ -5,11 +5,15 @@ import { AppSidebar } from "./app-sidebar";
 import { AppHeader, type HeaderActorInfo } from "./app-header";
 import { BreadcrumbProvider } from "./breadcrumb-context";
 import { TopProgressBar } from "./top-progress-bar";
+import { IssuesProvider } from "@/features/issues/components/issues-provider";
+import { QuickFixSheet } from "@/features/issues/components/quick-fix-sheet";
+import type { IssuesSummaryCounts } from "@/features/issues/types";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
   children: ReactNode;
   actor?: HeaderActorInfo | null;
+  initialIssuesSummary?: IssuesSummaryCounts | null;
 }
 
 const STORAGE_KEY = "cpds:sidebar:collapsed";
@@ -54,7 +58,11 @@ function AppHeaderFallback() {
   );
 }
 
-export function AppShell({ children, actor }: AppShellProps) {
+export function AppShell({
+  children,
+  actor,
+  initialIssuesSummary = null,
+}: AppShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -144,10 +152,14 @@ export function AppShell({ children, actor }: AppShellProps) {
   }, [toggleSidebarCollapse]);
 
   return (
-    <BreadcrumbProvider>
-      <Suspense fallback={null}>
-        <TopProgressBar />
-      </Suspense>
+    <IssuesProvider
+      initialSummary={initialIssuesSummary}
+      enabled={Boolean(actor)}
+    >
+      <BreadcrumbProvider>
+        <Suspense fallback={null}>
+          <TopProgressBar />
+        </Suspense>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -189,6 +201,8 @@ export function AppShell({ children, actor }: AppShellProps) {
           </main>
         </div>
       </div>
+      <QuickFixSheet />
     </BreadcrumbProvider>
+    </IssuesProvider>
   );
 }

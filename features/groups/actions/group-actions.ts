@@ -148,6 +148,7 @@ export async function updateGroupLeaderAction(
       CACHE_TAGS.reports
     );
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
   } catch (err) {
@@ -184,6 +185,7 @@ export async function updateGroupExportSlugAction(
       CACHE_TAGS.reports
     );
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
   } catch (err) {
@@ -225,6 +227,7 @@ export async function addMemberToGroupAction(
     revalidatePath("/groups");
     revalidatePath("/people");
     revalidatePath("/reports");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true, data: { id: membership.id } };
   } catch (err) {
@@ -271,6 +274,7 @@ export async function addMembersToGroupAction(
     revalidatePath("/groups");
     revalidatePath("/people");
     revalidatePath("/reports");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return {
       success: true,
@@ -311,6 +315,7 @@ export async function setAssistantGroupLeaderAction(
       CACHE_TAGS.reports
     );
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
   } catch (err) {
@@ -344,6 +349,7 @@ export async function demoteAssistantGroupLeaderAction(
       CACHE_TAGS.reports
     );
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
   } catch (err) {
@@ -378,6 +384,7 @@ export async function removeMemberFromGroupAction(
     );
     revalidatePath("/people");
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     return { success: true };
   } catch (err) {
@@ -500,6 +507,7 @@ export async function reorderGroupMembersAction(
       CACHE_TAGS.reports
     );
     revalidatePath("/groups");
+    revalidatePath("/issues");
     revalidatePath(`/groups/${parsed.data.groupId}`);
     revalidatePath("/reports");
     return { success: true };

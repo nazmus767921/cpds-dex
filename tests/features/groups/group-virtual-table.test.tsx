@@ -70,4 +70,46 @@ describe("GroupDirectoryTable - TanStack Virtual & Pagination", () => {
 
     expect(html).toContain("কোনো গ্রুপ পাওয়া যায়নি");
   });
+
+  it("sorts groups naturally by leader badge number by default with missing badges last", () => {
+    const makeGroup = (id: string, name: string, badge: string | null, sortOrder: number): GroupListItem => ({
+      id,
+      leaderPersonId: `leader-${id}`,
+      status: "active",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      sortOrder,
+      exportSlugOverride: null,
+      computedExportSlug: id,
+      leader: {
+        id: `leader-${id}`,
+        fullName: name,
+        badgeNoOriginal: badge,
+        phone: "01700000000",
+        ansarId: `ANSAR-${id}`,
+        badgeSortKey: null,
+      },
+      assistantLeader: null,
+      memberCount: 5,
+      missingBadgeCount: 0,
+    });
+
+    const groups: GroupListItem[] = [
+      makeGroup("g-empty", "লিডার ব্যাজহীন", null, 1),
+      makeGroup("g-10", "লিডার দশ", "১৬/১০", 2),
+      makeGroup("g-2", "লিডার দুই", "১৬/২", 3),
+    ];
+
+    const html = renderToString(
+      <GroupDirectoryTable groups={groups} canManage={true} />
+    );
+
+    expect(html).toContain('aria-sort="ascending"');
+    const idxTwo = html.indexOf("লিডার দুই");
+    const idxTen = html.indexOf("লিডার দশ");
+    const idxEmpty = html.indexOf("লিডার ব্যাজহীন");
+    expect(idxTwo).toBeGreaterThan(-1);
+    expect(idxTen).toBeGreaterThan(idxTwo);
+    expect(idxEmpty).toBeGreaterThan(idxTen);
+  });
 });

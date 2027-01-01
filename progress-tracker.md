@@ -30,6 +30,7 @@
 | **Performance Overhaul** | High-density audit and latency remediation | ✅ Completed | $O(1)$ set selection, `window.history` URL sync (zero duplicate RSC fetches), fast-path reconciliation, indexed history sorting, and skipped dashboard row builds |
 | **Instant Navigation** | Next.js 16 Cache Components & Partial Prerendering (PPR) | ✅ Completed | `cacheComponents: true` + `partialPrefetching: true`, 36/36 routes partial prerendered (`◐`), 0ms App Shell delivery without full-page skeleton replacement, persistent group sidebar workspace layout (`GroupLeadersSidebar`), granular `<Suspense>` data streaming |
 | **Surgical Skeletons** | Zero-layout-shift static shells and targeted dynamic data skeletons | ✅ Completed | Isolated static typography, page titles, descriptions, card frames, metric labels, and unit words ("জন", "টি") from `<Suspense>` boundaries across `/groups`, `/reports`, and `/dashboard`; `<Skeleton>` pulses apply strictly to dynamic digits and values |
+| **Dedicated Issues Workbench & Cross-Route Feedback** | Unified live issue detection, `/issues` master-detail fixer, and global Quick-Fix Sheet | ✅ Completed | Live-computed Errors/Warnings/Info (Data Hygiene) engine (`features/issues/*`), flush `/issues` master-detail workbench with inline `Enter`-to-save, smart badge/smallest-group suggestions, bulk actions, global header Quick-Fix pill (`Alt+I`), sidebar `/issues` live count badge, route-scoped `<RouteIssueStrip>` on `/people` & `/groups`, and unified `/dashboard` & `/reports` issue actions |
 
 ---
 

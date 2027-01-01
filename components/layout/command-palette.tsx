@@ -19,6 +19,7 @@ import {
   GroupsIcon,
   SpreadsheetIcon,
   FileTextIcon,
+  ShieldAlertIcon,
   MembersIcon,
   LayersIcon,
   HistoryIcon,
@@ -40,7 +41,7 @@ export interface CommandPaletteProps {
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [peopleResults, setPeopleResults] = useState<GlobalSearchPersonResult[]>(
@@ -257,6 +258,14 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             >
               <FileTextIcon className="h-4 w-4 text-muted-foreground" />
               <span>{t.command.actionReports}</span>
+            </CommandItem>
+            <CommandItem
+              value="action-issues সমস্যা কেন্দ্র issues quick fix"
+              onSelect={() => navigateTo("/issues")}
+              className="flex items-center gap-2.5 cursor-pointer"
+            >
+              <ShieldAlertIcon className="h-4 w-4 text-muted-foreground" />
+              <span>{locale === "en" ? "Issues Workbench" : "সমস্যা কেন্দ্র"}</span>
             </CommandItem>
             <CommandItem
               value="action-people"

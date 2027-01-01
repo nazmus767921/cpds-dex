@@ -22,10 +22,13 @@ import {
   MembersIcon,
   GroupsIcon,
   FileTextIcon,
+  ShieldAlertIcon,
   SettingsIcon,
   PowerIcon,
   CloseIcon,
 } from "@/lib/icons";
+import { useIssues } from "@/features/issues/components/issues-provider";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -86,6 +89,13 @@ const mainNavItems: NavItem[] = [
     icon: FileTextIcon,
     requiredPermission: "reports:view",
   },
+  {
+    titleBn: "সমস্যা কেন্দ্র",
+    titleEn: "Issues",
+    href: "/issues",
+    icon: ShieldAlertIcon,
+    requiredPermission: "reports:view",
+  },
 ];
 
 const adminNavItems: NavItem[] = [
@@ -116,6 +126,9 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { locale } = useI18n();
+  const { summary: issuesSummary } = useIssues();
+  const urgentIssueCount = issuesSummary?.urgentCount ?? 0;
+  const hasCriticalErrors = (issuesSummary?.errorCount ?? 0) > 0;
   const [isDesktop, setIsDesktop] = useState(false);
   const [quitDialogOpen, setQuitDialogOpen] = useState(false);
   const [isQuitting, setIsQuitting] = useState(false);
@@ -217,6 +230,12 @@ export function AppSidebar({
           const isIconFilled = currentSettledKey === item.href;
           const Icon = item.icon;
           const title = locale === "en" ? item.titleEn : item.titleBn;
+          const isIssuesItem = item.href === "/issues";
+          const showIssueBadge = isIssuesItem && urgentIssueCount > 0;
+          const formattedIssueCount =
+            locale === "en"
+              ? String(urgentIssueCount)
+              : enToBnDigits(urgentIssueCount);
           const itemProps = getItemProps(item.href);
 
           const linkNode = (
@@ -243,12 +262,23 @@ export function AppSidebar({
                       : "text-sidebar-foreground/65 group-hover:text-sidebar-foreground duration-150 delay-0"
                   )}
                 />
+                {showIssueBadge && isRail && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute top-1.5 right-2 size-2 rounded-full ring-2 ring-sidebar",
+                      hasCriticalErrors
+                        ? "bg-destructive"
+                        : "bg-[var(--status-warning)]"
+                    )}
+                  />
+                )}
               </div>
 
               <span
                 aria-hidden={isRail || undefined}
                 className={cn(
-                  "relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3 transition-[opacity,translate,color] duration-250 ease-(--ease-macos)",
+                  "relative z-10 flex-1 truncate text-[13.5px] font-medium pr-2 transition-[opacity,translate,color] duration-250 ease-(--ease-macos)",
                   isRail
                     ? "opacity-0 -translate-x-1 pointer-events-none"
                     : "opacity-100 translate-x-0"
@@ -256,6 +286,24 @@ export function AppSidebar({
               >
                 {title}
               </span>
+
+              {showIssueBadge && !isRail && (
+                <span
+                  aria-label={
+                    locale === "en"
+                      ? `${urgentIssueCount} issues`
+                      : `${formattedIssueCount}টি সমস্যা`
+                  }
+                  className={cn(
+                    "relative z-10 mr-2.5 inline-flex h-5 min-w-5 items-center justify-center rounded-sm px-1.5 font-mono text-[11px] font-semibold tabular-nums",
+                    hasCriticalErrors
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]"
+                  )}
+                >
+                  {formattedIssueCount}
+                </span>
+              )}
             </Link>
           );
 
@@ -264,7 +312,9 @@ export function AppSidebar({
               <Tooltip key={item.href} disabled={!collapsed}>
                 <TooltipTrigger render={linkNode} />
                 <TooltipContent side="right" sideOffset={10} className="font-medium">
-                  {title}
+                  {showIssueBadge
+                    ? `${title} (${formattedIssueCount})`
+                    : title}
                 </TooltipContent>
               </Tooltip>
             );

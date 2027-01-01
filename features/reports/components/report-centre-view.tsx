@@ -64,10 +64,8 @@ import {
 import { downloadReportFile } from "../lib/download-report";
 import { EditReportEventDialog } from "./edit-report-event-dialog";
 import { BadgeAuditSection } from "./badge-audit-section";
-import {
-  AssignUnassignedDialog,
-  FixDuplicateBadgesDialog,
-} from "./issue-fix-dialogs";
+import { useIssues } from "@/features/issues/components/issues-provider";
+import { isValidIssueCategoryCode } from "@/features/issues/types";
 import { useI18n } from "@/lib/i18n";
 
 import type {
@@ -123,8 +121,7 @@ export function ReportCentreView({
   const { locale, t } = useI18n();
   const [currentEvent, setCurrentEvent] = useState<CurrentReportEvent>(initialEvent);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [assignUnassignedOpen, setAssignUnassignedOpen] = useState(false);
-  const [fixDuplicateBadgesOpen, setFixDuplicateBadgesOpen] = useState(false);
+  const { openQuickFix } = useIssues();
 
   const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [downloadingAction, setDownloadingAction] = useState<string | null>(null);
@@ -219,9 +216,17 @@ export function ReportCentreView({
                   ? `${groupedIssues.length} item(s) need attention`
                   : `${enToBnDigits(groupedIssues.length)}টি বিষয় ঠিক করা দরকার`}
               </span>
-              <span className="text-muted-foreground">
-                {isEn ? "Download is available despite warnings" : "সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে"}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-muted-foreground">
+                  {isEn ? "Download is available despite warnings" : "সতর্কতা সত্ত্বেও ডাউনলোড করা যাবে"}
+                </span>
+                <Link
+                  href="/issues"
+                  className="text-primary hover:underline font-semibold whitespace-nowrap"
+                >
+                  {isEn ? "Open Issues →" : "সমস্যা কেন্দ্র →"}
+                </Link>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
@@ -231,18 +236,14 @@ export function ReportCentreView({
                   className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[4px] bg-card border border-[var(--status-warning-border)] text-xs"
                 >
                   <span className="text-foreground truncate">{issue.summaryBn}</span>
-                  {issue.code === "UNASSIGNED_ACTIVE_PERSONNEL" ? (
+                  {isValidIssueCategoryCode(issue.code) ? (
                     <button
                       type="button"
-                      onClick={() => setAssignUnassignedOpen(true)}
-                      className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[2px]"
-                    >
-                      {issue.actionTextBn}
-                    </button>
-                  ) : issue.code === "DUPLICATE_BADGE_NUMBER" ? (
-                    <button
-                      type="button"
-                      onClick={() => setFixDuplicateBadgesOpen(true)}
+                      onClick={() => {
+                        if (isValidIssueCategoryCode(issue.code)) {
+                          openQuickFix(issue.code);
+                        }
+                      }}
                       className="text-primary hover:underline font-semibold text-xs whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[2px]"
                     >
                       {issue.actionTextBn}
@@ -839,20 +840,6 @@ export function ReportCentreView({
         onOpenChange={setEditDialogOpen}
         event={currentEvent}
         onSaved={(updated) => setCurrentEvent(updated)}
-      />
-
-      <AssignUnassignedDialog
-        open={assignUnassignedOpen}
-        onOpenChange={setAssignUnassignedOpen}
-        isEn={isEn}
-        onResolved={() => router.refresh()}
-      />
-
-      <FixDuplicateBadgesDialog
-        open={fixDuplicateBadgesOpen}
-        onOpenChange={setFixDuplicateBadgesOpen}
-        isEn={isEn}
-        onResolved={() => router.refresh()}
       />
     </div>
   );

@@ -28,6 +28,8 @@ import {
   SpreadsheetIcon,
   ChevronDownIcon,
   WarningIcon,
+  CheckCircleIcon,
+  ErrorCircleIcon,
   SearchIcon,
   KeyboardIcon,
 } from "@/lib/icons";
@@ -50,6 +52,9 @@ import { CommandPalette } from "./command-palette";
 import { KeyboardShortcutsDialog } from "./keyboard-shortcuts-dialog";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { useI18n } from "@/lib/i18n";
+import { useIssues } from "@/features/issues/components/issues-provider";
+import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { cn } from "@/lib/utils";
 
 const isIdLike = (segment: string) => {
   return (
@@ -81,6 +86,7 @@ const ROUTE_LABELS_BN: Record<string, string> = {
   people: "আনসার",
   groups: "গ্রুপ",
   reports: "রিপোর্ট",
+  issues: "সমস্যা কেন্দ্র",
   combined: "সম্মিলিত রিপোর্ট",
   history: "আগের রিপোর্ট",
   imports: "ইম্পোর্ট হিস্টরি",
@@ -95,6 +101,7 @@ const ROUTE_LABELS_EN: Record<string, string> = {
   people: "Ansar",
   groups: "Groups",
   reports: "Reports",
+  issues: "Issues",
   combined: "Combined Report",
   history: "History",
   imports: "Imports",
@@ -116,6 +123,19 @@ export function AppHeader({
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
   const { locale, t } = useI18n();
+  const { summary: issuesSummary, openQuickFix } = useIssues();
+  const canViewIssues =
+    Boolean(actor?.role) && hasPermission(actor!.role, "reports:view");
+  const urgentIssuesCount = issuesSummary?.urgentCount ?? 0;
+  const infoIssuesCount = issuesSummary?.infoCount ?? 0;
+  const hasIssueErrors = (issuesSummary?.errorCount ?? 0) > 0;
+  const hasOptionalHygiene = urgentIssuesCount === 0 && infoIssuesCount > 0;
+  const formattedIssuesCount =
+    locale === "en"
+      ? String(urgentIssuesCount)
+      : enToBnDigits(urgentIssuesCount);
+  const formattedInfoCount =
+    locale === "en" ? String(infoIssuesCount) : enToBnDigits(infoIssuesCount);
   const [dbStatus, setDbStatus] = useState<
     "checking" | "connected" | "disconnected"
   >("checking");
@@ -352,6 +372,91 @@ export function AppHeader({
           >
             <SearchIcon className="size-4" />
           </Button>
+
+          {canViewIssues && issuesSummary && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openQuickFix()}
+                    aria-label={
+                      urgentIssuesCount > 0
+                        ? locale === "en"
+                          ? `Open Quick-Fix: ${urgentIssuesCount} issues`
+                          : `দ্রুত সমস্যা সমাধান খুলুন: ${formattedIssuesCount}টি সমস্যা`
+                        : hasOptionalHygiene
+                          ? locale === "en"
+                            ? `Reports ready, ${infoIssuesCount} optional data hygiene items to review`
+                            : `রিপোর্ট প্রস্তুত, আরও ${formattedInfoCount}টি ঐচ্ছিক ডাটা মানোন্নয়ন বাকি`
+                          : locale === "en"
+                            ? "All readiness checks passed (Open Quick-Fix)"
+                            : "সব যাচাই প্রস্তুত (সমস্যা কেন্দ্র খুলুন)"
+                    }
+                    className={cn(
+                      "h-8 gap-1.5 px-2.5 text-xs font-medium",
+                      urgentIssuesCount === 0
+                        ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)]/80"
+                        : hasIssueErrors
+                          ? "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/15"
+                          : "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)] hover:bg-[var(--status-warning-bg)]/80"
+                    )}
+                  >
+                    {urgentIssuesCount === 0 ? (
+                      <CheckCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : hasIssueErrors ? (
+                      <ErrorCircleIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="font-mono tabular-nums font-semibold">
+                      {urgentIssuesCount === 0
+                        ? locale === "en"
+                          ? "Ready"
+                          : "প্রস্তুত"
+                        : formattedIssuesCount}
+                    </span>
+                    {hasOptionalHygiene && (
+                      <span className="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-[var(--status-success-border)] text-muted-foreground font-mono tabular-nums text-[11px] font-semibold">
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-[var(--status-warning-dot)]"
+                        />
+                        <span>{formattedInfoCount}</span>
+                        <span className="hidden xl:inline font-sans font-medium">
+                          {locale === "en" ? "optional" : "ঐচ্ছিক"}
+                        </span>
+                      </span>
+                    )}
+                    {urgentIssuesCount > 0 && (
+                      <span className="hidden lg:inline">
+                        {locale === "en"
+                          ? urgentIssuesCount === 1
+                            ? "issue"
+                            : "issues"
+                          : "সমস্যা"}
+                      </span>
+                    )}
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">
+                {urgentIssuesCount > 0
+                  ? locale === "en"
+                    ? `${urgentIssuesCount} report-readiness issue(s) — Click or press Alt+I to quick-fix`
+                    : `${formattedIssuesCount}টি রিপোর্ট সমস্যা — দ্রুত সমাধান করতে ক্লিক করুন (Alt+I)`
+                  : hasOptionalHygiene
+                    ? locale === "en"
+                      ? `Reports ready · ${infoIssuesCount} optional data hygiene item(s) need attention (Alt+I)`
+                      : `রিপোর্ট প্রস্তুত · আরও ${formattedInfoCount}টি ঐচ্ছিক ডাটা মানোন্নয়ন বাকি আছে (Alt+I)`
+                    : locale === "en"
+                      ? "All report-readiness checks passed (Alt+I)"
+                      : "সব রিপোর্ট যাচাই প্রস্তুত (Alt+I)"}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
           {canCreateContent && (
             <DropdownMenu>

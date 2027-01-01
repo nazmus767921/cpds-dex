@@ -32,6 +32,7 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
     titleEn: "General Navigation",
     items: [
       { keys: ["Ctrl", "K"], bn: "দ্রুত অনুসন্ধান ও কমান্ড প্যালেট", en: "Quick search & command palette" },
+      { keys: ["Alt", "I"], bn: "যেকোনো পেজ থেকে দ্রুত সমস্যা সমাধান খুলুন", en: "Toggle Quick-Fix Issues sheet from any route" },
       { keys: ["Ctrl", "F"], bn: "পেজের সার্চ বক্সে যান বা পরবর্তী সার্চ বক্সে পরিবর্তন করুন", en: "Focus or cycle page search boxes" },
       { keys: ["Ctrl", "B"], bn: "সাইডবার সংকুচিত বা প্রসারিত করুন", en: "Toggle navigation sidebar" },
       { keys: ["Ctrl", "D"], bn: "থিম মোড পরিবর্তন করুন (হালকা / অন্ধকার)", en: "Switch theme mode (Light / Dark)" },

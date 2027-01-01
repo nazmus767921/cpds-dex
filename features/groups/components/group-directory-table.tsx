@@ -28,6 +28,9 @@ import {
   PhoneIcon,
   MembersIcon,
   ExternalLinkIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
+  SortIcon,
 } from "@/lib/icons";
 import {
   SortableContext,
@@ -81,6 +84,7 @@ import {
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
+import { compareBadgeNumbers, computeBadgeSortKey } from "@/domain/people/badge-sorter";
 import { reorderGroupsAction } from "../actions/group-actions";
 import { getGroupIssues } from "../lib/group-issues";
 import type { GroupListItem } from "../services/group-service";
@@ -427,6 +431,8 @@ function SortableGroupRow({
   );
 }
 
+type GroupSortMode = "badge-asc" | "badge-desc" | "custom";
+
 export function GroupDirectoryTable({
   groups,
   initialFilter = "all",
@@ -442,6 +448,7 @@ export function GroupDirectoryTable({
   const [tableGroups, setTableGroups] = useState<GroupListItem[]>(groups);
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [sortMode, setSortMode] = useState<GroupSortMode>("badge-asc");
   const [filterChip, setFilterChip] = useState<string>(
     FILTER_CHIPS.some((c) => c.key === initialFilter) ? initialFilter : "all"
   );
@@ -456,6 +463,7 @@ export function GroupDirectoryTable({
               leader: {
                 ...g.leader,
                 badgeNoOriginal: newBadge,
+                badgeSortKey: computeBadgeSortKey(newBadge),
               },
             };
           }
@@ -523,6 +531,13 @@ export function GroupDirectoryTable({
     setPage(1);
   };
 
+  const handleCycleBadgeSort = () => {
+    setSortMode((prev) =>
+      prev === "badge-asc" ? "badge-desc" : prev === "badge-desc" ? "custom" : "badge-asc"
+    );
+    setPage(1);
+  };
+
   // Metric counts derived from local tableGroups
   const allCount = tableGroups.length;
   const issuesCount = tableGroups.filter(
@@ -541,7 +556,7 @@ export function GroupDirectoryTable({
   const isReorderActive = canManage && !isFilterActive && tableGroups.length > 1;
 
   const filteredGroups = useMemo(() => {
-    return tableGroups.filter((g) => {
+    const filtered = tableGroups.filter((g) => {
       // 1. Filter chip condition
       if (filterChip === "has-issues" && !getGroupIssues(g).hasIssues) {
         return false;
@@ -578,7 +593,28 @@ export function GroupDirectoryTable({
 
       return leaderMatch || assistantMatch || slugMatch;
     });
-  }, [tableGroups, filterChip, searchTerm]);
+
+    if (sortMode === "custom") {
+      return filtered;
+    }
+
+    return [...filtered].sort((a, b) => {
+      const aEmpty = !a.leader.badgeNoOriginal?.trim();
+      const bEmpty = !b.leader.badgeNoOriginal?.trim();
+      if (aEmpty && bEmpty) return a.sortOrder - b.sortOrder;
+      if (aEmpty) return 1;
+      if (bEmpty) return -1;
+
+      const cmp = compareBadgeNumbers(
+        a.leader.badgeNoOriginal,
+        b.leader.badgeNoOriginal
+      );
+      if (cmp !== 0) {
+        return sortMode === "badge-desc" ? -cmp : cmp;
+      }
+      return a.sortOrder - b.sortOrder;
+    });
+  }, [tableGroups, filterChip, searchTerm, sortMode]);
 
   // Derived pagination variables
   const total = filteredGroups.length;
@@ -644,12 +680,15 @@ export function GroupDirectoryTable({
     const newIndexInPage = paginatedGroups.findIndex((g) => g.id === over.id);
     if (oldIndexInPage === -1 || newIndexInPage === -1) return;
 
-    const oldIndexGlobal = tableGroups.findIndex((g) => g.id === active.id);
-    const newIndexGlobal = tableGroups.findIndex((g) => g.id === over.id);
+    const baseList = sortMode === "custom" ? tableGroups : filteredGroups;
+    const oldIndexGlobal = baseList.findIndex((g) => g.id === active.id);
+    const newIndexGlobal = baseList.findIndex((g) => g.id === over.id);
     if (oldIndexGlobal === -1 || newIndexGlobal === -1) return;
 
     const previousOrder = tableGroups;
-    const newOrder = arrayMove(tableGroups, oldIndexGlobal, newIndexGlobal);
+    const previousSortMode = sortMode;
+    const newOrder = arrayMove(baseList, oldIndexGlobal, newIndexGlobal);
+    setSortMode("custom");
     setTableGroups(newOrder);
 
     startTransition(async () => {
@@ -661,6 +700,7 @@ export function GroupDirectoryTable({
         toast.success("গ্রুপের নতুন ক্রম সংরক্ষিত হয়েছে");
       } else {
         setTableGroups(previousOrder);
+        setSortMode(previousSortMode);
         toast.error(res.error || "গ্রুপের ক্রম সাজাতে ব্যর্থ হয়েছে");
       }
     });
@@ -794,8 +834,56 @@ export function GroupDirectoryTable({
                       <TableHead className={`text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Group Leader" : "গ্রুপ লিডার"}
                       </TableHead>
-                      <TableHead className={`w-28 sm:w-32 text-center text-xs font-medium ${stickyHeaderCellClass}`}>
-                        {locale === "en" ? "Badge No." : "ব্যাজ নং"}
+                      <TableHead
+                        aria-sort={
+                          sortMode === "badge-asc"
+                            ? "ascending"
+                            : sortMode === "badge-desc"
+                            ? "descending"
+                            : "none"
+                        }
+                        className={`w-28 sm:w-32 text-center text-xs font-medium ${stickyHeaderCellClass}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={handleCycleBadgeSort}
+                          className="inline-flex items-center justify-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          aria-label={
+                            locale === "en"
+                              ? sortMode === "badge-asc"
+                                ? "Sorted by badge number ascending. Click for descending."
+                                : sortMode === "badge-desc"
+                                ? "Sorted by badge number descending. Click for custom order."
+                                : "Custom order. Click to sort by badge number ascending."
+                              : sortMode === "badge-asc"
+                              ? "ব্যাজ নম্বর ঊর্ধ্বক্রমে সাজানো। নিম্নক্রমে সাজাতে ক্লিক করুন।"
+                              : sortMode === "badge-desc"
+                              ? "ব্যাজ নম্বর নিম্নক্রমে সাজানো। কাস্টম ক্রমের জন্য ক্লিক করুন।"
+                              : "কাস্টম ক্রম। ব্যাজ নম্বর ঊর্ধ্বক্রমে সাজাতে ক্লিক করুন।"
+                          }
+                          title={
+                            locale === "en"
+                              ? sortMode === "badge-asc"
+                                ? "Badge sort: Ascending"
+                                : sortMode === "badge-desc"
+                                ? "Badge sort: Descending"
+                                : "Order: Custom (drag & drop)"
+                              : sortMode === "badge-asc"
+                              ? "ব্যাজ ক্রম: ছোট থেকে বড়"
+                              : sortMode === "badge-desc"
+                              ? "ব্যাজ ক্রম: বড় থেকে ছোট"
+                              : "ক্রম: কাস্টম (টেনে সাজান)"
+                          }
+                        >
+                          <span>{locale === "en" ? "Badge No." : "ব্যাজ নং"}</span>
+                          {sortMode === "badge-asc" ? (
+                            <ArrowUpIcon className="size-3 text-foreground" aria-hidden="true" />
+                          ) : sortMode === "badge-desc" ? (
+                            <ArrowDownIcon className="size-3 text-foreground" aria-hidden="true" />
+                          ) : (
+                            <SortIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+                          )}
+                        </button>
                       </TableHead>
                       <TableHead className={`text-xs font-medium ${stickyHeaderCellClass}`}>
                         {locale === "en" ? "Asst. Leader" : "সহকারী লিডার"}

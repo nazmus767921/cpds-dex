@@ -156,6 +156,7 @@ export async function bulkAssignPeopleBadgesAction(rawInput: {
     revalidatePath("/people");
     revalidatePath("/groups");
     revalidatePath("/reports");
+    revalidatePath("/issues");
     return { success: true, data: { count: result.count } };
   } catch (err: unknown) {
     return {

@@ -50,6 +50,22 @@ export function groupReadinessIssues(
 
   const result: GroupedIssueItem[] = [];
 
+  // 0. Deputy assigned to group (critical error)
+  const deputyInGroupCount = countsByCode.get("DEPUTY_ASSIGNED_TO_GROUP") ?? 0;
+  if (deputyInGroupCount > 0) {
+    result.push({
+      code: "DEPUTY_ASSIGNED_TO_GROUP",
+      count: deputyInGroupCount,
+      summaryBn:
+        deputyInGroupCount === 1
+          ? "১ জন উপ-প্রধান গ্রুপে অন্তর্ভুক্ত আছেন"
+          : `${enToBnDigits(deputyInGroupCount)} জন উপ-প্রধান গ্রুপে অন্তর্ভুক্ত আছেন`,
+      href: "/issues?category=DEPUTY_ASSIGNED_TO_GROUP",
+      actionTextBn: "ঠিক করুন →",
+      severity: "error",
+    });
+  }
+
   // 1. Unassigned personnel
   const unassignedCount = countsByCode.get("UNASSIGNED_ACTIVE_PERSONNEL") ?? 0;
   if (unassignedCount > 0) {

@@ -71,6 +71,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { RouteIssueStrip } from "@/features/issues/components/route-issue-strip";
 import { PeopleTable } from "./people-table";
 import {
   PersonSheetForm,
@@ -856,6 +857,9 @@ export function PeopleDirectoryClient({
             )}
           </div>
         </div>
+
+        {/* Contextual Route Issue Strip (zero noise when clean) */}
+        <RouteIssueStrip scope="people" className="shrink-0" />
 
         {/* Strip 2: Fused SearchIcon & Quick Filter Toolbar */}
         <div className="command-sheet-toolbar shrink-0">

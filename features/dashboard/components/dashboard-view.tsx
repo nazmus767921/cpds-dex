@@ -38,10 +38,8 @@ import {
 } from "@/lib/icons";
 import { FormatDownloadDropdown } from "./format-download-dropdown";
 import { BackupRestoreDropdown } from "./backup-restore-dropdown";
-import {
-  AssignUnassignedDialog,
-  FixDuplicateBadgesDialog,
-} from "@/features/reports/components/issue-fix-dialogs";
+import { useIssues } from "@/features/issues/components/issues-provider";
+import { isValidIssueCategoryCode } from "@/features/issues/types";
 import type { GroupedIssueItem } from "@/features/reports/lib/issue-fix-links";
 
 export interface DashboardGroupSummaryItem {
@@ -166,9 +164,7 @@ export function DashboardView({
     canUpdatePeople = canCreatePeople,
   } = permissions;
 
-  // Issue fix dialog state
-  const [assignUnassignedOpen, setAssignUnassignedOpen] = useState(false);
-  const [fixDuplicateBadgesOpen, setFixDuplicateBadgesOpen] = useState(false);
+  const { openQuickFix } = useIssues();
 
   // Interactive Roster state
   const [groupQuery, setGroupQuery] = useState("");
@@ -392,12 +388,9 @@ export function DashboardView({
           className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] divide-y divide-[var(--status-warning-border)]/70"
         >
           {groupedIssues.map((issue) => {
-            const canOpenUnassignedDialog =
-              issue.code === "UNASSIGNED_ACTIVE_PERSONNEL" && canAssignGroup;
-            const canOpenDuplicateBadgeDialog =
-              issue.code === "DUPLICATE_BADGE_NUMBER" && canUpdatePeople;
-
-            const actionLabel = isEn ? "Fix now" : issue.actionTextBn.replace(/\s*→$/, "");
+            const actionLabel = isEn
+              ? "Quick fix"
+              : issue.actionTextBn.replace(/\s*→$/, "");
 
             return (
               <div
@@ -416,23 +409,16 @@ export function DashboardView({
                   </p>
                 </div>
 
-                {canOpenUnassignedDialog ? (
+                {isValidIssueCategoryCode(issue.code) ? (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setAssignUnassignedOpen(true)}
-                    className="bg-card border-[var(--status-warning-border)] text-foreground hover:bg-background shrink-0 self-start sm:self-center gap-1"
-                  >
-                    <span>{actionLabel}</span>
-                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                ) : canOpenDuplicateBadgeDialog ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setFixDuplicateBadgesOpen(true)}
+                    onClick={() => {
+                      if (isValidIssueCategoryCode(issue.code)) {
+                        openQuickFix(issue.code);
+                      }
+                    }}
                     className="bg-card border-[var(--status-warning-border)] text-foreground hover:bg-background shrink-0 self-start sm:self-center gap-1"
                   >
                     <span>{actionLabel}</span>
@@ -1370,20 +1356,6 @@ export function DashboardView({
           )}
         </aside>
       </div>
-
-      <AssignUnassignedDialog
-        open={assignUnassignedOpen}
-        onOpenChange={setAssignUnassignedOpen}
-        isEn={isEn}
-        onResolved={() => router.refresh()}
-      />
-
-      <FixDuplicateBadgesDialog
-        open={fixDuplicateBadgesOpen}
-        onOpenChange={setFixDuplicateBadgesOpen}
-        isEn={isEn}
-        onResolved={() => router.refresh()}
-      />
     </div>
   );
 }

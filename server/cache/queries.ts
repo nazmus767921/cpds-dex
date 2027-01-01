@@ -18,6 +18,10 @@ import {
 } from "@/features/designations/services/designation-service";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import { getCombinedReportData } from "@/features/reports/services/combined-report-service";
+import {
+  getIssuesSummary,
+  getIssuesWorkbenchData,
+} from "@/features/issues/services/issues-service";
 import { getAllGroupsReportData } from "@/features/reports/services/group-report-service";
 import {
   listReportRuns,
@@ -144,6 +148,32 @@ export async function getCachedAllGroupsReportData(actor: AuthenticatedActor) {
   cacheLife({ stale: 300 });
   cacheTag(CACHE_TAGS.reports, CACHE_TAGS.groups, CACHE_TAGS.people);
   return getAllGroupsReportData(actor);
+}
+
+export async function getCachedIssuesWorkbenchData(actor: AuthenticatedActor) {
+  "use cache: private";
+  cacheLife({ stale: 120 });
+  cacheTag(
+    CACHE_TAGS.reports,
+    CACHE_TAGS.people,
+    CACHE_TAGS.groups,
+    CACHE_TAGS.designations,
+    CACHE_TAGS.reportEvent
+  );
+  return getIssuesWorkbenchData(actor);
+}
+
+export async function getCachedIssuesSummary(actor: AuthenticatedActor) {
+  "use cache: private";
+  cacheLife({ stale: 120 });
+  cacheTag(
+    CACHE_TAGS.reports,
+    CACHE_TAGS.people,
+    CACHE_TAGS.groups,
+    CACHE_TAGS.designations,
+    CACHE_TAGS.reportEvent
+  );
+  return getIssuesSummary(actor);
 }
 
 export async function getCachedReportRuns(
