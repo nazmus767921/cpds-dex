@@ -7,7 +7,8 @@ import {
   Moon,
   Sun,
   Menu,
-  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   UserPlus,
   UsersRound,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
+import { MorphIcon } from "@/components/ui/morph-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -235,7 +237,13 @@ export function AppHeader({
                     aria-label="সাইডবার টগল করুন"
                     className="hidden md:inline-flex text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70"
                   >
-                    <PanelLeft className="size-4" />
+                    <MorphIcon iconKey={collapsed ? "open" : "close"}>
+                      {collapsed ? (
+                        <PanelLeftOpen className="size-4" />
+                      ) : (
+                        <PanelLeftClose className="size-4" />
+                      )}
+                    </MorphIcon>
                   </Button>
                 }
               />
@@ -437,11 +445,13 @@ export function AppHeader({
                     }
                     className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70"
                   >
-                    {theme === "dark" ? (
-                      <Sun className="size-4" />
-                    ) : (
-                      <Moon className="size-4" />
-                    )}
+                    <MorphIcon iconKey={theme === "dark" ? "sun" : "moon"}>
+                      {theme === "dark" ? (
+                        <Sun className="size-4" />
+                      ) : (
+                        <Moon className="size-4" />
+                      )}
+                    </MorphIcon>
                   </Button>
                 }
               />

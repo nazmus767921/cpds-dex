@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MorphIcon } from "@/components/ui/morph-icon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -412,11 +413,13 @@ function DossierInlineField({
                     {locale === "en" ? "Add" : "যোগ করুন"}
                   </span>
                 )}
-                {isPending ? (
-                  <Loader2 className="size-3 animate-spin text-primary shrink-0" />
-                ) : (
-                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
-                )}
+                <MorphIcon iconKey={isPending ? "saving" : "edit"} className="shrink-0">
+                  {isPending ? (
+                    <Loader2 className="size-3 animate-spin text-primary shrink-0" />
+                  ) : (
+                    <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
+                  )}
+                </MorphIcon>
               </span>
             )}
           </button>
@@ -446,11 +449,13 @@ function DossierInlineField({
               aria-label={`${t.dossier.copy} ${label}`}
               title={`${t.dossier.copy} ${label}`}
             >
-              {copiedKey === copyId ? (
-                <Check className="size-3 text-primary" />
-              ) : (
-                <Copy className="size-3" />
-              )}
+              <MorphIcon iconKey={copiedKey === copyId ? "check" : "copy"}>
+                {copiedKey === copyId ? (
+                  <Check className="size-3 text-primary" />
+                ) : (
+                  <Copy className="size-3" />
+                )}
+              </MorphIcon>
             </Button>
           </div>
         ) : null}
@@ -766,11 +771,13 @@ function DossierBadgeInlineField({
                     {locale === "en" ? "Add badge" : "ব্যাজ দিন"}
                   </span>
                 )}
-                {isPending ? (
-                  <Loader2 className="size-3 animate-spin text-primary shrink-0" />
-                ) : (
-                  <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
-                )}
+                <MorphIcon iconKey={isPending ? "saving" : "edit"} className="shrink-0">
+                  {isPending ? (
+                    <Loader2 className="size-3 animate-spin text-primary shrink-0" />
+                  ) : (
+                    <Pencil className="size-3 text-muted-foreground/0 group-hover/field:text-muted-foreground/60 transition-opacity shrink-0" />
+                  )}
+                </MorphIcon>
               </span>
             )}
           </button>
@@ -793,11 +800,13 @@ function DossierBadgeInlineField({
                 aria-label={`${t.dossier.copy} ${t.people.colBadgeNo}`}
                 title={`${t.dossier.copy} ${t.people.colBadgeNo}`}
               >
-                {copiedKey === "badge" ? (
-                  <Check className="size-3 text-primary" />
-                ) : (
-                  <Copy className="size-3" />
-                )}
+                <MorphIcon iconKey={copiedKey === "badge" ? "check" : "copy"}>
+                  {copiedKey === "badge" ? (
+                    <Check className="size-3 text-primary" />
+                  ) : (
+                    <Copy className="size-3" />
+                  )}
+                </MorphIcon>
               </Button>
             </div>
           )}
@@ -1430,12 +1439,18 @@ export function PersonPanel({
                           )}
                         >
                           <span className="truncate">{localPerson.fullName}</span>
-                          {editable &&
-                            (isSavingName ? (
-                              <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
-                            ) : (
-                              <Pencil className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/60 transition-opacity shrink-0" />
-                            ))}
+                          {editable && (
+                            <MorphIcon
+                              iconKey={isSavingName ? "saving" : "edit"}
+                              className="shrink-0"
+                            >
+                              {isSavingName ? (
+                                <Loader2 className="size-3.5 animate-spin text-primary shrink-0" />
+                              ) : (
+                                <Pencil className="size-3.5 text-muted-foreground/0 group-hover/name:text-muted-foreground/60 transition-opacity shrink-0" />
+                              )}
+                            </MorphIcon>
+                          )}
                         </button>
                       )}
                     </div>
@@ -1457,11 +1472,13 @@ export function PersonPanel({
                     aria-label={`${t.dossier.copy} ${t.people.colName}`}
                     title={`${t.dossier.copy} ${t.people.colName}`}
                   >
-                    {copiedKey === "name" ? (
-                      <Check className="size-3.5 text-primary" />
-                    ) : (
-                      <Copy className="size-3.5" />
-                    )}
+                    <MorphIcon iconKey={copiedKey === "name" ? "check" : "copy"}>
+                      {copiedKey === "name" ? (
+                        <Check className="size-3.5 text-primary" />
+                      ) : (
+                        <Copy className="size-3.5" />
+                      )}
+                    </MorphIcon>
                   </Button>
                 </div>
 
