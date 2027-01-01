@@ -1,6 +1,6 @@
 
 import { EmptyState } from "@/components/ui/empty-state"
-import { FileQuestionIcon, DashboardIcon, LayersIcon } from "@/lib/icons";
+import { FileQuestionIcon, DashboardIcon } from "@/lib/icons";
 
 export default function DashboardNotFound() {
   return (

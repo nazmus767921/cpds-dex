@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { ErrorCircleIcon, SpinnerIcon } from "@/lib/icons";
 import { Input } from "@/components/ui/input";
+import { AlphanumericCodeInput } from "@/components/shared/alphanumeric-code-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -191,17 +192,15 @@ export function QuickCreateMemberDialog({
               <Label htmlFor="qc-ansarId" className="text-xs sm:text-sm font-semibold">
                 {t.personForm.ansarIdLabel} <span className="text-destructive">*</span>
               </Label>
-              <Input
+              <AlphanumericCodeInput
                 id="qc-ansarId"
                 placeholder={t.personForm.ansarIdPlaceholder}
                 value={ansarId}
-                onChange={(e) => setAnsarId(formatAlphanumericCode(e.target.value))}
+                onValueChange={setAnsarId}
                 onBlur={triggerWarningCheck}
                 required
                 disabled={isPending}
                 className="h-9 text-base sm:text-sm tabular-nums font-sans uppercase"
-                autoCapitalize="characters"
-                spellCheck={false}
               />
               {warnings.ansarId && (
                 <p
@@ -219,15 +218,13 @@ export function QuickCreateMemberDialog({
               <Label htmlFor="qc-codeNo" className="text-xs sm:text-sm font-semibold">
                 {t.personForm.codeNoLabel}
               </Label>
-              <Input
+              <AlphanumericCodeInput
                 id="qc-codeNo"
                 placeholder={t.personForm.codeNoPlaceholder}
                 value={codeNo}
-                onChange={(e) => setCodeNo(formatAlphanumericCode(e.target.value))}
+                onValueChange={setCodeNo}
                 disabled={isPending}
                 className="h-9 text-base sm:text-sm font-sans uppercase tabular-nums"
-                autoCapitalize="characters"
-                spellCheck={false}
               />
             </div>
 

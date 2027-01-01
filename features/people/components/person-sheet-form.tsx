@@ -63,6 +63,7 @@ import {
 import { DesignationSelect } from "@/features/designations/components/designation-select";
 import type { DesignationOption } from "@/domain/designations/singleton";
 import { PrefixedBadgeInput } from "@/components/shared/prefixed-badge-input";
+import { AlphanumericCodeInput } from "@/components/shared/alphanumeric-code-input";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { cn } from "@/lib/utils";
 import type { PersonItem, GroupOptionSummary } from "./person-panel";
@@ -429,31 +430,27 @@ function PersonFormInner({
                   loading && "opacity-50 pointer-events-none cursor-not-allowed"
                 )}
               >
-                <Input
+                <AlphanumericCodeInput
                   id="ansarId"
                   value={ansarId}
-                  onChange={(e) => setAnsarId(formatAlphanumericCode(e.target.value))}
+                  onValueChange={setAnsarId}
                   onBlur={triggerWarningCheck}
                   placeholder={t.personForm.ansarIdPlaceholder}
                   className="flex-[1.55] min-w-0 h-full border-0 rounded-none bg-transparent px-3 shadow-none uppercase placeholder:normal-case tabular-nums font-sans text-base sm:text-sm focus-visible:ring-0 focus-visible:border-transparent"
                   required
                   disabled={loading}
-                  autoCapitalize="characters"
-                  spellCheck={false}
                 />
                 <span
                   aria-hidden="true"
                   className="w-px self-stretch bg-border shrink-0"
                 />
-                <Input
+                <AlphanumericCodeInput
                   id="codeNo"
                   value={codeNo}
-                  onChange={(e) => setCodeNo(formatAlphanumericCode(e.target.value))}
+                  onValueChange={setCodeNo}
                   placeholder={t.personForm.codeNoPlaceholder}
                   className="flex-1 min-w-0 h-full border-0 rounded-none bg-muted/25 focus-visible:bg-card px-3 shadow-none uppercase placeholder:normal-case tabular-nums font-sans text-base sm:text-sm transition-colors duration-150 focus-visible:ring-0 focus-visible:border-transparent"
                   disabled={loading}
-                  autoCapitalize="characters"
-                  spellCheck={false}
                 />
               </div>
               {warnings.ansarId && (

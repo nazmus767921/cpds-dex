@@ -3,7 +3,6 @@ import { requirePermission, AppAuthError } from "@/server/authorization";
 import { getGroupReportData } from "@/features/reports/services/group-report-service";
 import { getCurrentReportEvent } from "@/features/reports/services/report-event-service";
 import {
-  defaultReportMetadata,
   reportExportSchema,
 } from "@/features/reports/schemas/report-export-schema";
 import { generateSingleGroupExcel } from "@/features/reports/generators/group-excel-generator";

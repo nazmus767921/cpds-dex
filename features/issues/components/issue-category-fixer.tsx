@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { enToBnDigits } from "@/domain/reports/badge-type-mapper";
 import { formatAlphanumericCode } from "@/domain/people/code-formatter";
+import { AlphanumericCodeInput } from "@/components/shared/alphanumeric-code-input";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
 import { bulkAssignPeopleBadgesAction } from "@/features/people/actions/people-actions";
 import {
@@ -1455,47 +1456,65 @@ export function IssueCategoryFixer({
 
                 {permissions.canUpdatePeople && (
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <Input
-                      ref={(el) => {
-                        if (el) inputRefs.current.set(person.id, el);
-                        else inputRefs.current.delete(person.id);
-                      }}
-                      type={isPhone ? "tel" : "text"}
-                      value={draft}
-                      placeholder={
-                        isPhone
-                          ? "01XXX-XXX XXX"
-                          : isEn
-                            ? "Ansar ID"
-                            : "আনসার আইডি"
-                      }
-                      onChange={(e) => {
-                        const nextVal = isPhone
-                          ? formatBangladeshiPhone(e.target.value)
-                          : formatAlphanumericCode(e.target.value);
-                        setFieldDrafts((prev) => ({
-                          ...prev,
-                          [person.id]: nextVal,
-                        }));
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void handleQuickFieldSave(
-                            person,
-                            isPhone ? "phone" : "ansarId",
-                            undefined,
-                            orderedIds
-                          );
-                        }
-                      }}
-                      aria-label={
-                        isPhone
-                          ? `${person.fullName} phone`
-                          : `${person.fullName} Ansar ID`
-                      }
-                      className="h-8 w-36 font-mono tabular-nums text-base sm:text-sm"
-                    />
+                    {isPhone ? (
+                      <Input
+                        ref={(el) => {
+                          if (el) inputRefs.current.set(person.id, el);
+                          else inputRefs.current.delete(person.id);
+                        }}
+                        type="tel"
+                        value={draft}
+                        placeholder="01XXX-XXX XXX"
+                        onChange={(e) => {
+                          const nextVal = formatBangladeshiPhone(e.target.value);
+                          setFieldDrafts((prev) => ({
+                            ...prev,
+                            [person.id]: nextVal,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleQuickFieldSave(
+                              person,
+                              "phone",
+                              undefined,
+                              orderedIds
+                            );
+                          }
+                        }}
+                        aria-label={`${person.fullName} phone`}
+                        className="h-8 w-36 font-mono tabular-nums text-base sm:text-sm"
+                      />
+                    ) : (
+                      <AlphanumericCodeInput
+                        ref={(el) => {
+                          if (el) inputRefs.current.set(person.id, el);
+                          else inputRefs.current.delete(person.id);
+                        }}
+                        value={draft}
+                        placeholder={isEn ? "Ansar ID" : "আনসার আইডি"}
+                        onValueChange={(nextVal) => {
+                          setFieldDrafts((prev) => ({
+                            ...prev,
+                            [person.id]: nextVal,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleQuickFieldSave(
+                              person,
+                              "ansarId",
+                              undefined,
+                              orderedIds
+                            );
+                          }
+                        }}
+                        aria-label={`${person.fullName} Ansar ID`}
+                        className="h-8 w-36 font-mono uppercase tabular-nums text-base sm:text-sm"
+                      />
+                    )}
                     <Button
                       type="button"
                       size="sm"

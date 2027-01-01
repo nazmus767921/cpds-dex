@@ -12,7 +12,12 @@ import { DesktopDownloadListener } from "@/components/layout/download-toast-list
 import { DesktopUpdateListener } from "@/components/layout/desktop-update-listener";
 import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone";
 import { cn } from "@/lib/utils";
-import { Agentation } from "agentation";
+
+async function DevAgentation() {
+  if (process.env.NODE_ENV !== "development") return null;
+  const { Agentation } = await import("agentation");
+  return <Agentation endpoint="http://localhost:3000" />;
+}
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -81,7 +86,11 @@ export default function RootLayout({
             </MotionProvider>
           </LanguageProvider>
         </ThemeProvider>
-        {process.env.NODE_ENV === "development" && <Agentation endpoint="http://localhost:3000" />}
+        {process.env.NODE_ENV === "development" && (
+          <Suspense fallback={null}>
+            <DevAgentation />
+          </Suspense>
+        )}
       </body>
     </html>
   );

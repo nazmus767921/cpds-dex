@@ -25,7 +25,6 @@ import {
   HistoryIcon,
   ArrowRightIcon,
   SpinnerIcon,
-  ErrorCircleIcon,
 } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import {

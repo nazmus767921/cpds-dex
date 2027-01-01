@@ -20,7 +20,8 @@ import {
   composeBadge,
   normalizeBadgeInputText,
 } from "@/components/shared/prefixed-badge-input";
-import { formatAlphanumericCode } from "@/domain/people/code-formatter";
+import { transliterateBanglaCodeInput } from "@/domain/people/code-formatter";
+import { AlphanumericCodeInput } from "@/components/shared/alphanumeric-code-input";
 
 interface InlineEditableCellProps {
   personId: string;
@@ -99,7 +100,7 @@ export function InlineEditableCell({
 
     let trimmed = currentVal.trim();
     if (field === "ansarId" || field === "codeNo") {
-      trimmed = formatAlphanumericCode(trimmed);
+      trimmed = transliterateBanglaCodeInput(trimmed);
     } else if (isBadgeField && badgePrefix) {
       if (!isCustomMode) {
         const cleanSuffix = suffix.trim();
@@ -356,32 +357,45 @@ export function InlineEditableCell({
       );
     }
 
+    const isCodeField = field === "ansarId" || field === "codeNo";
+
     return (
       <div
         data-inline-cell-wrapper="true"
         className="relative flex items-center h-7 w-full min-w-0"
       >
-        <Input
-          ref={inputRef}
-          type="text"
-          value={currentVal}
-          disabled={isPending}
-          onChange={(e) => {
-            const nextVal =
-              field === "ansarId" || field === "codeNo"
-                ? formatAlphanumericCode(e.target.value)
-                : e.target.value;
-            setCurrentVal(nextVal);
-          }}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            "h-7 rounded-sm text-base sm:text-[13px] px-2 py-0 border-primary ring-2 ring-primary/25 focus-visible:ring-2 focus-visible:ring-primary/30 bg-card text-foreground w-full min-w-0 font-inherit",
-            align === "center" && "text-center",
-            align === "right" && "text-right",
-            inputClassName
-          )}
-        />
+        {isCodeField ? (
+          <AlphanumericCodeInput
+            ref={inputRef}
+            value={currentVal}
+            disabled={isPending}
+            onValueChange={setCurrentVal}
+            onBlur={handleSave}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              "h-7 rounded-sm text-base sm:text-[13px] px-2 py-0 border-primary ring-2 ring-primary/25 focus-visible:ring-2 focus-visible:ring-primary/30 bg-card text-foreground w-full min-w-0 font-inherit uppercase tabular-nums",
+              align === "center" && "text-center",
+              align === "right" && "text-right",
+              inputClassName
+            )}
+          />
+        ) : (
+          <Input
+            ref={inputRef}
+            type="text"
+            value={currentVal}
+            disabled={isPending}
+            onChange={(e) => setCurrentVal(e.target.value)}
+            onBlur={handleSave}
+            onKeyDown={handleKeyDown}
+            className={cn(
+              "h-7 rounded-sm text-base sm:text-[13px] px-2 py-0 border-primary ring-2 ring-primary/25 focus-visible:ring-2 focus-visible:ring-primary/30 bg-card text-foreground w-full min-w-0 font-inherit",
+              align === "center" && "text-center",
+              align === "right" && "text-right",
+              inputClassName
+            )}
+          />
+        )}
         {isPending && (
           <div className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
             <SpinnerIcon className="size-3 animate-spin text-primary" />

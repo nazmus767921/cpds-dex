@@ -3,7 +3,7 @@
 import { useState, useRef, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { Input } from "@/components/ui/input";
+import { AlphanumericCodeInput } from "@/components/shared/alphanumeric-code-input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -144,14 +144,11 @@ export function ExpressCheckinBar({
           </div>
 
           <div className="relative flex-1 min-w-0 bg-card">
-            <Input
+            <AlphanumericCodeInput
               ref={inputRef}
-              type="text"
               placeholder={t.groupDetails.expressCheckinPlaceholder}
               value={ansarId}
-              onChange={(e) =>
-                setAnsarId(formatAlphanumericCode(e.target.value))
-              }
+              onValueChange={setAnsarId}
               disabled={isPending}
               className="h-9 text-base sm:text-[13px] pl-3 pr-20 font-mono placeholder:font-sans placeholder:normal-case uppercase tabular-nums bg-transparent border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0"
             />
