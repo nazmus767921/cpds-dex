@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -24,6 +24,8 @@ import {
   PrinterIcon,
 } from "@/lib/icons";
 import { downloadReportFile } from "../lib/download-report";
+import { printReportFile } from "../lib/print-report";
+import { usePrintShortcut } from "../hooks/use-print-shortcut";
 import { CombinedReportPreviewTable } from "./combined-report-preview-table";
 import { useI18n } from "@/lib/i18n";
 import type { CombinedReportPayload } from "@/domain/reports/types";
@@ -59,6 +61,26 @@ export function CombinedReportView({
       setDownloadingAction(null);
     }
   };
+
+  const handlePrint = useCallback(async () => {
+    setDownloadingAction("combined-print");
+    try {
+      await printReportFile(
+        "/api/reports/combined/pdf",
+        eventMetadata,
+        locale === "en" ? "Combined Report PDF" : "সম্মিলিত তালিকা PDF"
+      );
+    } finally {
+      setDownloadingAction(null);
+    }
+  }, [eventMetadata, locale]);
+
+  usePrintShortcut(
+    () => {
+      void handlePrint();
+    },
+    { enabled: downloadingAction === null }
+  );
 
   const hasIssues = payload.readiness.issues.length > 0;
   const criticalErrors = payload.readiness.issues.filter(
@@ -131,6 +153,21 @@ export function CombinedReportView({
           >
             <PrinterIcon className="size-3.5 text-muted-foreground" />
             <span>{locale === "en" ? "A4 Sheet Preview" : "A4 মুদ্রণ ফ্রেম"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={downloadingAction !== null}
+            onClick={() => void handlePrint()}
+          >
+            {downloadingAction === "combined-print" ? (
+              <SpinnerIcon className="size-3.5 animate-spin" />
+            ) : (
+              <PrinterIcon className="size-3.5 text-muted-foreground" />
+            )}
+            <span>{locale === "en" ? "Print" : "প্রিন্ট"}</span>
           </Button>
 
           <Button

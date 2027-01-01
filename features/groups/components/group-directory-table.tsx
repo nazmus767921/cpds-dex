@@ -31,7 +31,9 @@ import {
   ArrowUpIcon,
   ArrowDownIcon,
   SortIcon,
+  PrinterIcon,
 } from "@/lib/icons";
+import { printReportFile } from "@/features/reports/lib/print-report";
 import {
   SortableContext,
   sortableKeyboardCoordinates,
@@ -368,6 +370,20 @@ function SortableGroupRow({
         <ContextMenuSeparator />
 
         <ContextMenuGroup>
+          <ContextMenuItem
+            onClick={() => {
+              void printReportFile(
+                `/api/reports/groups/${group.id}/pdf`,
+                {},
+                locale === "en" ? "Group Roster PDF" : "গ্রুপ PDF"
+              );
+            }}
+            className="cursor-pointer gap-2"
+          >
+            <PrinterIcon className="size-3.5 text-muted-foreground shrink-0" />
+            <span>{locale === "en" ? "Print Group Roster" : "গ্রুপ তালিকা প্রিন্ট"}</span>
+          </ContextMenuItem>
+
           <ContextMenuItem
             onClick={() => {
               window.open(`/api/reports/groups/${group.id}/pdf`, "_blank");

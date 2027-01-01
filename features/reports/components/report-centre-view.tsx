@@ -31,6 +31,7 @@ import {
   CheckIcon,
   ChevronsUpDownIcon,
   MembersIcon,
+  PrinterIcon,
 } from "@/lib/icons";
 import {
   Popover,
@@ -62,6 +63,7 @@ import {
   type CurrentReportEvent,
 } from "../schemas/report-export-schema";
 import { downloadReportFile } from "../lib/download-report";
+import { printReportFile } from "../lib/print-report";
 import { EditReportEventDialog } from "./edit-report-event-dialog";
 import { BadgeAuditSection } from "./badge-audit-section";
 import { useIssues } from "@/features/issues/components/issues-provider";
@@ -141,6 +143,19 @@ export function ReportCentreView({
     setDownloadingAction(actionKey);
     try {
       await downloadReportFile(url, eventMetadata, fallbackName, label);
+    } finally {
+      setDownloadingAction(null);
+    }
+  };
+
+  const handlePrint = async (
+    actionKey: string,
+    url: string,
+    label: string
+  ) => {
+    setDownloadingAction(actionKey);
+    try {
+      await printReportFile(url, eventMetadata, label);
     } finally {
       setDownloadingAction(null);
     }
@@ -294,7 +309,26 @@ export function ReportCentreView({
                 <EyeIcon className="size-3.5 text-muted-foreground" />
                 <span>{isEn ? "Preview" : "প্রিভিউ দেখুন"}</span>
               </Link>
-              <div className="flex items-center gap-1.5 ml-auto">
+              <div className="flex items-center gap-1.5 ml-auto flex-wrap justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={downloadingAction !== null}
+                  onClick={() =>
+                    handlePrint(
+                      "combined-print",
+                      "/api/reports/combined/pdf",
+                      "সম্মিলিত তালিকা PDF"
+                    )
+                  }
+                >
+                  {downloadingAction === "combined-print" ? (
+                    <SpinnerIcon className="size-3.5 animate-spin" />
+                  ) : (
+                    <PrinterIcon className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>{isEn ? "Print" : "প্রিন্ট"}</span>
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -356,7 +390,26 @@ export function ReportCentreView({
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handlePrint(
+                    "leadership-print",
+                    "/api/reports/leadership/pdf",
+                    "শীর্ষ নেতৃত্ব তালিকা PDF"
+                  )
+                }
+              >
+                {downloadingAction === "leadership-print" ? (
+                  <SpinnerIcon className="size-3.5 animate-spin" />
+                ) : (
+                  <PrinterIcon className="size-3.5 text-muted-foreground" />
+                )}
+                <span>{isEn ? "Print" : "প্রিন্ট"}</span>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -418,7 +471,26 @@ export function ReportCentreView({
               </p>
             </div>
 
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={downloadingAction !== null}
+                onClick={() =>
+                  handlePrint(
+                    "all-print",
+                    "/api/reports/groups/all/pdf",
+                    "সকল গ্রুপ PDF"
+                  )
+                }
+              >
+                {downloadingAction === "all-print" ? (
+                  <SpinnerIcon className="size-3.5 animate-spin" />
+                ) : (
+                  <PrinterIcon className="size-3.5 text-muted-foreground" />
+                )}
+                <span>{isEn ? "Print" : "প্রিন্ট"}</span>
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -617,6 +689,26 @@ export function ReportCentreView({
                                     type="button"
                                     disabled={downloadingAction !== null}
                                     onClick={() => {
+                                      handlePrint(
+                                        `group-print-${g.groupId}`,
+                                        `/api/reports/groups/${g.groupId}/pdf`,
+                                        "গ্রুপ PDF"
+                                      );
+                                    }}
+                                    aria-label={isEn ? `Print ${leaderName}` : `${leaderName} প্রিন্ট`}
+                                    title={isEn ? "Print" : "প্রিন্ট করুন"}
+                                    className="inline-flex items-center justify-center h-6 w-6 rounded-[4px] border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    {downloadingAction === `group-print-${g.groupId}` ? (
+                                      <SpinnerIcon className="size-3 animate-spin" />
+                                    ) : (
+                                      <PrinterIcon className="size-3" aria-hidden="true" />
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={downloadingAction !== null}
+                                    onClick={() => {
                                       const fallback = `${g.exportSlug || "group"}.pdf`;
                                       handleDownload(
                                         `group-pdf-${g.groupId}`,
@@ -676,7 +768,28 @@ export function ReportCentreView({
                 </Popover>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!selectedGroupId || downloadingAction !== null}
+                  onClick={() => {
+                    if (!selectedGroupId) return;
+                    handlePrint(
+                      `group-print-${selectedGroupId}`,
+                      `/api/reports/groups/${selectedGroupId}/pdf`,
+                      "গ্রুপ PDF"
+                    );
+                  }}
+                  className="flex-1 sm:flex-initial"
+                >
+                  {downloadingAction === `group-print-${selectedGroupId}` ? (
+                    <SpinnerIcon className="size-3.5 animate-spin" />
+                  ) : (
+                    <PrinterIcon className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>{isEn ? "Print" : "প্রিন্ট"}</span>
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

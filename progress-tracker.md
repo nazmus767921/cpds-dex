@@ -56,7 +56,7 @@
 - **On-Site Express Check-In Queue:** Instant Ansar ID entry input above the roster for rapid event enrollment. Unknown Ansar IDs launch a prefilled 6-field quick registration modal (`<QuickCreateMemberDialog>`).
 - **Collision-Proof Smart Badge Allocator (`<SmartBadgeAssignDialog>`):** Sequential generation and paste-list modes. Auto-excludes badges occupied across all active database records, auto-detects existing group prefixes, and surfaces live preview diffs before committing.
 - **Roster Ergonomics & Drag Reordering:** Drag handles (`GripVertical`) reorder members with row 1 automatically designated as Assistant Group Leader (`সহকারী গ্রুপ লিডার`). Inline cell editing (`h-7`) across all member fields with instant keyboard advancing.
-- **Direct Backend PDF Printing:** Prints the official single-group roster PDF directly via hidden iframe with automatic tab fallback.
+- **Direct Backend PDF Printing:** Prints official reports (Combined Roster, Leadership Roster, All Groups Combined, Single Group, Report History Snapshots, and Blank Format) directly via hidden iframe PDF-blob (`printReportFile`, supporting both `POST` and `GET`) with automatic new-tab fallback across Report Centre, Combined Review, Export Dialog, Report History, Blank Format dropdown, Group Directory context menu, Dashboard summary rows, and Group Detail. Intercepts `Ctrl+P` / `Cmd+P` via `usePrintShortcut` on `/reports/combined`, `/reports/history/[id]`, and `/groups/[id]` (respecting missing-badge confirmation and open modal guards).
 
 ### C. Report Centre & Export Engine (`/reports`, `/reports/history`)
 - **Unified Report Centre:**

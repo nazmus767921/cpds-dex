@@ -22,6 +22,7 @@ import {
 import { defaultReportMetadata } from "@/features/reports/schemas/report-export-schema";
 import { downloadReportFile } from "@/features/reports/lib/download-report";
 import { printReportFile } from "@/features/reports/lib/print-report";
+import { usePrintShortcut } from "@/features/reports/hooks/use-print-shortcut";
 import { MissingBadgeExportConfirmDialog } from "@/features/reports/components/missing-badge-export-confirm-dialog";
 import type { GroupReportRow } from "@/domain/reports/types";
 
@@ -76,6 +77,13 @@ export function GroupDownloadMenu({
       executeAction(action);
     }
   };
+
+  usePrintShortcut(
+    () => {
+      handleActionClick("print");
+    },
+    { enabled: !isDownloading && !confirmOpen }
+  );
 
   return (
     <>

@@ -1,18 +1,74 @@
 import { toast } from "sonner";
 
+export interface PrintReportOptions {
+  method?: "POST" | "GET";
+}
+
+export interface PrintPreviewPayload {
+  blobUrl: string;
+  title: string;
+  filename: string;
+}
+
+type PrintPreviewListener = (payload: PrintPreviewPayload) => void;
+
+let previewListener: PrintPreviewListener | null = null;
+
+export function subscribePrintPreview(
+  listener: PrintPreviewListener
+): () => void {
+  previewListener = listener;
+  return () => {
+    if (previewListener === listener) {
+      previewListener = null;
+    }
+  };
+}
+
+function extractFilenameFromHeaders(
+  res: Response,
+  fallback: string = "report.pdf"
+): string {
+  const contentDisposition = res.headers?.get?.("content-disposition");
+  if (!contentDisposition) return fallback;
+
+  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1]);
+    } catch {
+      // fall through
+    }
+  }
+
+  const asciiMatch = contentDisposition.match(/filename="([^"]+)"/i);
+  if (asciiMatch?.[1]) {
+    return asciiMatch[1];
+  }
+
+  return fallback;
+}
+
 export async function printReportFile(
   url: string,
-  body: Record<string, unknown>,
-  formatName: string = "PDF"
+  body?: Record<string, unknown>,
+  formatName: string = "PDF",
+  options?: PrintReportOptions
 ): Promise<boolean> {
+  const method = options?.method ?? "POST";
   const toastId = toast.loading(`প্রিন্ট করার জন্য ${formatName} তৈরি হচ্ছে...`);
 
   try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const fetchInit: RequestInit =
+      method === "GET"
+        ? { method: "GET" }
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body ?? {}),
+          };
+
+    const res = await fetch(url, fetchInit);
 
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
@@ -23,8 +79,21 @@ export async function printReportFile(
 
     const blob = await res.blob();
     const blobUrl = window.URL.createObjectURL(blob);
+    const filename = extractFilenameFromHeaders(res, "report.pdf");
 
-    // Attempt direct print using an invisible iframe
+    // If the global in-app Print Preview Dialog is mounted, open it so the user
+    // gets a full multi-page A4 preview (especially important in Electron on Windows 11).
+    if (previewListener) {
+      toast.dismiss?.(toastId);
+      previewListener({
+        blobUrl,
+        title: formatName,
+        filename,
+      });
+      return true;
+    }
+
+    // Fallback when no preview dialog is mounted: attempt direct print via hidden iframe
     let printed = false;
     try {
       const iframe = document.createElement("iframe");
@@ -34,6 +103,7 @@ export async function printReportFile(
       iframe.style.width = "0";
       iframe.style.height = "0";
       iframe.style.border = "none";
+      iframe.setAttribute?.("aria-hidden", "true");
       iframe.src = blobUrl;
 
       const cleanup = () => {
@@ -44,7 +114,14 @@ export async function printReportFile(
       };
 
       await new Promise<void>((resolve, reject) => {
+        const fallbackTimer = setTimeout(() => {
+          if (!printed) {
+            resolve();
+          }
+        }, 3000);
+
         iframe.onload = () => {
+          clearTimeout(fallbackTimer);
           try {
             iframe.contentWindow?.focus();
             iframe.contentWindow?.print();
@@ -54,15 +131,11 @@ export async function printReportFile(
             reject(e);
           }
         };
-        iframe.onerror = (e) => reject(e);
+        iframe.onerror = (e) => {
+          clearTimeout(fallbackTimer);
+          reject(e);
+        };
         document.body.appendChild(iframe);
-
-        // Fallback safety timeout if onload doesn't fire for PDF MIME in some browsers
-        setTimeout(() => {
-          if (!printed) {
-            resolve();
-          }
-        }, 3000);
       });
 
       cleanup();

@@ -18,6 +18,7 @@ import {
   SpreadsheetIcon,
   SpinnerIcon,
   ErrorCircleIcon,
+  PrinterIcon,
 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ import {
   type ReportExportInput,
 } from "@/features/reports/schemas/report-export-schema";
 import { useI18n } from "@/lib/i18n";
+import { printReportFile } from "@/features/reports/lib/print-report";
 
 interface ExportReportDialogProps {
   initialMetadata?: Partial<ReportExportInput>;
@@ -41,6 +43,7 @@ export function ExportReportDialog({
   const [isOpen, setIsOpen] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const { t, locale } = useI18n();
 
@@ -105,7 +108,21 @@ export function ExportReportDialog({
     }
   };
 
-  const isBusy = isExportingPdf || isExportingExcel;
+  const handlePrint = async () => {
+    setErrorMsg(null);
+    setIsPrinting(true);
+    try {
+      await printReportFile(
+        "/api/reports/combined/pdf",
+        formData as unknown as Record<string, unknown>,
+        locale === "en" ? "Combined Report PDF" : "সম্মিলিত তালিকা PDF"
+      );
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  const isBusy = isExportingPdf || isExportingExcel || isPrinting;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -232,7 +249,23 @@ export function ExportReportDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex items-center justify-end gap-2 mt-2">
+        <DialogFooter className="flex items-center justify-end gap-2 mt-2 flex-wrap">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-1.5 text-xs"
+            onClick={() => void handlePrint()}
+            disabled={isBusy}
+          >
+            {isPrinting ? (
+              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <PrinterIcon className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+            <span>{locale === "en" ? "Print" : "প্রিন্ট"}</span>
+          </Button>
+
           <Button
             type="button"
             variant="outline"

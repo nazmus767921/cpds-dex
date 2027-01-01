@@ -9,6 +9,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -17,8 +18,10 @@ import {
   FilePdfIcon,
   ChevronDownIcon,
   SpinnerIcon,
+  PrinterIcon,
 } from "@/lib/icons";
 import { downloadReportFile } from "@/features/reports/lib/download-report";
+import { printReportFile } from "@/features/reports/lib/print-report";
 import { getBlankFormatFilename } from "@/features/reports/services/blank-format-service";
 
 interface FormatDownloadDropdownProps {
@@ -54,6 +57,20 @@ export function FormatDownloadDropdown({
         `/api/reports/format/${format}`,
         { eventName, divisionName, reportDate },
         fallbackFilename,
+        label
+      );
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setIsDownloading(true);
+    const label = isEn ? "PDF Format" : "PDF ফরম্যাট";
+    try {
+      await printReportFile(
+        "/api/reports/format/pdf",
+        { eventName, divisionName, reportDate },
         label
       );
     } finally {
@@ -98,6 +115,17 @@ export function FormatDownloadDropdown({
           >
             <SpreadsheetIcon className="size-4 text-[var(--status-success)]" aria-hidden="true" />
             <span>{isEn ? "Excel Format" : "Excel ফরম্যাট"}</span>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            onClick={() => void handlePrint()}
+            disabled={isDownloading}
+            className="cursor-pointer gap-2"
+          >
+            <PrinterIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span>{isEn ? "Print Format" : "ফরম্যাট প্রিন্ট"}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

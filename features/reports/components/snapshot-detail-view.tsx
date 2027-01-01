@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useCallback } from "react";
 import Link from "next/link";
 
 import {
@@ -20,6 +21,8 @@ import {
   UserIcon,
   ShieldCheckIcon,
   TagIcon,
+  PrinterIcon,
+  SpinnerIcon,
 } from "@/lib/icons";
 import {
   Table,
@@ -32,7 +35,9 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { getBadgeColorClass } from "@/lib/badge-colors";
 import { formatBangladeshiPhone } from "@/domain/people/phone";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { printReportFile } from "../lib/print-report";
+import { usePrintShortcut } from "../hooks/use-print-shortcut";
 import type { ReportRunDetail } from "../services/snapshot-service";
 import type {
   CombinedReportPayload,
@@ -72,6 +77,28 @@ export function SnapshotDetailView({
   canExport,
 }: SnapshotDetailViewProps) {
   const { t, locale } = useI18n();
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  const handlePrint = useCallback(async () => {
+    setIsPrinting(true);
+    try {
+      await printReportFile(
+        `/api/reports/history/${detail.id}/download?format=pdf`,
+        undefined,
+        "PDF",
+        { method: "GET" }
+      );
+    } finally {
+      setIsPrinting(false);
+    }
+  }, [detail.id]);
+
+  usePrintShortcut(
+    () => {
+      void handlePrint();
+    },
+    { enabled: canExport && !isPrinting }
+  );
   // Extract rows depending on payload structure
   let rows: SnapshotDisplayRow[] = [];
   if (detail.reportType === "combined") {
@@ -165,6 +192,21 @@ export function SnapshotDetailView({
             {/* Action buttons */}
             {canExport && (
               <div className="flex items-center gap-2 self-stretch sm:self-auto flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isPrinting}
+                  onClick={() => void handlePrint()}
+                  className="flex-1 sm:flex-none"
+                >
+                  {isPrinting ? (
+                    <SpinnerIcon className="size-3.5 animate-spin" />
+                  ) : (
+                    <PrinterIcon className="size-3.5 text-muted-foreground" />
+                  )}
+                  <span>{locale === "en" ? "Print" : "প্রিন্ট"}</span>
+                </Button>
                 <a
                   href={`/api/reports/history/${detail.id}/download?format=pdf`}
                   download

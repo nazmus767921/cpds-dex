@@ -35,7 +35,10 @@ import {
   DownloadIcon,
   SortIcon,
   CloseIcon,
+  PrinterIcon,
+  SpinnerIcon,
 } from "@/lib/icons";
+import { printReportFile } from "@/features/reports/lib/print-report";
 import { FormatDownloadDropdown } from "./format-download-dropdown";
 import { BackupRestoreDropdown } from "./backup-restore-dropdown";
 import { useIssues } from "@/features/issues/components/issues-provider";
@@ -174,6 +177,20 @@ export function DashboardView({
   const [sortBy, setSortBy] = useState<
     "badge" | "members_desc" | "members_asc" | "issues"
   >("badge");
+  const [printingGroupId, setPrintingGroupId] = useState<string | null>(null);
+
+  const handlePrintGroup = async (groupId: string) => {
+    setPrintingGroupId(groupId);
+    try {
+      await printReportFile(
+        `/api/reports/groups/${groupId}/pdf`,
+        {},
+        isEn ? "Group Roster PDF" : "গ্রুপ PDF"
+      );
+    } finally {
+      setPrintingGroupId(null);
+    }
+  };
 
   const resolvedGroupLeaderCount = groupLeaderCount ?? totalGroups;
   const resolvedGroupMemberCount = groupMemberCount ?? totalMembers;
@@ -941,18 +958,38 @@ export function DashboardView({
                       <TableCell className="text-right border-r-0 pr-4 py-2.5">
                         <div className="inline-flex items-center justify-end gap-1">
                           {canExportReport && (
-                            <a
-                              href={`/api/reports/groups/${grp.groupId}/pdf`}
-                              title={isEn ? "Download Group PDF" : "গ্রুপ PDF ডাউনলোড"}
-                              aria-label={
-                                isEn
-                                  ? `Download PDF for ${grp.leaderName}`
-                                  : `${grp.leaderName} PDF ডাউনলোড`
-                              }
-                              className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <DownloadIcon className="size-3.5" aria-hidden="true" />
-                            </a>
+                            <>
+                              <button
+                                type="button"
+                                disabled={printingGroupId !== null}
+                                onClick={() => void handlePrintGroup(grp.groupId)}
+                                title={isEn ? "Print Group Roster" : "গ্রুপ তালিকা প্রিন্ট"}
+                                aria-label={
+                                  isEn
+                                    ? `Print roster for ${grp.leaderName}`
+                                    : `${grp.leaderName} প্রিন্ট`
+                                }
+                                className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                {printingGroupId === grp.groupId ? (
+                                  <SpinnerIcon className="size-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <PrinterIcon className="size-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                              <a
+                                href={`/api/reports/groups/${grp.groupId}/pdf`}
+                                title={isEn ? "Download Group PDF" : "গ্রুপ PDF ডাউনলোড"}
+                                aria-label={
+                                  isEn
+                                    ? `Download PDF for ${grp.leaderName}`
+                                    : `${grp.leaderName} PDF ডাউনলোড`
+                                }
+                                className="inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                <DownloadIcon className="size-3.5" aria-hidden="true" />
+                              </a>
+                            </>
                           )}
                           <Link
                             href={`/groups/${grp.groupId}`}

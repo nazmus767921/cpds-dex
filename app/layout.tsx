@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { DesktopDownloadListener } from "@/components/layout/download-toast-listener";
 import { DesktopUpdateListener } from "@/components/layout/desktop-update-listener";
 import { GlobalFileDropzone } from "@/components/layout/global-file-dropzone";
+import { ReportPrintPreviewDialog } from "@/features/reports/components/report-print-preview-dialog";
 import { cn } from "@/lib/utils";
 
 async function DevAgentation() {
@@ -78,6 +79,7 @@ export default function RootLayout({
                 {children}
                 <DesktopDownloadListener />
                 <DesktopUpdateListener />
+                <ReportPrintPreviewDialog />
                 <Suspense fallback={null}>
                   <GlobalFileDropzone />
                 </Suspense>
