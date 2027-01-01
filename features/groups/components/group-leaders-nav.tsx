@@ -180,7 +180,7 @@ export function GroupLeadersNavContent({
                   "group relative flex items-center gap-2 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
                   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
-                    ? "border-primary text-foreground font-semibold rounded-l-none"
+                    ? "border-transparent text-foreground font-semibold rounded-l-none"
                     : hasIssues
                     ? "border-[var(--status-warning)] text-foreground/85 hover:bg-muted/70 hover:text-foreground rounded-l-none"
                     : "border-transparent text-foreground/80 hover:bg-muted/70 hover:text-foreground"
@@ -193,7 +193,9 @@ export function GroupLeadersNavContent({
                     transition={SPRING_SNAPPY}
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 rounded-r-md bg-primary/10"
-                  />
+                  >
+                    <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />
+                  </motion.span>
                 )}
 
                 {/* Quiet Tabular Index */}

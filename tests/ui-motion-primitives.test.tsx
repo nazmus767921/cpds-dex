@@ -20,6 +20,8 @@ describe("UI motion primitives", () => {
       { file: "components/ui/dialog.tsx", transition: "transition-[scale,opacity]" },
       { file: "components/ui/alert-dialog.tsx", transition: "transition-[scale,opacity]" },
       { file: "components/ui/dropdown-menu.tsx", transition: "transition-[scale,translate,opacity]" },
+      { file: "components/ui/context-menu.tsx", transition: "transition-[scale,translate,opacity]" },
+      { file: "components/ui/select.tsx", transition: "transition-[scale,translate,opacity]" },
       { file: "components/ui/popover.tsx", transition: "transition-[scale,translate,opacity]" },
       { file: "components/ui/tooltip.tsx", transition: "transition-[scale,translate,opacity]" },
       { file: "components/ui/sheet.tsx", transition: "transition-[translate,opacity]" },
@@ -37,5 +39,20 @@ describe("UI motion primitives", () => {
 
     const buttonSrc = readFileSync(path.resolve("components/ui/button.tsx"), "utf8");
     expect(buttonSrc).toContain("transition-[color,background-color,border-color,box-shadow,transform,scale]");
+  });
+
+  it("wires Ctrl+D theme toggle using resolvedTheme and documents it in shortcuts dialog", () => {
+    const headerSrc = readFileSync(
+      path.resolve("components/layout/app-header.tsx"),
+      "utf8"
+    );
+    const shortcutsSrc = readFileSync(
+      path.resolve("components/layout/keyboard-shortcuts-dialog.tsx"),
+      "utf8"
+    );
+    expect(headerSrc).toContain("resolvedTheme");
+    expect(headerSrc).toContain('e.key.toLowerCase() === "d"');
+    expect(headerSrc).toContain("(Ctrl+D)");
+    expect(shortcutsSrc).toContain('keys: ["Ctrl", "D"]');
   });
 });

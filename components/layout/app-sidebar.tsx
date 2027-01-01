@@ -214,11 +214,17 @@ export function AppSidebar({
                 />
               </div>
 
-              {!isRail && (
-                <span className="relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3">
-                  {title}
-                </span>
-              )}
+              <span
+                aria-hidden={isRail || undefined}
+                className={cn(
+                  "relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3 transition-[opacity,translate] duration-200 ease-(--ease-macos)",
+                  isRail
+                    ? "opacity-0 -translate-x-1 pointer-events-none"
+                    : "opacity-100 translate-x-0"
+                )}
+              >
+                {title}
+              </span>
             </Link>
           );
 
@@ -260,18 +266,24 @@ export function AppSidebar({
               </div>
             </div>
 
-            {!collapsed && (
-              <div className="flex flex-col min-w-0 overflow-hidden pr-2">
-                <span className="font-semibold text-[13.5px] text-foreground truncate leading-tight">
-                  CPDS DEX
-                </span>
-                <span className="text-xs text-muted-foreground truncate leading-snug">
-                  {locale === "en"
-                    ? "Chandrapara Pak Darbar"
-                    : "চন্দ্রপাড়া পাক দরবার শরীফ"}
-                </span>
-              </div>
-            )}
+            <div
+              aria-hidden={collapsed || undefined}
+              className={cn(
+                "flex flex-col min-w-0 overflow-hidden pr-2 transition-[opacity,translate] duration-200 ease-(--ease-macos)",
+                collapsed
+                  ? "opacity-0 -translate-x-1 pointer-events-none"
+                  : "opacity-100 translate-x-0"
+              )}
+            >
+              <span className="font-semibold text-[13.5px] text-foreground truncate leading-tight">
+                CPDS DEX
+              </span>
+              <span className="text-xs text-muted-foreground truncate leading-snug">
+                {locale === "en"
+                  ? "Chandrapara Pak Darbar"
+                  : "চন্দ্রপাড়া পাক দরবার শরীফ"}
+              </span>
+            </div>
           </Link>
         </div>
 

@@ -112,7 +112,8 @@ export function AppHeader({
 }: AppHeaderProps) {
   const pathname = usePathname();
   const { titles } = useBreadcrumb();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const { locale, t } = useI18n();
   const [dbStatus, setDbStatus] = useState<
     "checking" | "connected" | "disconnected"
@@ -122,23 +123,34 @@ export function AppHeader({
 
   useEffect(() => {
     function handleShortcutKeyDown(e: KeyboardEvent) {
-      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (
+      const isEditable =
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.tagName === "SELECT" ||
-          target.isContentEditable)
+          target.isContentEditable);
+
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "d"
       ) {
+        if (isEditable) return;
+        e.preventDefault();
+        setTheme(resolvedTheme === "dark" ? "light" : "dark");
         return;
       }
+
+      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditable) return;
       e.preventDefault();
       setShortcutsOpen((prev) => !prev);
     }
     window.addEventListener("keydown", handleShortcutKeyDown);
     return () => window.removeEventListener("keydown", handleShortcutKeyDown);
-  }, []);
+  }, [resolvedTheme, setTheme]);
   const mounted = useSyncExternalStore(
     subscribe,
     () => true,
@@ -437,16 +449,16 @@ export function AppHeader({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                    onClick={() => setTheme(isDark ? "light" : "dark")}
                     aria-label={
-                      theme === "dark"
+                      isDark
                         ? t("nav.themeLight", "হালকা থিম")
                         : t("nav.themeDark", "অন্ধকার থিম")
                     }
                     className="text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/70"
                   >
-                    <MorphIcon iconKey={theme === "dark" ? "sun" : "moon"}>
-                      {theme === "dark" ? (
+                    <MorphIcon iconKey={isDark ? "sun" : "moon"}>
+                      {isDark ? (
                         <Sun className="size-4" />
                       ) : (
                         <Moon className="size-4" />
@@ -456,9 +468,9 @@ export function AppHeader({
                 }
               />
               <TooltipContent side="bottom">
-                {theme === "dark"
-                  ? t("nav.themeLight", "হালকা থিম")
-                  : t("nav.themeDark", "অন্ধকার থিম")}
+                {isDark
+                  ? `${t("nav.themeLight", "হালকা থিম")} (Ctrl+D)`
+                  : `${t("nav.themeDark", "অন্ধকার থিম")} (Ctrl+D)`}
               </TooltipContent>
             </Tooltip>
           )}

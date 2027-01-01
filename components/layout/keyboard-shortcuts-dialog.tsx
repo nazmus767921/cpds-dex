@@ -34,6 +34,7 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
       { keys: ["Ctrl", "K"], bn: "দ্রুত অনুসন্ধান ও কমান্ড প্যালেট", en: "Quick search & command palette" },
       { keys: ["Ctrl", "F"], bn: "পেজের সার্চ বক্সে যান বা পরবর্তী সার্চ বক্সে পরিবর্তন করুন", en: "Focus or cycle page search boxes" },
       { keys: ["Ctrl", "B"], bn: "সাইডবার সংকুচিত বা প্রসারিত করুন", en: "Toggle navigation sidebar" },
+      { keys: ["Ctrl", "D"], bn: "থিম মোড পরিবর্তন করুন (হালকা / অন্ধকার)", en: "Switch theme mode (Light / Dark)" },
       { keys: ["Alt", "Shift", "L"], bn: "অ্যাপের ভাষা পরিবর্তন করুন (বাংলা / EN)", en: "Switch app language (বাংলা / EN)" },
       { keys: ["?"], bn: "কিবোর্ড শর্টকাট তালিকা খুলুন", en: "Open keyboard shortcuts help" },
       { keys: ["Esc"], bn: "সক্রিয় ডায়ালগ বা সম্পাদনা বন্ধ করুন", en: "Close active dialog or cancel edit" },
