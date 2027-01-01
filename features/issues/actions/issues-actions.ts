@@ -79,7 +79,13 @@ export async function getIssuesSummaryAction(): Promise<
 
 const quickUpdateFieldSchema = z.object({
   personId: z.string().uuid("অবৈধ ব্যক্তি আইডি।"),
-  field: z.enum(["badgeNoOriginal", "phone", "ansarId"]),
+  field: z.enum([
+    "badgeNoOriginal",
+    "phone",
+    "ansarId",
+    "fatherName",
+    "motherName",
+  ]),
   value: z.string().trim().max(120),
 });
 
@@ -114,6 +120,8 @@ export async function quickUpdateIssuePersonFieldAction(
           badgeNoOriginal: people.badgeNoOriginal,
           phone: people.phone,
           ansarId: people.ansarId,
+          fatherName: people.fatherName,
+          motherName: people.motherName,
         })
         .from(people)
         .where(eq(people.id, personId))
@@ -137,6 +145,10 @@ export async function quickUpdateIssuePersonFieldAction(
         updateSet.phone = cleanValue;
       } else if (field === "ansarId") {
         updateSet.ansarId = cleanValue;
+      } else if (field === "fatherName") {
+        updateSet.fatherName = cleanValue;
+      } else if (field === "motherName") {
+        updateSet.motherName = cleanValue;
       }
 
       await tx.update(people).set(updateSet).where(eq(people.id, personId));

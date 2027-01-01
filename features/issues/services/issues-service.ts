@@ -90,6 +90,8 @@ export async function getIssuesWorkbenchData(
         badgeNoOriginal: people.badgeNoOriginal,
         badgeSortKey: people.badgeSortKey,
         phone: people.phone,
+        fatherName: people.fatherName,
+        motherName: people.motherName,
         status: people.status,
         designationId: people.designationId,
         designationNameBn: designations.nameBn,
@@ -212,6 +214,8 @@ export async function getIssuesWorkbenchData(
   const missingBadgePeople: IssuePersonItem[] = [];
   const missingPhonePeople: IssuePersonItem[] = [];
   const missingAnsarIdPeople: IssuePersonItem[] = [];
+  const missingFatherNamePeople: IssuePersonItem[] = [];
+  const missingMotherNamePeople: IssuePersonItem[] = [];
   const badgeBuckets = new Map<string, IssuePersonItem[]>();
 
   let activeDeputyHeadCount = 0;
@@ -261,6 +265,16 @@ export async function getIssuesWorkbenchData(
     // Info / Hygiene: Missing Ansar ID
     if (!p.ansarId || p.ansarId.trim() === "") {
       missingAnsarIdPeople.push(item);
+    }
+
+    // Info / Hygiene: Missing father's name
+    if (!p.fatherName || p.fatherName.trim() === "") {
+      missingFatherNamePeople.push(item);
+    }
+
+    // Info / Hygiene: Missing mother's name
+    if (!p.motherName || p.motherName.trim() === "") {
+      missingMotherNamePeople.push(item);
     }
   }
 
@@ -519,6 +533,30 @@ export async function getIssuesWorkbenchData(
       routeScope: ["people"],
     },
     {
+      code: "MISSING_FATHER_NAME",
+      severity: "info",
+      titleBn: "পিতার নাম অনুপস্থিত",
+      titleEn: "Missing father's name",
+      descBn:
+        "এই সক্রিয় আনসারদের পিতার নাম পূরণ করা হয়নি (ঐচ্ছিক ডাটা মানোন্নয়ন)।",
+      descEn:
+        "These active Ansar do not have a father's name recorded (optional data hygiene).",
+      count: missingFatherNamePeople.length,
+      routeScope: ["people"],
+    },
+    {
+      code: "MISSING_MOTHER_NAME",
+      severity: "info",
+      titleBn: "মাতার নাম অনুপস্থিত",
+      titleEn: "Missing mother's name",
+      descBn:
+        "এই সক্রিয় আনসারদের মাতার নাম পূরণ করা হয়নি (ঐচ্ছিক ডাটা মানোন্নয়ন)।",
+      descEn:
+        "These active Ansar do not have a mother's name recorded (optional data hygiene).",
+      count: missingMotherNamePeople.length,
+      routeScope: ["people"],
+    },
+    {
       code: "BADGE_SEQUENCE_GAPS",
       severity: "info",
       titleBn: "ফাঁকা ব্যাজ ক্রম (অডিট)",
@@ -568,6 +606,8 @@ export async function getIssuesWorkbenchData(
       emptyGroups,
       missingPhonePeople,
       missingAnsarIdPeople,
+      missingFatherNamePeople,
+      missingMotherNamePeople,
       badgeGaps,
     },
     options: {

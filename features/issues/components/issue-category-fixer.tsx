@@ -108,10 +108,10 @@ export function IssueCategoryFixer({
     });
   };
 
-  // --- Shared inline text-field fixer (Missing Badge / Phone / Ansar ID) ---
+  // --- Shared inline text-field fixer (Missing Badge / Phone / Ansar ID / Parent Names) ---
   const handleQuickFieldSave = async (
     person: IssuePersonItem,
-    field: "badgeNoOriginal" | "phone" | "ansarId",
+    field: "badgeNoOriginal" | "phone" | "ansarId" | "fatherName" | "motherName",
     overrideValue?: string,
     orderedIds?: string[]
   ) => {
@@ -329,6 +329,30 @@ export function IssueCategoryFixer({
           (p.groupName ?? "").toLowerCase().includes(q)
       ),
     [items.missingAnsarIdPeople, q]
+  );
+
+  const filteredMissingFatherName = useMemo(
+    () =>
+      items.missingFatherNamePeople.filter(
+        (p) =>
+          !q ||
+          p.fullName.toLowerCase().includes(q) ||
+          (p.badgeNoOriginal ?? "").toLowerCase().includes(q) ||
+          (p.groupName ?? "").toLowerCase().includes(q)
+      ),
+    [items.missingFatherNamePeople, q]
+  );
+
+  const filteredMissingMotherName = useMemo(
+    () =>
+      items.missingMotherNamePeople.filter(
+        (p) =>
+          !q ||
+          p.fullName.toLowerCase().includes(q) ||
+          (p.badgeNoOriginal ?? "").toLowerCase().includes(q) ||
+          (p.groupName ?? "").toLowerCase().includes(q)
+      ),
+    [items.missingMotherNamePeople, q]
   );
 
   const renderAllClear = () => (
@@ -1547,7 +1571,145 @@ export function IssueCategoryFixer({
   }
 
   // =========================================================================
-  // 11. BADGE_SEQUENCE_GAPS (Info / Data Hygiene)
+  // 11 & 12. MISSING_FATHER_NAME & MISSING_MOTHER_NAME (Info / Data Hygiene)
+  // =========================================================================
+  if (
+    category === "MISSING_FATHER_NAME" ||
+    category === "MISSING_MOTHER_NAME"
+  ) {
+    const isFather = category === "MISSING_FATHER_NAME";
+    const fieldName = isFather ? "fatherName" : "motherName";
+    const list = isFather
+      ? filteredMissingFatherName
+      : filteredMissingMotherName;
+    const rawList = isFather
+      ? items.missingFatherNamePeople
+      : items.missingMotherNamePeople;
+    if (rawList.length === 0) return renderAllClear();
+    const orderedIds = list.map((p) => p.id);
+
+    return (
+      <div className="space-y-2.5">
+        <div className="relative">
+          <SearchIcon className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={
+              isEn
+                ? "Filter by name, badge, group..."
+                : "নাম, ব্যাজ বা গ্রুপ খুঁজুন..."
+            }
+            className="h-8 pl-8 text-base sm:text-sm"
+          />
+        </div>
+
+        <div className="rounded-md border border-border bg-card divide-y divide-border/60">
+          {list.slice(0, isCompact ? 25 : 200).map((person) => {
+            const isBusy = busyId === person.id;
+            const draft = fieldDrafts[person.id] ?? "";
+            return (
+              <div
+                key={person.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-medium text-foreground truncate">
+                      {person.fullName}
+                    </span>
+                    {person.badgeNoOriginal && (
+                      <Badge
+                        variant="outline"
+                        className="font-mono tabular-nums text-xs"
+                      >
+                        {person.badgeNoOriginal}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {person.groupName ??
+                      person.isLeaderOfGroupName ??
+                      person.designationNameBn ??
+                      "—"}
+                  </p>
+                </div>
+
+                {permissions.canUpdatePeople && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Input
+                      ref={(el) => {
+                        if (el) inputRefs.current.set(person.id, el);
+                        else inputRefs.current.delete(person.id);
+                      }}
+                      type="text"
+                      value={draft}
+                      placeholder={
+                        isFather
+                          ? isEn
+                            ? "Father's name"
+                            : "পিতার নাম"
+                          : isEn
+                            ? "Mother's name"
+                            : "মাতার নাম"
+                      }
+                      onChange={(e) => {
+                        setFieldDrafts((prev) => ({
+                          ...prev,
+                          [person.id]: e.target.value,
+                        }));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void handleQuickFieldSave(
+                            person,
+                            fieldName,
+                            undefined,
+                            orderedIds
+                          );
+                        }
+                      }}
+                      aria-label={
+                        isFather
+                          ? `${person.fullName} father's name`
+                          : `${person.fullName} mother's name`
+                      }
+                      className="h-8 w-44 text-base sm:text-sm"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-8"
+                      disabled={isBusy || !draft.trim()}
+                      onClick={() =>
+                        void handleQuickFieldSave(
+                          person,
+                          fieldName,
+                          undefined,
+                          orderedIds
+                        )
+                      }
+                    >
+                      {isBusy ? (
+                        <SpinnerIcon className="size-3.5 animate-spin" />
+                      ) : (
+                        <SaveIcon className="size-3.5" />
+                      )}
+                      {!isCompact && (isEn ? "Save" : "সংরক্ষণ")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // 13. BADGE_SEQUENCE_GAPS (Info / Data Hygiene)
   // =========================================================================
   const gaps = items.badgeGaps;
   if (gaps.missingCount === 0) return renderAllClear();
