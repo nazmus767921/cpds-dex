@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   Layers,
   FileText,
   ShieldCheck,
+  Power,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,16 @@ import {
   type Permission,
   type Role,
 } from "@/domain/authorization";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -98,6 +109,23 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const { locale } = useI18n();
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [quitDialogOpen, setQuitDialogOpen] = useState(false);
+  const [isQuitting, setIsQuitting] = useState(false);
+
+  useEffect(() => {
+    setIsDesktop(Boolean(window.cpdsDesktop?.isElectron));
+  }, []);
+
+  const handleConfirmQuit = async () => {
+    if (!window.cpdsDesktop || isQuitting) return;
+    setIsQuitting(true);
+    try {
+      await window.cpdsDesktop.quitApp();
+    } catch {
+      setIsQuitting(false);
+    }
+  };
 
   useEffect(() => {
     if (mobileOpen && onCloseMobile) {
@@ -251,13 +279,54 @@ export function AppSidebar({
         </div>
       </div>
 
-      {/* Quiet Version Stamp */}
-      {!collapsed && (
-        <div className="h-9 px-3.5 flex items-center shrink-0 border-t border-sidebar-border/60">
+      {/* Quiet Version Stamp & Desktop Quit */}
+      {!collapsed ? (
+        <div className="h-10 px-3 flex items-center justify-between gap-2 shrink-0 border-t border-sidebar-border/60">
           <div className="text-[11px] text-muted-foreground font-mono tabular-nums truncate">
             {locale === "en" ? `v${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}
           </div>
+          {isDesktop && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => setQuitDialogOpen(true)}
+              aria-label={
+                locale === "en" ? "Quit application" : "অ্যাপ বন্ধ করুন"
+              }
+              className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+            >
+              <Power className="size-3.5" aria-hidden="true" />
+              <span>{locale === "en" ? "Quit" : "বন্ধ করুন"}</span>
+            </Button>
+          )}
         </div>
+      ) : (
+        isDesktop && (
+          <div className="h-10 flex items-center justify-center shrink-0 border-t border-sidebar-border/60">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => setQuitDialogOpen(true)}
+                    aria-label={
+                      locale === "en" ? "Quit application" : "অ্যাপ বন্ধ করুন"
+                    }
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Power className="size-4" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipContent side="right">
+                {locale === "en" ? "Quit application" : "অ্যাপ বন্ধ করুন"}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )
       )}
     </div>
   );
@@ -309,8 +378,28 @@ export function AppSidebar({
         </div>
       </div>
 
-      <div className="border-t border-sidebar-border px-4 py-3 text-xs text-muted-foreground font-mono tabular-nums">
-        {locale === "en" ? `v${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}
+      <div className="border-t border-sidebar-border px-4 py-3 flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground font-mono tabular-nums">
+          {locale === "en" ? `v${APP_VERSION}` : `সংস্করণ ${APP_VERSION}`}
+        </span>
+        {isDesktop && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              onCloseMobile?.();
+              setQuitDialogOpen(true);
+            }}
+            aria-label={
+              locale === "en" ? "Quit application" : "অ্যাপ বন্ধ করুন"
+            }
+            className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
+          >
+            <Power className="size-3.5" aria-hidden="true" />
+            <span>{locale === "en" ? "Quit" : "বন্ধ করুন"}</span>
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -344,6 +433,46 @@ export function AppSidebar({
           {mobileContent}
         </SheetContent>
       </Sheet>
+
+      <AlertDialog
+        open={quitDialogOpen}
+        onOpenChange={(open) => {
+          if (!isQuitting) setQuitDialogOpen(open);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {locale === "en" ? "Quit CPDS DEX?" : "অ্যাপ বন্ধ করবেন?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {locale === "en"
+                ? "An automatic safety backup will be saved and the database will close safely before exiting."
+                : "অ্যাপ বন্ধ হওয়ার আগে একটি স্বয়ংক্রিয় নিরাপত্তা ব্যাকআপ সংরক্ষণ করে ডাটাবেজ নিরাপদভাবে বন্ধ করা হবে।"}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isQuitting}>
+              {locale === "en" ? "Cancel" : "বাতিল"}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isQuitting}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleConfirmQuit();
+              }}
+            >
+              {isQuitting
+                ? locale === "en"
+                  ? "Closing…"
+                  : "বন্ধ হচ্ছে…"
+                : locale === "en"
+                  ? "Quit app"
+                  : "বন্ধ করুন"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

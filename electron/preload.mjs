@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld("cpdsDesktop", {
   // OS Notification
   showNotification: (payload) => ipcRenderer.invoke("desktop:notify", payload),
 
+  // App lifecycle
+  quitApp: () => ipcRenderer.invoke("desktop:quit"),
+
   // Taskbar Progress (0 to 1, or -1 to clear)
   setProgressBar: (progress) =>
     ipcRenderer.invoke("desktop:progress", progress),

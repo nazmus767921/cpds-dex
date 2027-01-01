@@ -72,6 +72,7 @@ export interface CpdsDesktopApi {
 
   showNotification: (payload: DesktopNotificationPayload) => Promise<void>;
   setProgressBar: (progress: number) => Promise<void>;
+  quitApp: () => Promise<void>;
 
   // Auto-updater
   getUpdateState: () => Promise<AppUpdateState>;

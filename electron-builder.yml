@@ -23,6 +23,9 @@ files:
   - node_modules/semver/**/*
   - node_modules/tiny-typed-emitter/**/*
   - node_modules/universalify/**/*
+asarUnpack:
+  - electron/icon.ico
+  - electron/icon.png
 publish:
   provider: github
   owner: nazmus767921
@@ -47,3 +50,6 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: CPDS DEX
   deleteAppDataOnUninstall: false
+  installerIcon: electron/icon.ico
+  uninstallerIcon: electron/icon.ico
+  installerHeaderIcon: electron/icon.ico

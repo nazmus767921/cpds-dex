@@ -15,8 +15,13 @@ function isAuthorizedShutdown(request: Request): boolean {
 
 export async function POST(request: Request) {
   const shouldShutdown = isAuthorizedShutdown(request);
+  const skipBackup =
+    shouldShutdown && request.headers.get("x-cpds-skip-backup") === "1";
+
   try {
-    const savedPath = await writeAutomaticSafetyBackup("exit");
+    const savedPath = skipBackup
+      ? null
+      : await writeAutomaticSafetyBackup("exit");
     return NextResponse.json({
       ok: true,
       savedPath,

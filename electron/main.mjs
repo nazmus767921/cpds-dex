@@ -98,9 +98,24 @@ function getStandaloneDir() {
   return path.resolve(__dirname, "..", ".next", "standalone");
 }
 
+function getElectronAssetPath(fileName) {
+  if (app.isPackaged) {
+    const unpacked = path.join(
+      process.resourcesPath,
+      "app.asar.unpacked",
+      "electron",
+      fileName
+    );
+    if (fs.existsSync(unpacked)) {
+      return unpacked;
+    }
+  }
+  return path.join(__dirname, fileName);
+}
+
 function getLogoDataUrl() {
   try {
-    const iconPath = path.join(__dirname, "icon.png");
+    const iconPath = getElectronAssetPath("icon.png");
     if (fs.existsSync(iconPath)) {
       const b64 = fs.readFileSync(iconPath).toString("base64");
       return `data:image/png;base64,${b64}`;
@@ -461,7 +476,7 @@ function buildErrorDataUrl(errorMessage, stderrLog) {
 }
 
 async function createSplashWindow() {
-  const windowIconPath = path.join(__dirname, "icon.ico");
+  const windowIconPath = getElectronAssetPath("icon.ico");
   splashWindow = new BrowserWindow({
     width: 460,
     height: 310,
@@ -860,7 +875,7 @@ function setupIpcHandlers(backupsDir, reportsDir) {
           title: payload.title,
           body: payload.body || "",
           silent: payload.silent ?? false,
-          icon: path.join(__dirname, "icon.png"),
+          icon: getElectronAssetPath("icon.png"),
         });
         notif.show();
       }
@@ -906,6 +921,14 @@ function setupIpcHandlers(backupsDir, reportsDir) {
     }
     autoUpdater.quitAndInstall(false, true);
   });
+
+  ipcMain.handle("desktop:quit", () => {
+    if (isQuitting) return;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      saveWindowState(mainWindow);
+    }
+    app.quit();
+  });
 }
 
 async function createMainWindow() {
@@ -924,7 +947,7 @@ async function createMainWindow() {
   setupIpcHandlers(backupsDir, reportsDir);
 
   const windowState = loadWindowState();
-  const windowIconPath = path.join(__dirname, "icon.ico");
+  const windowIconPath = getElectronAssetPath("icon.ico");
 
   mainWindow = new BrowserWindow({
     width: windowState.width,
@@ -1353,10 +1376,11 @@ function performGracefulShutdown() {
       const isDev =
         !app.isPackaged &&
         (process.argv.includes("--dev") || process.env.ELECTRON_DEV === "1");
-      const shutdownTimeoutMs = isDev ? 15000 : 8000;
+      const shutdownTimeoutMs = isDev ? 15000 : 12000;
+      let dbClosed = false;
 
       try {
-        await fetch(`${nextBaseUrl}/api/backup/auto`, {
+        const res = await fetch(`${nextBaseUrl}/api/backup/auto`, {
           method: "POST",
           headers: {
             "x-cpds-shutdown": "1",
@@ -1364,8 +1388,25 @@ function performGracefulShutdown() {
           },
           signal: AbortSignal.timeout(shutdownTimeoutMs),
         });
+        dbClosed = res.ok;
       } catch {
-        // Timeout or server already gone; proceed to cleanup
+        // Backup or shutdown timed out; attempt a fast checkpoint-only close below
+      }
+
+      if (!dbClosed) {
+        try {
+          await fetch(`${nextBaseUrl}/api/backup/auto`, {
+            method: "POST",
+            headers: {
+              "x-cpds-shutdown": "1",
+              "x-cpds-skip-backup": "1",
+              "x-cpds-token": activeIpcToken ?? "",
+            },
+            signal: AbortSignal.timeout(5000),
+          });
+        } catch {
+          // Server already gone or unresponsive; proceed to cleanup
+        }
       }
     }
 

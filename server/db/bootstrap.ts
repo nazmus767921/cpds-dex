@@ -1,6 +1,6 @@
 import path from "node:path";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { db } from "./index";
+import { db, getDataDir } from "./index";
 import { designations, user } from "./schema";
 import { DEFAULT_DESIGNATIONS } from "@/domain/designations/default-catalogue";
 
@@ -24,8 +24,31 @@ function getMigrationsDir(): string {
     : path.resolve(process.cwd(), "drizzle", "migrations");
 }
 
+function isPgliteAbortError(err: unknown): boolean {
+  const candidates: unknown[] = [err];
+  if (err && typeof err === "object" && "cause" in err) {
+    candidates.push((err as { cause?: unknown }).cause);
+  }
+  return candidates.some((c) => {
+    const message = c instanceof Error ? c.message : String(c ?? "");
+    return message.includes("Aborted(");
+  });
+}
+
 async function bootstrap(): Promise<void> {
-  await migrate(db, { migrationsFolder: getMigrationsDir() });
+  try {
+    await migrate(db, { migrationsFolder: getMigrationsDir() });
+  } catch (err) {
+    const dataDir = getDataDir();
+    if (dataDir !== "memory://" && isPgliteAbortError(err)) {
+      console.error(
+        `[CPDS DB] PGlite aborted while opening "${dataDir}". ` +
+          `This usually indicates a corrupted WAL/checkpoint after an unclean shutdown. ` +
+          `Existing data was NOT deleted. Rename "${dataDir}" to keep a backup and restart the app to initialize a clean database.`
+      );
+    }
+    throw err;
+  }
 
   await db.transaction(async (tx) => {
     for (const item of DEFAULT_DESIGNATIONS) {
