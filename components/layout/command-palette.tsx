@@ -24,7 +24,6 @@ import {
   CommandEmpty,
   CommandGroup,
   CommandItem,
-  CommandSeparator,
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -223,8 +222,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               ))}
             </CommandGroup>
           )}
-
-          {(!hasSearchQuery || hasResults) && <CommandSeparator />}
 
           {/* Actions Section */}
           <CommandGroup heading={t.command.actionsHeading}>
