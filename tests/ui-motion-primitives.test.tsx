@@ -16,22 +16,26 @@ describe("UI motion primitives", () => {
   });
 
   it("uses interruptible starting-style/ending-style transitions on all overlay primitives", () => {
-    const overlayFiles = [
-      "components/ui/dialog.tsx",
-      "components/ui/alert-dialog.tsx",
-      "components/ui/dropdown-menu.tsx",
-      "components/ui/popover.tsx",
-      "components/ui/tooltip.tsx",
-      "components/ui/sheet.tsx",
+    const overlayExpectations: Array<{ file: string; transition: string }> = [
+      { file: "components/ui/dialog.tsx", transition: "transition-[scale,opacity]" },
+      { file: "components/ui/alert-dialog.tsx", transition: "transition-[scale,opacity]" },
+      { file: "components/ui/dropdown-menu.tsx", transition: "transition-[scale,translate,opacity]" },
+      { file: "components/ui/popover.tsx", transition: "transition-[scale,translate,opacity]" },
+      { file: "components/ui/tooltip.tsx", transition: "transition-[scale,translate,opacity]" },
+      { file: "components/ui/sheet.tsx", transition: "transition-[translate,opacity]" },
     ];
 
-    for (const file of overlayFiles) {
+    for (const { file, transition } of overlayExpectations) {
       const src = readFileSync(path.resolve(file), "utf8");
       expect(src, `${file} should not use animate-in`).not.toContain("animate-in");
       expect(src, `${file} should not use animate-out`).not.toContain("animate-out");
       expect(src, `${file} should use data-starting-style`).toContain("data-starting-style:");
       expect(src, `${file} should use data-ending-style`).toContain("data-ending-style:");
       expect(src, `${file} should use --ease-macos`).toContain("ease-(--ease-macos)");
+      expect(src, `${file} should transition individual Tailwind v4 properties (${transition})`).toContain(transition);
     }
+
+    const buttonSrc = readFileSync(path.resolve("components/ui/button.tsx"), "utf8");
+    expect(buttonSrc).toContain("transition-[color,background-color,border-color,box-shadow,transform,scale]");
   });
 });
