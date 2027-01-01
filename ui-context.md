@@ -167,7 +167,7 @@ Any of the following triggers constitutes a **HIGH** severity finding that block
   - `secondary`: Subdued background fill (`bg-secondary text-secondary-foreground`).
   - `ghost`: Transparent action for header icons and table action rows.
   - `destructive`: Explicit high-contrast danger styling (`bg-destructive text-destructive-foreground`).
-- **Tactile Feedback:** Subtle physical compression (`motion-safe:active:scale-[0.98]`) over 100ms.
+- **Tactile Feedback:** Subtle physical compression (`motion-safe:enabled:active:not-aria-[haspopup]:scale-[0.96]`) over `150ms` with `ease-(--ease-macos)`, plus a `static` prop to disable press scaling on dense table triggers.
 - **Focus Rings:** Unconditional high-contrast focus indicator (`focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`).
 
 ### 7.2 Dialogs & Spotlight Overlays
@@ -178,6 +178,12 @@ Any of the following triggers constitutes a **HIGH** severity finding that block
 ### 7.3 Destructive Action Confirmations
 - **Strict Rule:** Deactivating accounts, deleting records, clearing badges, or discarding unsaved rosters must never happen silently on a single click.
 - **Pattern:** Display an accessible confirmation modal (`AlertDialog` or `Dialog` with `role="dialog" aria-modal="true"`) stating exact consequences with distinct `বাতিল` (Cancel) and destructive confirmation button (e.g. `মুছে ফেলুন` / `নিষ্ক্রিয় নিশ্চিত করুন`).
+
+### 7.4 Motion & Micro-Interactions (`lib/motion.ts`)
+- **Centralized Presets:** Critically damped (zero-bounce) macOS springs (`SPRING_SNAPPY`, `SPRING_SMOOTH`), soft exits (`EXIT_SUBTLE`), and CSS deceleration tokens (`--ease-macos`, `--ease-macos-out`) wrapped globally in `<MotionProvider>` (`<MotionConfig reducedMotion="user">`).
+- **Interruptible Overlays:** `Dialog`, `AlertDialog`, `DropdownMenu`, `Popover`, `Tooltip`, and `Sheet` use Base UI `data-starting-style` / `data-ending-style` CSS transitions rather than fixed keyframes, so rapid open/close reverses smoothly mid-flight.
+- **Contextual Icon Morphs (`<MorphIcon>`):** State-changing icons (`Sun` ↔ `Moon`, `PanelLeftClose` ↔ `PanelLeftOpen`, `Copy` ↔ `Check`, `Loader2` ↔ `Pencil`) morph via `opacity`, `scale(0.25 → 1)`, and `blur(4px → 0px)` with `initial={false}` to prevent first-load flicker.
+- **Shared-Layout Navigation & Floating Bars:** Active sidebar indicators (`AppSidebar`, `GroupLeadersNavContent`) glide via scoped `layoutId` springs; floating bulk-action bars enter/exit via `AnimatePresence`. Virtualized tables and inline cell editing remain instant (`<= 100ms` color hover only).
 
 ---
 

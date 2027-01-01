@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { EXIT_SUBTLE, SPRING_SNAPPY } from "@/lib/motion";
 import {
   Plus,
   Search,
@@ -1440,12 +1442,19 @@ export function PeopleDirectoryClient({
         />
 
         {/* Floating Bulk Action Bar */}
-        {selectedIds.length > 0 && (() => {
-          const visibleIdSet = new Set(items.map((i) => i.id));
-          const onPageCount = selectedIds.filter((id) => visibleIdSet.has(id)).length;
-          const offPageCount = selectedIds.length - onPageCount;
-          return (
-          <div className="absolute bottom-12 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-popover px-3 py-2 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-150">
+        <AnimatePresence>
+          {selectedIds.length > 0 && (() => {
+            const visibleIdSet = new Set(items.map((i) => i.id));
+            const onPageCount = selectedIds.filter((id) => visibleIdSet.has(id)).length;
+            const offPageCount = selectedIds.length - onPageCount;
+            return (
+            <motion.div
+              key="people-bulk-action-bar"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1, transition: SPRING_SNAPPY }}
+              exit={{ opacity: 0, y: 8, scale: 0.98, transition: EXIT_SUBTLE }}
+              className="absolute bottom-12 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-popover px-3 py-2 shadow-lg"
+            >
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="default" className="tabular-nums">
                 {locale === "en" ? `${enToBnDigits(selectedIds.length)} selected` : `${enToBnDigits(selectedIds.length)} জন নির্বাচিত`}
@@ -1560,9 +1569,10 @@ export function PeopleDirectoryClient({
                 </Button>
               )}
             </div>
-          </div>
+          </motion.div>
           );
         })()}
+        </AnimatePresence>
 
         {/* Docked Pagination Footer inside the Table Card */}
         {total > 0 && (
