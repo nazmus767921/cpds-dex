@@ -15,8 +15,7 @@ export type IssueCategoryCode =
   | "GROUP_NO_MEMBERS"
   | "MISSING_PHONE"
   | "MISSING_ANSAR_ID"
-  | "MISSING_FATHER_NAME"
-  | "MISSING_MOTHER_NAME"
+  | "MISSING_PARENT_NAMES"
   | "BADGE_SEQUENCE_GAPS";
 
 export interface IssuePersonItem {
@@ -25,6 +24,8 @@ export interface IssuePersonItem {
   ansarId: string | null;
   badgeNoOriginal: string | null;
   phone: string | null;
+  fatherName: string | null;
+  motherName: string | null;
   designationId: string | null;
   designationNameBn: string | null;
   designationCategory: string | null;
@@ -132,8 +133,7 @@ export interface IssuesWorkbenchPayload {
     emptyGroups: IssueGroupItem[];
     missingPhonePeople: IssuePersonItem[];
     missingAnsarIdPeople: IssuePersonItem[];
-    missingFatherNamePeople: IssuePersonItem[];
-    missingMotherNamePeople: IssuePersonItem[];
+    missingParentNamesPeople: IssuePersonItem[];
     badgeGaps: BadgeAuditResult;
   };
   options: {
@@ -164,8 +164,7 @@ export const ISSUE_CATEGORY_ORDER: readonly IssueCategoryCode[] = [
   // Info / Data Hygiene
   "MISSING_PHONE",
   "MISSING_ANSAR_ID",
-  "MISSING_FATHER_NAME",
-  "MISSING_MOTHER_NAME",
+  "MISSING_PARENT_NAMES",
   "BADGE_SEQUENCE_GAPS",
 ] as const;
 

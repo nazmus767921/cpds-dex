@@ -331,28 +331,16 @@ export function IssueCategoryFixer({
     [items.missingAnsarIdPeople, q]
   );
 
-  const filteredMissingFatherName = useMemo(
+  const filteredMissingParentNames = useMemo(
     () =>
-      items.missingFatherNamePeople.filter(
+      items.missingParentNamesPeople.filter(
         (p) =>
           !q ||
           p.fullName.toLowerCase().includes(q) ||
           (p.badgeNoOriginal ?? "").toLowerCase().includes(q) ||
           (p.groupName ?? "").toLowerCase().includes(q)
       ),
-    [items.missingFatherNamePeople, q]
-  );
-
-  const filteredMissingMotherName = useMemo(
-    () =>
-      items.missingMotherNamePeople.filter(
-        (p) =>
-          !q ||
-          p.fullName.toLowerCase().includes(q) ||
-          (p.badgeNoOriginal ?? "").toLowerCase().includes(q) ||
-          (p.groupName ?? "").toLowerCase().includes(q)
-      ),
-    [items.missingMotherNamePeople, q]
+    [items.missingParentNamesPeople, q]
   );
 
   const renderAllClear = () => (
@@ -1571,22 +1559,70 @@ export function IssueCategoryFixer({
   }
 
   // =========================================================================
-  // 11 & 12. MISSING_FATHER_NAME & MISSING_MOTHER_NAME (Info / Data Hygiene)
+  // 11. MISSING_PARENT_NAMES (Info / Data Hygiene — Unified Father & Mother)
   // =========================================================================
-  if (
-    category === "MISSING_FATHER_NAME" ||
-    category === "MISSING_MOTHER_NAME"
-  ) {
-    const isFather = category === "MISSING_FATHER_NAME";
-    const fieldName = isFather ? "fatherName" : "motherName";
-    const list = isFather
-      ? filteredMissingFatherName
-      : filteredMissingMotherName;
-    const rawList = isFather
-      ? items.missingFatherNamePeople
-      : items.missingMotherNamePeople;
-    if (rawList.length === 0) return renderAllClear();
-    const orderedIds = list.map((p) => p.id);
+  if (category === "MISSING_PARENT_NAMES") {
+    const list = filteredMissingParentNames;
+    if (items.missingParentNamesPeople.length === 0) return renderAllClear();
+
+    const saveParentNames = async (person: IssuePersonItem) => {
+      const fatherDraft = (fieldDrafts[`${person.id}:father`] ?? "").trim();
+      const motherDraft = (fieldDrafts[`${person.id}:mother`] ?? "").trim();
+      if (!fatherDraft && !motherDraft) {
+        toast.error(
+          isEn
+            ? "Enter father's or mother's name first"
+            : "আগে পিতার বা মাতার নাম লিখুন"
+        );
+        return;
+      }
+
+      setBusyId(person.id);
+      try {
+        let savedAny = false;
+        if (fatherDraft) {
+          const res = await quickUpdateIssuePersonFieldAction({
+            personId: person.id,
+            field: "fatherName",
+            value: fatherDraft,
+          });
+          if (!res.success) {
+            toast.error(res.error);
+            return;
+          }
+          savedAny = true;
+        }
+        if (motherDraft) {
+          const res = await quickUpdateIssuePersonFieldAction({
+            personId: person.id,
+            field: "motherName",
+            value: motherDraft,
+          });
+          if (!res.success) {
+            toast.error(res.error);
+            return;
+          }
+          savedAny = true;
+        }
+
+        if (savedAny) {
+          toast.success(
+            isEn
+              ? `Saved for ${person.fullName}`
+              : `${person.fullName}-এর তথ্য সংরক্ষিত হয়েছে`
+          );
+          setFieldDrafts((prev) => {
+            const next = { ...prev };
+            if (fatherDraft) delete next[`${person.id}:father`];
+            if (motherDraft) delete next[`${person.id}:mother`];
+            return next;
+          });
+          await onResolved();
+        }
+      } finally {
+        setBusyId(null);
+      }
+    };
 
     return (
       <div className="space-y-2.5">
@@ -1607,11 +1643,18 @@ export function IssueCategoryFixer({
         <div className="rounded-md border border-border bg-card divide-y divide-border/60">
           {list.slice(0, isCompact ? 25 : 200).map((person) => {
             const isBusy = busyId === person.id;
-            const draft = fieldDrafts[person.id] ?? "";
+            const missingFather =
+              !person.fatherName || person.fatherName.trim() === "";
+            const missingMother =
+              !person.motherName || person.motherName.trim() === "";
+            const fatherDraft = fieldDrafts[`${person.id}:father`] ?? "";
+            const motherDraft = fieldDrafts[`${person.id}:mother`] ?? "";
+            const canSave = Boolean(fatherDraft.trim() || motherDraft.trim());
+
             return (
               <div
                 key={person.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5"
+                className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 px-3 py-2.5"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -1626,6 +1669,16 @@ export function IssueCategoryFixer({
                         {person.badgeNoOriginal}
                       </Badge>
                     )}
+                    {missingFather && (
+                      <Badge variant="secondary" className="text-xs">
+                        {isEn ? "Father missing" : "পিতার নাম নেই"}
+                      </Badge>
+                    )}
+                    {missingMother && (
+                      <Badge variant="secondary" className="text-xs">
+                        {isEn ? "Mother missing" : "মাতার নাম নেই"}
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground truncate">
                     {person.groupName ??
@@ -1636,60 +1689,55 @@ export function IssueCategoryFixer({
                 </div>
 
                 {permissions.canUpdatePeople && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Input
-                      ref={(el) => {
-                        if (el) inputRefs.current.set(person.id, el);
-                        else inputRefs.current.delete(person.id);
-                      }}
-                      type="text"
-                      value={draft}
-                      placeholder={
-                        isFather
-                          ? isEn
-                            ? "Father's name"
-                            : "পিতার নাম"
-                          : isEn
-                            ? "Mother's name"
-                            : "মাতার নাম"
-                      }
-                      onChange={(e) => {
-                        setFieldDrafts((prev) => ({
-                          ...prev,
-                          [person.id]: e.target.value,
-                        }));
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          void handleQuickFieldSave(
-                            person,
-                            fieldName,
-                            undefined,
-                            orderedIds
-                          );
-                        }
-                      }}
-                      aria-label={
-                        isFather
-                          ? `${person.fullName} father's name`
-                          : `${person.fullName} mother's name`
-                      }
-                      className="h-8 w-44 text-base sm:text-sm"
-                    />
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+                    {missingFather && (
+                      <Input
+                        type="text"
+                        value={fatherDraft}
+                        placeholder={isEn ? "Father's name" : "পিতার নাম"}
+                        onChange={(e) => {
+                          setFieldDrafts((prev) => ({
+                            ...prev,
+                            [`${person.id}:father`]: e.target.value,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void saveParentNames(person);
+                          }
+                        }}
+                        aria-label={`${person.fullName} father's name`}
+                        className="h-8 w-40 text-base sm:text-sm"
+                      />
+                    )}
+                    {missingMother && (
+                      <Input
+                        type="text"
+                        value={motherDraft}
+                        placeholder={isEn ? "Mother's name" : "মাতার নাম"}
+                        onChange={(e) => {
+                          setFieldDrafts((prev) => ({
+                            ...prev,
+                            [`${person.id}:mother`]: e.target.value,
+                          }));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void saveParentNames(person);
+                          }
+                        }}
+                        aria-label={`${person.fullName} mother's name`}
+                        className="h-8 w-40 text-base sm:text-sm"
+                      />
+                    )}
                     <Button
                       type="button"
                       size="sm"
                       className="h-8"
-                      disabled={isBusy || !draft.trim()}
-                      onClick={() =>
-                        void handleQuickFieldSave(
-                          person,
-                          fieldName,
-                          undefined,
-                          orderedIds
-                        )
-                      }
+                      disabled={isBusy || !canSave}
+                      onClick={() => void saveParentNames(person)}
                     >
                       {isBusy ? (
                         <SpinnerIcon className="size-3.5 animate-spin" />
@@ -1709,7 +1757,7 @@ export function IssueCategoryFixer({
   }
 
   // =========================================================================
-  // 13. BADGE_SEQUENCE_GAPS (Info / Data Hygiene)
+  // 12. BADGE_SEQUENCE_GAPS (Info / Data Hygiene)
   // =========================================================================
   const gaps = items.badgeGaps;
   if (gaps.missingCount === 0) return renderAllClear();
