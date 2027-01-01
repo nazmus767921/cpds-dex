@@ -41,6 +41,10 @@
     /* Crisp architectural radius = 6px (0.375rem) -> sm: 4.5px, md: 6px, lg: 7.5px, xl: 9px */
     --radius: 0.375rem;
 
+    /* Native macOS deceleration easing curves */
+    --ease-macos: cubic-bezier(0.2, 0, 0, 1);
+    --ease-macos-out: cubic-bezier(0.16, 1, 0.3, 1);
+
     /* Unified outer matte frame (Sidebar + Top Header) */
     --sidebar: oklch(0.956 0.004 205);
     --sidebar-foreground: oklch(0.18 0.012 210);

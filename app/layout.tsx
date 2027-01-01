@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionProvider } from "@/components/motion-provider";
 import { LanguageProvider } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -67,15 +68,17 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <LanguageProvider>
-            <TooltipProvider>
-              {children}
-              <DesktopDownloadListener />
-              <DesktopUpdateListener />
-              <Suspense fallback={null}>
-                <GlobalFileDropzone />
-              </Suspense>
-              <Toaster position="bottom-right" />
-            </TooltipProvider>
+            <MotionProvider>
+              <TooltipProvider>
+                {children}
+                <DesktopDownloadListener />
+                <DesktopUpdateListener />
+                <Suspense fallback={null}>
+                  <GlobalFileDropzone />
+                </Suspense>
+                <Toaster position="bottom-right" />
+              </TooltipProvider>
+            </MotionProvider>
           </LanguageProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === "development" && <Agentation endpoint="http://localhost:3000" />}
