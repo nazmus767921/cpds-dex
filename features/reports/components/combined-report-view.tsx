@@ -13,7 +13,7 @@ import {
   type CurrentReportEvent,
 } from "../schemas/report-export-schema";
 import {
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   ArrowLeftIcon,
   SpinnerIcon,
@@ -97,7 +97,7 @@ export function CombinedReportView({
               className="font-mono tabular-nums text-xs font-semibold"
             >
               {locale === "en"
-                ? `Total ${enToBnDigits(payload.rows.length)} personnel`
+                ? `Total ${enToBnDigits(payload.rows.length)} Ansar`
                 : `মোট ${enToBnDigits(payload.rows.length)} জন আনসার`}
             </Badge>
           </div>
@@ -149,7 +149,7 @@ export function CombinedReportView({
             {downloadingAction === "combined-pdf" ? (
               <SpinnerIcon className="size-3.5 animate-spin" />
             ) : (
-              <FileTextIcon className="size-3.5 text-muted-foreground" />
+              <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
             )}
             <span>{locale === "en" ? "Download PDF" : "PDF ডাউনলোড"}</span>
           </Button>

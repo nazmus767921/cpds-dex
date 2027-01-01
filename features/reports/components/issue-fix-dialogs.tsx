@@ -108,7 +108,7 @@ export function AssignUnassignedDialog({
         err instanceof Error
           ? err.message
           : isEn
-            ? "Failed to load unassigned personnel."
+            ? "Failed to load unassigned Ansar."
             : "গ্রুপহীন সদস্যদের তালিকা লোড করা যায়নি।"
       );
     } finally {
@@ -168,7 +168,7 @@ export function AssignUnassignedDialog({
         <DialogHeader className="px-4 py-3 border-b border-border shrink-0">
           <DialogTitle className="text-base font-semibold leading-relaxed">
             {isEn
-              ? "Assign Unassigned Personnel"
+              ? "Assign Unassigned Ansar"
               : "গ্রুপহীন আনসারদের গ্রুপে দিন"}
           </DialogTitle>
           <DialogDescription className="text-xs leading-relaxed">
@@ -212,7 +212,7 @@ export function AssignUnassignedDialog({
               />
               <p className="text-sm font-medium text-foreground">
                 {isEn
-                  ? "All active personnel are assigned."
+                  ? "All active Ansar are assigned."
                   : "সকল সক্রিয় আনসার এখন গ্রুপে যুক্ত আছেন।"}
               </p>
             </div>

@@ -16,6 +16,26 @@ export const SPRING_SNAPPY: Transition = {
 };
 
 /**
+ * Silky, critically damped (zero-bounce) glide spring for sliding active
+ * backgrounds, underlines, and segmented control indicators.
+ */
+export const SPRING_GLIDE: Transition = {
+  type: "spring",
+  visualDuration: 0.22,
+  bounce: 0,
+};
+
+/**
+ * Crisp, fast zero-bounce spring for gliding hover ghost backgrounds
+ * that track the pointer across nav lists and segmented controls.
+ */
+export const SPRING_HOVER: Transition = {
+  type: "spring",
+  visualDuration: 0.14,
+  bounce: 0,
+};
+
+/**
  * Critically damped (zero-bounce) spring for contextual icon morphs
  * and panel/drawer transitions.
  */

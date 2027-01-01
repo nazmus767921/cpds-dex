@@ -4,7 +4,13 @@ import { useMemo, useRef, useState, useDeferredValue } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
+import {
+  SlidingPill,
+  useSlidingIndicator,
+} from "@/components/ui/sliding-highlight";
+import { SPRING_GLIDE, SPRING_HOVER } from "@/lib/motion";
 
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -111,6 +117,16 @@ export function ImportBatchDetailClient({
   const isEn = locale === "en";
 
   const [filter, setFilter] = useState<RowFilter>("all");
+  const {
+    setContainer: setKpiContainer,
+    activeKey: kpiActiveKey,
+    activeRect: kpiActiveRect,
+    hoverRect: kpiHoverRect,
+    hasPositionedActive: kpiActiveReady,
+    hasPositionedHover: kpiHoverReady,
+    clearHover: clearKpiHover,
+    getItemProps: getKpiItemProps,
+  } = useSlidingIndicator<RowFilter>(filter);
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearch = useDeferredValue(searchQuery.trim().toLowerCase());
 
@@ -657,29 +673,50 @@ export function ImportBatchDetailClient({
 
         {/* 2. Fused 5-Column Interactive KPI Strip */}
         <div
-          className="grid grid-cols-2 sm:grid-cols-5 border-b border-border divide-y sm:divide-y-0 sm:divide-x divide-border bg-card"
+          ref={setKpiContainer}
+          className="relative grid grid-cols-2 sm:grid-cols-5 border-b border-border divide-y sm:divide-y-0 sm:divide-x divide-border bg-card"
           role="group"
           aria-label={t.imports.batchAllRowsTitle.replace(
             "{count}",
             fmtNum(rows.length)
           )}
+          onPointerLeave={clearKpiHover}
         >
+          <AnimatePresence>
+            {kpiHoverRect && (
+              <SlidingPill
+                rect={kpiHoverRect}
+                ready={kpiHoverReady}
+                transition={SPRING_HOVER}
+                className="bg-muted/35"
+              />
+            )}
+          </AnimatePresence>
+
+          <SlidingPill
+            rect={kpiActiveRect}
+            ready={kpiActiveReady}
+            transition={SPRING_GLIDE}
+            className="bg-muted/55 border-b-2 border-primary"
+          />
+
           {kpiItems.map((item) => {
-            const isActive = filter === item.key;
+            const isActive = kpiActiveKey === item.key;
+            const itemProps = getKpiItemProps(item.key, {
+              optimistic: false,
+            });
             return (
               <button
                 key={item.key}
+                data-sliding-key={item.key}
                 type="button"
+                onPointerEnter={itemProps.onPointerEnter}
+                onFocus={itemProps.onFocus}
                 onClick={() =>
                   setFilter((prev) => (prev === item.key ? "all" : item.key))
                 }
                 aria-pressed={isActive}
-                className={cn(
-                  "relative flex flex-col items-start justify-between px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  isActive
-                    ? "bg-muted/50 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-primary"
-                    : "hover:bg-muted/30"
-                )}
+                className="relative z-10 flex flex-col items-start justify-between px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               >
                 <span className="text-xs text-muted-foreground font-medium inline-flex items-center gap-1.5 leading-snug">
                   {item.dotVar && (

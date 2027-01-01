@@ -94,7 +94,7 @@ export function validateCombinedReportReadiness(
         personId: person.id,
         personName: person.name,
         messageBn: `কর্মী '${person.name}' কোনো সক্রিয় গ্রুপে বা শীর্ষ পদে নিযুক্ত নন (প্রতিবেদনে অন্তর্ভুক্ত হবে না)`,
-        messageEn: `Personnel '${person.name}' has no active group assignment or top role (excluded from report)`,
+        messageEn: `Ansar '${person.name}' has no active group assignment or top role (excluded from report)`,
       });
     }
   }
@@ -162,7 +162,7 @@ export function validateCombinedReportReadiness(
         severity: "warning",
         badgeNo: normalizedBadge,
         messageBn: `ব্যাজ নম্বর '${persons[0].badgeNoOriginal}' একাধিক কর্মীর মাঝে ডুপ্লিকেট রয়েছে (${names})`,
-        messageEn: `Duplicate badge number '${persons[0].badgeNoOriginal}' across multiple personnel (${names})`,
+        messageEn: `Duplicate badge number '${persons[0].badgeNoOriginal}' across multiple Ansar (${names})`,
       });
     }
   }

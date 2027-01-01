@@ -264,7 +264,7 @@ export function SystemSettingsClient({
         if (res.success) {
           const successMsg =
             locale === "en"
-              ? `Backup restored successfully: ${enToBnDigits(res.data.restoredPeople)} personnel and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
+              ? `Backup restored successfully: ${enToBnDigits(res.data.restoredPeople)} Ansar and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
               : `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(res.data.restoredPeople)} জন আনসার ও ${enToBnDigits(res.data.restoredGroups)}টি গ্রুপ লোড হয়েছে`;
 
           try {
@@ -452,7 +452,7 @@ export function SystemSettingsClient({
                       <span className="font-semibold text-foreground tabular-nums">
                         {enToBnDigits(memberCount)}
                       </span>{" "}
-                      active personnel have &apos;{savedPrefix}&apos; as their badge prefix.
+                      active Ansar have &apos;{savedPrefix}&apos; as their badge prefix.
                     </>
                   ) : (
                     <>
@@ -774,7 +774,7 @@ export function SystemSettingsClient({
               <div className="flex justify-between border-t pt-1.5">
                 <span className="text-muted-foreground">{t.settings.migratedPersonnelCountLabel}</span>
                 <span className="font-semibold tabular-nums">
-                  {enToBnDigits(memberCount)} {locale === "en" ? "personnel" : "জন"}
+                  {enToBnDigits(memberCount)} {locale === "en" ? "Ansar" : "জন"}
                 </span>
               </div>
             </div>

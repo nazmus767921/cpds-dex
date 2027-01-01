@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useMemo, useRef, useEffect, useId } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { LayoutGroup, motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { AnimatePresence } from "motion/react";
+import {
+  SlidingPill,
+  useSlidingIndicator,
+} from "@/components/ui/sliding-highlight";
+import { SPRING_GLIDE, SPRING_HOVER } from "@/lib/motion";
 
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -48,7 +52,6 @@ export function GroupLeadersNavContent({
   className,
   onItemClick,
 }: GroupLeadersNavProps) {
-  const layoutGroupId = useId();
   const params = useParams();
   const activeGroupId =
     propActiveGroupId || (typeof params?.id === "string" ? params.id : "");
@@ -89,6 +92,21 @@ export function GroupLeadersNavContent({
       );
     });
   }, [sortedGroups, query, onlyIssues]);
+
+  const {
+    setContainer: setListContainer,
+    activeKey: sliderActiveKey,
+    activeRect,
+    hoverRect,
+    hasPositionedActive,
+    hasPositionedHover,
+    clearHover,
+    getItemProps,
+  } = useSlidingIndicator<string>(activeGroupId || null, [
+    filteredGroups.length,
+    query,
+    onlyIssues,
+  ]);
 
   useEffect(() => {
     if (activeItemRef.current) {
@@ -143,8 +161,31 @@ export function GroupLeadersNavContent({
       </div>
 
       {/* Clean Calm Navigation List */}
-      <div className="flex-1 overflow-y-auto px-1.5 py-1.5 space-y-0.5 min-h-0">
-        <LayoutGroup id={`group-leaders-nav-${layoutGroupId}`}>
+      <div
+        ref={setListContainer}
+        className="relative flex-1 overflow-y-auto px-1.5 py-1.5 space-y-0.5 min-h-0"
+        onPointerLeave={clearHover}
+      >
+        {/* Subtle gliding hover pill */}
+        <AnimatePresence>
+          {hoverRect && (
+            <SlidingPill
+              rect={hoverRect}
+              ready={hasPositionedHover}
+              transition={SPRING_HOVER}
+              className="rounded-md bg-muted/80"
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Single persistent solid Heritage Pine active pill */}
+        <SlidingPill
+          rect={activeRect}
+          ready={hasPositionedActive}
+          transition={SPRING_GLIDE}
+          className="rounded-md bg-primary/15"
+        />
+
         {filteredGroups.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground space-y-2">
             <p>কোনো গ্রুপ পাওয়া যায়নি</p>
@@ -162,10 +203,11 @@ export function GroupLeadersNavContent({
           </div>
         ) : (
           filteredGroups.map((g) => {
-            const isActive = g.id === activeGroupId;
+            const isActive = sliderActiveKey === g.id;
             const badgeSuffix = extractBadgeSuffix(g.leader.badgeNoOriginal);
             const issueSummary = getGroupIssues(g);
             const hasIssues = issueSummary.hasIssues;
+            const itemProps = getItemProps(g.id);
 
             const titleParts = [
               `গ্রুপ লিডার: ${g.leader.fullName}`,
@@ -180,38 +222,33 @@ export function GroupLeadersNavContent({
               <Link
                 key={g.id}
                 ref={isActive ? activeItemRef : undefined}
+                data-sliding-key={g.id}
                 href={`/groups/${g.id}`}
-                onClick={onItemClick}
+                onClick={() => {
+                  itemProps.onClick?.();
+                  onItemClick?.();
+                }}
+                onPointerEnter={itemProps.onPointerEnter}
+                onFocus={itemProps.onFocus}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-2 h-8.5 px-2.5 rounded-md text-[13px] transition-colors duration-100 outline-none select-none overflow-hidden border-l-2",
+                  "group relative z-10 flex items-center gap-2 h-8.5 px-2.5 rounded-md text-[13px] transition-colors outline-none select-none overflow-hidden border-l-2",
                   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                   isActive
-                    ? "border-transparent text-foreground font-semibold rounded-l-none"
+                    ? "border-transparent text-primary font-semibold duration-150 delay-80"
                     : hasIssues
-                    ? "border-[var(--status-warning)] text-foreground/85 hover:bg-muted/70 hover:text-foreground rounded-l-none"
-                    : "border-transparent text-foreground/80 hover:bg-muted/70 hover:text-foreground"
+                    ? "border-[var(--status-warning)] text-foreground/85 hover:text-foreground rounded-l-none duration-150 delay-0"
+                    : "border-transparent text-foreground/80 hover:text-foreground duration-150 delay-0"
                 )}
                 title={titleParts.join(" | ")}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId={`group-leaders-active-${layoutGroupId}`}
-                    transition={SPRING_SNAPPY}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-r-md bg-primary/10"
-                  >
-                    <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-primary" />
-                  </motion.span>
-                )}
-
                 {/* Quiet Tabular Index */}
                 <span
                   className={cn(
-                    "relative z-10 w-6 text-right font-mono tabular-nums text-[11px] shrink-0",
+                    "relative z-10 w-6 text-right font-mono tabular-nums text-[11px] shrink-0 transition-colors",
                     isActive
-                      ? "text-primary font-semibold"
-                      : "text-muted-foreground/75 group-hover:text-muted-foreground"
+                      ? "text-primary font-semibold duration-150 delay-80"
+                      : "text-muted-foreground/75 group-hover:text-muted-foreground duration-150 delay-0"
                   )}
                 >
                   {badgeSuffix || "—"}
@@ -229,7 +266,12 @@ export function GroupLeadersNavContent({
                       render={
                         <span
                           aria-label={`সমস্যা: ${issueSummary.tooltipBn}`}
-                          className="relative z-10 inline-flex items-center justify-center shrink-0 text-[var(--status-warning)]"
+                          className={cn(
+                            "relative z-10 inline-flex items-center justify-center shrink-0 transition-colors",
+                            isActive
+                              ? "text-primary duration-150 delay-80"
+                              : "text-[var(--status-warning)] duration-150 delay-0"
+                          )}
                         >
                           <WarningIcon className="size-3.5" aria-hidden="true" />
                         </span>
@@ -244,10 +286,10 @@ export function GroupLeadersNavContent({
                 {/* Subtle Member Count */}
                 <span
                   className={cn(
-                    "relative z-10 font-mono tabular-nums text-[11px] shrink-0",
+                    "relative z-10 font-mono tabular-nums text-[11px] shrink-0 transition-colors",
                     isActive
-                      ? "text-primary/90 font-medium"
-                      : "text-muted-foreground/70 group-hover:text-muted-foreground"
+                      ? "text-primary/90 font-medium duration-150 delay-80"
+                      : "text-muted-foreground/70 group-hover:text-muted-foreground duration-150 delay-0"
                   )}
                 >
                   {enToBnDigits(g.memberCount)}
@@ -256,7 +298,6 @@ export function GroupLeadersNavContent({
             );
           })
         )}
-        </LayoutGroup>
       </div>
 
       {/* Quiet Footer with Issue Filter Toggle */}

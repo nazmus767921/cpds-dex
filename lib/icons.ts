@@ -38,13 +38,16 @@ import {
   FileContent,
   FileDown,
   FileError,
+  FilePdf,
   FileText,
   FolderOpen,
+  Gear,
   Globe,
   Grid3,
   Group,
   Hashtag,
   History,
+  Home,
   InfoCircle,
   Keyboard,
   Layers,
@@ -57,6 +60,7 @@ import {
   Phone,
   Power,
   Printer,
+  Profile2user,
   Refresh,
   Repeat,
   RotateLeft,
@@ -78,6 +82,7 @@ import {
   Trash2,
   Upload,
   User,
+  User2,
   UserAdd,
   UserCheck,
   UserMinus,
@@ -172,6 +177,7 @@ CircleIcon.displayName = "CircleIcon";
 
 // Navigation & Layout
 export const DashboardIcon = wrapReicon(Element3, "DashboardIcon");
+export const HomeIcon = wrapReicon(Home, "HomeIcon");
 export const MenuIcon = wrapReicon(Menu, "MenuIcon");
 export const SidebarCloseIcon = wrapReicon(SidebarLeft, "SidebarCloseIcon");
 export const SidebarOpenIcon = wrapReicon(SidebarRight, "SidebarOpenIcon");
@@ -205,6 +211,7 @@ export const EditIcon = wrapReicon(Edit2, "EditIcon");
 export const DeleteIcon = wrapReicon(Trash2, "DeleteIcon");
 export const SearchIcon = wrapReicon(Search, "SearchIcon");
 export const FilterSlidersIcon = wrapReicon(SliderHorizontal, "FilterSlidersIcon");
+export const SettingsIcon = wrapReicon(Gear, "SettingsIcon");
 export const CopyIcon = wrapReicon(Copy, "CopyIcon");
 export const SaveIcon = wrapReicon(Save, "SaveIcon");
 export const DownloadIcon = wrapReicon(Download, "DownloadIcon");
@@ -231,8 +238,8 @@ export const InfoIcon = wrapReicon(InfoCircle, "InfoIcon");
 
 // People, Roles & Security
 export const UserIcon = wrapReicon(User, "UserIcon");
-export const MembersIcon = wrapReicon(Users, "MembersIcon");
-export const GroupsIcon = wrapReicon(Group, "GroupsIcon");
+export const MembersIcon = wrapReicon(User2, "MembersIcon");
+export const GroupsIcon = wrapReicon(Profile2user, "GroupsIcon");
 export const UserAddIcon = wrapReicon(UserAdd, "UserAddIcon");
 export const UserRemoveIcon = wrapReicon(UserMinus, "UserRemoveIcon");
 export const UserCheckIcon = wrapReicon(UserCheck, "UserCheckIcon");
@@ -262,6 +269,7 @@ export const ListOrderedIcon = wrapReicon(List, "ListOrderedIcon");
 export const HashIcon = wrapReicon(Hashtag, "HashIcon");
 export const TagIcon = wrapReicon(Tag, "TagIcon");
 export const FileTextIcon = wrapReicon(FileText, "FileTextIcon");
+export const FilePdfIcon = wrapReicon(FilePdf, "FilePdfIcon");
 export const FileCheckIcon = wrapReicon(FileCheck, "FileCheckIcon");
 export const FileDownloadIcon = wrapReicon(FileDown, "FileDownloadIcon");
 export const FileQuestionIcon = wrapReicon(FileError, "FileQuestionIcon");

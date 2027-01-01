@@ -15,7 +15,7 @@ import {
 import {
   DownloadIcon,
   ChevronDownIcon,
-  FileDownloadIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   PrinterIcon,
 } from "@/lib/icons";
@@ -101,7 +101,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <FileDownloadIcon className="h-4 w-4 text-muted-foreground" />
+              <FilePdfIcon className="h-4 w-4 text-[var(--status-danger)]" />
               <span>{t.reports.exportPdf}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -109,7 +109,7 @@ export function GroupDownloadMenu({
               disabled={isDownloading}
               className="cursor-pointer gap-2"
             >
-              <SpreadsheetIcon className="h-4 w-4 text-muted-foreground" />
+              <SpreadsheetIcon className="h-4 w-4 text-[var(--status-success)]" />
               <span>{t.reports.exportExcel}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

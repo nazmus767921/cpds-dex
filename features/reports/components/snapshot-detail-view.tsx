@@ -10,7 +10,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import {
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   ArchiveIcon,
   ArrowLeftIcon,
@@ -170,7 +170,7 @@ export function SnapshotDetailView({
                   download
                   className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <FileTextIcon className="size-3.5 text-muted-foreground" />
+                  <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                   <span>{t.reports.exportPdf}</span>
                 </a>
                 <a
@@ -178,7 +178,7 @@ export function SnapshotDetailView({
                   download
                   className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1 sm:flex-none" })}
                 >
-                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
                   <span>{t.reports.exportExcel}</span>
                 </a>
                 {detail.reportType === "group_all" && (
@@ -202,7 +202,7 @@ export function SnapshotDetailView({
               <ShieldCheckIcon className="size-4 text-primary shrink-0" />
               <span>
                 {locale === "en"
-                  ? `Immutable snapshot record (Total ${enToBnDigits(rows.length)} personnel included)`
+                  ? `Immutable snapshot record (Total ${enToBnDigits(rows.length)} Ansar included)`
                   : `অপরিবর্তনীয় স্ন্যাপশট রেকর্ড (মোট ${enToBnDigits(rows.length)} জন অন্তর্ভুক্ত)`}
               </span>
             </span>

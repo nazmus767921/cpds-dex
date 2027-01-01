@@ -99,13 +99,13 @@ interface DashboardViewProps {
 function getEnglishIssueSummary(code: string, count: number): string {
   switch (code) {
     case "UNASSIGNED_ACTIVE_PERSONNEL":
-      return `${count} personnel not assigned to any group`;
+      return `${count} Ansar not assigned to any group`;
     case "MISSING_DEPUTY_HEAD":
       return "Deputy Head designation is required";
     case "MISSING_ASSISTANT_LEADER":
       return `${count} group(s) missing assistant leader`;
     case "MISSING_BADGE":
-      return `${count} personnel missing badge number`;
+      return `${count} Ansar missing badge number`;
     case "DUPLICATE_BADGE":
     case "DUPLICATE_BADGE_NUMBER":
       return `${count} duplicate badge number(s) found`;
@@ -333,7 +333,7 @@ export function DashboardView({
               render={
                 <Link href="/people?action=new">
                   <AddIcon className="size-4" aria-hidden="true" />
-                  <span>{isEn ? "New Personnel" : "নতুন আনসার"}</span>
+                  <span>{isEn ? "New Ansar" : "নতুন আনসার"}</span>
                 </Link>
               }
             />
@@ -499,7 +499,7 @@ export function DashboardView({
           {/* Active Personnel */}
           <div className="px-4 py-4 sm:px-5 border-r border-border/70 min-w-0">
             <div className="text-xs font-medium text-muted-foreground">
-              {isEn ? "Active Personnel" : "সক্রিয় আনসার"}
+              {isEn ? "Active Ansar" : "সক্রিয় আনসার"}
             </div>
             <div className="mt-1.5 flex items-baseline gap-1.5">
               <span className="text-2xl font-semibold font-mono tabular-nums text-foreground leading-none">
@@ -813,7 +813,7 @@ export function DashboardView({
               </p>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 {isEn
-                  ? "Assign a Group Leader or create a group to organize personnel rosters."
+                  ? "Assign a Group Leader or create a group to organize Ansar rosters."
                   : "গ্রুপ লিডার নির্ধারণ করে আনসারদের রস্টার প্রস্তুত শুরু করুন।"}
               </p>
               {canCreateGroup && (
@@ -1305,7 +1305,7 @@ export function DashboardView({
                   className="px-4 py-2.5 flex items-center justify-between gap-2 text-xs bg-[var(--status-warning-bg)] text-[var(--status-warning)] hover:opacity-90 transition-opacity"
                 >
                   <span className="font-medium">
-                    {isEn ? "Unassigned personnel" : "গ্রুপবিহীন আনসার"}
+                    {isEn ? "Unassigned Ansar" : "গ্রুপবিহীন আনসার"}
                   </span>
                   <span className="font-mono tabular-nums font-semibold inline-flex items-center gap-1">
                     {fmt(resolvedUnassigned)}

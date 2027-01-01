@@ -12,7 +12,7 @@ import {
   ArrowLeftIcon,
   ShieldAlertIcon,
   PrinterIcon,
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
 } from "@/lib/icons";
 import { CombinedReportView } from "@/features/reports/components/combined-report-view";
@@ -60,7 +60,7 @@ function CombinedReportSkeleton() {
             <span>A4 মুদ্রণ ফ্রেম</span>
           </Button>
           <Button variant="outline" size="sm" disabled className="gap-1.5">
-            <FileTextIcon className="size-3.5 text-muted-foreground" />
+            <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
             <span>PDF ডাউনলোড</span>
           </Button>
           <Button size="sm" disabled className="gap-1.5">

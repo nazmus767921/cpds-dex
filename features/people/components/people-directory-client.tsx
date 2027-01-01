@@ -811,14 +811,14 @@ export function PeopleDirectoryClient({
         <div className="command-sheet-header shrink-0">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
             <h1 className="text-base sm:text-[17px] font-semibold text-foreground leading-snug">
-              {locale === "en" ? "Personnel" : "আনসার"}
+              {locale === "en" ? "Ansar" : "আনসার"}
             </h1>
             <Badge variant="secondary" className="font-mono tabular-nums">
               {locale === "en" ? `${enToBnDigits(total)} total` : `মোট ${enToBnDigits(total)} জন`}
             </Badge>
             <span className="hidden lg:inline text-xs text-muted-foreground">
               {locale === "en"
-                ? "· Search, register, and organize division personnel"
+                ? "· Search, register, and organize division Ansar"
                 : "· খুঁজুন, নিবন্ধন করুন ও গ্রুপে বণ্টন করুন"}
             </span>
           </div>
@@ -869,7 +869,7 @@ export function PeopleDirectoryClient({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={locale === "en" ? "Search by name, ID, phone, badge..." : "নাম, আনসার আইডি, মোবাইল, ব্যাজ..."}
-                aria-label={locale === "en" ? "Search personnel" : "আনসার খুঁজুন"}
+                aria-label={locale === "en" ? "Search Ansar" : "আনসার খুঁজুন"}
                 className="pl-8 pr-8 h-8 text-base sm:text-sm bg-card"
               />
               {searchInput && (
@@ -1238,7 +1238,7 @@ export function PeopleDirectoryClient({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">
-                          {locale === "en" ? "All Personnel" : "সবাই"}
+                          {locale === "en" ? "All Ansar" : "সবাই"}
                         </SelectItem>
                         <SelectItem value="with-phone">
                           {locale === "en" ? "Has phone number" : "মোবাইল নম্বর আছে"}
@@ -1724,7 +1724,7 @@ export function PeopleDirectoryClient({
             </AlertDialogTitle>
             <AlertDialogDescription>
               {locale === "en"
-                ? `Selected members will be removed from their current groups. Group leaders and unassigned personnel will be skipped automatically. You can re-assign them at any time.`
+                ? `Selected members will be removed from their current groups. Group leaders and unassigned Ansar will be skipped automatically. You can re-assign them at any time.`
                 : `নির্বাচিত আনসারদের বর্তমান গ্রুপ থেকে অপসারণ করা হবে। গ্রুপ লিডার ও গ্রুপবিহীন সদস্যদের স্বয়ংক্রিয়ভাবে বাদ রাখা হবে। প্রয়োজন হলে পরে পুনরায় গ্রুপে যুক্ত করা যাবে।`}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -87,13 +87,13 @@ describe("DashboardView Locale Rendering", () => {
     );
 
     expect(html).toContain("Division:");
-    expect(html).toContain("Active Personnel");
+    expect(html).toContain("Active Ansar");
     expect(html).toContain("Formed Groups");
     expect(html).toContain("Report Readiness Checklist");
-    expect(html).toContain("New Personnel");
+    expect(html).toContain("New Ansar");
     expect(html).toContain("New Group");
     expect(html).toContain("Report Centre");
-    expect(html).toContain("2 personnel not assigned to any group");
+    expect(html).toContain("2 Ansar not assigned to any group");
     expect(html).toContain("Report Readiness Progress");
   });
 

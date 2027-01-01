@@ -14,6 +14,7 @@ import {
 import {
   DownloadIcon,
   FileDownloadIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   ArchiveIcon,
   SpinnerIcon,
@@ -175,7 +176,7 @@ export function GroupExportDialog({
           <DialogDescription className="text-xs text-muted-foreground">
             {isSingle
               ? locale === "en"
-                ? "Download this group's personnel roster as PDF or Excel. An archived copy is automatically saved to the system upon download."
+                ? "Download this group's Ansar roster as PDF or Excel. An archived copy is automatically saved to the system upon download."
                 : "এই গ্রুপের আনসার তালিকা পিডিএফ অথবা এক্সেল হিসেবে ডাউনলোড করুন। ডাউনলোডের সাথে সাথে একটি সংরক্ষিত কপি সিস্টেমে জমা থাকবে।"
               : locale === "en"
               ? "Download all active groups as a consolidated Excel file, merged PDF book, or ZIP archive."
@@ -280,7 +281,7 @@ export function GroupExportDialog({
                 {loadingType === "single-xlsx" ? (
                   <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="h-3.5 w-3.5 text-[var(--status-success)]" />
                 )}
                 <span>{t.reports.exportExcel}</span>
               </Button>
@@ -294,7 +295,7 @@ export function GroupExportDialog({
                 {loadingType === "single-pdf" ? (
                   <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDownloadIcon className="h-3.5 w-3.5" />
+                  <FilePdfIcon className="h-3.5 w-3.5" />
                 )}
                 <span>{t.reports.exportPdf}</span>
               </Button>
@@ -312,7 +313,7 @@ export function GroupExportDialog({
                 {loadingType === "all-xlsx" ? (
                   <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="h-3.5 w-3.5 text-[var(--status-success)]" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -328,7 +329,7 @@ export function GroupExportDialog({
                 {loadingType === "all-pdf" ? (
                   <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <FileDownloadIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                  <FilePdfIcon className="h-3.5 w-3.5 text-[var(--status-danger)]" />
                 )}
                 <span>{locale === "en" ? "PDF Book" : "PDF বুক"}</span>
               </Button>

@@ -14,7 +14,7 @@ import {
 import {
   FileDownloadIcon,
   SpreadsheetIcon,
-  FileTextIcon,
+  FilePdfIcon,
   ChevronDownIcon,
   SpinnerIcon,
 } from "@/lib/icons";
@@ -88,7 +88,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <FilePdfIcon className="size-4 text-[var(--status-danger)]" aria-hidden="true" />
             <span>{isEn ? "PDF Format" : "PDF ফরম্যাট"}</span>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -96,7 +96,7 @@ export function FormatDownloadDropdown({
             disabled={isDownloading}
             className="cursor-pointer gap-2"
           >
-            <SpreadsheetIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <SpreadsheetIcon className="size-4 text-[var(--status-success)]" aria-hidden="true" />
             <span>{isEn ? "Excel Format" : "Excel ফরম্যাট"}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

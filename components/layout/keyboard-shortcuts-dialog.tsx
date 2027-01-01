@@ -42,7 +42,7 @@ const SHORTCUT_SECTIONS: ShortcutSection[] = [
   },
   {
     titleBn: "আনসার ডসিয়ার ও তালিকা",
-    titleEn: "Personnel Dossier & Tables",
+    titleEn: "Ansar Dossier & Tables",
     items: [
       { keys: ["Alt", "←"], bn: "ডসিয়ারে পূর্ববর্তী আনসারে যান", en: "Previous Ansar in dossier" },
       { keys: ["Alt", "→"], bn: "ডসিয়ারে পরবর্তী আনসারে যান", en: "Next Ansar in dossier" },

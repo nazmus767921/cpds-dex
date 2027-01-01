@@ -332,13 +332,13 @@ export function CombinedReportPreviewTable({
                           searchQuery.trim()
                             ? t.reports.noAnsarsMatched
                             : locale === "en"
-                            ? "No personnel included in the combined roster"
+                            ? "No Ansar included in the combined roster"
                             : "সম্মিলিত তালিকায় কোনো আনসার অন্তর্ভুক্ত নেই"
                         }
                         description={
                           searchQuery.trim()
                             ? locale === "en"
-                              ? `No personnel records match "${searchQuery}".`
+                              ? `No Ansar records match "${searchQuery}".`
                               : `"${searchQuery}" এর সাথে মিলে এমন কোনো কর্মী রেকর্ড পাওয়া যায়নি।`
                             : t.reports.combinedEmptyDesc
                         }

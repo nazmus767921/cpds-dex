@@ -15,7 +15,7 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import {
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   ArchiveIcon,
   EyeIcon,
@@ -276,7 +276,7 @@ export function ReportCentreView({
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {isEn
-                  ? "Complete roster of all personnel and leaders across 4 tiers"
+                  ? "Complete roster of all Ansar and leaders across 4 tiers"
                   : "৪ স্তরের পদমর্যাদা অনুসারে সকল দায়িত্বশীল ও আনসারের পূর্ণাঙ্গ তালিকা"}
               </p>
             </div>
@@ -310,7 +310,7 @@ export function ReportCentreView({
                   {downloadingAction === "combined-pdf" ? (
                     <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileTextIcon className="size-3.5 text-muted-foreground" />
+                    <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                   )}
                   <span>PDF</span>
                 </Button>
@@ -372,7 +372,7 @@ export function ReportCentreView({
                 {downloadingAction === "leadership-pdf" ? (
                   <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileTextIcon className="size-3.5 text-muted-foreground" />
+                  <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -392,7 +392,7 @@ export function ReportCentreView({
                 {downloadingAction === "leadership-xlsx" ? (
                   <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -434,7 +434,7 @@ export function ReportCentreView({
                 {downloadingAction === "all-pdf" ? (
                   <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <FileTextIcon className="size-3.5 text-muted-foreground" />
+                  <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                 )}
                 <span>PDF</span>
               </Button>
@@ -454,7 +454,7 @@ export function ReportCentreView({
                 {downloadingAction === "all-xlsx" ? (
                   <SpinnerIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                  <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
                 )}
                 <span>Excel</span>
               </Button>
@@ -695,7 +695,7 @@ export function ReportCentreView({
                   {downloadingAction === `group-pdf-${selectedGroupId}` ? (
                     <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <FileTextIcon className="size-3.5 text-muted-foreground" />
+                    <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                   )}
                   <span>PDF</span>
                 </Button>
@@ -718,7 +718,7 @@ export function ReportCentreView({
                   {downloadingAction === `group-xlsx-${selectedGroupId}` ? (
                     <SpinnerIcon className="size-3.5 animate-spin" />
                   ) : (
-                    <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                    <SpreadsheetIcon className="size-3.5" />
                   )}
                   <span>Excel</span>
                 </Button>
@@ -768,7 +768,7 @@ export function ReportCentreView({
                 <TableHead className="w-36">{isEn ? "Date & Time" : "তারিখ ও সময়"}</TableHead>
                 <TableHead className="w-28">{isEn ? "Type" : "ধরন"}</TableHead>
                 <TableHead>{isEn ? "Event & Description" : "অনুষ্ঠান ও বিবরণ"}</TableHead>
-                <TableHead className="w-24 text-right">{isEn ? "Personnel" : "আনসার"}</TableHead>
+                <TableHead className="w-24 text-right">{isEn ? "Ansar" : "আনসার"}</TableHead>
                 <TableHead className="w-32">{isEn ? "Created By" : "তৈরি করেছেন"}</TableHead>
                 <TableHead className="w-28 text-right">{isEn ? "Download" : "ডাউনলোড"}</TableHead>
               </TableRow>

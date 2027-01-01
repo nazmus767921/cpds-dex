@@ -22,7 +22,7 @@ import {
   ChevronRightIcon,
   CloseIcon,
   WarningIcon,
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   CopyIcon,
   PhoneIcon,
@@ -370,7 +370,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <FileTextIcon className="size-3.5 text-muted-foreground shrink-0" />
+            <FilePdfIcon className="size-3.5 text-[var(--status-danger)] shrink-0" />
             <span>{locale === "en" ? "Download Group PDF" : "গ্রুপের পিডিএফ ডাউনলোড"}</span>
           </ContextMenuItem>
 
@@ -380,7 +380,7 @@ function SortableGroupRow({
             }}
             className="cursor-pointer gap-2"
           >
-            <SpreadsheetIcon className="size-3.5 text-muted-foreground shrink-0" />
+            <SpreadsheetIcon className="size-3.5 text-[var(--status-success)] shrink-0" />
             <span>{locale === "en" ? "Download Group Excel" : "গ্রুপের এক্সেল ডাউনলোড"}</span>
           </ContextMenuItem>
         </ContextMenuGroup>

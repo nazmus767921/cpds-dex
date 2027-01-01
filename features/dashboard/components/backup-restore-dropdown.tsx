@@ -94,7 +94,7 @@ export function BackupRestoreDropdown({
           const successMsg = isEn
             ? `Backup restored successfully: ${enToBnDigits(
                 res.data.restoredPeople
-              )} personnel and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
+              )} Ansar and ${enToBnDigits(res.data.restoredGroups)} groups loaded.`
             : `ব্যাকআপ পুনরুদ্ধার সম্পন্ন: ${enToBnDigits(
                 res.data.restoredPeople
               )} জন আনসার ও ${enToBnDigits(

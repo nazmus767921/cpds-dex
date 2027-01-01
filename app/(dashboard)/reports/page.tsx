@@ -15,7 +15,7 @@ import {
   CalendarIcon,
   EditIcon,
   EyeIcon,
-  FileTextIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   ArchiveIcon,
 } from "@/lib/icons";
@@ -87,7 +87,7 @@ function ReportCentreSkeleton() {
               </Button>
               <div className="flex items-center gap-1.5 ml-auto">
                 <Button variant="outline" size="sm" disabled>
-                  <FileTextIcon className="size-3.5 text-muted-foreground" />
+                  <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                   <span>PDF</span>
                 </Button>
                 <Button size="sm" disabled>
@@ -113,11 +113,11 @@ function ReportCentreSkeleton() {
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <Button variant="outline" size="sm" disabled>
-                <FileTextIcon className="size-3.5 text-muted-foreground" />
+                <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled>
-                <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
                 <span>Excel</span>
               </Button>
             </div>
@@ -138,11 +138,11 @@ function ReportCentreSkeleton() {
             </div>
             <div className="flex items-center justify-end gap-1.5">
               <Button variant="outline" size="sm" disabled>
-                <FileTextIcon className="size-3.5 text-muted-foreground" />
+                <FilePdfIcon className="size-3.5 text-[var(--status-danger)]" />
                 <span>PDF</span>
               </Button>
               <Button variant="outline" size="sm" disabled>
-                <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+                <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
                 <span>Excel</span>
               </Button>
               <Button variant="outline" size="sm" disabled>

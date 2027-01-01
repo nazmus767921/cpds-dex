@@ -92,7 +92,7 @@ const ROUTE_LABELS_BN: Record<string, string> = {
 
 const ROUTE_LABELS_EN: Record<string, string> = {
   dashboard: "Home",
-  people: "Personnel",
+  people: "Ansar",
   groups: "Groups",
   reports: "Reports",
   combined: "Combined Report",

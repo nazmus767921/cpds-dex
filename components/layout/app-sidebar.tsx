@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGroup, motion } from "motion/react";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { AnimatePresence } from "motion/react";
+import {
+  SlidingPill,
+  useSlidingIndicator,
+} from "@/components/ui/sliding-highlight";
+import { SPRING_GLIDE, SPRING_HOVER } from "@/lib/motion";
 
 import { cn } from "@/lib/utils";
 import { APP_VERSION } from "@/lib/app-version";
@@ -14,11 +18,11 @@ import {
   type Role,
 } from "@/domain/authorization";
 import {
-  DashboardIcon,
+  HomeIcon,
   MembersIcon,
-  LayersIcon,
+  GroupsIcon,
   FileTextIcon,
-  ShieldCheckIcon,
+  SettingsIcon,
   PowerIcon,
   CloseIcon,
 } from "@/lib/icons";
@@ -50,7 +54,7 @@ interface NavItem {
   titleBn: string;
   titleEn: string;
   href: string;
-  icon: typeof DashboardIcon;
+  icon: typeof HomeIcon;
   requiredPermission?: Permission;
 }
 
@@ -59,11 +63,11 @@ const mainNavItems: NavItem[] = [
     titleBn: "হোম",
     titleEn: "Home",
     href: "/dashboard",
-    icon: DashboardIcon,
+    icon: HomeIcon,
   },
   {
     titleBn: "আনসার",
-    titleEn: "Personnel",
+    titleEn: "Ansar",
     href: "/people",
     icon: MembersIcon,
     requiredPermission: "people:view",
@@ -72,7 +76,7 @@ const mainNavItems: NavItem[] = [
     titleBn: "গ্রুপ",
     titleEn: "Groups",
     href: "/groups",
-    icon: LayersIcon,
+    icon: GroupsIcon,
     requiredPermission: "groups:view",
   },
   {
@@ -89,7 +93,7 @@ const adminNavItems: NavItem[] = [
     titleBn: "সেটিংস ও প্রশাসন",
     titleEn: "Settings & Admin",
     href: "/settings",
-    icon: ShieldCheckIcon,
+    icon: SettingsIcon,
     requiredPermission: "settings:manage",
   },
 ];
@@ -165,53 +169,78 @@ export function AppSidebar({
     return pathname.startsWith(itemHref);
   };
 
+  const allVisibleItems = [...visibleMainItems, ...visibleAdminItems];
+  const activeNavHref =
+    allVisibleItems.find((item) => isItemActive(item.href))?.href ?? null;
+
+  const {
+    setContainer: setDesktopNavContainer,
+    activeKey: desktopActiveKey,
+    settledActiveKey: desktopSettledKey,
+    activeRect: desktopActiveRect,
+    hoverRect: desktopHoverRect,
+    hasPositionedActive: desktopActiveReady,
+    hasPositionedHover: desktopHoverReady,
+    clearHover: clearDesktopHover,
+    getItemProps: getDesktopItemProps,
+  } = useSlidingIndicator<string>(activeNavHref, [
+    collapsed,
+    locale,
+    allVisibleItems.length,
+  ]);
+  const {
+    setContainer: setMobileNavContainer,
+    activeKey: mobileActiveKey,
+    settledActiveKey: mobileSettledKey,
+    activeRect: mobileActiveRect,
+    hoverRect: mobileHoverRect,
+    hasPositionedActive: mobileActiveReady,
+    hasPositionedHover: mobileHoverReady,
+    clearHover: clearMobileHover,
+    getItemProps: getMobileItemProps,
+  } = useSlidingIndicator<string>(activeNavHref, [
+    mobileOpen,
+    locale,
+    allVisibleItems.length,
+  ]);
+
   const renderNavLinks = (items: NavItem[], isMobile = false) => {
     const isRail = !isMobile && collapsed;
+    const currentActiveKey = isMobile ? mobileActiveKey : desktopActiveKey;
+    const currentSettledKey = isMobile ? mobileSettledKey : desktopSettledKey;
+    const getItemProps = isMobile ? getMobileItemProps : getDesktopItemProps;
 
     return (
       <nav className="space-y-1">
         {items.map((item) => {
-          const isActive = isItemActive(item.href);
+          const isActive = currentActiveKey === item.href;
+          const isIconFilled = currentSettledKey === item.href;
           const Icon = item.icon;
           const title = locale === "en" ? item.titleEn : item.titleBn;
+          const itemProps = getItemProps(item.href);
 
           const linkNode = (
             <Link
               href={item.href}
+              {...itemProps}
               className={cn(
-                "group relative flex h-8.5 w-full items-center rounded-md select-none transition-colors duration-150 overflow-hidden",
+                "group relative z-10 flex h-8.5 w-full items-center rounded-md select-none transition-colors overflow-hidden",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                 isActive
-                  ? "font-medium text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/55 hover:text-sidebar-foreground"
+                  ? "font-semibold text-primary duration-150 delay-80"
+                  : "text-sidebar-foreground/80 hover:text-sidebar-foreground duration-150 delay-0"
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              {/* Shared-layout macOS active highlight + 2px Heritage Pine edge indicator */}
-              {isActive && (
-                <motion.span
-                  layoutId={
-                    isMobile
-                      ? "app-sidebar-active-mobile"
-                      : "app-sidebar-active-desktop"
-                  }
-                  transition={SPRING_SNAPPY}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-md bg-sidebar-accent"
-                >
-                  <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary" />
-                </motion.span>
-              )}
-
               {/* Fixed 44px Icon Column */}
               <div className="relative z-10 h-8.5 w-11 shrink-0 flex items-center justify-center">
                 <Icon
-                  filled={isActive}
+                  filled={isIconFilled}
                   className={cn(
                     "size-4 shrink-0 stroke-[1.75] transition-colors",
                     isActive
-                      ? "text-primary"
-                      : "text-sidebar-foreground/60 group-hover:text-sidebar-foreground"
+                      ? "text-primary duration-150 delay-80"
+                      : "text-sidebar-foreground/65 group-hover:text-sidebar-foreground duration-150 delay-0"
                   )}
                 />
               </div>
@@ -219,7 +248,7 @@ export function AppSidebar({
               <span
                 aria-hidden={isRail || undefined}
                 className={cn(
-                  "relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3 transition-[opacity,translate] duration-200 ease-(--ease-macos)",
+                  "relative z-10 flex-1 truncate text-[13.5px] font-medium pr-3 transition-[opacity,translate,color] duration-250 ease-(--ease-macos)",
                   isRail
                     ? "opacity-0 -translate-x-1 pointer-events-none"
                     : "opacity-100 translate-x-0"
@@ -271,7 +300,7 @@ export function AppSidebar({
             <div
               aria-hidden={collapsed || undefined}
               className={cn(
-                "flex flex-col min-w-0 overflow-hidden pr-2 transition-[opacity,translate] duration-200 ease-(--ease-macos)",
+                "flex flex-col min-w-0 overflow-hidden pr-2 transition-[opacity,translate] duration-250 ease-(--ease-macos)",
                 collapsed
                   ? "opacity-0 -translate-x-1 pointer-events-none"
                   : "opacity-100 translate-x-0"
@@ -290,18 +319,40 @@ export function AppSidebar({
         </div>
 
         {/* Navigation Items */}
-        <div className="overflow-y-auto px-2.5 py-2">
-          <LayoutGroup id="app-sidebar-desktop">
-            <div className="space-y-3">
-              <div>{renderNavLinks(visibleMainItems, false)}</div>
-
-              {visibleAdminItems.length > 0 && (
-                <div className="pt-2.5 border-t border-sidebar-border/80">
-                  {renderNavLinks(visibleAdminItems, false)}
-                </div>
+        <div className="overflow-y-auto overflow-x-hidden px-2.5 py-2">
+          <div
+            ref={setDesktopNavContainer}
+            className="relative space-y-3"
+            onPointerLeave={clearDesktopHover}
+          >
+            {/* Subtle gliding hover pill */}
+            <AnimatePresence>
+              {desktopHoverRect && (
+                <SlidingPill
+                  rect={desktopHoverRect}
+                  ready={desktopHoverReady}
+                  transition={SPRING_HOVER}
+                  className="rounded-md bg-sidebar-accent/70"
+                />
               )}
-            </div>
-          </LayoutGroup>
+            </AnimatePresence>
+
+            {/* Single persistent solid Heritage Pine active pill */}
+            <SlidingPill
+              rect={desktopActiveRect}
+              ready={desktopActiveReady}
+              transition={SPRING_GLIDE}
+              className="rounded-md bg-primary/15"
+            />
+
+            <div className="relative z-10">{renderNavLinks(visibleMainItems, false)}</div>
+
+            {visibleAdminItems.length > 0 && (
+              <div className="relative z-10 pt-2.5 border-t border-sidebar-border/80">
+                {renderNavLinks(visibleAdminItems, false)}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -391,18 +442,38 @@ export function AppSidebar({
           )}
         </div>
 
-        <div className="overflow-y-auto px-3 py-3">
-          <LayoutGroup id="app-sidebar-mobile">
-            <div className="space-y-3">
-              <div>{renderNavLinks(visibleMainItems, true)}</div>
-
-              {visibleAdminItems.length > 0 && (
-                <div className="pt-2.5 border-t border-sidebar-border">
-                  {renderNavLinks(visibleAdminItems, true)}
-                </div>
+        <div className="overflow-y-auto overflow-x-hidden px-3 py-3">
+          <div
+            ref={setMobileNavContainer}
+            className="relative space-y-3"
+            onPointerLeave={clearMobileHover}
+          >
+            <AnimatePresence>
+              {mobileHoverRect && (
+                <SlidingPill
+                  rect={mobileHoverRect}
+                  ready={mobileHoverReady}
+                  transition={SPRING_HOVER}
+                  className="rounded-md bg-sidebar-accent/70"
+                />
               )}
-            </div>
-          </LayoutGroup>
+            </AnimatePresence>
+
+            <SlidingPill
+              rect={mobileActiveRect}
+              ready={mobileActiveReady}
+              transition={SPRING_GLIDE}
+              className="rounded-md bg-primary/15"
+            />
+
+            <div className="relative z-10">{renderNavLinks(visibleMainItems, true)}</div>
+
+            {visibleAdminItems.length > 0 && (
+              <div className="relative z-10 pt-2.5 border-t border-sidebar-border">
+                {renderNavLinks(visibleAdminItems, true)}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

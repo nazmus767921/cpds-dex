@@ -2,6 +2,11 @@
 
 import { useState, useEffect, useTransition, useMemo, useRef } from "react";
 import {
+  SlidingPill,
+  useSlidingIndicator,
+} from "@/components/ui/sliding-highlight";
+import { SPRING_GLIDE } from "@/lib/motion";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -108,6 +113,11 @@ export function SmartBadgeAssignDialog({
   const [pastedText, setPastedText] = useState("");
   const [onlyUnassigned, setOnlyUnassigned] = useState(true);
   const [previewFilter, setPreviewFilter] = useState<"all" | "changes">("all");
+  const {
+    setContainer: setFilterContainer,
+    activeRect: filterActiveRect,
+    hasPositionedActive: filterActiveReady,
+  } = useSlidingIndicator<"all" | "changes">(previewFilter, [open]);
 
   const [occupiedBadges, setOccupiedBadges] = useState<Set<string>>(new Set());
   const [isLoadingOccupied, setIsLoadingOccupied] = useState(false);
@@ -318,7 +328,7 @@ export function SmartBadgeAssignDialog({
     setPreviewFilter("changes");
     toast.info(
       locale === "en"
-        ? `Suggested sequence activated for ${formatCount(unassignedCount)} unassigned personnel`
+        ? `Suggested sequence activated for ${formatCount(unassignedCount)} unassigned Ansar`
         : `অনুপস্থিত ${enToBnDigits(unassignedCount)} জনের জন্য প্রস্তাবিত ক্রম সক্রিয় করা হয়েছে`
     );
   };
@@ -346,7 +356,7 @@ export function SmartBadgeAssignDialog({
       if (res.success) {
         toast.success(
           locale === "en"
-            ? `Successfully saved badges for ${formatCount(res.data.count)} personnel`
+            ? `Successfully saved badges for ${formatCount(res.data.count)} Ansar`
             : `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর সফলভাবে সংরক্ষণ করা হয়েছে`
         );
         onSuccess?.();
@@ -369,7 +379,7 @@ export function SmartBadgeAssignDialog({
       if (res.success) {
         toast.success(
           locale === "en"
-            ? `Cleared badges for ${formatCount(res.data.count)} personnel`
+            ? `Cleared badges for ${formatCount(res.data.count)} Ansar`
             : `${enToBnDigits(res.data.count)} জন আনসারের ব্যাজ নম্বর মুছে ফেলা হয়েছে`
         );
         setConfirmClearOpen(false);
@@ -402,7 +412,7 @@ export function SmartBadgeAssignDialog({
                       ? "Allocate badges to group members using an automatic sequence or a pasted list."
                       : "গ্রুপের আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"
                     : locale === "en"
-                    ? "Allocate badges to selected personnel using an automatic sequence or a pasted list."
+                    ? "Allocate badges to selected Ansar using an automatic sequence or a pasted list."
                     : "নির্বাচিত আনসারদের জন্য স্বয়ংক্রিয় ক্রমানুসারে বা তালিকা থেকে দ্রুত ব্যাজ বরাদ্দ করুন।"}
                 </DialogDescription>
               </div>
@@ -657,7 +667,7 @@ export function SmartBadgeAssignDialog({
                     className="text-xs font-medium text-foreground cursor-pointer select-none leading-normal"
                   >
                     {locale === "en"
-                      ? "Assign badges only to unassigned personnel"
+                      ? "Assign badges only to unassigned Ansar"
                       : "শুধুমাত্র ব্যাজবিহীন আনসারদের নতুন ব্যাজ দিন"}
                   </Label>
                 </div>
@@ -736,39 +746,62 @@ export function SmartBadgeAssignDialog({
 
                 {/* Concentric Segmented Filter Control */}
                 <div
+                  ref={setFilterContainer}
                   role="group"
                   aria-label={locale === "en" ? "Filter preview rows" : "প্রিভিউ সারি ফিল্টার"}
-                  className="inline-flex items-center rounded-md border border-border/80 bg-muted/70 p-0.5 self-start sm:self-auto"
+                  className="relative inline-flex items-center rounded-md border border-border/80 bg-muted/70 p-0.5 self-start sm:self-auto"
                 >
+                  <SlidingPill
+                    rect={filterActiveRect}
+                    ready={filterActiveReady}
+                    transition={SPRING_GLIDE}
+                    className="rounded-[4px] bg-primary/15"
+                  />
                   <button
+                    data-sliding-key="all"
                     type="button"
                     aria-pressed={previewFilter === "all"}
                     onClick={() => setPreviewFilter("all")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative z-10 inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       previewFilter === "all"
-                        ? "bg-card text-foreground border border-border/90"
-                        : "text-muted-foreground hover:text-foreground border border-transparent"
+                        ? "text-primary duration-150 delay-80"
+                        : "text-muted-foreground hover:text-foreground duration-150 delay-0"
                     )}
                   >
-                    <span>{locale === "en" ? "All Personnel" : "সকল আনসার"}</span>
-                    <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                    <span>{locale === "en" ? "All Ansar" : "সকল আনসার"}</span>
+                    <span
+                      className={cn(
+                        "tabular-nums font-mono text-[11px] transition-colors",
+                        previewFilter === "all"
+                          ? "text-primary/85 duration-150 delay-80"
+                          : "text-muted-foreground duration-150 delay-0"
+                      )}
+                    >
                       {formatCount(rows.length)}
                     </span>
                   </button>
                   <button
+                    data-sliding-key="changes"
                     type="button"
                     aria-pressed={previewFilter === "changes"}
                     onClick={() => setPreviewFilter("changes")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative z-10 inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       previewFilter === "changes"
-                        ? "bg-card text-foreground border border-border/90"
-                        : "text-muted-foreground hover:text-foreground border border-transparent"
+                        ? "text-primary duration-150 delay-80"
+                        : "text-muted-foreground hover:text-foreground duration-150 delay-0"
                     )}
                   >
                     <span>{locale === "en" ? "Changes Only" : "শুধু পরিবর্তন"}</span>
-                    <span className="tabular-nums font-mono text-[11px] text-muted-foreground">
+                    <span
+                      className={cn(
+                        "tabular-nums font-mono text-[11px] transition-colors",
+                        previewFilter === "changes"
+                          ? "text-primary/85 duration-150 delay-80"
+                          : "text-muted-foreground duration-150 delay-0"
+                      )}
+                    >
                       {formatCount(assignmentsToSave.length)}
                     </span>
                   </button>
@@ -838,7 +871,7 @@ export function SmartBadgeAssignDialog({
                       {locale === "en" ? "SL" : "ক্রমিক"}
                     </TableHead>
                     <TableHead className="font-semibold">
-                      {locale === "en" ? "Personnel Name" : "আনসারের নাম"}
+                      {locale === "en" ? "Ansar Name" : "আনসারের নাম"}
                     </TableHead>
                     <TableHead className="text-center font-semibold w-28">
                       {locale === "en" ? "Previous Badge" : "পূর্বের ব্যাজ"}
@@ -868,7 +901,7 @@ export function SmartBadgeAssignDialog({
                               size="xs"
                               onClick={() => setPreviewFilter("all")}
                             >
-                              {locale === "en" ? "Show all personnel" : "সকল আনসার দেখুন"}
+                              {locale === "en" ? "Show all Ansar" : "সকল আনসার দেখুন"}
                             </Button>
                           )}
                         </div>
@@ -1076,7 +1109,7 @@ export function SmartBadgeAssignDialog({
                     {formatCount(currentlyAssignedCount)}
                   </strong>{" "}
                   {locale === "en"
-                    ? "personnel will have their badge numbers cleared."
+                    ? "Ansar will have their badge numbers cleared."
                     : "জনের ব্যাজ নম্বর ফাঁকা হয়ে যাবে।"}
                 </span>
                 <span className="pt-2 flex items-center gap-2">

@@ -1,6 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import {
+  SlidingPill,
+  useSlidingIndicator,
+} from "@/components/ui/sliding-highlight";
+import { SPRING_GLIDE } from "@/lib/motion";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -82,6 +87,11 @@ export function SelectionHeaderMenu({
   );
   const [stepInput, setStepInput] = useState("1");
   const [mode, setMode] = useState<SelectionApplyMode>("add");
+  const {
+    setContainer: setModeContainer,
+    activeRect: modeActiveRect,
+    hasPositionedActive: modeActiveReady,
+  } = useSlidingIndicator<SelectionApplyMode>(mode, [popoverOpen]);
 
   const visibleCount = visibleIds.length;
 
@@ -285,10 +295,17 @@ export function SelectionHeaderMenu({
                 {isEn ? "Apply mode" : "প্রয়োগ পদ্ধতি"}
               </span>
               <div
+                ref={setModeContainer}
                 role="group"
                 aria-label={isEn ? "Selection apply mode" : "নির্বাচন প্রয়োগ পদ্ধতি"}
-                className="grid grid-cols-3 rounded-md border border-border bg-muted/60 p-0.5 gap-0.5"
+                className="relative grid grid-cols-3 rounded-md border border-border bg-muted/60 p-0.5 gap-0.5"
               >
+                <SlidingPill
+                  rect={modeActiveRect}
+                  ready={modeActiveReady}
+                  transition={SPRING_GLIDE}
+                  className="rounded-sm bg-primary/15"
+                />
                 {(
                   [
                     { key: "add", en: "Add", bn: "যোগ" },
@@ -298,14 +315,15 @@ export function SelectionHeaderMenu({
                 ).map((option) => (
                   <button
                     key={option.key}
+                    data-sliding-key={option.key}
                     type="button"
                     onClick={() => setMode(option.key)}
                     aria-pressed={mode === option.key}
                     className={cn(
-                      "rounded-sm px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      "relative z-10 rounded-sm px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       mode === option.key
-                        ? "bg-card text-foreground border border-border"
-                        : "text-muted-foreground hover:text-foreground border border-transparent"
+                        ? "text-primary duration-150 delay-80"
+                        : "text-muted-foreground hover:text-foreground duration-150 delay-0"
                     )}
                   >
                     {isEn ? option.en : option.bn}

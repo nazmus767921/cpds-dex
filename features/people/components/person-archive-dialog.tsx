@@ -98,7 +98,7 @@ export function PersonArchiveDialog({
           <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
             {isArchived
               ? locale === "en"
-                ? `"${person.fullName}" will return to the active personnel directory.`
+                ? `"${person.fullName}" will return to the active Ansar directory.`
                 : `"${person.fullName}" পুনরায় সক্রিয় আনসার তালিকায় ফিরে আসবেন।`
               : locale === "en"
                 ? `"${person.fullName}" will be moved out of the active directory and current group. Historical audit logs and reports remain intact.`

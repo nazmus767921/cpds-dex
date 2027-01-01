@@ -298,7 +298,7 @@ export function BadgeAuditSection({
               onClick={handleDownloadExcel}
               disabled={isExportingExcel || stats.missingCount === 0}
             >
-              <SpreadsheetIcon className="size-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="size-3.5 text-[var(--status-success)]" />
               <span>{isExportingExcel ? (isEn ? "Exporting..." : "ডাউনলোড হচ্ছে...") : (isEn ? "Excel Export" : "এক্সেল ডাউনলোড")}</span>
             </Button>
           </div>

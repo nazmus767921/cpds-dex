@@ -14,6 +14,7 @@ import {
 import {
   DownloadIcon,
   FileDownloadIcon,
+  FilePdfIcon,
   SpreadsheetIcon,
   SpinnerIcon,
   ErrorCircleIcon,
@@ -243,7 +244,7 @@ export function ExportReportDialog({
             {isExportingExcel ? (
               <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <SpreadsheetIcon className="h-3.5 w-3.5 text-muted-foreground" />
+              <SpreadsheetIcon className="h-3.5 w-3.5 text-[var(--status-success)]" />
             )}
             <span>{t.reports.exportExcel}</span>
           </Button>
@@ -258,7 +259,7 @@ export function ExportReportDialog({
             {isExportingPdf ? (
               <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <FileDownloadIcon className="h-3.5 w-3.5" />
+              <FilePdfIcon className="h-3.5 w-3.5" />
             )}
             <span>{t.reports.exportPdf}</span>
           </Button>
